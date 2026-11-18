@@ -70,10 +70,10 @@ class CheckoutFlowDriver(
 
     when (spec.paymentMethod) {
       TestPaymentMethod.GOOGLE_PAY -> scenario.selectGooglePay(composeRule, scheduler, spec.inAppPaymentType)
-      TestPaymentMethod.CREDIT_CARD -> completeCreditCard()
+      TestPaymentMethod.CREDIT_CARD -> completeCreditCard(scenario)
       TestPaymentMethod.PAYPAL -> completePayPal(scenario, spec.inAppPaymentType)
-      TestPaymentMethod.SEPA_DEBIT -> completeSepa(spec.inAppPaymentType)
-      TestPaymentMethod.IDEAL -> completeIdeal(spec.inAppPaymentType)
+      TestPaymentMethod.SEPA_DEBIT -> completeSepa(scenario, spec.inAppPaymentType)
+      TestPaymentMethod.IDEAL -> completeIdeal(scenario, spec.inAppPaymentType)
     }
 
     if (spec.world.stripe == StripeOutcome.REQUIRES_3DS && spec.paymentMethod.usesStripe()) {
@@ -100,8 +100,8 @@ class CheckoutFlowDriver(
    * Fills the [org.thoughtcrime.securesms.components.settings.app.subscription.donate.card.CreditCardFragment]
    * with a valid test card and continues, driving the flow into the Stripe payment pipeline.
    */
-  private fun completeCreditCard() {
-    clickGatewayButton(GatewaySelectorTestTags.CREDIT_CARD_BUTTON)
+  private fun completeCreditCard(scenario: ActivityScenario<CheckoutFlowActivity>) {
+    clickGatewayButton(scenario, GatewaySelectorTestTags.CREDIT_CARD_BUTTON)
 
     scheduler.flushUntil {
       onView(withId(R.id.card_number)).check(matches(isDisplayed()))
@@ -125,7 +125,7 @@ class CheckoutFlowDriver(
    * [PayPalConfirmationResult]; recurring posts `true`.
    */
   private fun completePayPal(scenario: ActivityScenario<CheckoutFlowActivity>, type: InAppPaymentType) {
-    clickGatewayButton(GatewaySelectorTestTags.PAYPAL_BUTTON)
+    clickGatewayButton(scenario, GatewaySelectorTestTags.PAYPAL_BUTTON)
 
     val result: Any = if (type == InAppPaymentType.ONE_TIME_DONATION) {
       PayPalConfirmationResult(payerId = "test-payer", paymentId = null, paymentToken = "test-token")
@@ -162,8 +162,8 @@ class CheckoutFlowDriver(
    * it is clicked until the details form appears), fills the bank details, and donates. SEPA requires
    * a EUR donation currency (see [WorldState.currencyCode]).
    */
-  private fun completeSepa(type: InAppPaymentType) {
-    clickGatewayButton(GatewaySelectorTestTags.SEPA_BUTTON)
+  private fun completeSepa(scenario: ActivityScenario<CheckoutFlowActivity>, type: InAppPaymentType) {
+    clickGatewayButton(scenario, GatewaySelectorTestTags.SEPA_BUTTON)
 
     scheduler.flushUntil {
       val ibanPresent = runCatching {
@@ -186,8 +186,8 @@ class CheckoutFlowDriver(
    * Selects iDEAL, fills the bank details (email is recurring-only), and donates. iDEAL requires a EUR
    * donation currency and, on success, lands in an awaiting-authorization state.
    */
-  private fun completeIdeal(type: InAppPaymentType) {
-    clickGatewayButton(GatewaySelectorTestTags.IDEAL_BUTTON)
+  private fun completeIdeal(scenario: ActivityScenario<CheckoutFlowActivity>, type: InAppPaymentType) {
+    clickGatewayButton(scenario, GatewaySelectorTestTags.IDEAL_BUTTON)
 
     scheduler.flushUntil {
       runCatching {
@@ -280,7 +280,7 @@ class CheckoutFlowDriver(
    * other than Google Pay the checkout then navigates to the method's fragment; Google Pay instead
    * requires a result injection (see `selectGooglePay`).
    */
-  private fun clickGatewayButton(tag: String) {
+  private fun clickGatewayButton(scenario: ActivityScenario<CheckoutFlowActivity>, tag: String) {
     scheduler.flushUntil {
       composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     }
@@ -290,11 +290,7 @@ class CheckoutFlowDriver(
     composeRule.onNodeWithTag(GatewaySelectorTestTags.CONTAINER).performScrollToNode(hasTestTag(tag))
     composeRule.onNodeWithTag(tag).performClick()
 
-    scheduler.flushUntil {
-      runCatching {
-        composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
-      }.getOrDefault(true)
-    }
+    scheduler.flushUntil { scenario.isGatewaySelectorDismissed() }
   }
 
   /**

@@ -1,7 +1,6 @@
 package org.thoughtcrime.securesms.components.settings.app.subscription.donate
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.matcher.ViewMatchers.isClickable
@@ -35,6 +34,7 @@ import org.thoughtcrime.securesms.testing.actions.scrollToDescendant
 import org.thoughtcrime.securesms.testing.endpoints.MockEndpoints
 import org.thoughtcrime.securesms.testing.endpoints.registerStripeHappyPath
 import org.thoughtcrime.securesms.testing.flushUntil
+import org.thoughtcrime.securesms.testing.launchAndFlush
 
 /**
  * Milestone integration test: drives a Google Pay one-time donation through the entire lifecycle to
@@ -81,7 +81,7 @@ class CheckoutFlowActivityTest__Redemption {
 
   @Test
   fun givenAllEndpointsSucceed_whenIDonateOnceWithGooglePay_thenIExpectAReceipt() {
-    val scenario = ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    val scenario = rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     rxRule.defaultTestScheduler.triggerActions()
 
     scrollToDescendant(R.id.recycler, withId(R.id.boost_1), rxRule.defaultTestScheduler)

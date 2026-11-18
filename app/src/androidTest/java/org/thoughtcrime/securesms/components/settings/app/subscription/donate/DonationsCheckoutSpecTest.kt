@@ -1,7 +1,6 @@
 package org.thoughtcrime.securesms.components.settings.app.subscription.donate
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -35,6 +34,7 @@ import org.thoughtcrime.securesms.testing.RemoteConfigForTest
 import org.thoughtcrime.securesms.testing.RxTestSchedulerRule
 import org.thoughtcrime.securesms.testing.SignalActivityRule
 import org.thoughtcrime.securesms.testing.flushUntil
+import org.thoughtcrime.securesms.testing.launchAndFlush
 
 /**
  * Spec-driven integration test for donation checkout. Each [DonationsCheckoutTestSpec] declares a
@@ -89,7 +89,7 @@ class DonationsCheckoutSpecTest(private val spec: DonationsCheckoutTestSpec) {
   @Test
   fun runSpec() {
     val intent = CheckoutFlowActivity.createIntent(InstrumentationRegistry.getInstrumentation().targetContext, spec.inAppPaymentType)
-    val scenario = ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    val scenario = rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
 
     CheckoutFlowDriver(composeRule, rxRule.defaultTestScheduler).drive(scenario, spec)
 

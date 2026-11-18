@@ -6,7 +6,6 @@
 package org.thoughtcrime.securesms.components.settings.app.subscription.donate
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -36,6 +35,7 @@ import org.thoughtcrime.securesms.testing.InAppPaymentsRule
 import org.thoughtcrime.securesms.testing.RxTestSchedulerRule
 import org.thoughtcrime.securesms.testing.SignalActivityRule
 import org.thoughtcrime.securesms.testing.actions.scrollToDescendant
+import org.thoughtcrime.securesms.testing.launchAndFlush
 
 @Suppress("ClassName")
 @RunWith(AndroidJUnit4::class)
@@ -75,7 +75,7 @@ class CheckoutFlowActivityTest__OneTimeDonations {
   fun givenPermitAcquisitionFails_whenIDonateOnce_thenIExpectPaymentSetupErrorDialog() {
     failDonationPermitAcquisition()
 
-    val scenario = ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    val scenario = rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     rxRule.defaultTestScheduler.triggerActions()
 
     scrollToDescendant(R.id.recycler, withId(R.id.boost_1), rxRule.defaultTestScheduler)

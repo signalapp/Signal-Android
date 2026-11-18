@@ -1,7 +1,6 @@
 package org.thoughtcrime.securesms.components.settings.app.subscription.donate
 
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -39,6 +38,7 @@ import org.thoughtcrime.securesms.testing.endpoints.DonationResponses
 import org.thoughtcrime.securesms.testing.endpoints.MockEndpoints
 import org.thoughtcrime.securesms.testing.endpoints.failure
 import org.thoughtcrime.securesms.testing.endpoints.ok
+import org.thoughtcrime.securesms.testing.launchAndFlush
 import org.whispersystems.signalservice.api.subscriptions.SubscriberId
 import java.util.Currency
 
@@ -78,14 +78,14 @@ class CheckoutFlowActivityTest__RecurringDonations {
 
   @Test
   fun givenRecurringDonations_whenILoadScreen_thenIExpectMonthlySelected() {
-    ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     scrollToDescendant(R.id.recycler, withId(R.id.monthly), rxRule.defaultTestScheduler)
     onView(withId(R.id.monthly)).check(matches(isSelected()))
   }
 
   @Test
   fun givenNoCurrentDonation_whenILoadScreen_thenIExpectContinueButton() {
-    ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     scrollToDescendant(R.id.recycler, withText(R.string.DonateToSignalFragment__continue), rxRule.defaultTestScheduler)
     onView(withText(R.string.DonateToSignalFragment__continue)).check(matches(isDisplayed()))
   }
@@ -94,7 +94,7 @@ class CheckoutFlowActivityTest__RecurringDonations {
   fun givenACurrentDonation_whenILoadScreen_thenIExpectUpgradeButton() {
     initialiseActiveSubscription()
 
-    ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
 
     rxRule.defaultTestScheduler.triggerActions()
 
@@ -108,7 +108,7 @@ class CheckoutFlowActivityTest__RecurringDonations {
   fun givenACurrentDonation_whenIPressCancel_thenIExpectCancellationDialog() {
     initialiseActiveSubscription()
 
-    ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
 
     rxRule.defaultTestScheduler.triggerActions()
 
@@ -123,7 +123,7 @@ class CheckoutFlowActivityTest__RecurringDonations {
   fun givenAPendingRecurringDonation_whenILoadScreen_thenIExpectDisabledUpgradeButton() {
     initialisePendingSubscription()
 
-    ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
 
     rxRule.defaultTestScheduler.triggerActions()
 
@@ -136,7 +136,7 @@ class CheckoutFlowActivityTest__RecurringDonations {
   fun givenSubscriberPermitAcquisitionFails_whenISubscribe_thenIExpectPaymentSetupErrorDialog() {
     failDonationPermitAcquisition()
 
-    val scenario = ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    val scenario = rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     rxRule.defaultTestScheduler.triggerActions()
 
     scrollToDescendant(R.id.recycler, withText(R.string.DonateToSignalFragment__continue), rxRule.defaultTestScheduler)
@@ -156,7 +156,7 @@ class CheckoutFlowActivityTest__RecurringDonations {
       failure(402)
     }
 
-    val scenario = ActivityScenario.launch<CheckoutFlowActivity>(intent)
+    val scenario = rxRule.defaultTestScheduler.launchAndFlush<CheckoutFlowActivity>(intent)
     rxRule.defaultTestScheduler.triggerActions()
 
     scrollToDescendant(R.id.recycler, withText(R.string.DonateToSignalFragment__continue), rxRule.defaultTestScheduler)
