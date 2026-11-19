@@ -142,7 +142,7 @@ sealed class ConversationListViewModel(
     Flowable.merge(
       RxDatabaseObserver
         .conversationList
-        .debounce(250, TimeUnit.MILLISECONDS),
+        .publish { changes -> Flowable.merge(changes.take(1), changes.skip(1).debounce(250, TimeUnit.MILLISECONDS)) },
       RxDatabaseObserver
         .chatFolders
         .throttleLatest(500, TimeUnit.MILLISECONDS)
@@ -232,12 +232,19 @@ sealed class ConversationListViewModel(
   private fun loadCurrentFolders() {
     val folders = ChatFoldersRepository.getCurrentFolders()
 
-    val unreadCountAndEmptyAndMutedStatus: Map<Long, Triple<Int, Boolean, Boolean>> = if (folders.size > 1) {
-      ChatFoldersRepository.getUnreadCountAndEmptyAndMutedStatusForFolders(folders)
-    } else {
-      emptyMap()
+    if (folders.size <= 1) {
+      setFolders(folders, emptyMap())
+      return
     }
 
+    if (currentFolder.id == -1L) {
+      setFolders(folders, emptyMap())
+    }
+
+    setFolders(folders, ChatFoldersRepository.getUnreadCountAndEmptyAndMutedStatusForFolders(folders))
+  }
+
+  private fun setFolders(folders: List<ChatFolderRecord>, unreadCountAndEmptyAndMutedStatus: Map<Long, Triple<Int, Boolean, Boolean>>) {
     val selectedFolderId = if (currentFolder.id == -1L) {
       folders.firstOrNull()?.id
     } else {
