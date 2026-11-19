@@ -276,6 +276,12 @@ class MainActivity :
   private val megaphoneActionController = MainMegaphoneActionController()
   private val mainNavigationCallback: (MainListRoute) -> Unit = { mainNavigationViewModel.onEvent(MainNavigationEvents.GoToTab(it)) }
 
+  private val appForegroundListener = object : AppForegroundObserver.Listener {
+    override fun onForeground() {
+      mainNavigationViewModel.onEvent(MainNavigationEvents.RequestNextMegaphone)
+    }
+  }
+
   override val googlePayRepository: GooglePayRepository by lazy { GooglePayRepository(this) }
   override val googlePayResultPublisher: Subject<GooglePayComponent.GooglePayResult> = PublishSubject.create()
 
@@ -296,11 +302,7 @@ class MainActivity :
     super.onCreate(savedInstanceState, ready)
     navigator = MainNavigator(this, mainNavigationViewModel)
 
-    AppForegroundObserver.addListener(object : AppForegroundObserver.Listener {
-      override fun onForeground() {
-        mainNavigationViewModel.onEvent(MainNavigationEvents.RequestNextMegaphone)
-      }
-    })
+    AppForegroundObserver.addListener(appForegroundListener)
 
     UnreadPaymentsLiveData().observe(this) { unread ->
       toolbarViewModel.setHasUnreadPayments(unread.isPresent)
@@ -775,6 +777,11 @@ class MainActivity :
     hasBeenOffScreen = true
     coverHold = CoverHold.NONE
     SplashScreenUtil.setSplashScreenThemeIfNecessary(this, SignalStore.settings.theme)
+  }
+
+  override fun onDestroy() {
+    AppForegroundObserver.removeListener(appForegroundListener)
+    super.onDestroy()
   }
 
   @Suppress("OVERRIDE_DEPRECATION")
