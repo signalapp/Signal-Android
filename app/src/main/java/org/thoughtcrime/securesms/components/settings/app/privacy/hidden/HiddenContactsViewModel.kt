@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.update
 import org.signal.appsettings.hiddencontacts.HiddenContactsEvent
 import org.signal.appsettings.hiddencontacts.HiddenContactsState
 import org.signal.appsettings.hiddencontacts.HiddenContactsState.Dialog
+import org.signal.appsettings.hiddencontacts.HiddenContactsState.Snackbar
 import org.signal.appsettings.routes.AppSettingsNavigationEvent
 import org.signal.appsettings.routes.navigateBack
 import org.signal.core.ui.compose.EventDrivenViewModel
@@ -39,7 +40,30 @@ class HiddenContactsViewModel(
         refresh()
       }
       HiddenContactsEvent.NavigateBackClicked -> {
-        parentEventEmitter.navigateBack()
+        if (_state.value.isPickingContact) {
+          _state.update { it.copy(isPickingContact = false) }
+        } else {
+          parentEventEmitter.navigateBack()
+        }
+      }
+      HiddenContactsEvent.AddContactClicked -> {
+        _state.update { it.copy(isPickingContact = true) }
+      }
+      is HiddenContactsEvent.ContactPicked -> {
+        if (!_state.value.isPickingContact) {
+          return
+        }
+
+        val contact = repository.getContact(event.id)
+        _state.update { it.copy(dialog = Dialog.ConfirmHide(contact)) }
+      }
+      HiddenContactsEvent.HideConfirmed -> {
+        val dialog = _state.value.dialog as? Dialog.ConfirmHide ?: return
+
+        _state.update { it.copy(dialog = Dialog.None, isPickingContact = false) }
+        repository.hide(dialog.contact.id)
+        refresh()
+        _state.update { it.copy(snackbar = Snackbar.Hidden(dialog.contact.name)) }
       }
       is HiddenContactsEvent.ContactClicked -> {
         val contact = _state.value.contacts.firstOrNull { it.id == event.id } ?: return
@@ -51,9 +75,13 @@ class HiddenContactsViewModel(
         _state.update { it.copy(dialog = Dialog.None) }
         repository.unhide(dialog.contact.id)
         refresh()
+        _state.update { it.copy(snackbar = Snackbar.Unhidden(dialog.contact.name)) }
       }
       HiddenContactsEvent.DialogDismissed -> {
         _state.update { it.copy(dialog = Dialog.None) }
+      }
+      HiddenContactsEvent.SnackbarDismissed -> {
+        _state.update { it.copy(snackbar = Snackbar.None) }
       }
     }
   }

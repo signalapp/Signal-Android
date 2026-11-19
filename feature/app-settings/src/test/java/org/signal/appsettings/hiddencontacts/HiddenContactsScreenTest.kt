@@ -6,8 +6,12 @@
 package org.signal.appsettings.hiddencontacts
 
 import android.app.Application
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -34,7 +38,7 @@ class HiddenContactsScreenTest {
   private val interactionEvents: List<HiddenContactsEvent>
     get() = events.filterNot { it == HiddenContactsEvent.ScreenResumed }
 
-  private val alice = HiddenContactsState.Contact(RecipientId.from(1), "Alice")
+  private val alice = HiddenContactsState.Contact(RecipientId.from(1), "Alice", hiddenDate = "12/11/2026")
   private val bob = HiddenContactsState.Contact(RecipientId.from(2), "Bob")
 
   @Test
@@ -60,6 +64,81 @@ class HiddenContactsScreenTest {
     composeTestRule.onNodeWithText("Alice").assertIsDisplayed()
     composeTestRule.onNodeWithText("Bob").assertIsDisplayed()
     composeTestRule.onNodeWithTag(HiddenContactsTestTags.TEXT_EMPTY).assertDoesNotExist()
+  }
+
+  @Test
+  fun `the date a contact was hidden is only shown when it is known`() {
+    setContent(createState())
+
+    composeTestRule.onNodeWithText("12/11/2026").assertIsDisplayed()
+    composeTestRule.onAllNodesWithTag(HiddenContactsTestTags.TEXT_CONTACT_DATE, useUnmergedTree = true).assertCountEquals(1)
+  }
+
+  @Test
+  fun `clicking add a contact emits AddContactClicked`() {
+    setContent(createState())
+
+    composeTestRule.onNodeWithTag(HiddenContactsTestTags.ROW_ADD_CONTACT).performClick()
+
+    assertThat(interactionEvents).containsExactly(HiddenContactsEvent.AddContactClicked)
+  }
+
+  @Test
+  fun `add a contact is offered when nobody is hidden`() {
+    setContent(createState(contacts = emptyList()))
+
+    composeTestRule.onNodeWithTag(HiddenContactsTestTags.ROW_ADD_CONTACT).assertIsDisplayed()
+  }
+
+  @Test
+  fun `picking a contact shows the picker instead of the list`() {
+    setContent(createState(isPickingContact = true))
+
+    composeTestRule.onNodeWithText("Select contact").assertIsDisplayed()
+    composeTestRule.onNodeWithTag(HiddenContactsTestTags.PICKER).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(HiddenContactsTestTags.SCROLLER).assertDoesNotExist()
+  }
+
+  @Test
+  fun `a contact chosen in the picker emits ContactPicked`() {
+    setContent(createState(isPickingContact = true))
+
+    composeTestRule.onNodeWithText("Pick Bob").performClick()
+
+    assertThat(interactionEvents).containsExactly(HiddenContactsEvent.ContactPicked(bob.id))
+  }
+
+  @Test
+  fun `confirming the hide dialog emits HideConfirmed`() {
+    setContent(createState(isPickingContact = true, dialog = HiddenContactsState.Dialog.ConfirmHide(bob)))
+
+    composeTestRule.onNodeWithText("Hide Bob?").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Hide").performClick()
+
+    assertThat(interactionEvents).containsExactly(HiddenContactsEvent.HideConfirmed)
+  }
+
+  @Test
+  fun `cancelling the hide dialog emits DialogDismissed`() {
+    setContent(createState(isPickingContact = true, dialog = HiddenContactsState.Dialog.ConfirmHide(bob)))
+
+    composeTestRule.onNodeWithText("Cancel").performClick()
+
+    assertThat(interactionEvents).containsExactly(HiddenContactsEvent.DialogDismissed)
+  }
+
+  @Test
+  fun `the hidden snackbar names the contact`() {
+    setContent(createState(snackbar = HiddenContactsState.Snackbar.Hidden("Bob")))
+
+    composeTestRule.onNodeWithText("Bob has been hidden").assertIsDisplayed()
+  }
+
+  @Test
+  fun `the unhidden snackbar names the contact`() {
+    setContent(createState(snackbar = HiddenContactsState.Snackbar.Unhidden("Alice")))
+
+    composeTestRule.onNodeWithText("Alice has been unhidden").assertIsDisplayed()
   }
 
   @Test
@@ -108,7 +187,13 @@ class HiddenContactsScreenTest {
     composeTestRule.setContent {
       HiddenContactsScreen(
         state = state,
-        onEvent = { events += it }
+        onEvent = { events += it },
+        contactPicker = { onContactPicked, modifier ->
+          Text(
+            text = "Pick Bob",
+            modifier = modifier.clickable { onContactPicked(bob.id) }
+          )
+        }
       )
     }
   }
@@ -116,12 +201,16 @@ class HiddenContactsScreenTest {
   private fun createState(
     contacts: List<HiddenContactsState.Contact> = listOf(alice, bob),
     isLoading: Boolean = false,
-    dialog: HiddenContactsState.Dialog = HiddenContactsState.Dialog.None
+    isPickingContact: Boolean = false,
+    dialog: HiddenContactsState.Dialog = HiddenContactsState.Dialog.None,
+    snackbar: HiddenContactsState.Snackbar = HiddenContactsState.Snackbar.None
   ): HiddenContactsState {
     return HiddenContactsState(
       contacts = contacts,
       isLoading = isLoading,
-      dialog = dialog
+      isPickingContact = isPickingContact,
+      dialog = dialog,
+      snackbar = snackbar
     )
   }
 }

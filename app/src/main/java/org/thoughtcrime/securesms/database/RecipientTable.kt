@@ -35,6 +35,7 @@ import org.signal.core.util.nullIfEmpty
 import org.signal.core.util.optionalString
 import org.signal.core.util.or
 import org.signal.core.util.readToList
+import org.signal.core.util.readToMap
 import org.signal.core.util.readToSet
 import org.signal.core.util.readToSingleBoolean
 import org.signal.core.util.readToSingleInt
@@ -150,6 +151,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     const val BLOCKED = "blocked"
     const val BLOCKED_AT = "blocked_at"
     const val HIDDEN = "hidden"
+    const val HIDDEN_AT = "hidden_at"
     const val PROFILE_KEY = "profile_key"
     const val EXPIRING_PROFILE_KEY_CREDENTIAL = "profile_key_credential"
     const val PROFILE_SHARING = "profile_sharing"
@@ -286,7 +288,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
         $BLOCKED_AT INTEGER DEFAULT 0,
         $UNREAD_REMINDER INTEGER DEFAULT ${NotificationSetting.SYSTEM_DEFAULT.id},
         $SHARED_GIVEN_NAME TEXT DEFAULT NULL,
-        $SHARED_FAMILY_NAME TEXT DEFAULT NULL
+        $SHARED_FAMILY_NAME TEXT DEFAULT NULL,
+        $HIDDEN_AT INTEGER DEFAULT 0
       )
       """
 
@@ -740,13 +743,16 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       .readToList { RecipientTableCursorUtil.getRecord(context, it) }
   }
 
-  fun getHiddenIds(): List<RecipientId> {
+  /**
+   * Everyone who is hidden, mapped to when they were hidden. The time is 0 if they were hidden before we stored it or on another device.
+   */
+  fun getHiddenIdsWithTimestamps(): Map<RecipientId, Long> {
     return readableDatabase
-      .select(ID)
+      .select(ID, HIDDEN_AT)
       .from(TABLE_NAME)
       .where("$HIDDEN != ? AND $TYPE = ?", Recipient.HiddenState.NOT_HIDDEN.serialize(), RecipientType.INDIVIDUAL.id)
       .run()
-      .readToList { RecipientId.from(it.requireLong(ID)) }
+      .readToMap { RecipientId.from(it.requireLong(ID)) to it.requireLong(HIDDEN_AT) }
   }
 
   fun getHiddenCount(): Int {
@@ -2263,17 +2269,17 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
   }
 
   fun markHidden(id: RecipientId, clearProfileKey: Boolean = false, showMessageRequest: Boolean = false) {
-    val contentValues = if (clearProfileKey) {
-      contentValuesOf(
-        HIDDEN to if (showMessageRequest) Recipient.HiddenState.HIDDEN_MESSAGE_REQUEST.serialize() else Recipient.HiddenState.HIDDEN.serialize(),
-        PROFILE_SHARING to 0,
-        PROFILE_KEY to null
-      )
+    val contentValues = contentValuesOf(PROFILE_SHARING to 0)
+
+    if (showMessageRequest) {
+      contentValues.put(HIDDEN, Recipient.HiddenState.HIDDEN_MESSAGE_REQUEST.serialize())
     } else {
-      contentValuesOf(
-        HIDDEN to if (showMessageRequest) Recipient.HiddenState.HIDDEN_MESSAGE_REQUEST.serialize() else Recipient.HiddenState.HIDDEN.serialize(),
-        PROFILE_SHARING to 0
-      )
+      contentValues.put(HIDDEN, Recipient.HiddenState.HIDDEN.serialize())
+      contentValues.put(HIDDEN_AT, System.currentTimeMillis())
+    }
+
+    if (clearProfileKey) {
+      contentValues.putNull(PROFILE_KEY)
     }
 
     val updated = writableDatabase.update(TABLE_NAME, contentValues, "$ID_WHERE AND $TYPE = ?", SqlUtil.buildArgs(id, RecipientType.INDIVIDUAL.id)) > 0
@@ -2295,6 +2301,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
 
     if (enabled) {
       contentValues.put(HIDDEN, 0)
+      contentValues.put(HIDDEN_AT, 0)
     }
 
     val profiledUpdated = update(id, contentValues)
@@ -4307,7 +4314,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
 
       val values = contentValuesOf(
         PROFILE_SHARING to 1,
-        HIDDEN to 0
+        HIDDEN to 0,
+        HIDDEN_AT to 0
       )
 
       writableDatabase.update(TABLE_NAME, values, query.where, query.whereArgs)
@@ -4705,6 +4713,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
 
     if (primaryRecord.profileSharing || secondaryRecord.profileSharing) {
       uuidValues.put(HIDDEN, 0)
+      uuidValues.put(HIDDEN_AT, 0)
     }
 
     if (primaryRecord.profileKey != null) {
@@ -4771,6 +4780,9 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       put(MUTE_UNTIL, contact.proto.mutedUntilTimestamp)
       put(STORAGE_SERVICE_ID, Base64.encodeWithPadding(contact.id.raw))
       put(HIDDEN, contact.proto.hidden)
+      if (!contact.proto.hidden) {
+        put(HIDDEN_AT, 0)
+      }
       put(PNI_SIGNATURE_VERIFIED, (contact.proto.pniSignatureVerified && contact.proto.signalPni?.isValid == true).toInt())
       put(NICKNAME_GIVEN_NAME, nickname.givenName.nullIfBlank())
       put(NICKNAME_FAMILY_NAME, nickname.familyName.nullIfBlank())
@@ -4892,6 +4904,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       REGISTERED to RegisteredState.UNKNOWN.id,
       UNREGISTERED_TIMESTAMP to 0,
       HIDDEN to 0,
+      HIDDEN_AT to 0,
       PROFILE_KEY to null,
       EXPIRING_PROFILE_KEY_CREDENTIAL to null,
       PROFILE_SHARING to 0,

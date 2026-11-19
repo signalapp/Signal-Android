@@ -13,7 +13,7 @@ class HiddenContactsLayoutTest : SignalLayoutStressTest() {
 
   private val populated = HiddenContactsState(
     contacts = listOf(
-      HiddenContactsState.Contact(RecipientId.from(1), "Alexandria Montgomery-Fitzgerald von Hohenzollern-Sigmaringen the Third"),
+      HiddenContactsState.Contact(RecipientId.from(1), "Alexandria Montgomery-Fitzgerald von Hohenzollern-Sigmaringen the Third", hiddenDate = "12/11/2026"),
       HiddenContactsState.Contact(RecipientId.from(2), "Bo"),
       HiddenContactsState.Contact(RecipientId.from(3), "+1 (555) 555-5555")
     ),
@@ -35,6 +35,21 @@ class HiddenContactsLayoutTest : SignalLayoutStressTest() {
   @Test
   fun `populated`() = assertPassesLayoutChecks(ignoreTags = ellipsized) {
     HiddenContactsScreen(state = populated, onEvent = {})
+  }
+
+  @Test
+  fun `showing a snackbar`() = assertPassesLayoutChecks(ignoreTags = ellipsized) {
+    HiddenContactsScreen(state = populated.copy(snackbar = HiddenContactsState.Snackbar.Hidden(populated.contacts[1].name)), onEvent = {})
+  }
+
+  @Test
+  fun `picking a contact`() = assertPassesLayoutChecks {
+    HiddenContactsScreen(state = populated.copy(isPickingContact = true), onEvent = {})
+  }
+
+  @Test
+  fun `confirming a hide`() = assertPassesLayoutChecks {
+    HiddenContactsScreen(state = populated.copy(isPickingContact = true, dialog = HiddenContactsState.Dialog.ConfirmHide(populated.contacts[0])), onEvent = {})
   }
 
   @Test

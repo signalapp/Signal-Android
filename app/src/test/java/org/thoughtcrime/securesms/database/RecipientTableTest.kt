@@ -30,6 +30,7 @@ import org.signal.core.util.CursorUtil
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.profiles.ProfileName
+import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientCreator
 import org.thoughtcrime.securesms.releasechannel.ReleaseChannel
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
@@ -51,6 +52,54 @@ class RecipientTableTest {
   fun setUp() {
     target = recipients.createRecipient("Target Person")
     other = recipients.createRecipient("Other Person")
+  }
+
+  @Test
+  fun `hiding a recipient records when they were hidden`() {
+    SignalDatabase.recipients.markHidden(target)
+
+    assertTrue(SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target) > 0)
+  }
+
+  @Test
+  fun `moving a hidden recipient to a message request keeps their hidden time`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN_AT to 1234L)
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    SignalDatabase.recipients.markHidden(target, clearProfileKey = false, showMessageRequest = true)
+
+    assertEquals(1234L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
+  }
+
+  @Test
+  fun `moving a hidden recipient to a message request keeps an unknown hidden time unknown`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN_AT to 0L)
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    SignalDatabase.recipients.markHidden(target, clearProfileKey = false, showMessageRequest = true)
+
+    assertEquals(0L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
+  }
+
+  @Test
+  fun `unhiding a recipient clears their hidden time`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.setProfileSharing(target, true)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN to Recipient.HiddenState.HIDDEN.serialize())
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    assertEquals(0L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
   }
 
   @Test

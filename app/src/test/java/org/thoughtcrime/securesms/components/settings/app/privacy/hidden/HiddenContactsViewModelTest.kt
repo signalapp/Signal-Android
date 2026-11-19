@@ -27,6 +27,7 @@ import org.junit.Test
 import org.signal.appsettings.hiddencontacts.HiddenContactsEvent
 import org.signal.appsettings.hiddencontacts.HiddenContactsState.Contact
 import org.signal.appsettings.hiddencontacts.HiddenContactsState.Dialog
+import org.signal.appsettings.hiddencontacts.HiddenContactsState.Snackbar
 import org.signal.appsettings.routes.AppSettingsNavigationEvent
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
@@ -41,6 +42,7 @@ class HiddenContactsViewModelTest {
 
   private val alice = Contact(RecipientId.from(1), "Alice")
   private val bob = Contact(RecipientId.from(2), "Bob")
+  private val carol = Contact(RecipientId.from(3), "Carol")
 
   private val repository = mockk<HiddenContactsRepository>()
   private val navigationEvents = mutableListOf<AppSettingsNavigationEvent>()
@@ -51,6 +53,8 @@ class HiddenContactsViewModelTest {
     Dispatchers.setMain(testDispatcher)
 
     coEvery { repository.getHiddenContacts() } answers { hidden }
+    coEvery { repository.getContact(carol.id) } returns carol
+    coEvery { repository.hide(any()) } answers { hidden = hidden + carol }
     coEvery { repository.unhide(any()) } answers { hidden = hidden.filterNot { it.id == firstArg<RecipientId>() } }
   }
 
@@ -87,6 +91,94 @@ class HiddenContactsViewModelTest {
   }
 
   @Test
+  fun `NavigateBackClicked while picking a contact returns to the list`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.AddContactClicked)
+    viewModel.onEvent(HiddenContactsEvent.NavigateBackClicked)
+
+    assertThat(viewModel.state.value.isPickingContact).isFalse()
+    assertThat(navigationEvents).isEmpty()
+  }
+
+  @Test
+  fun `AddContactClicked starts picking a contact`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.AddContactClicked)
+
+    assertThat(viewModel.state.value.isPickingContact).isTrue()
+  }
+
+  @Test
+  fun `ContactPicked asks for confirmation before hiding`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.AddContactClicked)
+    viewModel.onEvent(HiddenContactsEvent.ContactPicked(carol.id))
+
+    assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.ConfirmHide(carol))
+    coVerify(exactly = 0) { repository.hide(any()) }
+  }
+
+  @Test
+  fun `ContactPicked is ignored when not picking a contact`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.ContactPicked(carol.id))
+
+    assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.None)
+  }
+
+  @Test
+  fun `HideConfirmed hides the contact, returns to the reloaded list, and shows a snackbar`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.AddContactClicked)
+    viewModel.onEvent(HiddenContactsEvent.ContactPicked(carol.id))
+    viewModel.onEvent(HiddenContactsEvent.HideConfirmed)
+
+    coVerify(exactly = 1) { repository.hide(carol.id) }
+    assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.None)
+    assertThat(viewModel.state.value.isPickingContact).isFalse()
+    assertThat(viewModel.state.value.contacts).containsExactly(alice, bob, carol)
+    assertThat(viewModel.state.value.snackbar).isEqualTo(Snackbar.Hidden("Carol"))
+  }
+
+  @Test
+  fun `HideConfirmed does nothing without a confirmation dialog`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.HideConfirmed)
+
+    coVerify(exactly = 0) { repository.hide(any()) }
+  }
+
+  @Test
+  fun `DialogDismissed while confirming a hide keeps picking a contact`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.AddContactClicked)
+    viewModel.onEvent(HiddenContactsEvent.ContactPicked(carol.id))
+    viewModel.onEvent(HiddenContactsEvent.DialogDismissed)
+
+    assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.None)
+    assertThat(viewModel.state.value.isPickingContact).isTrue()
+    coVerify(exactly = 0) { repository.hide(any()) }
+  }
+
+  @Test
+  fun `SnackbarDismissed clears the snackbar`() = runTest(testDispatcher) {
+    val viewModel = createLoadedViewModel()
+
+    viewModel.onEvent(HiddenContactsEvent.ContactClicked(bob.id))
+    viewModel.onEvent(HiddenContactsEvent.UnhideConfirmed)
+    viewModel.onEvent(HiddenContactsEvent.SnackbarDismissed)
+
+    assertThat(viewModel.state.value.snackbar).isEqualTo(Snackbar.None)
+  }
+
+  @Test
   fun `ContactClicked asks for confirmation before unhiding`() = runTest(testDispatcher) {
     val viewModel = createLoadedViewModel()
 
@@ -115,6 +207,7 @@ class HiddenContactsViewModelTest {
     coVerify(exactly = 1) { repository.unhide(bob.id) }
     assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.None)
     assertThat(viewModel.state.value.contacts).containsExactly(alice)
+    assertThat(viewModel.state.value.snackbar).isEqualTo(Snackbar.Unhidden("Bob"))
   }
 
   @Test

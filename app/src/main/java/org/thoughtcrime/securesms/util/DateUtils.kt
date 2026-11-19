@@ -325,6 +325,11 @@ object DateUtils : android.text.format.DateUtils() {
     return timestamp.toDateString("MMM d yyyy", locale)
   }
 
+  /** A numbers-only date that includes the year, like 12/11/2026. */
+  fun formatNumericDateWithYear(locale: Locale, timestamp: Long): String {
+    return timestamp.toDateString("MM/dd/yyyy", locale)
+  }
+
   /**
    * True if the two timestamps occur on the same day, otherwise false.
    */
