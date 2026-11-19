@@ -90,7 +90,7 @@ class MainToolbarViewModel : ViewModel() {
     setToolbarMode(MainToolbarMode.BASIC, destination = MainListRoute.Chats)
   }
 
-  fun presentToolbarForStoriesLandingFragment() {
+  fun presentToolbarForStoriesLanding() {
     setToolbarMode(MainToolbarMode.FULL, destination = MainListRoute.Stories)
   }
 

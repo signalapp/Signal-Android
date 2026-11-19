@@ -402,7 +402,7 @@ class MainActivity :
           MainListRoute.Chats -> toolbarViewModel.presentToolbarForConversationListFragment()
           MainListRoute.Archive -> toolbarViewModel.presentToolbarForConversationListArchiveFragment()
           MainListRoute.Calls -> toolbarViewModel.presentToolbarForCallLogFragment()
-          MainListRoute.Stories -> toolbarViewModel.presentToolbarForStoriesLandingFragment()
+          MainListRoute.Stories -> toolbarViewModel.presentToolbarForStoriesLanding()
         }
       }
 

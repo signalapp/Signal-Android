@@ -31,7 +31,6 @@ import org.thoughtcrime.securesms.compose.FragmentBackPressedState
 import org.thoughtcrime.securesms.compose.GraphNavHostFragment
 import org.thoughtcrime.securesms.main.MainDetailRoute
 import org.thoughtcrime.securesms.stories.archive.StoryArchiveScreen
-import org.thoughtcrime.securesms.stories.landing.StoriesLandingFragment
 import org.thoughtcrime.securesms.stories.my.MyStoriesFragment
 
 fun EntryProviderScope<NavKey>.registerStoriesTabDetailRoutes() {
@@ -52,18 +51,6 @@ fun EntryProviderScope<NavKey>.registerStoriesTabDetailRoutes() {
   ) {
     StoryPrivacySettingsEntry()
   }
-}
-
-/**
- * List pane content for the stories tab.
- */
-@Composable
-fun StoriesListPane(modifier: Modifier = Modifier) {
-  AndroidFragment(
-    clazz = StoriesLandingFragment::class.java,
-    fragmentState = rememberFragmentState(),
-    modifier = modifier
-  )
 }
 
 @Composable
