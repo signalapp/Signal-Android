@@ -1,10 +1,16 @@
 package org.thoughtcrime.securesms.conversationlist
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
+import androidx.core.view.marginStart
+import androidx.core.view.updateLayoutParams
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFolderContextMenu
 import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFolderRecord
@@ -12,6 +18,7 @@ import org.thoughtcrime.securesms.util.adapter.mapping.LayoutFactory
 import org.thoughtcrime.securesms.util.adapter.mapping.MappingAdapter
 import org.thoughtcrime.securesms.util.adapter.mapping.MappingViewHolder
 import org.thoughtcrime.securesms.util.visible
+import kotlin.math.roundToInt
 import org.signal.core.ui.R as CoreUiR
 
 /**
@@ -27,14 +34,24 @@ class ChatFolderAdapter(val callbacks: Callbacks) : MappingAdapter() {
 
     private val name: TextView = findViewById(R.id.name)
     private val unreadCount: TextView = findViewById(R.id.unread_count)
+    private val unreadCountMarginStart: Int = unreadCount.marginStart
+    private var unreadCountAnimator: ValueAnimator? = null
 
     override fun bind(model: ChatFolderMappingModel) {
       itemView.isSelected = model.isSelected
 
       val folder = model.chatFolder
       name.text = getName(itemView.context, folder)
-      unreadCount.visible = model.unreadCount > 0
       unreadCount.text = if (model.unreadCount > 99) itemView.context.getString(R.string.ChatFolderAdapter__99p) else model.unreadCount.toString()
+
+      val showUnreadCount = model.unreadCount > 0
+      if (showUnreadCount && !unreadCount.visible && payload.contains(ChatFolderMappingModel.UNREAD_COUNT_CHANGED)) {
+        animateInUnreadCount()
+      } else {
+        unreadCountAnimator?.cancel()
+        unreadCount.visible = showUnreadCount
+      }
+
       itemView.setOnClickListener {
         callbacks.onChatFolderClicked(model.chatFolder)
       }
@@ -67,6 +84,47 @@ class ChatFolderAdapter(val callbacks: Callbacks) : MappingAdapter() {
       }
     }
 
+    /**
+     * Grows the unread count in from nothing, so the chips beside it slide over rather than jump.
+     */
+    private fun animateInUnreadCount() {
+      unreadCount.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+      val targetWidth = unreadCount.measuredWidth
+
+      unreadCount.visible = true
+      setUnreadCountProgress(0f, targetWidth)
+
+      unreadCountAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = UNREAD_COUNT_ANIMATION_DURATION
+        interpolator = FastOutSlowInInterpolator()
+        addUpdateListener { setUnreadCountProgress(it.animatedValue as Float, targetWidth) }
+        doOnEnd {
+          unreadCountAnimator = null
+          unreadCount.alpha = 1f
+          unreadCount.scaleX = 1f
+          unreadCount.scaleY = 1f
+          unreadCount.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            width = ViewGroup.LayoutParams.WRAP_CONTENT
+            marginStart = unreadCountMarginStart
+          }
+        }
+        start()
+      }
+    }
+
+    private fun setUnreadCountProgress(progress: Float, targetWidth: Int) {
+      val fadeProgress = ((progress - 0.3f) / 0.7f).coerceIn(0f, 1f)
+      val scale = 0.6f + 0.4f * fadeProgress
+
+      unreadCount.alpha = fadeProgress
+      unreadCount.scaleX = scale
+      unreadCount.scaleY = scale
+      unreadCount.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+        width = (targetWidth * progress).roundToInt()
+        marginStart = (unreadCountMarginStart * progress).roundToInt()
+      }
+    }
+
     private fun getName(context: Context, folder: ChatFolderRecord): String {
       return if (folder.folderType == ChatFolderRecord.FolderType.ALL) {
         context.getString(R.string.ChatFoldersFragment__all_chats)
@@ -74,6 +132,10 @@ class ChatFolderAdapter(val callbacks: Callbacks) : MappingAdapter() {
         folder.name
       }
     }
+  }
+
+  companion object {
+    private const val UNREAD_COUNT_ANIMATION_DURATION = 250L
   }
 
   interface Callbacks {

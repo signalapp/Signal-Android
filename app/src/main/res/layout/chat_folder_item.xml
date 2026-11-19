@@ -27,6 +27,7 @@
         android:layout_marginStart="4dp"
         android:background="@drawable/unread_count_background_new"
         android:includeFontPadding="false"
+        android:maxLines="1"
         android:minWidth="16dp"
         android:gravity="center"
         android:paddingHorizontal="4dp"
