@@ -1960,7 +1960,7 @@ private fun Cursor.toBackupMessageRecord(skipIds: Set<Long>, backupStartTime: Lo
     sealedSender = this.requireBoolean(MessageTable.UNIDENTIFIED),
     linkPreview = this.requireString(MessageTable.LINK_PREVIEWS),
     sharedContacts = this.requireString(MessageTable.SHARED_CONTACTS),
-    quoteTargetSentTimestamp = this.requireLong(MessageTable.QUOTE_ID).clampToValidBackupRange(),
+    quoteTargetSentTimestamp = this.requireLong(MessageTable.QUOTE_ID),
     quoteAuthor = this.requireLong(MessageTable.QUOTE_AUTHOR),
     quoteBody = this.requireString(MessageTable.QUOTE_BODY),
     quoteMissing = this.requireBoolean(MessageTable.QUOTE_MISSING),
