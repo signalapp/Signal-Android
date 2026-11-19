@@ -139,6 +139,7 @@ include(":feature:chat-settings")
 include(":feature:media-keyboard")
 include(":feature:media-viewer")
 include(":feature:media-overview")
+include(":feature:contact-management")
 
 // Demo apps
 include(":demo:paging")

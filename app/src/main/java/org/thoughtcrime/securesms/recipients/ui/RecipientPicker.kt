@@ -320,9 +320,10 @@ private suspend fun showItemContextMenu(
     Recipient.resolved(contactSearchKey.requireRecipientSearchKey().recipientId)
   }
 
+  val contactDelete = RemoteConfig.contactDelete
   val actions = buildList {
     val messageItem = ActionItem(
-      iconRes = CoreUiR.drawable.ic_chat_message_24,
+      iconRes = if (contactDelete) CoreUiR.drawable.symbol_chat_24 else CoreUiR.drawable.ic_chat_message_24,
       title = context.getString(R.string.NewConversationActivity__message),
       tintRes = CoreUiR.color.signal_colorOnSurface,
       action = { callbacks.onMessage(recipient.id) }
@@ -331,7 +332,7 @@ private suspend fun showItemContextMenu(
 
     if (!recipient.isSelf && !recipient.isGroup && recipient.isRegistered) {
       val voiceCallItem = ActionItem(
-        iconRes = R.drawable.ic_phone_right_24,
+        iconRes = if (contactDelete) CoreUiR.drawable.symbol_phone_24 else R.drawable.ic_phone_right_24,
         title = context.getString(R.string.NewConversationActivity__audio_call),
         tintRes = CoreUiR.color.signal_colorOnSurface,
         action = { callbacks.onVoiceCall(recipient) }
@@ -341,7 +342,7 @@ private suspend fun showItemContextMenu(
 
     if (!recipient.isSelf && !recipient.isMmsGroup && recipient.isRegistered) {
       val videoCallItem = ActionItem(
-        iconRes = R.drawable.ic_video_call_24,
+        iconRes = if (contactDelete) CoreUiR.drawable.symbol_video_24 else R.drawable.ic_video_call_24,
         title = context.getString(R.string.NewConversationActivity__video_call),
         tintRes = CoreUiR.color.signal_colorOnSurface,
         action = { callbacks.onVideoCall(recipient) }
@@ -351,8 +352,8 @@ private suspend fun showItemContextMenu(
 
     if (!recipient.isSelf && !recipient.isGroup) {
       val removeItem = ActionItem(
-        iconRes = if (RemoteConfig.contactDelete) CoreUiR.drawable.symbol_visible_slash_24 else R.drawable.ic_minus_circle_20,
-        title = context.getString(if (RemoteConfig.contactDelete) R.string.NewConversationActivity__hide else R.string.NewConversationActivity__remove),
+        iconRes = if (contactDelete) CoreUiR.drawable.symbol_x_circle_24 else R.drawable.ic_minus_circle_20,
+        title = context.getString(if (contactDelete) R.string.NewConversationActivity__hide else R.string.NewConversationActivity__remove),
         tintRes = CoreUiR.color.signal_colorOnSurface,
         action = { callbacks.onRemove(recipient) }
       )
@@ -361,12 +362,22 @@ private suspend fun showItemContextMenu(
 
     if (!recipient.isSelf) {
       val blockItem = ActionItem(
-        iconRes = R.drawable.ic_block_tinted_24,
+        iconRes = if (contactDelete) CoreUiR.drawable.symbol_block_24 else R.drawable.ic_block_tinted_24,
         title = context.getString(R.string.NewConversationActivity__block),
         tintRes = CoreUiR.color.signal_colorError,
         action = { callbacks.onBlock(recipient) }
       )
       add(blockItem)
+    }
+
+    if (contactDelete && !recipient.isSelf && !recipient.isGroup) {
+      val deleteItem = ActionItem(
+        iconRes = CoreUiR.drawable.symbol_trash_24,
+        title = context.getString(R.string.NewConversationActivity__delete),
+        tintRes = CoreUiR.color.signal_colorError,
+        action = { callbacks.onDelete(recipient) }
+      )
+      add(deleteItem)
     }
   }
 
@@ -434,6 +445,7 @@ class RecipientPickerCallbacks(
     fun onVoiceCall(recipient: Recipient)
     fun onVideoCall(recipient: Recipient)
     fun onRemove(recipient: Recipient)
+    fun onDelete(recipient: Recipient)
     fun onBlock(recipient: Recipient)
   }
 

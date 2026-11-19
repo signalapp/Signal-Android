@@ -116,6 +116,15 @@ class NewConversationViewModel : ViewModel() {
     }
   }
 
+  fun onRecipientDeleted(contactName: String) {
+    internalUiState.update {
+      it.copy(
+        shouldResetContactsList = true,
+        userMessage = Info.RecipientDeleted(contactName)
+      )
+    }
+  }
+
   fun showBlockConfirmation(recipient: Recipient) {
     internalUiState.update {
       it.copy(userMessage = Prompt.ConfirmBlockRecipient(recipient))
@@ -202,6 +211,9 @@ data class NewConversationUiState(
     sealed interface Info : UserMessage {
       data class RecipientRemoved(val recipient: Recipient) : Info
       data class RecipientBlocked(val recipient: Recipient) : Info
+      data class RecipientDeleted(val contactName: String) : Info {
+        override fun toString(): String = "RecipientDeleted"
+      }
       data class RecipientLookupFailed(val failure: RecipientRepository.LookupResult.Failure) : Info
       data object UserAlreadyInAnotherCall : Info
       data object ContactsRefreshFailed : Info

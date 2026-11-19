@@ -56,6 +56,7 @@ import org.thoughtcrime.securesms.BlockUnblockDialog
 import org.thoughtcrime.securesms.PassphraseRequiredActivity
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.settings.app.AppSettingsActivity
+import org.thoughtcrime.securesms.contacts.management.delete.DeleteContactActivity
 import org.thoughtcrime.securesms.conversation.NewConversationUiState.UserMessage
 import org.thoughtcrime.securesms.groups.ui.creategroup.CreateGroupActivity
 import org.thoughtcrime.securesms.profiles.manage.EditProfileActivity
@@ -126,6 +127,15 @@ private fun NewConversationScreen(
     }
   )
 
+  val deleteContactLauncher: ActivityResultLauncher<RecipientId> = rememberLauncherForActivityResult(
+    contract = DeleteContactActivity.Contract(),
+    onResult = { contactName ->
+      if (contactName != null) {
+        viewModel.onRecipientDeleted(contactName)
+      }
+    }
+  )
+
   val coroutineScope = rememberCoroutineScope()
   val callbacks = remember {
     object : NewConversationUiCallbacks {
@@ -142,6 +152,10 @@ private fun NewConversationScreen(
       override fun onRemove(recipient: Recipient) = viewModel.showRemoveConfirmation(recipient)
       override fun onRemoveConfirmed(recipient: Recipient) {
         coroutineScope.launch { viewModel.removeRecipient(recipient) }
+      }
+
+      override fun onDelete(recipient: Recipient) {
+        deleteContactLauncher.launch(recipient.id)
       }
 
       override fun onBlock(recipient: Recipient) = viewModel.showBlockConfirmation(recipient)
@@ -302,6 +316,7 @@ private interface NewConversationUiCallbacks :
     override fun onVideoCall(recipient: Recipient) = Unit
     override fun onRemove(recipient: Recipient) = Unit
     override fun onRemoveConfirmed(recipient: Recipient) = Unit
+    override fun onDelete(recipient: Recipient) = Unit
     override fun onBlock(recipient: Recipient) = Unit
     override fun onBlockConfirmed(recipient: Recipient) = Unit
     override fun onInviteToSignal() = Unit
@@ -379,6 +394,13 @@ private fun UserMessagesHost(
     is UserMessage.Info.RecipientBlocked -> LaunchedEffect(userMessage) {
       snackbarHostState.showSnackbar(
         message = resources.getString(R.string.NewConversationActivity__s_has_been_blocked, userMessage.recipient.getDisplayName(context))
+      )
+      onDismiss(userMessage)
+    }
+
+    is UserMessage.Info.RecipientDeleted -> LaunchedEffect(userMessage) {
+      snackbarHostState.showSnackbar(
+        message = resources.getString(R.string.NewConversationActivity__s_was_deleted, userMessage.contactName)
       )
       onDismiss(userMessage)
     }

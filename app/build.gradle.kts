@@ -728,6 +728,7 @@ dependencies {
   implementation(project(":feature:app-settings"))
   implementation(project(":feature:camera"))
   implementation(project(":feature:chat-settings"))
+  implementation(project(":feature:contact-management"))
   implementation(project(":feature:media-keyboard"))
   implementation(project(":feature:media-overview"))
   implementation(project(":feature:registration"))

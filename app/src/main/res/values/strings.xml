@@ -5166,6 +5166,10 @@
     <string name="NewConversationActivity__this_person_wont_appear">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
     <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
     <string name="NewConversationActivity__s_has_been_hidden">%1$s has been hidden</string>
+    <!-- Context menu item that permanently deletes a contact and everything associated with them -->
+    <string name="NewConversationActivity__delete">Delete</string>
+    <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__s_was_deleted">%1$s was deleted</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">%1$s has been blocked</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
