@@ -112,6 +112,10 @@ class DraftViewModel @JvmOverloads constructor(
     }
   }
 
+  suspend fun saveQuoteDraftInAuthorChat(authorId: RecipientId, quoteId: Long): Long {
+    return repository.saveQuoteDraftInAuthorChat(authorId, quoteId)
+  }
+
   fun clearQuoteDraft() {
     store.update {
       saveDraftsIfChanged(it, it.copy(quoteDraft = null))

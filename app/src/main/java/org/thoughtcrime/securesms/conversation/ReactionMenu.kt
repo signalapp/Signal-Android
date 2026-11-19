@@ -54,6 +54,10 @@ object ReactionMenu {
       add(CoreUiR.drawable.symbol_reply_24, R.string.conversation_selection__menu_reply, ReactionAction.REPLY)
     }
 
+    if (menuState.shouldShowReplyPrivatelyAction()) {
+      add(CoreUiR.drawable.symbol_person_reply_24, R.string.conversation_selection__menu_reply_privately, ReactionAction.REPLY_PRIVATELY)
+    }
+
     if (menuState.shouldShowEditAction()) {
       add(CoreUiR.drawable.symbol_edit_24, R.string.conversation_selection__menu_edit, ReactionAction.EDIT)
     }

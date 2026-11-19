@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.messages
 import android.content.Context
 import android.text.TextUtils
 import com.mobilecoin.lib.exceptions.SerializationException
+import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
@@ -88,6 +89,7 @@ import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.toPointer
 import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.toPointersWithinLimit
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.MmsException
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.notifications.v2.ConversationId
 import org.thoughtcrime.securesms.polls.Poll
@@ -449,7 +451,7 @@ object DataMessageProcessor {
           }
 
           parentStoryId = DirectReply(storyId)
-          quoteModel = QuoteModel(sentTimestamp, authorRecipientId, displayText, false, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
+          quoteModel = QuoteModel(sentTimestamp, authorRecipientId, displayText, QuoteMissingState.None, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
           expiresIn = message.expireTimerDuration
         } else {
           warn(envelope.clientTimestamp!!, "Story has reactions disabled. Dropping reaction.")
@@ -786,7 +788,7 @@ object DataMessageProcessor {
             bodyRanges = story.messageRanges
           }
 
-          quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipientId, displayText, false, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
+          quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipientId, displayText, QuoteMissingState.None, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
           expiresInMillis = message.expireTimerDuration
         } else {
           warn(envelope.clientTimestamp!!, "Story has replies disabled. Dropping reply.")
@@ -1545,9 +1547,32 @@ object DataMessageProcessor {
     }
 
     val authorId = Recipient.externalPush(ACI.parseOrThrow(quote.authorAci, quote.authorAciBinary)).id
+
+    if (quote.groupId != null && !isPrivateReplyAllowed(timestamp, authorId, senderRecipient, threadRecipient)) {
+      return null
+    }
+
+    val quoteGroupRecipientId = quote.groupId?.let { getKnownGroupRecipientId(it) }
+
+    if (quote.groupId != null && quoteGroupRecipientId == null) {
+      warn(timestamp, "Quote is from an unknown group. Not looking for the quoted message.")
+      return quote.toMissingQuoteModel(authorId = authorId, groupRecipientId = null, missingState = QuoteMissingState.OriginalAndGroup)
+    }
+
     var quotedMessage = SignalDatabase.messages.getMessageFor(quote.id!!, authorId) as? MmsMessageRecord
 
-    if (quotedMessage != null && isSenderValid(quotedMessage, timestamp, senderRecipient, threadRecipient) && !quotedMessage.isRemoteDelete && !quotedMessage.isUnsupported) {
+    val isTargetValid = quotedMessage != null &&
+      when {
+        quotedMessage.isRemoteDelete -> {
+          warn(timestamp, "Found the target for the quote, but it's flagged as remotely deleted.")
+          false
+        }
+        quotedMessage.isUnsupported -> false
+        quoteGroupRecipientId != null -> isInQuotedGroup(quotedMessage, timestamp, quoteGroupRecipientId)
+        else -> isSenderValid(quotedMessage, timestamp, senderRecipient, threadRecipient)
+      }
+
+    if (isTargetValid) {
       log(timestamp, "Found matching message record...")
 
       var thumbnailAttachment: Attachment? = null
@@ -1594,28 +1619,72 @@ object DataMessageProcessor {
         id = quote.id!!,
         author = authorId,
         text = body,
-        isOriginalMissing = false,
+        missingState = QuoteMissingState.None,
         attachment = thumbnailAttachment,
         mentions = mentions,
         type = QuoteModel.Type.fromProto(quote.type),
-        bodyRanges = quotedMessage.messageRanges
+        bodyRanges = quotedMessage.messageRanges,
+        groupRecipientId = quoteGroupRecipientId
       )
-    } else if (quotedMessage != null && quotedMessage.isRemoteDelete) {
-      warn(timestamp, "Found the target for the quote, but it's flagged as remotely deleted.")
     }
 
     warn(timestamp, "Didn't find matching message record...")
-    val cappedQuoteRanges = quote.bodyRanges.take(BODY_RANGE_PROCESSING_LIMIT)
+    return quote.toMissingQuoteModel(authorId = authorId, groupRecipientId = quoteGroupRecipientId, missingState = QuoteMissingState.Original)
+  }
+
+  private fun DataMessage.Quote.toMissingQuoteModel(authorId: RecipientId, groupRecipientId: RecipientId?, missingState: QuoteMissingState): QuoteModel {
+    val cappedQuoteRanges = bodyRanges.take(BODY_RANGE_PROCESSING_LIMIT)
     return QuoteModel(
-      id = quote.id!!,
+      id = id!!,
       author = authorId,
-      text = quote.text ?: "",
-      isOriginalMissing = true,
-      attachment = quote.attachments.firstNotNullOfOrNull { PointerAttachment.forPointer(it).orNull() },
+      text = text ?: "",
+      missingState = missingState,
+      attachment = attachments.firstNotNullOfOrNull { PointerAttachment.forPointer(it).orNull() },
       mentions = getMentions(cappedQuoteRanges),
-      type = QuoteModel.Type.fromProto(quote.type),
-      bodyRanges = cappedQuoteRanges.filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toBodyRangeList()
+      type = QuoteModel.Type.fromProto(type),
+      bodyRanges = cappedQuoteRanges.filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toBodyRangeList(),
+      groupRecipientId = groupRecipientId
     )
+  }
+
+  /**
+   * The group recipient, including from groups we have left, or null if this device has no record of that group.
+   */
+  private fun getKnownGroupRecipientId(groupIdBytes: ByteString): RecipientId? {
+    val groupId = GroupId.pushOrNull(groupIdBytes.toByteArray()) ?: return null
+    if (!SignalDatabase.groups.groupExists(groupId)) {
+      return null
+    }
+
+    return SignalDatabase.recipients.getByGroupId(groupId).orNull()
+  }
+
+  /**
+   * A quote that names a group is only allowed in a 1:1 chat, quoting the other person in that chat.
+   */
+  private fun isPrivateReplyAllowed(timestamp: Long, quoteAuthorId: RecipientId, senderRecipient: Recipient, threadRecipient: Recipient): Boolean {
+    if (!threadRecipient.isIndividual) {
+      warn(timestamp, "Private reply quote isn't in a 1:1 chat! Dropping the quote. Thread: ${threadRecipient.id}")
+      return false
+    }
+
+    val expectedAuthorId = if (senderRecipient.isSelf) threadRecipient.id else Recipient.self().id
+    if (quoteAuthorId != expectedAuthorId) {
+      warn(timestamp, "Private reply quote isn't of the other person in the chat! Dropping the quote. Author: $quoteAuthorId Expected: $expectedAuthorId")
+      return false
+    }
+
+    return true
+  }
+
+  private fun isInQuotedGroup(quotedMessage: MmsMessageRecord, timestamp: Long, groupRecipientId: RecipientId): Boolean {
+    val groupThreadId = SignalDatabase.threads.getThreadIdIfExistsFor(groupRecipientId)
+    if (quotedMessage.threadId != groupThreadId) {
+      warn(timestamp, "Quoted message is not in the quote's group! QuotedThread: ${quotedMessage.threadId} GroupThread: $groupThreadId")
+      return false
+    }
+
+    return true
   }
 
   private fun isSenderValid(quotedMessage: MmsMessageRecord, timestamp: Long, senderRecipient: Recipient, threadRecipient: Recipient): Boolean {

@@ -6,10 +6,13 @@ import android.text.Spannable
 import android.text.SpannableString
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.withContext
 import org.signal.core.models.media.Media
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.StreamUtil
 import org.signal.core.util.concurrent.MaybeCompat
+import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.components.location.SignalPlace
@@ -187,17 +190,37 @@ class DraftRepository(
     require(threadId != -1L)
 
     saveDraftsExecutor.execute {
-      if (drafts.isNotEmpty()) {
-        draftTable.replaceDrafts(threadId, drafts)
-        if (drafts.shouldUpdateSnippet()) {
-          threadTable.updateSnippet(threadId, drafts.getSnippet(context), drafts.getUriSnippet(), System.currentTimeMillis(), MessageTypes.BASE_DRAFT_TYPE, true)
-        } else {
-          threadTable.update(threadId, unarchive = false, allowDeletion = false)
-        }
-      } else if (threadId > 0) {
-        draftTable.clearDrafts(threadId)
+      saveDraftsInternal(threadId, drafts)
+    }
+  }
+
+  suspend fun saveQuoteDraftInAuthorChat(authorId: RecipientId, quoteId: Long): Long {
+    return withContext(SignalDispatchers.IO) {
+      val threadId = threadTable.getOrCreateThreadIdFor(authorId, isGroup = false)
+      val existingDrafts = draftTable.getDrafts(threadId)
+      val drafts = if (existingDrafts.any { it.type == DraftTable.Draft.MESSAGE_EDIT }) {
+        Drafts()
+      } else {
+        Drafts(existingDrafts.filterNot { it.type == DraftTable.Draft.QUOTE })
+      }
+      drafts.add(DraftTable.Draft(DraftTable.Draft.QUOTE, QuoteId(quoteId, authorId).serialize()))
+
+      saveDraftsInternal(threadId, drafts)
+      threadId
+    }
+  }
+
+  private fun saveDraftsInternal(threadId: Long, drafts: Drafts) {
+    if (drafts.isNotEmpty()) {
+      draftTable.replaceDrafts(threadId, drafts)
+      if (drafts.shouldUpdateSnippet()) {
+        threadTable.updateSnippet(threadId, drafts.getSnippet(context), drafts.getUriSnippet(), System.currentTimeMillis(), MessageTypes.BASE_DRAFT_TYPE, true)
+      } else {
         threadTable.update(threadId, unarchive = false, allowDeletion = false)
       }
+    } else if (threadId > 0) {
+      draftTable.clearDrafts(threadId)
+      threadTable.update(threadId, unarchive = false, allowDeletion = false)
     }
   }
 

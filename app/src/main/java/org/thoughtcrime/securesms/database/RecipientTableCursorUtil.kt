@@ -180,7 +180,8 @@ object RecipientTableCursorUtil {
     return RecipientRecord.Capabilities(
       rawBits = capabilities,
       usernameSyncMessages = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.USERNAME_SYNC_MESSAGES, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
-      optionalPhoneNumber = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.OPTIONAL_PHONE_NUMBER, RecipientTable.Capabilities.BIT_LENGTH).toInt())
+      optionalPhoneNumber = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.OPTIONAL_PHONE_NUMBER, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
+      replyPrivately = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.REPLY_PRIVATELY, RecipientTable.Capabilities.BIT_LENGTH).toInt())
     )
   }
 

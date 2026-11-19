@@ -109,6 +109,7 @@ import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.toSignalServic
 import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.type
 import org.thoughtcrime.securesms.mms.MmsException
 import org.thoughtcrime.securesms.mms.OutgoingMessage
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.notifications.MarkReadReceiver
 import org.thoughtcrime.securesms.payments.MobileCoinPublicAddress
@@ -469,11 +470,12 @@ object SyncMessageProcessor {
         id = targetQuote.id,
         author = targetQuote.author,
         text = targetQuote.displayText.toString(),
-        isOriginalMissing = targetQuote.isOriginalMissing,
+        missingState = targetQuote.missingState,
         attachment = null,
         mentions = null,
         type = targetQuote.quoteType,
-        bodyRanges = null
+        bodyRanges = null,
+        groupRecipientId = targetQuote.groupRecipientId
       )
     } else {
       null
@@ -789,7 +791,7 @@ object SyncMessageProcessor {
           quoteBody = story.body
           bodyBodyRanges = story.messageRanges
         }
-        quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipient, quoteBody, false, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyBodyRanges)
+        quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipient, quoteBody, QuoteMissingState.None, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyBodyRanges)
         expiresInMillis = dataMessage.expireTimerDuration.inWholeMilliseconds
       } else {
         warn(envelopeTimestamp, "Story has replies disabled. Dropping reply.")

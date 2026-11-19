@@ -549,6 +549,14 @@ class ConversationViewModel(
     return repository.getQuotedMessagePosition(threadId, quoteId, authorId)
   }
 
+  suspend fun getQuotedMessageLocationInGroup(groupRecipientId: RecipientId, quoteId: Long, authorId: RecipientId): ConversationRepository.QuotedMessageLocation? {
+    return repository.getQuotedMessageLocationInGroup(groupRecipientId, quoteId, authorId)
+  }
+
+  suspend fun getMessageLocation(messageRecord: MessageRecord): ConversationRepository.MessageLocation? {
+    return repository.getMessageLocation(messageRecord)
+  }
+
   fun moveToDate(receivedTimestamp: Long): Single<Int> {
     return repository.getMessageResultPosition(threadId, receivedTimestamp)
   }

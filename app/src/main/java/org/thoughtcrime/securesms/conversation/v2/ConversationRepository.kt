@@ -607,6 +607,38 @@ class ConversationRepository(
     }.subscribeOn(Schedulers.io())
   }
 
+  /**
+   * Where a quoted message sits in the chat with [groupRecipientId], or null if that chat or message no longer exists.
+   */
+  suspend fun getQuotedMessageLocationInGroup(groupRecipientId: RecipientId, quoteId: Long, authorId: RecipientId): QuotedMessageLocation? {
+    return withContext(SignalDispatchers.IO) {
+      val threadId = SignalDatabase.threads.getThreadIdFor(groupRecipientId) ?: return@withContext null
+      val position = SignalDatabase.messages.getQuotedMessagePosition(threadId, quoteId, authorId)
+
+      if (position >= 0) {
+        QuotedMessageLocation(threadId, position)
+      } else {
+        null
+      }
+    }
+  }
+
+  /**
+   * Where [messageRecord] sits in its own chat, or null if that chat or message no longer exists.
+   */
+  suspend fun getMessageLocation(messageRecord: MessageRecord): MessageLocation? {
+    return withContext(SignalDispatchers.IO) {
+      val recipientId = SignalDatabase.threads.getRecipientIdForThreadId(messageRecord.threadId) ?: return@withContext null
+      val position = SignalDatabase.messages.getMessagePositionInConversation(messageRecord.threadId, messageRecord.dateReceived, messageRecord.fromRecipient.id)
+
+      if (position >= 0) {
+        MessageLocation(recipientId, messageRecord.threadId, position)
+      } else {
+        null
+      }
+    }
+  }
+
   fun getMessageResultPosition(threadId: Long, receivedTimestamp: Long): Single<Int> {
     return Single.fromCallable {
       SignalDatabase.messages.getMessagePositionInConversation(threadId, receivedTimestamp)
@@ -982,5 +1014,16 @@ class ConversationRepository(
   data class MessageCounts(
     val unread: Int,
     val mentions: Int
+  )
+
+  data class QuotedMessageLocation(
+    val threadId: Long,
+    val position: Int
+  )
+
+  data class MessageLocation(
+    val recipientId: RecipientId,
+    val threadId: Long,
+    val position: Int
   )
 }

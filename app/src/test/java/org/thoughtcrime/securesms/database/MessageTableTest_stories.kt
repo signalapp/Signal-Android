@@ -24,6 +24,7 @@ import org.thoughtcrime.securesms.database.model.ParentStoryId
 import org.thoughtcrime.securesms.database.model.StoryType
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
@@ -615,7 +616,7 @@ class MessageTableTest_stories {
         serverTimeMillis = sentTimeMillis,
         receivedTimeMillis = sentTimeMillis,
         parentStoryId = ParentStoryId.DirectReply(parentStoryId),
-        quote = QuoteModel(parentStoryId, from, "original story text", false, null, null, QuoteModel.Type.NORMAL, null)
+        quote = QuoteModel(parentStoryId, from, "original story text", QuoteMissingState.None, null, null, QuoteModel.Type.NORMAL, null)
       ),
       threadId
     ).get().messageId

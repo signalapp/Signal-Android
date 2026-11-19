@@ -904,7 +904,8 @@ class AppRegistrationNetworkController(
       attachmentBackfill,
       spqr,
       usernameChangeSyncMessage,
-      optionalPhoneNumber
+      optionalPhoneNumber,
+      replyPrivately
     )
   }
 }

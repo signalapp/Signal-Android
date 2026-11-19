@@ -95,12 +95,13 @@ class V2ConversationItemMediaViewHolder<Model : MappingModel<Model>>(
       quote.id,
       Recipient.live(quote.author).get(),
       quote.displayText,
-      quote.isOriginalMissing,
+      quote.missingState,
       quote.attachment,
       if (conversationMessage.messageRecord.isStoryReaction()) conversationMessage.messageRecord.body else null,
       quote.quoteType,
       false,
-      conversationMessage.quoteMemberLabel
+      conversationMessage.quoteMemberLabel,
+      quote.groupRecipientId?.let { Recipient.live(it).get() }
     )
 
     quoteView.setWallpaperEnabled(conversationContext.hasWallpaper())

@@ -73,7 +73,7 @@ class MessageQuotesRepository {
     val replies: List<ConversationMessage> = replyRecords
       .map { replyRecord ->
         val replyQuote: Quote? = replyRecord.getQuote()
-        if (replyQuote != null && replyQuote.id == originalRecord!!.dateSent) {
+        if (replyQuote != null && replyQuote.id == originalRecord!!.dateSent && replyRecord.threadId == originalRecord!!.threadId) {
           (replyRecord as MmsMessageRecord).withoutQuote()
         } else {
           replyRecord

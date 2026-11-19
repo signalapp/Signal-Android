@@ -12,6 +12,7 @@ import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.components.settings.app.notifications.ReminderType
 import org.thoughtcrime.securesms.database.model.Mention
 import org.thoughtcrime.securesms.mms.IncomingMessage
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
@@ -63,7 +64,7 @@ class MessageTableTest_unreadForReminder {
       id = 500,
       author = recipients.self,
       text = "original",
-      isOriginalMissing = false,
+      missingState = QuoteMissingState.None,
       attachment = null,
       mentions = null,
       type = QuoteModel.Type.NORMAL,

@@ -69,7 +69,8 @@ class SignalServiceProfile(
     val storage: Boolean = false,
     @JsonProperty("ssre2") val storageServiceEncryptionV2: Boolean = false,
     @JsonProperty("usernameChangeSyncMessage") val usernameSyncMessages: Boolean = false,
-    val optionalPhoneNumber: Boolean = false
+    val optionalPhoneNumber: Boolean = false,
+    val replyPrivately: Boolean = false
   )
 
   companion object {

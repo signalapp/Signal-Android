@@ -1917,12 +1917,13 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
                          quote.getId(),
                          Recipient.live(quote.getAuthor()).get(),
                          quote.getDisplayText(),
-                         quote.isOriginalMissing(),
+                         quote.getMissingState(),
                          quote.getAttachment(),
                          isStoryReaction(current) ? current.getBody() : null,
                          quote.getQuoteType(),
                          false,
-                         conversationMessage.getQuoteMemberLabel());
+                         conversationMessage.getQuoteMemberLabel(),
+                         quote.getGroupRecipientId() != null ? Recipient.live(quote.getGroupRecipientId()).get() : null);
 
       quoteView.setWallpaperEnabled(hasWallpaper);
       quoteView.setVisibility(View.VISIBLE);

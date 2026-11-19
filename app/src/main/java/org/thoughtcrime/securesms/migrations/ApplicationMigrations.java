@@ -221,9 +221,10 @@ public class ApplicationMigrations {
     static final int TWO_FACTOR_METHODS            = 176;
     static final int SIGNAL_LOGIN_REMINDER         = 177;
     static final int MEDIA_OVERVIEW_INDEXES        = 178;
+    static final int REPLY_PRIVATELY_CAPABILITY    = 179;
   }
 
-  public static final int CURRENT_VERSION = 178;
+  public static final int CURRENT_VERSION = 179;
 
   /**
    * This *must* be called after the {@link JobManager} has been instantiated, but *before* the call
@@ -1032,6 +1033,10 @@ public class ApplicationMigrations {
 
     if (lastSeenVersion < Version.MEDIA_OVERVIEW_INDEXES) {
       jobs.put(Version.MEDIA_OVERVIEW_INDEXES, new DatabaseMigrationJob());
+    }
+
+    if (lastSeenVersion < Version.REPLY_PRIVATELY_CAPABILITY) {
+      jobs.put(Version.REPLY_PRIVATELY_CAPABILITY, new AttributesMigrationJob());
     }
 
     return jobs;

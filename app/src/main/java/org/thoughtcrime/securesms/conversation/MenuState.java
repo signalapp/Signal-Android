@@ -2,6 +2,8 @@ package org.thoughtcrime.securesms.conversation;
 
 import androidx.annotation.NonNull;
 
+import org.signal.remoteconfig.RemoteConfig;
+
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectCollection;
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart;
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord;
@@ -20,6 +22,7 @@ public final class MenuState {
 
   private final boolean forward;
   private final boolean reply;
+  private final boolean replyPrivately;
   private final boolean details;
   private final boolean saveAttachment;
   private final boolean resend;
@@ -38,6 +41,7 @@ public final class MenuState {
   private MenuState(@NonNull Builder builder) {
     forward         = builder.forward;
     reply           = builder.reply;
+    replyPrivately  = builder.replyPrivately;
     details         = builder.details;
     saveAttachment  = builder.saveAttachment;
     resend          = builder.resend;
@@ -60,6 +64,10 @@ public final class MenuState {
 
   public boolean shouldShowReplyAction() {
     return reply;
+  }
+
+  public boolean shouldShowReplyPrivatelyAction() {
+    return replyPrivately;
   }
 
   public boolean shouldShowDetailsAction() {
@@ -227,6 +235,7 @@ public final class MenuState {
     if (uniqueRecords > 1) {
       builder.shouldShowForwardAction(shouldShowForwardAction)
              .shouldShowReplyAction(false)
+             .shouldShowReplyPrivatelyAction(false)
              .shouldShowDetailsAction(false)
              .shouldShowSaveAttachmentAction(false)
              .shouldShowResendAction(false)
@@ -255,6 +264,7 @@ public final class MenuState {
              .shouldShowForwardAction(shouldShowForwardAction)
              .shouldShowDetailsAction(!actionMessage && !conversationRecipient.isReleaseNotes())
              .shouldShowReplyAction(canReplyToMessage(conversationRecipient, actionMessage, messageRecord, shouldShowMessageRequest, isNonAdminInAnnouncementGroup))
+             .shouldShowReplyPrivatelyAction(canReplyPrivately(conversationRecipient, actionMessage, messageRecord, shouldShowMessageRequest))
              .shouldShowViewStickerPack(!remoteDelete && MessageRecordUtil.hasSticker(messageRecord));
 
       builder.shouldShowEdit(!actionMessage &&
@@ -303,6 +313,26 @@ public final class MenuState {
            !conversationRecipient.isReleaseNotes();
   }
 
+  public static boolean canReplyPrivately(@NonNull Recipient conversationRecipient,
+                                          boolean actionMessage,
+                                          @NonNull MessageRecord messageRecord,
+                                          boolean isDisplayingMessageRequest)
+  {
+    Recipient author = messageRecord.getFromRecipient();
+
+    return RemoteConfig.replyPrivately() &&
+           conversationRecipient.isPushGroup() &&
+           !actionMessage &&
+           !messageRecord.isOutgoing() &&
+           !messageRecord.isRemoteDelete() &&
+           !messageRecord.isPending() &&
+           !messageRecord.isFailed() &&
+           !isDisplayingMessageRequest &&
+           messageRecord.isSecure() &&
+           !author.isSelf() &&
+           !author.isBlocked();
+  }
+
   public static boolean isActionMessage(@NonNull MessageRecord messageRecord) {
     return messageRecord.isInMemoryMessageRecord() || messageRecord.isUpdate();
   }
@@ -311,6 +341,7 @@ public final class MenuState {
 
     private boolean forward;
     private boolean reply;
+    private boolean replyPrivately;
     private boolean details;
     private boolean saveAttachment;
     private boolean resend;
@@ -333,6 +364,11 @@ public final class MenuState {
 
     @NonNull Builder shouldShowReplyAction(boolean reply) {
       this.reply = reply;
+      return this;
+    }
+
+    @NonNull Builder shouldShowReplyPrivatelyAction(boolean replyPrivately) {
+      this.replyPrivately = replyPrivately;
       return this;
     }
 

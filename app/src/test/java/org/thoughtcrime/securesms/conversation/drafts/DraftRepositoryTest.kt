@@ -8,8 +8,10 @@ package org.thoughtcrime.securesms.conversation.drafts
 import android.app.Application
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.reactivex.rxjava3.plugins.RxJavaPlugins
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,6 +28,7 @@ import org.thoughtcrime.securesms.conversation.ConversationIntents.ConversationS
 import org.thoughtcrime.securesms.database.DraftTable
 import org.thoughtcrime.securesms.database.ThreadTable
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.mms.QuoteId
 import org.thoughtcrime.securesms.testutil.DirectExecutor
 import org.thoughtcrime.securesms.testutil.SignalStoreRule
 import org.thoughtcrime.securesms.testutil.SystemOutLogger
@@ -40,6 +43,8 @@ class DraftRepositoryTest {
 
   companion object {
     private const val THREAD_ID = 1L
+    private const val QUOTE_ID = 1000L
+    private val AUTHOR_ID = RecipientId.from(2L)
   }
 
   @get:Rule
@@ -110,6 +115,58 @@ class DraftRepositoryTest {
     repository(shareDataTimestamp = -1L, draftText = null).load()
 
     assertEquals(2000L, SignalStore.misc.lastProcessedShareDataTimestamp)
+  }
+
+  @Test
+  fun `private reply quote replaces an edit draft entirely`() {
+    every { draftTable.getDrafts(THREAD_ID) } returns DraftTable.Drafts(
+      listOf(
+        DraftTable.Draft(DraftTable.Draft.TEXT, "edited text"),
+        DraftTable.Draft(DraftTable.Draft.BODY_RANGES, "ranges"),
+        DraftTable.Draft(DraftTable.Draft.MESSAGE_EDIT, "5")
+      )
+    )
+
+    val saved = saveQuoteDraftInAuthorChat()
+
+    assertEquals(listOf(DraftTable.Draft.QUOTE), saved.map { it.type })
+  }
+
+  @Test
+  fun `private reply quote keeps other drafts and replaces the old quote`() {
+    every { draftTable.getDrafts(THREAD_ID) } returns DraftTable.Drafts(
+      listOf(
+        DraftTable.Draft(DraftTable.Draft.TEXT, "unsent text"),
+        DraftTable.Draft(DraftTable.Draft.BODY_RANGES, "ranges"),
+        DraftTable.Draft(DraftTable.Draft.QUOTE, "old quote")
+      )
+    )
+
+    val saved = saveQuoteDraftInAuthorChat()
+
+    assertEquals(listOf(DraftTable.Draft.TEXT, DraftTable.Draft.BODY_RANGES, DraftTable.Draft.QUOTE), saved.map { it.type })
+    assertEquals("unsent text", saved[0].value)
+    assertEquals(QuoteId(QUOTE_ID, AUTHOR_ID).serialize(), saved[2].value)
+  }
+
+  private fun saveQuoteDraftInAuthorChat(): List<DraftTable.Draft> {
+    val threadTable = mockk<ThreadTable>(relaxed = true)
+    every { threadTable.getOrCreateThreadIdFor(AUTHOR_ID, isGroup = false) } returns THREAD_ID
+
+    val saved = slot<List<DraftTable.Draft>>()
+    every { draftTable.replaceDrafts(THREAD_ID, capture(saved)) } returns Unit
+
+    val repository = DraftRepository(
+      context = mockk<Application>(relaxed = true),
+      threadTable = threadTable,
+      draftTable = draftTable,
+      saveDraftsExecutor = DirectExecutor()
+    )
+
+    val threadId = runBlocking { repository.saveQuoteDraftInAuthorChat(AUTHOR_ID, QUOTE_ID) }
+    assertEquals(THREAD_ID, threadId)
+
+    return saved.captured
   }
 
   private fun DraftRepository.load(): Pair<DraftRepository.ShareOrDraftData?, DraftTable.Drafts?>? {

@@ -12,6 +12,7 @@ import org.thoughtcrime.securesms.database.model.ParentStoryId
 import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList
 import org.thoughtcrime.securesms.database.withAttachments
 import org.thoughtcrime.securesms.mms.OutgoingMessage
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.sms.MessageSender
@@ -48,7 +49,7 @@ class StoryDirectReplyRepository(context: Context) {
           expiresIn = TimeUnit.SECONDS.toMillis(recipient.expiresInSeconds.toLong()),
           parentStoryId = ParentStoryId.DirectReply(storyId),
           isStoryReaction = isReaction,
-          outgoingQuote = QuoteModel(message.dateSent, quoteAuthor.id, message.body, false, message.slideDeck.asAttachments().firstOrNull(), null, QuoteModel.Type.NORMAL, message.messageRanges),
+          outgoingQuote = QuoteModel(message.dateSent, quoteAuthor.id, message.body, QuoteMissingState.None, message.slideDeck.asAttachments().firstOrNull(), null, QuoteModel.Type.NORMAL, message.messageRanges),
           bodyRanges = bodyRangeList,
           isSecure = true
         ),

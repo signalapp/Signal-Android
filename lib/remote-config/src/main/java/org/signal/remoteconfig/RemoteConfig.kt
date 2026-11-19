@@ -1668,5 +1668,15 @@ object RemoteConfig {
     defaultValue = false,
     hotSwappable = true
   )
+
+  /** Whether a group message can be replied to privately, in the 1:1 chat with its author. */
+  @JvmStatic
+  @get:JvmName("replyPrivately")
+  val replyPrivately: Boolean by remoteValue(
+    key = "android.replyPrivately",
+    hotSwappable = true
+  ) { value ->
+    internalUser || value.asBoolean(false)
+  }
   // endregion
 }

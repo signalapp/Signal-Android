@@ -126,7 +126,8 @@ object RecipientDatabaseTestUtils {
       capabilities = RecipientRecord.Capabilities(
         rawBits = capabilities,
         usernameSyncMessages = Recipient.Capability.SUPPORTED,
-        optionalPhoneNumber = Recipient.Capability.SUPPORTED
+        optionalPhoneNumber = Recipient.Capability.SUPPORTED,
+        replyPrivately = Recipient.Capability.SUPPORTED
       ),
       storageId = storageId,
       mentionSetting = mentionSetting,

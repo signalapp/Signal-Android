@@ -7,17 +7,24 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList
 import org.whispersystems.signalservice.api.messages.SignalServiceDataMessage
 import org.whispersystems.signalservice.internal.push.DataMessage
 
-class QuoteModel(
+class QuoteModel @JvmOverloads constructor(
   val id: Long,
   val author: RecipientId,
   val text: String,
-  val isOriginalMissing: Boolean,
+  val missingState: QuoteMissingState,
   val attachment: Attachment?,
   mentions: List<Mention>?,
   val type: Type,
-  val bodyRanges: BodyRangeList?
+  val bodyRanges: BodyRangeList?,
+  val groupRecipientId: RecipientId? = null
 ) {
   val mentions: List<Mention>
+
+  val isOriginalMissing: Boolean
+    get() = missingState != QuoteMissingState.None
+
+  val isGroupMissing: Boolean
+    get() = missingState == QuoteMissingState.OriginalAndGroup
 
   init {
     this.mentions = mentions ?: emptyList()

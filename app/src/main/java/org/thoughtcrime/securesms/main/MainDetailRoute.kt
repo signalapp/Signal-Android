@@ -32,11 +32,17 @@ sealed interface MainDetailRoute : Parcelable, DetailNavKey {
   override val isContentRoot: Boolean
     get() = false
 
+  /**
+   * @param isStacked opens the conversation above the displayed detail instead of replacing it, so Back returns there.
+   */
   @Serializable
-  data class Conversation(val conversationArgs: ConversationArgs) : MainDetailRoute {
+  data class Conversation @JvmOverloads constructor(
+    val conversationArgs: ConversationArgs,
+    val isStacked: Boolean = false
+  ) : MainDetailRoute {
     @Transient
     @IgnoredOnParcel
-    override val isContentRoot: Boolean = true
+    override val isContentRoot: Boolean = !isStacked
 
     @Transient
     @IgnoredOnParcel

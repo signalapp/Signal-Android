@@ -1077,7 +1077,8 @@ public class SignalServiceMessageSender {
                                                                 .id(message.getQuote().get().getId())
                                                                 .text(message.getQuote().get().getText())
                                                                 .authorAciBinary(message.getQuote().get().getAuthor().toByteString())
-                                                                .type(message.getQuote().get().getType().getProtoType());
+                                                                .type(message.getQuote().get().getType().getProtoType())
+                                                                .groupId(message.getQuote().get().getGroupId());
 
       List<SignalServiceDataMessage.Mention> mentions = message.getQuote().get().getMentions();
       if (mentions != null && !mentions.isEmpty()) {

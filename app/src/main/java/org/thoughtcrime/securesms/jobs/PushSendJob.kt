@@ -6,6 +6,7 @@ package org.thoughtcrime.securesms.jobs
 
 import android.content.Context
 import android.text.TextUtils
+import okio.ByteString.Companion.toByteString
 import org.signal.blurhash.BlurHash
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
@@ -385,7 +386,8 @@ abstract class PushSendJob protected constructor(parameters: Parameters) : BaseJ
           attachments = quoteAttachments,
           mentions = quoteMentions,
           type = quoteType.dataMessageType,
-          bodyRanges = bodyRanges
+          bodyRanges = bodyRanges,
+          groupId = message.outgoingQuote.groupRecipientId?.let { Recipient.resolved(it).requireGroupId().decodedId.toByteString() }
         )
       )
     } else {

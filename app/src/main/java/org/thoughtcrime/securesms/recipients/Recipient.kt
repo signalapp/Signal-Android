@@ -373,6 +373,9 @@ class Recipient(
   /** The user's capability to participate on an account that has no phone number */
   val optionalPhoneNumberCapability: Capability = capabilities.optionalPhoneNumber
 
+  /** The user's capability to receive replies that quote a message from a group in their 1:1 chat */
+  val replyPrivatelyCapability: Capability = capabilities.replyPrivately
+
   /** The wallpaper to render as the chat background, if present. */
   val wallpaper: ChatWallpaper?
     get() {

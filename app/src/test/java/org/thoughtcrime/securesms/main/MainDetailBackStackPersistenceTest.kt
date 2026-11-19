@@ -16,6 +16,9 @@ import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.backStack
 import org.signal.core.ui.compose.split.ListDetailBackStack
 import org.signal.core.ui.compose.split.push
+import org.thoughtcrime.securesms.conversation.ConversationArgs
+import org.thoughtcrime.securesms.conversation.ConversationIntents.ConversationScreenType
+import org.thoughtcrime.securesms.database.ThreadTable
 import org.thoughtcrime.securesms.service.webrtc.links.CallLinkRoomId
 
 /**
@@ -71,6 +74,21 @@ class MainDetailBackStackPersistenceTest {
     )
   }
 
+  @Test
+  fun `given a conversation stacked on another, when restored, then both come back with the stacked one on top`() {
+    val handle = SavedStateHandle()
+    val first = MainDetailRoute.Conversation(conversationArgs(RecipientId.from(1), threadId = 10))
+    val stacked = MainDetailRoute.Conversation(conversationArgs(RecipientId.from(2), threadId = 20), isStacked = true)
+    Host(handle).backStack.apply {
+      push(first)
+      push(stacked)
+    }
+
+    val restored = Host(handle.roundTrip()).backStack
+
+    assertEquals(listOf(MainListRoute.Chats, first, stacked), restored.toList())
+  }
+
   /**
    * [MainListRoute] is an enum, which `@Parcelize` cannot handle — this is what lets the
    * list locations sit at the root of a stack once they move into it.
@@ -83,5 +101,25 @@ class MainDetailBackStackPersistenceTest {
     val restored = Host(handle.roundTrip()).backStack
 
     assertEquals(MainListRoute.Archive, restored.last())
+  }
+
+  private fun conversationArgs(recipientId: RecipientId, threadId: Long): ConversationArgs {
+    return ConversationArgs(
+      recipientId = recipientId,
+      threadId = threadId,
+      draftText = null,
+      draftMedia = null,
+      draftContentType = null,
+      media = null,
+      stickerLocator = null,
+      isBorderless = false,
+      distributionType = ThreadTable.DistributionTypes.DEFAULT,
+      startingPosition = -1,
+      isFirstTimeInSelfCreatedGroup = false,
+      isWithSearchOpen = false,
+      giftBadge = null,
+      shareDataTimestamp = -1L,
+      conversationScreenType = ConversationScreenType.NORMAL
+    )
   }
 }

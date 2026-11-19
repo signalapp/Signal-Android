@@ -6,6 +6,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,6 +65,12 @@ class GroupsV2UpdateMessageProducerTest {
     val bobRecipient = recipientWithName(bobId, "Bob")
     every { resolved(aliceId) } returns aliceRecipient
     every { resolved(bobId) } returns bobRecipient
+  }
+
+  @After
+  fun tearDown() {
+    unmockkObject(Recipient.Companion)
+    unmockkStatic(RecipientIds::class)
   }
 
   @Test

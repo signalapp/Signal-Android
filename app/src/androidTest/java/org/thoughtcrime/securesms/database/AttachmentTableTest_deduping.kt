@@ -26,6 +26,7 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.MediaStream
 import org.thoughtcrime.securesms.mms.OutgoingMessage
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.util.MediaUtil
@@ -761,7 +762,7 @@ class AttachmentTableTest_deduping {
             id = 123,
             author = Recipient.self().id,
             text = "Some quote text",
-            isOriginalMissing = false,
+            missingState = QuoteMissingState.None,
             attachment = originalAttachment,
             mentions = emptyList(),
             type = QuoteModel.Type.NORMAL,
