@@ -24,13 +24,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.WindowBreakpoint
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.KeepScreenOnEffect
 import org.signal.core.ui.compose.LocalChatColorProvider
 import org.signal.core.ui.compose.LocalDisplayNameProvider
@@ -163,13 +163,13 @@ class MediaSendV3Activity :
         MediaSendScreen(
           contractArgs = contractArgs,
           textStoryEditorSlot = {
-            AndroidFragment(
+            Fragments.Fragment(
               clazz = TextStoryPostCreationFragment::class.java,
               modifier = Modifier.fillMaxSize()
             )
           },
           sendSlot = {
-            AndroidFragment(
+            Fragments.Fragment(
               clazz = MediaSendV3ForwardFragment::class.java,
               modifier = Modifier.fillMaxSize()
             )

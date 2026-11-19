@@ -17,7 +17,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.rememberFragmentState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,6 +25,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.split.LocalDeferredEnter
 import org.signal.core.ui.compose.split.deferredEnterMetadata
 import org.signal.core.ui.compose.split.detailEntry
@@ -68,7 +68,7 @@ fun EntryProviderScope<NavKey>.registerChatsTabDetailRoutes() {
  */
 @Composable
 fun ChatsListPane(modifier: Modifier = Modifier) {
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = ConversationListFragment::class.java,
     fragmentState = rememberFragmentState(),
     modifier = modifier
@@ -80,7 +80,7 @@ fun ChatsListPane(modifier: Modifier = Modifier) {
  */
 @Composable
 fun ArchiveListPane(modifier: Modifier = Modifier) {
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = ConversationListArchiveFragment::class.java,
     fragmentState = rememberFragmentState(),
     modifier = modifier
@@ -104,7 +104,7 @@ private fun ConversationEntry(route: MainDetailRoute.Conversation) {
     navigatorProvider?.onFirstRender()
   }
 
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = ConversationFragment::class.java,
     fragmentState = fragmentState,
     arguments = arguments,
@@ -132,7 +132,7 @@ private fun MessageDetailsEntry(route: MainDetailRoute.Chats.MessageDetails) {
     navigatorProvider?.onFirstRender()
   }
 
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = MessageDetailsFragment::class.java,
     fragmentState = fragmentState,
     arguments = MessageDetailsFragment.args(route.recipientId, route.messageId),

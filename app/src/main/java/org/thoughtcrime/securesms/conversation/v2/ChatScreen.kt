@@ -30,8 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.keyboard.KeyboardSheetAction
 import org.signal.core.ui.compose.keyboard.KeyboardSheetController
 import org.signal.core.ui.compose.keyboard.KeyboardSheetHeight
@@ -170,7 +170,7 @@ fun ChatScreen(
           key = ChatKeyboards.Attachment,
           containerColor = attachmentKeyboardColor
         ) {
-          AndroidFragment(
+          Fragments.Fragment(
             clazz = AttachmentKeyboardFragment::class.java,
             modifier = Modifier
               .fillMaxSize()

@@ -9,10 +9,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.rememberFragmentState
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.split.detailEntry
 import org.signal.core.ui.navigation.TransitionSpecs
 import org.thoughtcrime.securesms.MainNavigator
@@ -41,7 +41,7 @@ fun EntryProviderScope<NavKey>.registerCallsTabDetailRoutes(isSplitPane: Boolean
  */
 @Composable
 fun CallsListPane(modifier: Modifier = Modifier) {
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = CallLogFragment::class.java,
     fragmentState = rememberFragmentState(),
     modifier = modifier

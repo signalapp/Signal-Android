@@ -18,10 +18,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.core.os.bundleOf
-import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.rememberFragmentState
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.split.detailEntry
 import org.signal.core.ui.navigation.TransitionSpecs
 import org.thoughtcrime.securesms.MainNavigator
@@ -71,7 +71,7 @@ private fun MyStoriesEntry() {
 
   // No FragmentBackHandler: the fragment has no back state of its own, so back belongs to the display
   // that put this entry on the stack.
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = MyStoriesFragment::class.java,
     fragmentState = fragmentState,
     modifier = Modifier
@@ -90,7 +90,7 @@ private fun StoryPrivacySettingsEntry() {
 
   informNavigatorWeAreReady()
 
-  AndroidFragment(
+  Fragments.Fragment(
     clazz = GraphNavHostFragment::class.java,
     fragmentState = fragmentState,
     arguments = GraphNavHostFragment.createArgs(
