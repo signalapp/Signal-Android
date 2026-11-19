@@ -81,6 +81,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.signal.appsettings.twofactorverify.TwoFactorVerifyMethod
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.NavigationType
 import org.signal.core.ui.compose.Snackbars
@@ -264,7 +265,7 @@ class MainActivity :
 
   /**
    * True from creation or [onStop] until the next [onResume]. A conversation opened while this is set is shown without
-   * its enter animation, and the window holds off drawing until it renders.
+   * its enter animation, and the window holds off drawing until it opens (when newly created) or renders (otherwise).
    */
   private var hasBeenOffScreen = true
 
@@ -527,7 +528,7 @@ class MainActivity :
 
     mediaController = VoiceNoteMediaController(this, true)
 
-    handleDeepLinkIntent(intent)
+    handleDeepLinkIntent(intent, isNewActivity = true)
     CachedInflater.from(this).clear()
 
     lifecycleDisposable += vitalsViewModel.vitalsState.subscribe(this::presentVitalsState)
@@ -699,7 +700,7 @@ class MainActivity :
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    handleDeepLinkIntent(intent)
+    handleDeepLinkIntent(intent, isNewActivity = false)
 
     val extras = intent.extras ?: return
 
@@ -911,8 +912,8 @@ class MainActivity :
     toolbarViewModel.presentToolbarForCurrentDestination()
   }
 
-  private fun handleDeepLinkIntent(intent: Intent) {
-    handleConversationIntent(intent)
+  private fun handleDeepLinkIntent(intent: Intent, isNewActivity: Boolean) {
+    handleConversationIntent(intent, isNewActivity)
     handleGroupLinkInIntent(intent)
     handleProxyInIntent(intent)
     handleSignalMeIntent(intent)
@@ -934,7 +935,7 @@ class MainActivity :
     }
   }
 
-  private fun handleConversationIntent(intent: Intent) {
+  private fun handleConversationIntent(intent: Intent, isNewActivity: Boolean) {
     if (ConversationIntents.isConversationIntent(intent)) {
       if (!isTrustedIntent(intent)) {
         Log.w(TAG, "Received a conversation intent through an exported entry point. Ignoring its extras.")
@@ -954,7 +955,11 @@ class MainActivity :
       val conversationArgs = ConversationIntents.readArgsFromBundle(extras)
 
       if (hasBeenOffScreen) {
-        holdDrawingUntilConversationRenders()
+        if (isNewActivity) {
+          holdDrawingUntilConversationOpens(conversationArgs.recipientId)
+        } else {
+          holdDrawingUntilConversationRenders()
+        }
 
         if (conversationArgs.mayOpenMediaEditor()) {
           holdDrawingUntilCovered()
@@ -983,6 +988,21 @@ class MainActivity :
     }
 
     holdDrawingWhile { navigator.isHoldingEnter.value }
+  }
+
+  /**
+   * Keeps a new window from drawing until the conversation about to be opened is on the back stack, so that its first
+   * frame shows the conversation rather than the chat list. Unlike [holdDrawingUntilConversationRenders], it doesn't wait
+   * for the conversation's content.
+   */
+  private fun holdDrawingUntilConversationOpens(recipientId: RecipientId) {
+    val navigator = mainNavigationViewModel.navigator
+    navigator.processEvent(ListDetailEvents.HoldNextEnter)
+
+    holdDrawingWhile {
+      val openedRecipientId = (navigator.detail.value as? MainDetailRoute.Conversation)?.conversationArgs?.recipientId
+      navigator.isHoldingEnter.value && openedRecipientId != recipientId
+    }
   }
 
   /**
