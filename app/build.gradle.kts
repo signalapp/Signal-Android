@@ -398,7 +398,7 @@ android {
       initWith(getByName("debug"))
       isDefault = false
       isDebuggable = false
-      isMinifyEnabled = true
+      isMinifyEnabled = false
       matchingFallbacks += "debug"
       buildConfigField("String", "BUILD_VARIANT_TYPE", "\"Perf\"")
       buildConfigField("boolean", "TRACING_ENABLED", "true")
