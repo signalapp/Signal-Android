@@ -145,6 +145,7 @@ object RecipientDatabaseTestUtils {
       badges = badges,
       needsPniSignature = false,
       hiddenState = Recipient.HiddenState.NOT_HIDDEN,
+      hiddenAt = 0,
       callLinkRoomId = null,
       phoneNumberSharing = RecipientTable.PhoneNumberSharingState.UNKNOWN,
       nickname = ProfileName.EMPTY,

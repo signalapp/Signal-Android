@@ -81,6 +81,7 @@ data class RecipientRecord(
   @get:JvmName("needsPniSignature")
   val needsPniSignature: Boolean,
   val hiddenState: Recipient.HiddenState,
+  val hiddenAt: Long,
   val callLinkRoomId: CallLinkRoomId?,
   val phoneNumberSharing: PhoneNumberSharingState,
   val nickname: ProfileName,

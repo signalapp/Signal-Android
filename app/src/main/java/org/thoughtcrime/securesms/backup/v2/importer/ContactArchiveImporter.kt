@@ -58,6 +58,7 @@ object ContactArchiveImporter {
       RecipientTable.BLOCKED to contact.blocked,
       RecipientTable.BLOCKED_AT to contact.blockedAtTimestamp,
       RecipientTable.HIDDEN to contact.visibility.toLocal().serialize(),
+      RecipientTable.HIDDEN_AT to if (contact.visibility == Contact.Visibility.VISIBLE) 0 else contact.hiddenAtTimestamp,
       RecipientTable.TYPE to RecipientTable.RecipientType.INDIVIDUAL.id,
       RecipientTable.PROFILE_FAMILY_NAME to contact.profileFamilyName,
       RecipientTable.PROFILE_GIVEN_NAME to contact.profileGivenName,

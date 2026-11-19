@@ -151,7 +151,8 @@ message ContactRecord {
   OptionalBool  notifyForCallsIfMuted   = 28; // If unset, use the default settings
   OptionalBool  showUnreadReminders     = 29; // If unset, use the default settings
   Name          sharedName              = 30; // Name shared from a third party
-  // Next ID: 31
+  uint64        hiddenAtTimestamp       = 31; // if `hidden` is true, 0 means unknown hide time
+  // Next ID: 32
 }
 
 message GroupV1Record {

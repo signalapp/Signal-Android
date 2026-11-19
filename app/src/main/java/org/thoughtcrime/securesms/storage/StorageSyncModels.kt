@@ -238,6 +238,7 @@ object StorageSyncModels {
       hideStory = recipient.extras != null && recipient.extras.hideStory()
       unregisteredAtTimestamp = recipient.syncExtras.unregisteredTimestamp
       hidden = recipient.hiddenState != Recipient.HiddenState.NOT_HIDDEN
+      hiddenAtTimestamp = recipient.hiddenAt
       username = recipient.username ?: ""
       pniSignatureVerified = recipient.pni?.isValid == true && recipient.syncExtras.pniSignatureVerified
       nickname = recipient.nickname.takeUnless { it.isEmpty }?.let { ContactRecord.Name(given = it.givenName, family = it.familyName) }

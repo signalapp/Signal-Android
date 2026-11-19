@@ -936,6 +936,38 @@ class ContactRecordProcessorTest {
     assertEquals(OptionalBool.DISABLED, result.proto.showUnreadReminders)
   }
 
+  @Test
+  fun `merge, hiddenAtTimestamp set remotely and locally, useRemote`() {
+    // GIVEN
+    val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
+
+    val local = buildRecord(
+      STORAGE_ID_A,
+      record = ContactRecord(
+        aciBinary = ACI_A.toByteString(),
+        e164 = E164_A,
+        hidden = true,
+        hiddenAtTimestamp = 1000
+      )
+    )
+
+    val remote = buildRecord(
+      STORAGE_ID_B,
+      record = ContactRecord(
+        aciBinary = ACI_A.toByteString(),
+        e164 = E164_A,
+        hidden = true,
+        hiddenAtTimestamp = 2000
+      )
+    )
+
+    // WHEN
+    val result = subject.merge(remote, local, TestKeyGenerator(STORAGE_ID_C))
+
+    // THEN
+    assertEquals(2000L, result.proto.hiddenAtTimestamp)
+  }
+
   private fun buildRecord(id: StorageId = STORAGE_ID_A, record: ContactRecord): SignalContactRecord {
     return SignalContactRecord(id, record)
   }

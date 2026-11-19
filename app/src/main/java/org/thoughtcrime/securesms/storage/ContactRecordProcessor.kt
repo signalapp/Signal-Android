@@ -270,6 +270,7 @@ class ContactRecordProcessor(
       hideStory = remote.proto.hideStory
       unregisteredAtTimestamp = remote.proto.unregisteredAtTimestamp
       hidden = remote.proto.hidden
+      hiddenAtTimestamp = remote.proto.hiddenAtTimestamp
       systemGivenName = if (SignalStore.account.isPrimaryDevice) local.proto.systemGivenName else remote.proto.systemGivenName
       systemFamilyName = if (SignalStore.account.isPrimaryDevice) local.proto.systemFamilyName else remote.proto.systemFamilyName
       systemNickname = remote.proto.systemNickname

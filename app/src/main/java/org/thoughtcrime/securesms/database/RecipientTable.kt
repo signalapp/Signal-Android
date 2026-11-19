@@ -314,6 +314,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       BLOCKED,
       BLOCKED_AT,
       HIDDEN,
+      HIDDEN_AT,
       PROFILE_KEY,
       EXPIRING_PROFILE_KEY_CREDENTIAL,
       PROFILE_SHARING,
@@ -745,7 +746,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
   }
 
   /**
-   * Everyone who is hidden, mapped to when they were hidden. The time is 0 if they were hidden before we stored it or on another device.
+   * Everyone who is hidden, mapped to when they were hidden. The time is 0 if it's unknown.
    */
   fun getHiddenIdsWithTimestamps(): Map<RecipientId, Long> {
     return readableDatabase
@@ -4781,9 +4782,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       put(MUTE_UNTIL, contact.proto.mutedUntilTimestamp)
       put(STORAGE_SERVICE_ID, Base64.encodeWithPadding(contact.id.raw))
       put(HIDDEN, contact.proto.hidden)
-      if (!contact.proto.hidden) {
-        put(HIDDEN_AT, 0)
-      }
+      put(HIDDEN_AT, if (contact.proto.hidden) contact.proto.hiddenAtTimestamp else 0)
       put(PNI_SIGNATURE_VERIFIED, (contact.proto.pniSignatureVerified && contact.proto.signalPni?.isValid == true).toInt())
       put(NICKNAME_GIVEN_NAME, nickname.givenName.nullIfBlank())
       put(NICKNAME_FAMILY_NAME, nickname.familyName.nullIfBlank())

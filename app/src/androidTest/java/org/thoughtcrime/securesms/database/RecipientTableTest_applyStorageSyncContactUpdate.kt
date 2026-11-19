@@ -72,6 +72,24 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
   }
 
   @Test
+  fun givenARemoteRecordThatIsNotHiddenButHasAHiddenAtTimestamp_whenApplied_thenHiddenAtIsCleared() {
+    val update = buildHiddenUpdate(hidden = false, hiddenAtTimestamp = 1234)
+
+    SignalDatabase.recipients.applyStorageSyncContactUpdate(update, true)
+
+    assertThat(SignalDatabase.recipients.getRecord(harness.others[0]).hiddenAt).isEqualTo(0L)
+  }
+
+  @Test
+  fun givenARemoteRecordThatIsHiddenWithAHiddenAtTimestamp_whenApplied_thenHiddenAtIsStored() {
+    val update = buildHiddenUpdate(hidden = true, hiddenAtTimestamp = 1234)
+
+    SignalDatabase.recipients.applyStorageSyncContactUpdate(update, true)
+
+    assertThat(SignalDatabase.recipients.getRecord(harness.others[0]).hiddenAt).isEqualTo(1234L)
+  }
+
+  @Test
   fun givenAnAlreadySyncedContact_whenMarkedUnregistered_thenItSplitsAndPublishesTheSplit() {
     // GIVEN a registered contact with aci+pni+e164 that is already in storage service (has a storageId)
     val aci = ACI.from(UUID.randomUUID())
@@ -111,5 +129,18 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
     val pniRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(byPni)!!).proto.contact!!
     assertThat(pniRecord.signalAci).isNull()
     assertThat(pniRecord.signalPni).isEqualTo(pni)
+  }
+
+  private fun buildHiddenUpdate(hidden: Boolean, hiddenAtTimestamp: Long): StorageRecordUpdate<SignalContactRecord> {
+    val oldRecord: SignalContactRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(harness.others[0])!!).let { it.proto.contact!!.toSignalContactRecord(it.id) }
+
+    val newProto = oldRecord
+      .proto
+      .newBuilder()
+      .hidden(hidden)
+      .hiddenAtTimestamp(hiddenAtTimestamp)
+      .build()
+
+    return StorageRecordUpdate(oldRecord, SignalContactRecord(oldRecord.id, newProto))
   }
 }
