@@ -1240,24 +1240,33 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
   }
 
   fun insertEditMessageInbox(mediaMessage: IncomingMessage, targetMessage: MmsMessageRecord, skipThreadUpdate: Boolean = false): Optional<InsertResult> {
-    val insertResult = insertMessageInbox(retrieved = mediaMessage, editedMessage = targetMessage, notifyObservers = false, skipThreadUpdate = skipThreadUpdate)
+    // An edit can target an older revision than the one on screen, so build it off the newest revision.
+    val latestRevisionId = getLatestRevisionIdForChain(targetMessage.getOriginalOrOwnMessageId().id)
+    val latestRevision = if (latestRevisionId == targetMessage.id) {
+      targetMessage
+    } else {
+      getMessageRecord(latestRevisionId).withAttachments() as MmsMessageRecord
+    }
+
+    val insertResult = insertMessageInbox(retrieved = mediaMessage, editedMessage = latestRevision, notifyObservers = false, skipThreadUpdate = skipThreadUpdate)
 
     if (insertResult.isPresent) {
       val (messageId) = insertResult.get()
 
-      if (targetMessage.expireStarted > 0) {
-        markExpireStarted(messageId, targetMessage.expireStarted)
+      if (latestRevision.expireStarted > 0) {
+        markExpireStarted(messageId, latestRevision.expireStarted)
       }
 
+      val chainOriginalId = latestRevision.getOriginalOrOwnMessageId().id
       writableDatabase.update(TABLE_NAME)
         .values(LATEST_REVISION_ID to messageId)
-        .where("$ID != ? AND ($ID = ? OR $LATEST_REVISION_ID = ? OR $ORIGINAL_MESSAGE_ID = ?)", messageId, targetMessage.id, targetMessage.id, targetMessage.getOriginalOrOwnMessageId().id)
+        .where("$ID != ? AND ($ID = ? OR $ORIGINAL_MESSAGE_ID = ?)", messageId, chainOriginalId, chainOriginalId)
         .run()
 
-      reactions.moveReactionsToNewMessage(newMessageId = messageId, previousId = targetMessage.id)
-      movePinnedDetailsToNewMessage(newMessageId = messageId, previousId = targetMessage.id)
+      reactions.moveReactionsToNewMessage(newMessageId = messageId, previousId = latestRevision.id)
+      movePinnedDetailsToNewMessage(newMessageId = messageId, previousId = latestRevision.id)
 
-      notifyConversationListeners(targetMessage.threadId)
+      notifyConversationListeners(latestRevision.threadId)
     }
 
     return insertResult
@@ -2298,14 +2307,18 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       .run()
       .readToSingleLong(0)
 
+    return getLatestRevisionIdForChain(if (chainOriginalId > 0) chainOriginalId else messageId)
+  }
+
+  private fun getLatestRevisionIdForChain(chainOriginalId: Long): Long {
     return readableDatabase
       .select(ID)
       .from(TABLE_NAME)
-      .where("$ORIGINAL_MESSAGE_ID = ?", if (chainOriginalId > 0) chainOriginalId else messageId)
+      .where("$ORIGINAL_MESSAGE_ID = ?", chainOriginalId)
       .orderBy("$ID DESC")
       .limit(1)
       .run()
-      .readToSingleLong(messageId)
+      .readToSingleLong(chainOriginalId)
   }
 
   fun getMessages(messageIds: Collection<Long?>): MmsReader {
