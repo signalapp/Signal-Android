@@ -5074,7 +5074,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       return
     }
 
-    val query = buildSingleCollectionQuery(ID, ids)
+    val query = SqlUtil.buildFastCollectionQuery(ID, ids)
 
     writableDatabase
       .update(TABLE_NAME)
