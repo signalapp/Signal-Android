@@ -18,6 +18,7 @@ import org.signal.core.database.update
 import org.signal.core.database.updateAll
 import org.signal.core.database.withinTransaction
 import org.signal.core.models.ServiceId
+import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.CursorUtil
 import org.signal.core.util.JsonUtils
@@ -41,6 +42,7 @@ import org.signal.core.util.requireString
 import org.signal.core.util.toInt
 import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.signal.storageservice.storage.protos.groups.local.DecryptedPendingMember
 import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFolderRecord
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
 import org.thoughtcrime.securesms.database.MessageTable.MarkedMessageInfo
@@ -80,6 +82,7 @@ import org.thoughtcrime.securesms.util.ConversationUtil
 import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.isPoll
 import org.thoughtcrime.securesms.util.isScheduled
+import org.whispersystems.signalservice.api.groupsv2.DecryptedGroupUtil
 import org.whispersystems.signalservice.api.storage.SignalAccountRecord
 import org.whispersystems.signalservice.api.storage.SignalContactRecord
 import org.whispersystems.signalservice.api.storage.SignalGroupV2Record
@@ -2241,6 +2244,15 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     }
   }
 
+  private fun findSelfPendingInvite(groupRecipientId: RecipientId): DecryptedPendingMember? {
+    val group = groups.getGroup(groupRecipientId).orElse(null)
+    if (group == null || !group.hasV2GroupProperties) {
+      return null
+    }
+
+    return DecryptedGroupUtil.findPendingByServiceIds(group.requireV2GroupProperties().decryptedGroup.pendingMembers, SignalStore.account.getServiceIds()).orElse(null)
+  }
+
   private fun getContentTypeFor(record: MessageRecord): String? {
     if (record.isMms) {
       val slideDeck = (record as MmsMessageRecord).slideDeck
@@ -2263,15 +2275,24 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       if (threadRecipient.isPushGroup) {
         if (threadRecipient.isPushV2Group) {
           val inviteAddState = record.gv2AddInviteState
+          val selfPendingInvite by lazy { findSelfPendingInvite(threadRecipient.id) }
+
           if (inviteAddState != null) {
             val from = RecipientIds.from(inviteAddState.addedOrInvitedBy)
-            return if (inviteAddState.isInvited) {
+            return if (inviteAddState.isInvited || selfPendingInvite != null) {
               Log.i(TAG, "GV2 invite message request from $from")
               Extra.forGroupV2invite(from, authorId)
             } else {
               Log.i(TAG, "GV2 message request from $from")
               Extra.forGroupMessageRequest(from, authorId)
             }
+          }
+
+          val invitedBy = selfPendingInvite?.let { ACI.parseOrNull(it.addedByAci) }
+          if (invitedBy != null) {
+            val from = RecipientIds.from(invitedBy)
+            Log.i(TAG, "GV2 invite message request from $from, attributed from group state")
+            return Extra.forGroupV2invite(from, authorId)
           }
 
           Log.w(TAG, "Falling back to unknown message request state for GV2 message")

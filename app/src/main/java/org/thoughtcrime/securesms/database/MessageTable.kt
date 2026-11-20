@@ -98,6 +98,7 @@ import org.thoughtcrime.securesms.database.documents.IdentityKeyMismatchSet
 import org.thoughtcrime.securesms.database.documents.NetworkFailure
 import org.thoughtcrime.securesms.database.documents.NetworkFailureSet
 import org.thoughtcrime.securesms.database.model.GroupCallUpdateDetailsUtil
+import org.thoughtcrime.securesms.database.model.GroupsV2UpdateMessageConverter
 import org.thoughtcrime.securesms.database.model.Mention
 import org.thoughtcrime.securesms.database.model.MessageExportStatus
 import org.thoughtcrime.securesms.database.model.MessageId
@@ -126,6 +127,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.SessionSwitchove
 import org.thoughtcrime.securesms.database.model.databaseprotos.ThreadMergeEvent
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupMigrationMembershipChange
+import org.thoughtcrime.securesms.groups.stripGroupStateForStorage
 import org.thoughtcrime.securesms.jobs.OptimizeMessageSearchIndexJob
 import org.thoughtcrime.securesms.jobs.ThreadUpdateJob
 import org.thoughtcrime.securesms.jobs.TrimThreadJob
@@ -3213,7 +3215,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       LATEST_REVISION_ID to null,
       ORIGINAL_MESSAGE_ID to editedMessage?.getOriginalOrOwnMessageId()?.id,
       REVISION_NUMBER to (editedMessage?.revisionNumber?.inc() ?: 0),
-      MESSAGE_EXTRAS to (retrieved.messageExtras?.encode())
+      MESSAGE_EXTRAS to retrieved.messageExtras?.stripGroupStateForStorage()?.encode()
     )
 
     val quoteAttachments: MutableList<Attachment> = mutableListOf()
@@ -3667,7 +3669,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     contentValues.put(PARENT_STORY_ID, parentStoryId)
     contentValues.put(SCHEDULED_DATE, message.scheduledDate)
     contentValues.putNull(LATEST_REVISION_ID)
-    contentValues.put(MESSAGE_EXTRAS, message.messageExtras?.encode())
+    contentValues.put(MESSAGE_EXTRAS, message.messageExtras?.stripGroupStateForStorage()?.encode())
 
     if (editedMessage != null) {
       contentValues.put(ORIGINAL_MESSAGE_ID, editedMessage.getOriginalOrOwnMessageId().id)
@@ -4756,7 +4758,11 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
               updatedContext = MessageRecord.createNewContextWithAppendedDeleteJoinRequest(latestMessage, changeRevision, changeEditor.get().toByteString())
             }
 
-            val updatedMessageExtras = (messageExtras?.newBuilder() ?: MessageExtras.Builder()).gv2UpdateDescription(GV2UpdateDescription(gv2ChangeDescription = updatedContext)).build()
+            val updatedDescription = GV2UpdateDescription(
+              gv2ChangeDescription = updatedContext.stripGroupStateForStorage(),
+              groupChangeUpdate = GroupsV2UpdateMessageConverter.translateDecryptedChange(SignalStore.account.getServiceIds(), updatedContext)
+            )
+            val updatedMessageExtras = (messageExtras?.newBuilder() ?: MessageExtras.Builder()).gv2UpdateDescription(updatedDescription).build()
 
             db.update(TABLE_NAME)
               .values(MESSAGE_EXTRAS to updatedMessageExtras.encode())

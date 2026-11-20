@@ -37,6 +37,7 @@ import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.LiveRecipientCache
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
+import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.UUID
 import kotlin.random.Random
 
@@ -65,6 +66,7 @@ class RecipientTestRule : TestRule {
 
       every { signalStore.account.aci } returns selfAci
       every { signalStore.account.requireAci() } returns selfAci
+      every { signalStore.account.getServiceIds() } returns ServiceIds(selfAci, null)
       every { signalStore.account.e164 } returns selfE164
       every { signalStore.account.requireE164() } returns selfE164
       every { signalStore.account.isRegistered } returns true

@@ -72,6 +72,7 @@ import org.thoughtcrime.securesms.util.GroupUtil;
 import org.thoughtcrime.securesms.util.MessageRecordUtil;
 import org.thoughtcrime.securesms.util.SignalE164Util;
 import org.whispersystems.signalservice.api.groupsv2.DecryptedGroupUtil;
+import org.whispersystems.signalservice.api.push.ServiceIds;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -463,8 +464,10 @@ public abstract class MessageRecord extends DisplayRecord {
       return null;
     }
 
+    ServiceIds     selfIds    = SignalStore.account().getServiceIds();
     DecryptedGroup groupState = decryptedGroupV2Context.groupState;
-    boolean        invited    = groupState != null && DecryptedGroupUtil.findPendingByServiceId(groupState.pendingMembers, SignalStore.account().requireAci()).isPresent();
+    boolean        invited    = (decryptedGroupV2Context.change != null && DecryptedGroupUtil.findPendingByServiceIds(decryptedGroupV2Context.change.newPendingMembers, selfIds).isPresent()) ||
+                                (groupState != null && DecryptedGroupUtil.findPendingByServiceIds(groupState.pendingMembers, selfIds).isPresent());
 
     if (decryptedGroupV2Context.change != null) {
       ServiceId changeEditor = ServiceId.parseOrNull(decryptedGroupV2Context.change.editorServiceIdBytes);
