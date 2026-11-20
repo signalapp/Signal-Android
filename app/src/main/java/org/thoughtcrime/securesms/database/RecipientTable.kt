@@ -40,6 +40,7 @@ import org.signal.core.util.readToSet
 import org.signal.core.util.readToSingleBoolean
 import org.signal.core.util.readToSingleInt
 import org.signal.core.util.readToSingleLong
+import org.signal.core.util.readToSingleLongOrNull
 import org.signal.core.util.readToSingleObject
 import org.signal.core.util.requireBlob
 import org.signal.core.util.requireInt
@@ -452,6 +453,10 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       value = Bitmask.update(value, Capabilities.OPTIONAL_PHONE_NUMBER, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.optionalPhoneNumber).serialize().toLong())
       value = Bitmask.update(value, Capabilities.REPLY_PRIVATELY, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.replyPrivately).serialize().toLong())
       return value
+    }
+
+    fun insertDeletedContactAtCreationTime(db: SQLiteDatabase): Long {
+      return db.insert(TABLE_NAME, null, contentValuesOf(TYPE to RecipientType.DELETED_CONTACT.id, ACI_COLUMN to ACI.DELETED_CONTACT.toString()))
     }
   }
 
@@ -4852,18 +4857,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
    * Blanks out every column for a group's recipient row except [ID], [GROUP_ID], [TYPE], [BLOCKED], [BLOCKED_AT], and [STORAGE_SERVICE_ID].
    */
   fun clearGroupRecipient(recipientId: RecipientId, keepIdentifier: Boolean): Boolean {
-    readableDatabase
-      .select(NOTIFICATION_CHANNEL)
-      .from(TABLE_NAME)
-      .where("$ID = ? AND $NOTIFICATION_CHANNEL IS NOT NULL", recipientId)
-      .run()
-      .use { cursor ->
-        if (cursor.moveToFirst()) {
-          NotificationChannels.getInstance().deleteChannel(cursor.requireString(NOTIFICATION_CHANNEL))
-        } else {
-          null
-        }
-      }
+    deleteNotificationChannel(recipientId)
 
     val cleared = if (keepIdentifier) {
       writableDatabase
@@ -4885,6 +4879,64 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     Log.i(TAG, "Cleared group recipient data for $recipientId, cleared: $cleared")
 
     return cleared > 0
+  }
+
+  /**
+   * The single recipient that every deleted contact is remapped to. Created on demand, since a backup restore recreates the table without it.
+   */
+  fun getOrCreateDeletedContactId(): RecipientId {
+    return writableDatabase.withinTransaction { db ->
+      val existing = db
+        .select(ID)
+        .from(TABLE_NAME)
+        .where("$TYPE = ?", RecipientType.DELETED_CONTACT.id)
+        .run()
+        .readToSingleLongOrNull()
+
+      RecipientId.from(existing ?: insertDeletedContactAtCreationTime(db))
+    }
+  }
+
+  /**
+   * Erases what each table holds for [recipientId] via [RecipientIdDatabaseReference.onDeletedRecipient], remaps every remaining reference onto the deleted
+   * contact, and removes [recipientId]'s row, so that it resolves to "Deleted contact" from then on.
+   */
+  fun remapToDeletedContact(recipientId: RecipientId): RecipientId {
+    return writableDatabase.withinTransaction { db ->
+      val deletedContactId = getOrCreateDeletedContactId()
+
+      deleteNotificationChannel(recipientId)
+
+      for (table in recipientIdDatabaseTables) {
+        table.onDeletedRecipient(recipientId)
+      }
+
+      for (table in recipientIdDatabaseTables) {
+        table.remapRecipient(recipientId, deletedContactId)
+      }
+
+      db.delete(TABLE_NAME)
+        .where("$ID = ? AND $TYPE = ?", recipientId, RecipientType.INDIVIDUAL.id)
+        .run()
+
+      RemappedRecords.getInstance().addRecipient(recipientId, deletedContactId)
+      Log.i(TAG, "Remapped $recipientId to the deleted contact $deletedContactId")
+
+      deletedContactId
+    }
+  }
+
+  private fun deleteNotificationChannel(recipientId: RecipientId) {
+    readableDatabase
+      .select(NOTIFICATION_CHANNEL)
+      .from(TABLE_NAME)
+      .where("$ID = ? AND $NOTIFICATION_CHANNEL IS NOT NULL", recipientId)
+      .run()
+      .use { cursor ->
+        if (cursor.moveToFirst()) {
+          NotificationChannels.getInstance().deleteChannel(cursor.requireString(NOTIFICATION_CHANNEL))
+        }
+      }
   }
 
   /**
@@ -5538,7 +5590,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     GV1(2),
     GV2(3),
     DISTRIBUTION_LIST(4),
-    CALL_LINK(5);
+    CALL_LINK(5),
+    DELETED_CONTACT(6);
 
     companion object {
       fun fromId(id: Int): RecipientType {

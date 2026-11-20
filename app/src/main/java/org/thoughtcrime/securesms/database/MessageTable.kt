@@ -4560,6 +4560,24 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     return totalDeletedCount
   }
 
+  /**
+   * Deletes every message [recipientId] sent, across all chats.
+   *
+   * @return The threads that lost messages.
+   */
+  fun deleteMessagesFromRecipient(recipientId: RecipientId): Set<Long> {
+    val threadIds: Set<Long> = readableDatabase
+      .select("DISTINCT $THREAD_ID")
+      .from(TABLE_NAME)
+      .where("$FROM_RECIPIENT_ID = ?", recipientId)
+      .run()
+      .readToSet { it.requireLong(THREAD_ID) }
+
+    deleteMessagesInThread(threadIds, "AND $FROM_RECIPIENT_ID = ${recipientId.toLong()}")
+
+    return threadIds
+  }
+
   fun deleteAbandonedMessages(threadId: Long? = null): Int {
     val where = if (threadId == null) {
       "$THREAD_ID NOT IN (SELECT ${ThreadTable.TABLE_NAME}.${ThreadTable.ID} FROM ${ThreadTable.TABLE_NAME} WHERE ${ThreadTable.ACTIVE} = 1)"
@@ -6334,16 +6352,13 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     }
   }
 
+  /**
+   * Quotes of them and messages they deleted as an admin are kept, so that a deleted contact is still shown as their author.
+   */
   override fun onDeletedRecipient(recipientId: RecipientId) {
     val deleted = writableDatabase
       .delete(TABLE_NAME)
-      .where(
-        "$FROM_RECIPIENT_ID = ? OR $TO_RECIPIENT_ID = ? OR $QUOTE_AUTHOR = ? OR $DELETED_BY = ?",
-        recipientId,
-        recipientId,
-        recipientId,
-        recipientId
-      )
+      .where("$FROM_RECIPIENT_ID = ? OR $TO_RECIPIENT_ID = ?", recipientId, recipientId)
       .run()
 
     Log.d(TAG, "Deleted recipient: $deleted")

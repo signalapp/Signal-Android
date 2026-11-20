@@ -194,6 +194,11 @@ class SessionTable(context: Context, databaseHelper: SignalDatabase) : DatabaseT
     writableDatabase.delete(TABLE_NAME, "$ACCOUNT_ID = ? AND $ADDRESS = ?", SqlUtil.buildArgs(serviceId, addressName))
   }
 
+  /** Deletes the sessions with [addressName] under every one of our own identities. */
+  fun deleteAllFor(addressName: String) {
+    writableDatabase.delete(TABLE_NAME, "$ADDRESS = ?", SqlUtil.buildArgs(addressName))
+  }
+
   fun hasSessionFor(serviceId: ServiceId, addressName: String): Boolean {
     val query = "$ACCOUNT_ID = ? AND $ADDRESS = ?"
     val args = SqlUtil.buildArgs(serviceId, addressName)

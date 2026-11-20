@@ -166,6 +166,7 @@ open class SignalDatabase(private val context: Application, databaseSecret: Data
     executeStatements(db, MessageSendLogTables.CREATE_TRIGGERS)
 
     DistributionListTables.insertInitialDistributionListAtCreationTime(db)
+    RecipientTable.insertDeletedContactAtCreationTime(db)
     ChatFolderTables.insertInitialChatFoldersAtCreationTime(db)
   }
 

@@ -19,6 +19,7 @@ import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.logging.Log
 import org.signal.network.NetworkResult
 import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository
+import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository.DeleteEligibility
 import org.thoughtcrime.securesms.contacts.sync.ContactDiscovery
 import org.thoughtcrime.securesms.conversation.NewConversationUiState.UserMessage.Info
 import org.thoughtcrime.securesms.conversation.NewConversationUiState.UserMessage.Prompt
@@ -113,6 +114,25 @@ class NewConversationViewModel : ViewModel() {
         shouldResetContactsList = true,
         userMessage = Info.RecipientRemoved(recipient)
       )
+    }
+  }
+
+  /**
+   * @return Whether to open the delete screen for [recipient]. When it can't be deleted, the reason is shown instead.
+   */
+  suspend fun checkCanOpenDeleteScreen(recipient: Recipient): Boolean {
+    return when (contactsManagementRepo.getDeleteEligibility(recipient.id)) {
+      DeleteEligibility.Eligible,
+      is DeleteEligibility.SharedGroups -> {
+        true
+      }
+      DeleteEligibility.SystemContact -> {
+        internalUiState.update { it.copy(userMessage = Prompt.CannotDeleteSystemContact(recipient)) }
+        false
+      }
+      DeleteEligibility.NotAContact -> {
+        false
+      }
     }
   }
 
@@ -222,6 +242,7 @@ data class NewConversationUiState(
     sealed interface Prompt : UserMessage {
       data class ConfirmRemoveRecipient(val recipient: Recipient) : Prompt
       data class ConfirmBlockRecipient(val recipient: Recipient) : Prompt
+      data class CannotDeleteSystemContact(val recipient: Recipient) : Prompt
     }
   }
 }

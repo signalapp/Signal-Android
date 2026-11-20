@@ -220,12 +220,16 @@ class ChatItemArchiveExporter(
           val deletedByAuthor = record.deletedBy == builder.authorId
           val isGroupChat = exportState.threadIdToRecipientId[record.threadId] in exportState.groupRecipientIds
 
-          if (!deletedByAuthor && isGroupChat) {
+          val adminExported = record.deletedBy in exportState.recipientIds
+
+          if (!deletedByAuthor && isGroupChat && adminExported) {
             builder.adminDeletedMessage = AdminDeletedMessage(adminId = record.deletedBy)
             transformTimer.emit("admin-delete")
           } else {
-            if (!deletedByAuthor) {
+            if (!deletedByAuthor && !isGroupChat) {
               Log.w(TAG, ExportOddities.adminDeleteInNonGroupChat(record.dateSent))
+            } else if (!deletedByAuthor) {
+              Log.w(TAG, ExportOddities.adminDeleteByUnexportedRecipient(record.dateSent))
             }
             builder.remoteDeletedMessage = RemoteDeletedMessage()
             transformTimer.emit("remote-delete")

@@ -278,6 +278,10 @@ object ExportOddities {
     return log(sentTimestamp, "Message was deleted by someone other than the author, but it isn't in a group chat. Exporting it as a normal remote delete.")
   }
 
+  fun adminDeleteByUnexportedRecipient(sentTimestamp: Long): String {
+    return log(sentTimestamp, "Message was deleted by an admin who isn't in the backup, such as a deleted contact. Exporting it as a normal remote delete.")
+  }
+
   private fun log(sentTimestamp: Long, message: String): String {
     return "[ODDITY][$sentTimestamp] $message"
   }

@@ -109,6 +109,16 @@ class SenderKeyTable internal constructor(context: Context?, databaseHelper: Sig
   }
 
   /**
+   * Removes all sender key session state for all devices for the provided address, across every distributionId.
+   */
+  fun deleteAllFor(addressName: String) {
+    writableDatabase
+      .delete(TABLE_NAME)
+      .where("$ADDRESS = ?", addressName)
+      .run()
+  }
+
+  /**
    * Removes all sender key session state for every address/device for the provided distributionId.
    */
   fun deleteAllFor(distributionId: DistributionId) {

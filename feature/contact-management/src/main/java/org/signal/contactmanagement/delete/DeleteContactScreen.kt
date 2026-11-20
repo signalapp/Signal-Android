@@ -382,7 +382,8 @@ private fun ConfirmDeleteDialog(groupCount: Int, onEvent: (DeleteContactEvent) -
     confirm = deleteLabel(groupCount = groupCount),
     dismiss = stringResource(android.R.string.cancel),
     onConfirm = { onEvent(DeleteContactEvent.DeleteConfirmed) },
-    onDismiss = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDeny = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDismissRequest = { onEvent(DeleteContactEvent.DialogDismissed) },
     modifier = Modifier.testTag(DeleteContactTestTags.DIALOG_CONFIRM)
   )
 }
@@ -443,7 +444,8 @@ private fun NetworkErrorDialog(onEvent: (DeleteContactEvent) -> Unit) {
     confirm = stringResource(R.string.DeleteContactScreen__try_again),
     dismiss = stringResource(android.R.string.cancel),
     onConfirm = { onEvent(DeleteContactEvent.RetryClicked) },
-    onDismiss = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDeny = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDismissRequest = { onEvent(DeleteContactEvent.DialogDismissed) },
     modifier = Modifier.testTag(DeleteContactTestTags.DIALOG_NETWORK_ERROR)
   )
 }
@@ -456,7 +458,8 @@ private fun GroupsRemainDialog(remainingCount: Int, contactName: String, onEvent
     confirm = stringResource(R.string.DeleteContactScreen__delete_and_leave_groups),
     dismiss = stringResource(android.R.string.cancel),
     onConfirm = { onEvent(DeleteContactEvent.RetryClicked) },
-    onDismiss = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDeny = { onEvent(DeleteContactEvent.DialogDismissed) },
+    onDismissRequest = { onEvent(DeleteContactEvent.DialogDismissed) },
     modifier = Modifier.testTag(DeleteContactTestTags.DIALOG_GROUPS_REMAIN)
   )
 }

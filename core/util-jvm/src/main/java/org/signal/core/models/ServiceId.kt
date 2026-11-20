@@ -150,6 +150,9 @@ sealed class ServiceId(val libSignalServiceId: org.signal.libsignal.protocol.Ser
       @JvmField
       val UNKNOWN = from(UuidUtil.UNKNOWN_UUID)
 
+      @JvmField
+      val DELETED_CONTACT = from(UUID.fromString("de1e7ed0-0000-4000-8000-000000000000"))
+
       @JvmStatic
       fun from(uuid: UUID): ACI = ACI(org.signal.libsignal.protocol.ServiceId.Aci(uuid))
 

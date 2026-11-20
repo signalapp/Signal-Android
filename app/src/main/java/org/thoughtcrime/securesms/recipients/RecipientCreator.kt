@@ -5,6 +5,7 @@ import androidx.annotation.WorkerThread
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Util
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
+import org.thoughtcrime.securesms.database.RecipientTable.RecipientType
 import org.thoughtcrime.securesms.database.RecipientTable.RegisteredState
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.GroupRecord
@@ -199,6 +200,7 @@ object RecipientCreator {
       hasGroupsInCommon = record.hasGroupsInCommon,
       badges = record.badges,
       isReleaseNotes = isReleaseChannel,
+      isDeletedContact = record.recipientType == RecipientType.DELETED_CONTACT,
       needsPniSignature = record.needsPniSignature,
       callLinkRoomId = record.callLinkRoomId,
       groupRecord = groupRecord,

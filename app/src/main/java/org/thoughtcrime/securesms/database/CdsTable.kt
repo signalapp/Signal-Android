@@ -103,6 +103,13 @@ class CdsTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTable
     }
   }
 
+  fun delete(e164: String) {
+    writableDatabase
+      .delete(TABLE_NAME)
+      .where("$E164 = ?", e164)
+      .run()
+  }
+
   /**
    * Wipes the entire table.
    */

@@ -177,14 +177,8 @@ class MentionTable(context: Context, databaseHelper: SignalDatabase) : DatabaseT
     Log.d(TAG, "Remapped $fromId to $toId. count: $count")
   }
 
-  override fun onDeletedRecipient(recipientId: RecipientId) {
-    val deleted = writableDatabase
-      .delete("$TABLE_NAME INDEXED BY $RECIPIENT_ID_INDEX")
-      .where("$RECIPIENT_ID = ?", recipientId)
-      .run()
-
-    Log.d(TAG, "Deleted recipient: $deleted")
-  }
+  /** Mentions are kept, so that a deleted contact is still shown as the one mentioned. */
+  override fun onDeletedRecipient(recipientId: RecipientId) = Unit
 
   override fun remapThread(fromId: Long, toId: Long) {
     writableDatabase

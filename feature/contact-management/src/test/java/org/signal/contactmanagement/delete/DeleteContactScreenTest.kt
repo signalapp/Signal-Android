@@ -22,7 +22,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
-import assertk.assertions.contains
+import assertk.assertions.containsExactly
 import assertk.assertions.isCloseTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isGreaterThanOrEqualTo
@@ -141,7 +141,7 @@ class DeleteContactScreenTest {
 
     composeTestRule.onNodeWithTag(DeleteContactTestTags.BUTTON_DELETE).performClick()
 
-    assertThat(events).contains(DeleteContactEvent.DeleteClicked)
+    assertThat(events).containsExactly(DeleteContactEvent.DeleteClicked)
   }
 
   @Test
@@ -158,7 +158,7 @@ class DeleteContactScreenTest {
     composeTestRule.onNodeWithTag(DeleteContactTestTags.DIALOG_CONFIRM).assertIsDisplayed()
     composeTestRule.onAllNodesWithText("Delete & leave 2 groups")[1].performClick()
 
-    assertThat(events).contains(DeleteContactEvent.DeleteConfirmed)
+    assertThat(events).containsExactly(DeleteContactEvent.DeleteConfirmed)
   }
 
   @Test
@@ -175,7 +175,7 @@ class DeleteContactScreenTest {
 
     composeTestRule.onNodeWithText("Try again").performClick()
 
-    assertThat(events).contains(DeleteContactEvent.RetryClicked)
+    assertThat(events).containsExactly(DeleteContactEvent.RetryClicked)
   }
 
   @Test
@@ -185,7 +185,7 @@ class DeleteContactScreenTest {
     composeTestRule.onNodeWithTag(DeleteContactTestTags.DIALOG_GROUPS_REMAIN).assertIsDisplayed()
     composeTestRule.onNodeWithText("Delete & leave groups").performClick()
 
-    assertThat(events).contains(DeleteContactEvent.RetryClicked)
+    assertThat(events).containsExactly(DeleteContactEvent.RetryClicked)
   }
 
   @Test
@@ -194,7 +194,16 @@ class DeleteContactScreenTest {
 
     composeTestRule.onNodeWithText("Cancel").performClick()
 
-    assertThat(events).contains(DeleteContactEvent.DialogDismissed)
+    assertThat(events).containsExactly(DeleteContactEvent.DialogDismissed)
+  }
+
+  @Test
+  fun `cancelling the confirmation emits DialogDismissed`() {
+    setContent(createState(groups = groups, dialog = Dialog.ConfirmDelete))
+
+    composeTestRule.onNodeWithText("Cancel").performClick()
+
+    assertThat(events).containsExactly(DeleteContactEvent.DialogDismissed)
   }
 
   private fun setContent(state: DeleteContactState) {

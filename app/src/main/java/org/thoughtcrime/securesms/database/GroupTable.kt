@@ -1310,19 +1310,32 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
     }
   }
 
+  /**
+   * Groups they ended keep [TERMINATED_BY], so that a deleted contact is still shown as the one who ended it.
+   */
   override fun onDeletedRecipient(recipientId: RecipientId) {
-    val deletedMembership = writableDatabase
+    val deleted = writableDatabase
       .delete(MembershipTable.TABLE_NAME)
       .where("${MembershipTable.RECIPIENT_ID} = ?", recipientId)
       .run()
 
-    val clearedTerminatedBy = writableDatabase
-      .update(TABLE_NAME)
-      .values(TERMINATED_BY to -1)
-      .where("$TERMINATED_BY = ?", recipientId)
+    val groupsWithUnmigratedMember = readableDatabase
+      .select(GROUP_ID, UNMIGRATED_V1_MEMBERS)
+      .from(TABLE_NAME)
+      .where("',' || $UNMIGRATED_V1_MEMBERS || ',' LIKE ?", "%,${recipientId.serialize()},%")
       .run()
+      .readToList { cursor -> cursor.requireNonNullString(GROUP_ID) to RecipientId.fromSerializedList(cursor.requireNonNullString(UNMIGRATED_V1_MEMBERS)) }
 
-    Log.d(TAG, "Deleted recipient. membership: $deletedMembership, terminatedBy cleared: $clearedTerminatedBy")
+    for ((groupId, unmigrated) in groupsWithUnmigratedMember) {
+      val remaining = unmigrated - recipientId
+      writableDatabase
+        .update(TABLE_NAME)
+        .values(UNMIGRATED_V1_MEMBERS to if (remaining.isEmpty()) null else remaining.serialize())
+        .where("$GROUP_ID = ?", groupId)
+        .run()
+    }
+
+    Log.d(TAG, "Deleted recipient. membership: $deleted, unmigrated V1 members: ${groupsWithUnmigratedMember.size}")
   }
 
   class Reader(val cursor: Cursor?) :

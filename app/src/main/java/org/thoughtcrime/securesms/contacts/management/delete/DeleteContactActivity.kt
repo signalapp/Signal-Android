@@ -23,6 +23,7 @@ import org.signal.core.ui.viewModel
 import org.signal.core.util.getParcelableExtraCompat
 import org.thoughtcrime.securesms.PassphraseRequiredActivity
 import org.thoughtcrime.securesms.avatar.AvatarImage
+import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository
 
 /**
  * Hosts [DeleteContactScreen]. Returns the deleted contact's name, so the caller can confirm the delete.
@@ -36,7 +37,8 @@ class DeleteContactActivity : PassphraseRequiredActivity() {
 
   private val viewModel by viewModel {
     DeleteContactViewModel(
-      recipientId = intent.getParcelableExtraCompat(EXTRA_RECIPIENT_ID, RecipientId::class.java)!!
+      recipientId = intent.getParcelableExtraCompat(EXTRA_RECIPIENT_ID, RecipientId::class.java)!!,
+      repository = ContactsManagementRepository(this)
     )
   }
 

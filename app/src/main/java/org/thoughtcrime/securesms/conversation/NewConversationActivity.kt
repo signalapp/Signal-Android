@@ -155,7 +155,11 @@ private fun NewConversationScreen(
       }
 
       override fun onDelete(recipient: Recipient) {
-        deleteContactLauncher.launch(recipient.id)
+        coroutineScope.launch {
+          if (viewModel.checkCanOpenDeleteScreen(recipient)) {
+            deleteContactLauncher.launch(recipient.id)
+          }
+        }
       }
 
       override fun onBlock(recipient: Recipient) = viewModel.showBlockConfirmation(recipient)
@@ -441,6 +445,13 @@ private fun UserMessagesHost(
       confirm = stringResource(if (RemoteConfig.contactDelete) R.string.NewConversationActivity__hide else R.string.NewConversationActivity__remove),
       dismiss = stringResource(android.R.string.cancel),
       onConfirm = { onRemoveConfirmed(userMessage.recipient) },
+      onDismiss = { onDismiss(userMessage) }
+    )
+
+    is UserMessage.Prompt.CannotDeleteSystemContact -> Dialogs.SimpleMessageDialog(
+      title = stringResource(R.string.NewConversationActivity__cant_delete_s, userMessage.recipient.getShortDisplayName(context)),
+      message = stringResource(R.string.NewConversationActivity__remove_from_system_contacts_first),
+      dismiss = stringResource(android.R.string.ok),
       onDismiss = { onDismiss(userMessage) }
     )
 

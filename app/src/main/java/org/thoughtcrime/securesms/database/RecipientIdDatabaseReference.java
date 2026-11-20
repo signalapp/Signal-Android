@@ -10,6 +10,9 @@ import org.signal.core.models.recipients.RecipientId;
  */
 interface RecipientIdDatabaseReference {
   void remapRecipient(@NonNull RecipientId fromId, @NonNull RecipientId toId);
-  /** Called when a recipient is deleted or blanked (which does not trigger FK) */
+  /**
+   * Called when a group is deleted or blanked (which does not trigger FK), or when a contact is deleted. For a contact, whatever is left referencing them is
+   * then remapped to the deleted contact, so keep rows that should still be shown as coming from "Deleted contact".
+   */
   void onDeletedRecipient(@NonNull RecipientId recipientId);
 }

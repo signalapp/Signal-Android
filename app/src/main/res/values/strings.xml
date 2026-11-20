@@ -4324,6 +4324,8 @@
     <string name="Recipient_unknown">Unknown</string>
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">Deleted account</string>
+    <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
+    <string name="Recipient_deleted_contact">Deleted contact</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">Failed to delete data</string>
@@ -5180,6 +5182,10 @@
     <string name="NewConversationActivity__s_has_been_hidden">%1$s has been hidden</string>
     <!-- Context menu item that permanently deletes a contact and everything associated with them -->
     <string name="NewConversationActivity__delete">Delete</string>
+    <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__cant_delete_s">Can\'t delete %1$s</string>
+    <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
+    <string name="NewConversationActivity__remove_from_system_contacts_first">This person is saved in your phone\'s contacts. Remove them from your phone\'s contacts first, then try again.</string>
     <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
     <string name="NewConversationActivity__s_was_deleted">%1$s was deleted</string>
     <!-- Snackbar message after blocking a contact -->

@@ -124,6 +124,7 @@ class Recipient(
   val hasGroupsInCommon: Boolean = false,
   val badges: List<Badge> = emptyList(),
   val isReleaseNotes: Boolean = false,
+  val isDeletedContact: Boolean = false,
   val needsPniSignature: Boolean = false,
   private val callLinkRoomId: CallLinkRoomId? = null,
   private val groupRecord: Optional<GroupRecord> = Optional.empty(),
@@ -681,7 +682,8 @@ class Recipient(
     }
 
     if (name.isBlank()) {
-      name = BidiUtil.isolateBidi(context.getString(R.string.Recipient_unknown))
+      val fallback = if (isDeletedContact) R.string.Recipient_deleted_contact else R.string.Recipient_unknown
+      name = BidiUtil.isolateBidi(context.getString(fallback))
     }
 
     return name
@@ -707,7 +709,9 @@ class Recipient(
   }
 
   private fun getUnknownDisplayName(context: Context): String {
-    return if (!isResolving && registered == RegisteredState.NOT_REGISTERED) {
+    return if (isDeletedContact) {
+      context.getString(R.string.Recipient_deleted_contact)
+    } else if (!isResolving && registered == RegisteredState.NOT_REGISTERED) {
       context.getString(R.string.Recipient_deleted_account)
     } else {
       context.getString(R.string.Recipient_unknown)

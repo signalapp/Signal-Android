@@ -1414,18 +1414,16 @@ class CallTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTabl
     Log.d(TAG, "Remapped $fromId to $toId. peerCount: $peerCount, ringerCount: $ringerCount")
   }
 
+  /**
+   * Group calls they rang are kept, so that a deleted contact is still shown as the ringer.
+   */
   override fun onDeletedRecipient(recipientId: RecipientId) {
-    val deletedPeer = writableDatabase
+    val deleted = writableDatabase
       .delete(TABLE_NAME)
       .where("$PEER = ?", recipientId)
       .run()
 
-    val deletedRinger = writableDatabase
-      .delete(TABLE_NAME)
-      .where("$RINGER = ?", recipientId)
-      .run()
-
-    Log.d(TAG, "Deleted recipient: $deletedPeer $deletedRinger")
+    Log.d(TAG, "Deleted recipient: $deleted")
   }
 
   sealed interface OneToOneCallUpdate {
