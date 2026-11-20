@@ -32,7 +32,7 @@ tasks.register<JavaExec>("fastLint") {
   // Strings resolved at configuration time so the task is configuration-cache compatible.
   val repoRoot = rootProject.projectDir.absolutePath
   val reportPath = layout.buildDirectory.file("reports/fast-lint/findings.txt").get().asFile.absolutePath
-  args(repoRoot, "--report=$reportPath")
+  args(repoRoot, "--report=$reportPath", "--min-sdk=${libs.versions.minSdk.get()}")
 
   // A linter should run every time, not be skipped as up-to-date.
   outputs.upToDateWhen { false }

@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtModifierListOwner
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import java.io.File
 
@@ -21,7 +22,26 @@ import java.io.File
  * engine partitions registered rules by capability, so a rule is only invoked for the node types
  * it actually handles. Rules are stateless and registered in [org.signal.fastlint.rules.ALL_RULES].
  */
-interface Rule
+interface Rule {
+  /** The source sets this rule runs on. Most rules only care about production code. */
+  val sourceSets: Set<SourceSet>
+    get() = SourceSet.MAIN_ONLY
+}
+
+/** The source sets fast-lint scans. Unit tests (src/test) and test fixtures are never scanned. */
+enum class SourceSet {
+  /** Production code: everything under src/ that isn't a test source set. */
+  MAIN,
+
+  /** Instrumentation tests (src/androidTest), which are dexed and run on a device. */
+  ANDROID_TEST;
+
+  companion object {
+    val MAIN_ONLY: Set<SourceSet> = setOf(MAIN)
+
+    fun of(file: File): SourceSet = if ("/androidTest/" in file.invariantSeparatorsPath) ANDROID_TEST else MAIN
+  }
+}
 
 interface KtCallRule : Rule {
   fun onCall(call: KtCallExpression, context: KotlinFileContext, reporter: Reporter)
@@ -33,6 +53,10 @@ interface KtNameRule : Rule {
 
 interface KtClassRule : Rule {
   fun onClass(klass: KtClassOrObject, context: KotlinFileContext, reporter: Reporter)
+}
+
+interface KtFunctionRule : Rule {
+  fun onFunction(function: KtNamedFunction, context: KotlinFileContext, reporter: Reporter)
 }
 
 interface JavaCallRule : Rule {
@@ -69,8 +93,8 @@ interface XmlSink {
   fun report(checkId: String, line: Int, message: String)
 }
 
-/** Per-file context for Kotlin rules: the imports table and offset->line / receiver resolution. */
-class KotlinFileContext(val file: File, val ktFile: KtFile) {
+/** Per-file context for Kotlin rules: imports, offset->line / receiver resolution, and the app's minSdk. */
+class KotlinFileContext(val file: File, val ktFile: KtFile, val minSdk: Int) {
   val imports: Map<String, String> = buildKotlinImports(ktFile)
   fun lineOf(offset: Int): Int = lineNumberOf(ktFile.text, offset)
   fun resolveFqn(receiver: String): String = resolveReceiver(receiver, imports)

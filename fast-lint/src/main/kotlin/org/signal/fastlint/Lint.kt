@@ -14,14 +14,15 @@ import kotlin.system.exitProcess
  *
  * Suppression honors @SuppressLint/@SuppressWarnings/@Suppress in code and tools:ignore in XML.
  *
- * Usage: Lint <repo-root> [--report=<file>]
+ * Usage: Lint <repo-root> [--report=<file>] [--min-sdk=<api>]
  */
 fun main(args: Array<String>) {
   val root = File(args.firstOrNull { !it.startsWith("--") } ?: ".").absoluteFile
   val reportPath = args.firstOrNull { it.startsWith("--report=") }?.substringAfter('=')
+  val minSdk = args.firstOrNull { it.startsWith("--min-sdk=") }?.substringAfter('=')?.toInt() ?: FastLint.DEFAULT_MIN_SDK
 
   val start = System.nanoTime()
-  val result = FastLint().use { it.run(root) }
+  val result = FastLint().use { it.run(root, minSdk) }
   val elapsedMs = (System.nanoTime() - start) / 1_000_000
 
   val sorted = result.findings.sortedWith(compareBy({ it.file.path }, { it.line }, { it.checkId }))
