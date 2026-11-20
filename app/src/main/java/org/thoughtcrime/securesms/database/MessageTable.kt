@@ -3625,7 +3625,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     var editedMessage: MessageRecord? = null
     if (message.isMessageEdit) {
       try {
-        editedMessage = getMessageRecord(getLatestRevisionId(message.messageToEdit))
+        editedMessage = getMessageRecord(getLatestRevisionId(message.messageToEdit)).withAttachments()
         if (!MessageConstraintsUtil.isValidEditMessageSend(editedMessage)) {
           throw MmsException("Message is not valid to edit")
         }
