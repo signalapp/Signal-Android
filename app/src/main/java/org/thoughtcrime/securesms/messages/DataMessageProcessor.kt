@@ -1668,6 +1668,11 @@ object DataMessageProcessor {
       return false
     }
 
+    if (threadRecipient.isSelf) {
+      warn(timestamp, "Private reply quote is in Note to Self! Dropping the quote.")
+      return false
+    }
+
     val expectedAuthorId = if (senderRecipient.isSelf) threadRecipient.id else Recipient.self().id
     if (quoteAuthorId != expectedAuthorId) {
       warn(timestamp, "Private reply quote isn't of the other person in the chat! Dropping the quote. Author: $quoteAuthorId Expected: $expectedAuthorId")

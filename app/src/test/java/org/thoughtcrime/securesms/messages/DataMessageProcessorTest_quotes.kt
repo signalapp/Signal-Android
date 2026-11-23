@@ -226,6 +226,15 @@ class DataMessageProcessorTest_quotes {
     assertThat(quote).isNull()
   }
 
+  @Test
+  fun `sent transcript to Note to Self quoting my own group message is dropped`() {
+    insertOutgoing(threadRecipientId = group.recipientId)
+
+    val quote = getValidatedQuote(author = recipients.self, groupId = group.groupId.toProto(), sender = recipients.self, threadRecipientId = recipients.self)
+
+    assertThat(quote).isNull()
+  }
+
   private fun assertFound(quote: QuoteModel?, groupRecipientId: RecipientId?) {
     assertThat(quote).isNotNull()
     assertThat(quote!!.text).isEqualTo(TARGET_BODY)

@@ -254,6 +254,18 @@ object ExportOddities {
     return log(sentTimestamp, "Quote had no text or attachments. Removing it.")
   }
 
+  fun privateReplyNotInContactChat(sentTimestamp: Long): String {
+    return log(sentTimestamp, "Private reply quote isn't in a 1:1 chat. Removing the quote.")
+  }
+
+  fun privateReplyQuoteAuthorMismatch(sentTimestamp: Long): String {
+    return log(sentTimestamp, "Private reply quote isn't of the other person in the chat. Removing the quote.")
+  }
+
+  fun privateReplyGroupNotExported(sentTimestamp: Long): String {
+    return log(sentTimestamp, "Private reply quote named a group that isn't in the backup. Exporting it as an unknown private reply.")
+  }
+
   fun undownloadedLongTextAttachment(sentTimestamp: Long): String {
     return log(sentTimestamp, "Long text attachment was not yet downloaded. Falling back to the known body with an attachment pointer.")
   }

@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.backup.v2.importer
 
 import android.content.ContentValues
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.contentValuesOf
 import org.signal.archive.proto.BodyRange
 import org.signal.archive.proto.ChatItem
@@ -72,6 +73,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.ProfileChangeDet
 import org.thoughtcrime.securesms.database.model.databaseprotos.SessionSwitchoverEvent
 import org.thoughtcrime.securesms.database.model.databaseprotos.ThreadMergeEvent
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.payments.CryptoValueUtil
 import org.thoughtcrime.securesms.payments.Direction
@@ -130,6 +132,7 @@ class ChatItemArchiveImporter(
       MessageTable.QUOTE_MISSING,
       MessageTable.QUOTE_BODY_RANGES,
       MessageTable.QUOTE_TYPE,
+      MessageTable.QUOTE_GROUP_RECIPIENT_ID,
       MessageTable.SHARED_CONTACTS,
       MessageTable.LINK_PREVIEWS,
       MessageTable.MESSAGE_RANGES,
@@ -166,6 +169,9 @@ class ChatItemArchiveImporter(
   private val selfId = Recipient.self().id
   private val buffer: Buffer = Buffer()
   private var messageId: Long = SqlUtil.getNextAutoIncrementId(db, MessageTable.TABLE_NAME)
+
+  private val Quote.isPrivateReply: Boolean
+    get() = this.privateReplyGroupRecipientId != null || this.unknownPrivateReply == true
 
   /**
    * Indicate that you want to insert the [ChatItem] into the database.
@@ -655,7 +661,8 @@ class ChatItemArchiveImporter(
     return null to null
   }
 
-  private fun ChatItem.toMessageContentValues(fromRecipientId: RecipientId, chatRecipientId: RecipientId, threadId: Long): ContentValues {
+  @VisibleForTesting
+  internal fun ChatItem.toMessageContentValues(fromRecipientId: RecipientId, chatRecipientId: RecipientId, threadId: Long): ContentValues {
     val contentValues = ContentValues()
 
     val outgoing = this.outgoing
@@ -1146,12 +1153,20 @@ class ChatItemArchiveImporter(
   }
 
   private fun ContentValues.addQuote(quote: Quote) {
-    this.put(MessageTable.QUOTE_ID, quote.targetSentTimestamp ?: MessageTable.QUOTE_TARGET_MISSING_ID)
+    val groupRecipientId = quote.privateReplyGroupRecipientId?.let { importState.remoteToLocalRecipientId[it] }
+    val missingState = when {
+      quote.isPrivateReply && groupRecipientId == null -> QuoteMissingState.OriginalAndGroup
+      quote.targetSentTimestamp == null -> QuoteMissingState.Original
+      else -> QuoteMissingState.None
+    }
+
+    this.put(MessageTable.QUOTE_ID, quote.targetSentTimestamp.takeIf { missingState == QuoteMissingState.None } ?: MessageTable.QUOTE_TARGET_MISSING_ID)
     this.put(MessageTable.QUOTE_AUTHOR, importState.requireLocalRecipientId(quote.authorId).serialize())
     this.put(MessageTable.QUOTE_BODY, quote.text?.body)
     this.put(MessageTable.QUOTE_TYPE, quote.type.toLocalQuoteType())
     this.put(MessageTable.QUOTE_BODY_RANGES, quote.text?.bodyRanges?.toLocalBodyRanges(includeMentions = true)?.encode())
-    this.put(MessageTable.QUOTE_MISSING, (quote.targetSentTimestamp == null).toInt())
+    this.put(MessageTable.QUOTE_MISSING, missingState.code)
+    this.put(MessageTable.QUOTE_GROUP_RECIPIENT_ID, groupRecipientId?.toLong())
   }
 
   private fun PaymentNotification.TransactionDetails.Transaction.Status?.toLocalStatus(): State {
