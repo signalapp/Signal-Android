@@ -31,6 +31,7 @@ import org.thoughtcrime.securesms.components.emoji.EmojiTextView;
 import org.thoughtcrime.securesms.conversation.colors.AvatarColorHash;
 import org.thoughtcrime.securesms.linkpreview.LinkPreview;
 import org.thoughtcrime.securesms.linkpreview.LinkPreviewRepository;
+import org.thoughtcrime.securesms.linkpreview.LinkPreviewUtil;
 import org.thoughtcrime.securesms.mms.ImageSlide;
 import org.thoughtcrime.securesms.mms.SlidesClickedListener;
 import org.thoughtcrime.securesms.stickers.StickerUrl;
@@ -41,7 +42,6 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Locale;
 
-import okhttp3.HttpUrl;
 
 /**
  * The view shown in the compose box or conversation that represents the state of the link preview.
@@ -290,14 +290,7 @@ public class LinkPreviewView extends FrameLayout {
       description.setVisibility(GONE);
     }
 
-    String domain = null;
-
-    if (!Util.isEmpty(linkPreview.getUrl())) {
-      HttpUrl url = HttpUrl.parse(linkPreview.getUrl());
-      if (url != null) {
-        domain = url.topPrivateDomain();
-      }
-    }
+    String domain = LinkPreviewUtil.getDisplayDomain(linkPreview.getUrl());
 
     if (domain != null && linkPreview.getDate() > 0) {
       site.setText(getContext().getString(R.string.LinkPreviewView_domain_date, domain, formatDate(linkPreview.getDate())));

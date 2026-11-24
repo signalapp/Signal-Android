@@ -157,6 +157,7 @@ import io.reactivex.rxjava3.exceptions.UndeliverableException;
 import io.reactivex.rxjava3.plugins.RxJavaPlugins;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import kotlin.Unit;
+import okhttp3.OkHttp;
 import rxdogtag2.RxDogTag;
 
 /**
@@ -227,6 +228,7 @@ public class ApplicationContext extends Application implements AppForegroundObse
               .addBlocking("ring-rtc", this::initializeRingRtc)
               .addBlocking("glide", () -> SignalGlideModule.setRegisterGlideComponents(new SignalGlideComponents()))
               .addBlocking("tracer", this::initializeTracer)
+              .addNonBlocking(() -> OkHttp.INSTANCE.initialize(this))
               .addNonBlocking(() -> RegistrationUtil.maybeMarkRegistrationComplete())
               .addNonBlocking(() -> Glide.get(this))
               .addNonBlocking(this::cleanAvatarStorage)

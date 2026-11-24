@@ -95,7 +95,7 @@ public class LinkPreviewViewModel extends ViewModel {
     } else if (currentState.linkPreview.isPresent()) {
       return Collections.singletonList(currentState.linkPreview.get());
     } else if (currentState.activeUrlForError != null) {
-      String       topLevelDomain = LinkPreviewUtil.getTopLevelDomain(currentState.activeUrlForError);
+      String       topLevelDomain = LinkPreviewUtil.getDisplayDomain(currentState.activeUrlForError);
       AttachmentId attachmentId   = null;
 
       return Collections.singletonList(new LinkPreview(currentState.activeUrlForError,

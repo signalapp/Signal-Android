@@ -82,7 +82,7 @@ class StoryLinkPreviewView @JvmOverloads constructor(
   fun bind(linkPreviewState: LinkPreviewState, hiddenVisibility: Int = View.INVISIBLE, useLargeThumbnail: Boolean) {
     val linkPreview: LinkPreview? = linkPreviewState.linkPreview.orElseGet {
       linkPreviewState.activeUrlForError?.let {
-        LinkPreview(it, LinkPreviewUtil.getTopLevelDomain(it) ?: it, null, -1L, null)
+        LinkPreview(it, LinkPreviewUtil.getDisplayDomain(it) ?: it, null, -1L, null)
       }
     }
 
@@ -152,7 +152,7 @@ class StoryLinkPreviewView @JvmOverloads constructor(
   }
 
   private fun formatUrl(linkPreview: LinkPreview) {
-    val domain: String? = LinkPreviewUtil.getTopLevelDomain(linkPreview.url)
+    val domain: String? = LinkPreviewUtil.getDisplayDomain(linkPreview.url)
 
     if (linkPreview.title == domain) {
       binding.linkPreviewUrl.visibility = View.GONE

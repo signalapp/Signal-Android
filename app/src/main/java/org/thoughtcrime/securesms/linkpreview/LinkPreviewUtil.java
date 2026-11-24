@@ -40,11 +40,12 @@ public final class LinkPreviewUtil {
   private static final Pattern FAVICON_HREF_PATTERN       = Pattern.compile("href\\s*=\\s*\"([^\"]*)\"");
   private static final Pattern HTML_TAG_PATTERN           = Pattern.compile("<[/!?a-zA-Z][^<>]*>");
 
-  public static @Nullable String getTopLevelDomain(@Nullable String urlString) {
+  public static @Nullable String getDisplayDomain(@Nullable String urlString) {
     if (!Util.isEmpty(urlString)) {
       HttpUrl url = HttpUrl.parse(urlString);
       if (url != null) {
-        return url.topPrivateDomain();
+        String host = url.host();
+        return host.startsWith("www.") ? host.substring(4) : host;
       }
     }
 

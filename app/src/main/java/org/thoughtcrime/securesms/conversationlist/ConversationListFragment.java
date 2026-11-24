@@ -215,7 +215,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
   private View                                   coordinator;
   private RecyclerView                           chatFolderList;
   private RecyclerView                           list;
-  private View                                   searchLoading;
+  private Stub<View>                             searchLoading;
   private boolean                                searchInProgress;
   private Stub<ComposeView>                      bannerView;
   private ConversationListFilterPullView         pullView;
@@ -325,7 +325,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
     chatFolderList          = view.findViewById(R.id.chat_folder_list);
     list                    = view.findViewById(R.id.list);
-    searchLoading           = view.findViewById(R.id.search_loading);
+    searchLoading           = new Stub<>(view.findViewById(R.id.search_loading));
     bottomActionBar         = view.findViewById(R.id.conversation_list_bottom_action_bar);
     bannerView              = new Stub<>(view.findViewById(R.id.banner_compose_view));
     voiceNotePlayerViewStub = new Stub<>(view.findViewById(R.id.voice_note_player));
@@ -537,7 +537,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
     searchAdapter  = null;
 
     if (searchLoading != null) {
-      searchLoading.removeCallbacks(showSearchLoadingRunnable);
+      requireView().removeCallbacks(showSearchLoadingRunnable);
       searchLoading = null;
     }
 
@@ -972,11 +972,11 @@ public class ConversationListFragment extends MainFragment implements Conversati
     }
 
     boolean shouldShow = searchInProgress && activeAdapter == searchAdapter;
-    searchLoading.removeCallbacks(showSearchLoadingRunnable);
+    requireView().removeCallbacks(showSearchLoadingRunnable);
 
     if (shouldShow) {
-      if (searchLoading.getVisibility() != View.VISIBLE) {
-        searchLoading.postDelayed(showSearchLoadingRunnable, SEARCH_LOADING_SHOW_DELAY_MS);
+      if (!searchLoading.isVisible()) {
+        requireView().postDelayed(showSearchLoadingRunnable, SEARCH_LOADING_SHOW_DELAY_MS);
       }
     } else {
       searchLoading.setVisibility(View.GONE);
