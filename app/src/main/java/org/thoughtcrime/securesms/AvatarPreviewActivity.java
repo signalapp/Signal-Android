@@ -21,6 +21,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.target.Target;
@@ -110,6 +111,7 @@ public final class AvatarPreviewActivity extends PassphraseRequiredActivity {
       Drawable fallbackDrawable = new FallbackAvatarDrawable(context, fallbackAvatar);
 
       Resources resources = this.getResources();
+      int       maxSize   = Math.max(resources.getDisplayMetrics().widthPixels, resources.getDisplayMetrics().heightPixels);
 
       Glide.with(this)
               .asBitmap()
@@ -117,6 +119,7 @@ public final class AvatarPreviewActivity extends PassphraseRequiredActivity {
               .fallback(fallbackDrawable)
               .error(fallbackDrawable)
               .diskCacheStrategy(DiskCacheStrategy.ALL)
+              .downsample(DownsampleStrategy.CENTER_INSIDE)
               .addListener(new RequestListener<Bitmap>() {
                 @Override
                 public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Bitmap> target, boolean isFirstResource) {
@@ -130,7 +133,7 @@ public final class AvatarPreviewActivity extends PassphraseRequiredActivity {
                   return false;
                 }
               })
-              .into(new CustomTarget<Bitmap>() {
+              .into(new CustomTarget<Bitmap>(maxSize, maxSize) {
                 @Override
                 public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                   avatar.setImageDrawable(RoundedBitmapDrawableFactory.create(resources, resource));

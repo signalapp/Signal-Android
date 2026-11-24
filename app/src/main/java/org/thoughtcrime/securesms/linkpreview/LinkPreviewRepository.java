@@ -16,6 +16,7 @@ import org.signal.core.util.ByteUnit;
 import org.signal.core.util.Hex;
 import org.signal.core.util.Result;
 import org.signal.core.util.bitmaps.BitmapDecodingException;
+import org.signal.core.util.bitmaps.ImageSizeLimit;
 import org.signal.core.util.concurrent.SignalExecutors;
 import org.signal.core.util.logging.Log;
 import org.signal.libsignal.protocol.InvalidMessageException;
@@ -245,7 +246,7 @@ public class LinkPreviewRepository {
         controller.setStream(bodyStream);
 
         byte[]                           data        = OkHttpUtil.readAsBytes(bodyStream, FAILSAFE_MAX_IMAGE_SIZE);
-        Bitmap                           bitmap      = BitmapFactory.decodeByteArray(data, 0, data.length);
+        Bitmap                           bitmap      = ImageSizeLimit.exceedsLimit(data, true) ? null : BitmapFactory.decodeByteArray(data, 0, data.length);
         Optional<Attachment>             thumbnail   = Optional.empty();
         PushMediaConstraints.MediaConfig mediaConfig = PushMediaConstraints.MediaConfig.getDefault(AppDependencies.getApplication());
 
@@ -415,7 +416,7 @@ public class LinkPreviewRepository {
           Optional<Attachment>   thumbnail   = Optional.empty();
           byte[]                 avatarBytes = AvatarGroupsV2DownloadJob.downloadGroupAvatarBytes(context, groupMasterKey, joinInfo.avatar);
 
-          if (avatarBytes != null) {
+          if (avatarBytes != null && !ImageSizeLimit.exceedsLimit(avatarBytes, true)) {
             Bitmap bitmap = BitmapFactory.decodeByteArray(avatarBytes, 0, avatarBytes.length);
 
             thumbnail = bitmapToAttachment(bitmap, Bitmap.CompressFormat.WEBP, MediaUtil.IMAGE_WEBP);

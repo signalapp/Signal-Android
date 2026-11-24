@@ -11,9 +11,11 @@ import androidx.annotation.Nullable;
 import com.davemorrissey.labs.subscaleview.decoder.ImageDecoder;
 import com.davemorrissey.labs.subscaleview.decoder.SkiaImageDecoder;
 
+import org.signal.core.util.bitmaps.ImageSizeLimit;
 import org.signal.glide.SignalGlideDependencies;
 import org.signal.glide.common.io.InputStreamFactory;
 
+import java.io.IOException;
 import java.io.InputStream;
 
 public class AttachmentBitmapDecoder implements ImageDecoder{
@@ -30,7 +32,15 @@ public class AttachmentBitmapDecoder implements ImageDecoder{
       return new SkiaImageDecoder().decode(context, uri);
     }
 
-    InputStream inputStream = InputStreamFactory.build(uri).create();
+    InputStreamFactory inputStreamFactory = InputStreamFactory.build(uri);
+
+    try (InputStream boundsStream = inputStreamFactory.create()) {
+      if (ImageSizeLimit.exceedsLimit(boundsStream, true)) {
+        throw new IOException("Image is too large to decode");
+      }
+    }
+
+    InputStream inputStream = inputStreamFactory.create();
 
     try {
       BitmapFactory.Options options = new BitmapFactory.Options();

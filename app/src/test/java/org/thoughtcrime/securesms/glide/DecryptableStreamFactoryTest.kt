@@ -22,7 +22,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.core.util.bitmaps.BitmapUtil
 import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.testutil.MockAppDependenciesRule
 import org.thoughtcrime.securesms.util.MediaUtil
@@ -39,12 +38,12 @@ class DecryptableStreamFactoryTest {
 
   @Before
   fun setUp() {
-    mockkStatic(MediaUtil::class, PartAuthority::class, BitmapUtil::class)
+    mockkStatic(MediaUtil::class, PartAuthority::class)
   }
 
   @After
   fun tearDown() {
-    unmockkStatic(MediaUtil::class, PartAuthority::class, BitmapUtil::class)
+    unmockkStatic(MediaUtil::class, PartAuthority::class)
   }
 
   @Test
@@ -61,27 +60,12 @@ class DecryptableStreamFactoryTest {
   }
 
   @Test
-  fun `size check runs once across repeated creates`() {
-    every { MediaUtil.hasVideoThumbnail(any(), any()) } returns false
-    every { PartAuthority.isBlobUri(any()) } returns false
-    every { PartAuthority.getAttachmentThumbnailStream(any(), any()) } answers { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
-    every { BitmapUtil.getDimensions(any()) } returns (100 to 100)
-
-    val factory = DecryptableStreamFactory(uri)
-    repeat(4) { factory.create().close() }
-
-    verify(exactly = 1) { BitmapUtil.getDimensions(any()) }
-    verify(exactly = 5) { PartAuthority.getAttachmentThumbnailStream(any(), any()) }
-  }
-
-  @Test
   fun `failed video extraction is not retried`() {
     every { MediaUtil.hasVideoThumbnail(any(), any()) } returns true
     every { MediaUtil.getVideoThumbnail(any(), any(), any()) } returns null
     every { PartAuthority.isAttachmentUri(any()) } returns false
     every { PartAuthority.isBlobUri(any()) } returns false
     every { PartAuthority.getAttachmentThumbnailStream(any(), any()) } answers { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
-    every { BitmapUtil.getDimensions(any()) } returns (100 to 100)
 
     val factory = DecryptableStreamFactory(uri)
     val reads = (1..3).map { factory.create().use { it.readBytes() } }
@@ -94,7 +78,6 @@ class DecryptableStreamFactoryTest {
   fun `image content type hint skips the video lookup`() {
     every { PartAuthority.isBlobUri(any()) } returns false
     every { PartAuthority.getAttachmentThumbnailStream(any(), any()) } answers { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
-    every { BitmapUtil.getDimensions(any()) } returns (100 to 100)
 
     val factory = DecryptableStreamFactory(uri, contentType = "image/jpeg")
     repeat(2) { factory.create().close() }

@@ -1,6 +1,7 @@
 package org.signal.uicomponents.zooming;
 
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -14,10 +15,12 @@ import androidx.annotation.Nullable;
 import com.davemorrissey.labs.subscaleview.decoder.ImageRegionDecoder;
 import com.davemorrissey.labs.subscaleview.decoder.SkiaImageRegionDecoder;
 
+import org.signal.core.util.bitmaps.ImageSizeLimit;
 import org.signal.core.util.logging.Log;
 import org.signal.glide.SignalGlideDependencies;
 import org.signal.glide.common.io.InputStreamFactory;
 
+import java.io.IOException;
 import java.io.InputStream;
 
 public class AttachmentRegionDecoder implements ImageRegionDecoder {
@@ -38,16 +41,44 @@ public class AttachmentRegionDecoder implements ImageRegionDecoder {
   public Point init(Context context, Uri uri) throws Exception {
     Log.d(TAG, "Init!");
     if (!SignalGlideDependencies.isLocalUri(uri)) {
+      if (passthroughExceedsLimit(context, uri)) {
+        throw new IOException("Image is too large to decode");
+      }
+
       passthrough = new SkiaImageRegionDecoder();
       return passthrough.init(context, uri);
     }
 
-    InputStream inputStream = InputStreamFactory.build(uri).create();
+    InputStreamFactory inputStreamFactory = InputStreamFactory.build(uri);
+
+    try (InputStream boundsStream = inputStreamFactory.create()) {
+      if (ImageSizeLimit.exceedsLimit(boundsStream)) {
+        throw new IOException("Image is too large to decode");
+      }
+    }
+
+    InputStream inputStream = inputStreamFactory.create();
 
     this.bitmapRegionDecoder = BitmapRegionDecoder.newInstance(inputStream, false);
     inputStream.close();
 
     return new Point(bitmapRegionDecoder.getWidth(), bitmapRegionDecoder.getHeight());
+  }
+
+  /**
+   * Bundled resources and assets are trusted, so only content and file URIs are checked.
+   */
+  private static boolean passthroughExceedsLimit(Context context, Uri uri) throws IOException {
+    String  scheme  = uri.getScheme();
+    boolean isAsset = ContentResolver.SCHEME_FILE.equals(scheme) && uri.getPath() != null && uri.getPath().startsWith("/android_asset/");
+
+    if (!(ContentResolver.SCHEME_CONTENT.equals(scheme) || ContentResolver.SCHEME_FILE.equals(scheme)) || isAsset) {
+      return false;
+    }
+
+    try (InputStream inputStream = context.getContentResolver().openInputStream(uri)) {
+      return inputStream != null && ImageSizeLimit.exceedsLimit(inputStream);
+    }
   }
 
   @Override

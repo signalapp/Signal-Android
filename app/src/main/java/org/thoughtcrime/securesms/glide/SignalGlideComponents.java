@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.ParcelFileDescriptor;
 
 import androidx.annotation.NonNull;
 
@@ -43,6 +44,10 @@ import org.thoughtcrime.securesms.glide.cache.EncryptedCacheEncoder;
 import org.thoughtcrime.securesms.glide.cache.EncryptedCacheStreamFactoryDecoder;
 import org.thoughtcrime.securesms.glide.cache.EncryptedGifDrawableResourceEncoder;
 import org.thoughtcrime.securesms.glide.cache.InputStreamFactoryBitmapDecoder;
+import org.thoughtcrime.securesms.glide.cache.OversizedImageByteBufferDecoder;
+import org.thoughtcrime.securesms.glide.cache.OversizedImageDecoder;
+import org.thoughtcrime.securesms.glide.cache.OversizedImageFileDescriptorDecoder;
+import org.thoughtcrime.securesms.glide.cache.OversizedImageStreamFactoryDecoder;
 import org.thoughtcrime.securesms.glide.cache.StreamBitmapDecoder;
 import org.thoughtcrime.securesms.glide.cache.StreamFactoryGifDecoder;
 import org.thoughtcrime.securesms.glide.cache.WebpSanByteBufferDecoder;
@@ -72,26 +77,38 @@ public class SignalGlideComponents implements RegisterGlideComponents {
 
     registry.prepend(File.class, File.class, UnitModelLoader.Factory.getInstance());
 
-    WebpSanStreamFactoryDecoder<Bitmap> webpSanStreamFactoryDecoder = new WebpSanStreamFactoryDecoder<>();
+    WebpSanStreamFactoryDecoder<Bitmap>        webpSanStreamFactoryDecoder        = new WebpSanStreamFactoryDecoder<>();
+    OversizedImageStreamFactoryDecoder<Bitmap> oversizedImageStreamFactoryDecoder = new OversizedImageStreamFactoryDecoder<>();
     registry.prepend(InputStream.class, Bitmap.class, new WebpSanDecoder<>());
+    registry.prepend(InputStream.class, Bitmap.class, new OversizedImageDecoder<>());
     registry.prepend(InputStreamFactory.class, Bitmap.class, webpSanStreamFactoryDecoder);
+    registry.prepend(InputStreamFactory.class, Bitmap.class, oversizedImageStreamFactoryDecoder);
 
     // Need to use these bucket labels to not break GIF loading
     registry.prepend(Registry.BUCKET_BITMAP_DRAWABLE, InputStream.class, BitmapDrawable.class, new WebpSanDecoder<>());
+    registry.prepend(Registry.BUCKET_BITMAP_DRAWABLE, InputStream.class, BitmapDrawable.class, new OversizedImageDecoder<>());
     registry.prepend(Registry.BUCKET_BITMAP, ByteBuffer.class, Bitmap.class, new WebpSanByteBufferDecoder<>());
+    registry.prepend(Registry.BUCKET_BITMAP, ByteBuffer.class, Bitmap.class, new OversizedImageByteBufferDecoder<>());
     registry.prepend(Registry.BUCKET_BITMAP_DRAWABLE, ByteBuffer.class, BitmapDrawable.class, new WebpSanByteBufferDecoder<>());
+    registry.prepend(Registry.BUCKET_BITMAP_DRAWABLE, ByteBuffer.class, BitmapDrawable.class, new OversizedImageByteBufferDecoder<>());
+    registry.prepend(Registry.BUCKET_BITMAP, ParcelFileDescriptor.class, Bitmap.class, new OversizedImageFileDescriptorDecoder<>());
 
     registry.prepend(InputStream.class, new EncryptedCacheEncoder(secret, glide.getArrayPool()));
 
     registry.prepend(File.class, Bitmap.class, new EncryptedCacheDecoder<>(secret, new StreamBitmapDecoder(context, glide, registry)));
     registry.prepend(File.class, Bitmap.class, new EncryptedCacheStreamFactoryDecoder<>(secret, webpSanStreamFactoryDecoder));
+    registry.prepend(File.class, Bitmap.class, new EncryptedCacheStreamFactoryDecoder<>(secret, oversizedImageStreamFactoryDecoder));
 
     StreamGifDecoder        streamGifDecoder        = new StreamGifDecoder(registry.getImageHeaderParsers(), new ByteBufferGifDecoder(context, registry.getImageHeaderParsers(), glide.getBitmapPool(), glide.getArrayPool()), glide.getArrayPool());
     StreamFactoryGifDecoder streamFactoryGifDecoder = new StreamFactoryGifDecoder(streamGifDecoder);
     registry.prepend(InputStream.class, GifDrawable.class, streamGifDecoder);
+    registry.prepend(InputStream.class, GifDrawable.class, new OversizedImageDecoder<>());
     registry.prepend(InputStreamFactory.class, GifDrawable.class, streamFactoryGifDecoder);
+    registry.prepend(InputStreamFactory.class, GifDrawable.class, new OversizedImageStreamFactoryDecoder<>());
+    registry.prepend(Registry.BUCKET_ANIMATION, ByteBuffer.class, GifDrawable.class, new OversizedImageByteBufferDecoder<>());
     registry.prepend(GifDrawable.class, new EncryptedGifDrawableResourceEncoder(secret));
     registry.prepend(File.class, GifDrawable.class, new EncryptedCacheDecoder<>(secret, streamGifDecoder));
+    registry.prepend(File.class, GifDrawable.class, new EncryptedCacheDecoder<>(secret, new OversizedImageDecoder<>()));
 
     EncryptedBitmapResourceEncoder encryptedBitmapResourceEncoder = new EncryptedBitmapResourceEncoder(secret);
     registry.prepend(Bitmap.class, new EncryptedBitmapResourceEncoder(secret));
