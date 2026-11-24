@@ -25,6 +25,7 @@ import org.thoughtcrime.securesms.banner.ui.compose.Action
 import org.thoughtcrime.securesms.banner.ui.compose.DefaultBanner
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.util.PowerManagerCompat
+import org.signal.core.ui.R as CoreUiR
 
 class DozeBanner(private val context: Context) : Banner<Unit>() {
 
@@ -71,10 +72,12 @@ private fun Banner(contentPadding: PaddingValues, onDismissListener: () -> Unit 
   DefaultBanner(
     title = stringResource(id = R.string.DozeReminder_optimize_for_missing_play_services),
     body = stringResource(id = R.string.DozeReminder_this_device_does_not_support_play_services_tap_to_disable_system_battery),
-    onDismissListener = onDismissListener,
     actions = listOf(
       Action(android.R.string.ok) {
         onOkListener()
+      },
+      Action(CoreUiR.string.Banners__not_now) {
+        onDismissListener()
       }
     ),
     paddingValues = contentPadding

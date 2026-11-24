@@ -112,4 +112,8 @@
     <!-- Chips -->
     <!-- Accessibility action on a chip for something the user picked, such as a contact, that removes it. %1$s is the chip\'s label, such as the contact\'s name -->
     <string name="Chips__remove_s">Remove %1$s</string>
+
+    <!-- Banners -->
+    <!-- Button label that dismisses an in-app banner without taking its suggested action -->
+    <string name="Banners__not_now">Not now</string>
 </resources>
