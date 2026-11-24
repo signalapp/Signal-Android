@@ -36,6 +36,7 @@ final class VideoTrackConverter {
     private static final int OUTPUT_VIDEO_FRAME_RATE = 30; // needed only for MediaFormat.KEY_I_FRAME_INTERVAL to work; the actual frame rate matches the source
 
     private static final int TIMEOUT_USEC = 10000;
+    private static final int ENCODER_EOS_TIMEOUT_LIMIT = 30;
 
     private static final String MEDIA_FORMAT_KEY_DISPLAY_WIDTH  = "display-width";
     private static final String MEDIA_FORMAT_KEY_DISPLAY_HEIGHT = "display-height";
@@ -77,6 +78,7 @@ final class VideoTrackConverter {
     private int mVideoExtractedFrameCount;
     private int mVideoDecodedFrameCount;
     private int mVideoEncodedFrameCount;
+    private int mEncoderEosTimeoutCount;
 
     private Muxer mMuxer;
 
@@ -251,12 +253,12 @@ final class VideoTrackConverter {
             break;
         }
 
-        // Poll frames from the video encoder and send them to the muxer.
+        // Drain everything the encoder has ready. The encoder stops consuming its input surface once
+        // its output backs up, which would block the render below forever.
+        long encoderTimeoutUs = TIMEOUT_USEC;
         while (!mVideoEncoderDone && (mEncoderOutputVideoFormat == null || mMuxer != null)) {
-            final int encoderOutputBufferIndex = mVideoEncoder.dequeueOutputBuffer(mVideoEncoderOutputBufferInfo, TIMEOUT_USEC);
-            if (encoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (VERBOSE) Log.d(TAG, "no video encoder output buffer");
-                if (mVideoDecoderDone) {
+            if (!pollEncoderOutput(encoderTimeoutUs)) {
+                if (encoderTimeoutUs > 0 && mVideoDecoderDone && ++mEncoderEosTimeoutCount >= ENCODER_EOS_TIMEOUT_LIMIT) {
                     // on some devices and encoder stops after signalEndOfInputStream
                     Log.w(TAG, "mVideoDecoderDone, but didn't get BUFFER_FLAG_END_OF_STREAM");
                     mVideoEncodedFrameCount = mVideoDecodedFrameCount;
@@ -264,44 +266,8 @@ final class VideoTrackConverter {
                 }
                 break;
             }
-            if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                if (VERBOSE) Log.d(TAG, "video encoder: output buffers changed");
-                mVideoEncoderOutputBuffers = mVideoEncoder.getOutputBuffers();
-                break;
-            }
-            if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                if (VERBOSE) Log.d(TAG, "video encoder: output format changed");
-                Preconditions.checkState("video encoder changed its output format again?", mOutputVideoTrack < 0);
-                mEncoderOutputVideoFormat = mVideoEncoder.getOutputFormat();
-                break;
-            }
-            Preconditions.checkState("should have added track before processing output", mMuxer != null);
-            if (VERBOSE) {
-                Log.d(TAG, "video encoder: returned output buffer: " + encoderOutputBufferIndex);
-                Log.d(TAG, "video encoder: returned buffer of size " + mVideoEncoderOutputBufferInfo.size);
-            }
-            final ByteBuffer encoderOutputBuffer = mVideoEncoderOutputBuffers[encoderOutputBufferIndex];
-            if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                if (VERBOSE) Log.d(TAG, "video encoder: codec config buffer");
-                // Simply ignore codec config buffers.
-                mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
-                break;
-            }
-            if (VERBOSE) {
-                Log.d(TAG, "video encoder: returned buffer for time " + mVideoEncoderOutputBufferInfo.presentationTimeUs);
-            }
-            if (mVideoEncoderOutputBufferInfo.size != 0) {
-                mMuxer.writeSampleData(mOutputVideoTrack, encoderOutputBuffer, mVideoEncoderOutputBufferInfo);
-                mMuxingVideoPresentationTime = Math.max(mMuxingVideoPresentationTime, mVideoEncoderOutputBufferInfo.presentationTimeUs);
-            }
-            if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                if (VERBOSE) Log.d(TAG, "video encoder: EOS");
-                mVideoEncoderDone = true;
-            }
-            mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
-            mVideoEncodedFrameCount++;
-            // We enqueued an encoded frame, let's try something else next.
-            break;
+            mEncoderEosTimeoutCount = 0;
+            encoderTimeoutUs = 0;
         }
 
         // Poll output frames from the video decoder and feed the encoder.
@@ -365,6 +331,56 @@ final class VideoTrackConverter {
             // We extracted a pending frame, let's try something else next.
             break;
         }
+    }
+
+    /**
+     * Polls the video encoder once and sends any encoded frame to the muxer.
+     *
+     * @return true if the encoder produced something, meaning more output may be waiting.
+     */
+    private boolean pollEncoderOutput(final long timeoutUs) throws IOException {
+        final int encoderOutputBufferIndex = mVideoEncoder.dequeueOutputBuffer(mVideoEncoderOutputBufferInfo, timeoutUs);
+        if (encoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+            if (VERBOSE) Log.d(TAG, "no video encoder output buffer");
+            return false;
+        }
+        if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
+            if (VERBOSE) Log.d(TAG, "video encoder: output buffers changed");
+            mVideoEncoderOutputBuffers = mVideoEncoder.getOutputBuffers();
+            return true;
+        }
+        if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            if (VERBOSE) Log.d(TAG, "video encoder: output format changed");
+            Preconditions.checkState("video encoder changed its output format again?", mOutputVideoTrack < 0);
+            mEncoderOutputVideoFormat = mVideoEncoder.getOutputFormat();
+            return true;
+        }
+        Preconditions.checkState("should have added track before processing output", mMuxer != null);
+        if (VERBOSE) {
+            Log.d(TAG, "video encoder: returned output buffer: " + encoderOutputBufferIndex);
+            Log.d(TAG, "video encoder: returned buffer of size " + mVideoEncoderOutputBufferInfo.size);
+        }
+        final ByteBuffer encoderOutputBuffer = mVideoEncoderOutputBuffers[encoderOutputBufferIndex];
+        if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+            if (VERBOSE) Log.d(TAG, "video encoder: codec config buffer");
+            // Simply ignore codec config buffers.
+            mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
+            return true;
+        }
+        if (VERBOSE) {
+            Log.d(TAG, "video encoder: returned buffer for time " + mVideoEncoderOutputBufferInfo.presentationTimeUs);
+        }
+        if (mVideoEncoderOutputBufferInfo.size != 0) {
+            mMuxer.writeSampleData(mOutputVideoTrack, encoderOutputBuffer, mVideoEncoderOutputBufferInfo);
+            mMuxingVideoPresentationTime = Math.max(mMuxingVideoPresentationTime, mVideoEncoderOutputBufferInfo.presentationTimeUs);
+        }
+        if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+            if (VERBOSE) Log.d(TAG, "video encoder: EOS");
+            mVideoEncoderDone = true;
+        }
+        mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
+        mVideoEncodedFrameCount++;
+        return true;
     }
 
     /**
