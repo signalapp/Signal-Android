@@ -87,6 +87,10 @@ class GroupRecord(
   val hasV2GroupProperties: Boolean
     get() = v2GroupProperties != null
 
+  /** True once the group's data was deleted. Membership may persist until an in-flight send completes, so hide it from UI. */
+  val isDeletedDataTombstone: Boolean
+    get() = v2GroupProperties?.decryptedGroup?.isDeletedDataTombstone == true
+
   @get:WorkerThread
   val admins: List<Recipient>
     get() {

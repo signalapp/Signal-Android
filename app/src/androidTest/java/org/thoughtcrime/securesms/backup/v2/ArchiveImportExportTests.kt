@@ -256,6 +256,11 @@ class ArchiveImportExportTests {
     runTests { it.startsWith("recipient_groups_") }
   }
 
+//  @Test
+  fun recipientGroupsDeletedTombstone() {
+    runTests { it.startsWith("recipient_groups_deleted_tombstone_") }
+  }
+
   //  @Test
   fun recipientSelf() {
     runTests { it.startsWith("recipient_self_") }

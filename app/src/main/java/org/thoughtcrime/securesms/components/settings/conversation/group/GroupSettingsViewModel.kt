@@ -428,6 +428,7 @@ class GroupSettingsViewModel(
       canEditGroupAttributes = details.canEditGroupAttributes,
       isActive = details.isActive,
       isTerminated = details.isTerminated,
+      isDataDeleted = details.isDataDeleted,
       title = details.title,
       description = details.description,
       descriptionShouldLinkify = details.descriptionShouldLinkify,

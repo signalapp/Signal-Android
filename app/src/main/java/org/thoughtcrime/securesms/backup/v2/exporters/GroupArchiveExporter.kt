@@ -63,7 +63,8 @@ class GroupArchiveExporter(private val selfAci: ServiceId.ACI, private val curso
         hideStory = extras?.hideStory() ?: false,
         storySendMode = showAsStoryState.toRemote(),
         snapshot = decryptedGroup?.toRemote(isMember, selfAci) ?: Group.GroupSnapshot(),
-        avatarColor = cursor.requireString(RecipientTable.AVATAR_COLOR)?.let { AvatarColor.deserialize(it) }?.toRemote()
+        avatarColor = cursor.requireString(RecipientTable.AVATAR_COLOR)?.let { AvatarColor.deserialize(it) }?.toRemote(),
+        deletedTombstone = decryptedGroup?.isDeletedDataTombstone == true
       )
     )
   }

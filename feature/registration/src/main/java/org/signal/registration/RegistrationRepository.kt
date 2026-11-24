@@ -1740,7 +1740,8 @@ class RegistrationRepository(
       spqr = true,
       usernameChangeSyncMessage = true,
       optionalPhoneNumber = false,
-      replyPrivately = true
+      replyPrivately = true,
+      adminRemoveAndDelete = true
     )
   }
 

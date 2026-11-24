@@ -145,7 +145,7 @@ class ConversationHeaderView : AbstractComposeView {
         isGroup = recipient.isGroup,
         hasWallpaper = recipient.hasWallpaper,
         phoneNumber = phoneNumber,
-        groupInfo = if (recipient.isGroup) groupInfo else null,
+        groupInfo = if (recipient.isGroup && !groupInfo.isDataDeleted) groupInfo else null,
         groupDescription = if (recipient.isGroup) groupInfo.description else null,
         linkifyGroupDescription = info.messageRequestState?.isAccepted == true,
         sharedGroups = info.sharedGroups,

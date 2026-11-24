@@ -684,7 +684,8 @@ class RegistrationApiV2(
       val usernameChangeSyncMessage: Boolean,
       /** Required of every device on an account that has no phone number. */
       val optionalPhoneNumber: Boolean,
-      val replyPrivately: Boolean
+      val replyPrivately: Boolean,
+      val adminRemoveAndDelete: Boolean
     )
   }
 

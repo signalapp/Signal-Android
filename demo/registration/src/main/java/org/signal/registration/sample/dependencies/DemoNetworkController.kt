@@ -1263,7 +1263,8 @@ class DemoNetworkController(
         spqr = true,
         usernameChangeSyncMessage = true,
         optionalPhoneNumber = false,
-        replyPrivately = true
+        replyPrivately = true,
+        adminRemoveAndDelete = true
       ),
       pniRegistrationId = RegistrationPreferences.pniRegistrationId,
       recoveryPassword = recoveryPassword
@@ -1594,7 +1595,8 @@ class DemoNetworkController(
       spqr,
       usernameChangeSyncMessage,
       optionalPhoneNumber,
-      replyPrivately
+      replyPrivately,
+      adminRemoveAndDelete
     )
   }
 

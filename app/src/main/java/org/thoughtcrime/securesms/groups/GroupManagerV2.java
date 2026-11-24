@@ -48,11 +48,14 @@ import org.thoughtcrime.securesms.database.model.GroupRecord;
 import org.thoughtcrime.securesms.database.model.databaseprotos.GV2UpdateDescription;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.groups.v2.GroupCandidateHelper;
+import org.thoughtcrime.securesms.groups.v2.GroupChangeDeleteData;
 import org.thoughtcrime.securesms.groups.v2.GroupInviteLinkUrl;
 import org.thoughtcrime.securesms.groups.v2.GroupLinkPassword;
 import org.thoughtcrime.securesms.groups.v2.processing.GroupUpdateResult;
 import org.thoughtcrime.securesms.groups.v2.processing.GroupsV2StateProcessor;
 import org.thoughtcrime.securesms.groups.v2.processing.TriggeringMessage;
+import org.thoughtcrime.securesms.jobs.DeleteGroupDataAfterSendJob;
+import org.thoughtcrime.securesms.jobs.DeleteThreadMessagesJob;
 import org.thoughtcrime.securesms.jobs.ProfileUploadJob;
 import org.thoughtcrime.securesms.jobs.PushGroupSilentUpdateSendJob;
 import org.thoughtcrime.securesms.jobs.RequestGroupV2InfoJob;
@@ -81,6 +84,7 @@ import org.whispersystems.signalservice.api.groupsv2.ReceivedGroupSendEndorsemen
 import org.whispersystems.signalservice.api.push.ServiceIds;
 import org.whispersystems.signalservice.api.push.exceptions.AuthorizationFailedException;
 import org.whispersystems.signalservice.api.push.exceptions.ConflictException;
+import org.whispersystems.signalservice.internal.push.GroupContextV2;
 import org.whispersystems.signalservice.internal.push.exceptions.GroupExistsException;
 import org.whispersystems.signalservice.internal.push.exceptions.GroupPatchNotAcceptedException;
 import org.whispersystems.signalservice.internal.push.exceptions.NotInGroupException;
@@ -473,10 +477,11 @@ final class GroupManagerV2 {
     }
 
     @WorkerThread
-    @NonNull GroupManager.GroupActionResult terminateGroup()
+    @NonNull GroupManager.GroupActionResult terminateGroup(boolean deleteData)
         throws GroupChangeFailedException, GroupInsufficientRightsException, IOException, GroupNotAMemberException
     {
-      return commitChangeWithConflictResolution(selfAci, groupOperations.createTerminateGroup());
+      GroupContextV2.DeleteData deleteDataIntent = deleteData ? new GroupContextV2.DeleteData.Builder().terminate(true).build() : null;
+      return commitChangeWithConflictResolution(selfAci, groupOperations.createTerminateGroup(deleteData), false, true, deleteDataIntent);
     }
 
     @WorkerThread
@@ -504,23 +509,25 @@ final class GroupManagerV2 {
           throw new AssertionError(e);
         }
       } else if (selfMember.isPresent()) {
-        ejectMember(selfAci, true, false, sendToMembers);
+        ejectMember(selfAci, true, false, sendToMembers, false);
       } else {
         Log.i(TAG, "Unable to leave group we are not pending or in");
       }
     }
 
     @WorkerThread
-    @NonNull GroupManager.GroupActionResult ejectMember(@NonNull ACI aci, boolean allowWhenBlocked, boolean ban, boolean sendToMembers)
+    @NonNull GroupManager.GroupActionResult ejectMember(@NonNull ACI aci, boolean allowWhenBlocked, boolean ban, boolean sendToMembers, boolean deleteData)
         throws GroupChangeFailedException, GroupInsufficientRightsException, IOException, GroupNotAMemberException
     {
+      GroupContextV2.DeleteData deleteDataIntent = deleteData ? new GroupContextV2.DeleteData.Builder().memberAcis(Collections.singletonList(aci.toByteString())).build() : null;
       return commitChangeWithConflictResolution(selfAci,
                                                 groupOperations.createRemoveMembersChange(Collections.singleton(aci),
                                                                                           ban,
                                                                                           ban ? v2GroupProperties.getDecryptedGroup().bannedMembers
                                                                                               : Collections.emptyList()),
                                                 allowWhenBlocked,
-                                                sendToMembers);
+                                                sendToMembers,
+                                                deleteDataIntent);
     }
 
     @WorkerThread
@@ -678,11 +685,21 @@ final class GroupManagerV2 {
     private @NonNull GroupManager.GroupActionResult commitChangeWithConflictResolution(@NonNull ServiceId authServiceId, @NonNull GroupChange.Actions.Builder change, boolean allowWhenBlocked, boolean sendToMembers)
         throws GroupChangeFailedException, GroupNotAMemberException, GroupInsufficientRightsException, IOException
     {
+      return commitChangeWithConflictResolution(authServiceId, change, allowWhenBlocked, sendToMembers, null);
+    }
+
+    private @NonNull GroupManager.GroupActionResult commitChangeWithConflictResolution(@NonNull ServiceId authServiceId,
+                                                                                      @NonNull GroupChange.Actions.Builder change,
+                                                                                      boolean allowWhenBlocked,
+                                                                                      boolean sendToMembers,
+                                                                                      @Nullable GroupContextV2.DeleteData deleteDataIntent)
+        throws GroupChangeFailedException, GroupNotAMemberException, GroupInsufficientRightsException, IOException
+    {
       boolean refetchedAddMemberCredentials = false;
 
       for (int attempt = 0; attempt < 5; attempt++) {
         try {
-          return commitChange(change, allowWhenBlocked, sendToMembers);
+          return commitChange(change, allowWhenBlocked, sendToMembers, deleteDataIntent);
         } catch (GroupPatchNotAcceptedException e) {
           if (change.addMembers.size() > 0 && !refetchedAddMemberCredentials) {
             refetchedAddMemberCredentials = true;
@@ -765,7 +782,7 @@ final class GroupManagerV2 {
       return change;
     }
 
-    private GroupManager.GroupActionResult commitChange(@NonNull GroupChange.Actions.Builder change, boolean allowWhenBlocked, boolean sendToMembers)
+    private GroupManager.GroupActionResult commitChange(@NonNull GroupChange.Actions.Builder change, boolean allowWhenBlocked, boolean sendToMembers, @Nullable GroupContextV2.DeleteData deleteDataIntent)
         throws GroupNotAMemberException, GroupChangeFailedException, IOException, GroupInsufficientRightsException
     {
       final GroupRecord groupRecord = groupDatabase.requireGroup(groupId);
@@ -776,7 +793,7 @@ final class GroupManagerV2 {
       final GroupTable.V2GroupProperties v2GroupProperties = groupRecord.requireV2GroupProperties();
       final int                          nextRevision      = v2GroupProperties.getGroupRevision() + 1;
       final GroupChange.Actions          changeActions     = change.version(nextRevision).build();
-      final DecryptedGroupChange         decryptedChange;
+      DecryptedGroupChange               decryptedChange;
       final DecryptedGroup               decryptedGroupState;
       final DecryptedGroup               previousGroupState;
 
@@ -796,6 +813,10 @@ final class GroupManagerV2 {
         throw new IOException(e);
       }
 
+      if (deleteDataIntent != null) {
+        decryptedChange = GroupChangeDeleteData.apply(decryptedChange, deleteDataIntent);
+      }
+
       RecipientId terminatorRecipientId = (decryptedGroupState.terminated && !previousGroupState.terminated) ? Recipient.self().getId() : null;
       boolean     selfAuthoredTitle     = changeActions.modifyTitle != null;
       groupDatabase.update(groupId, decryptedGroupState, groupsV2Operations.forGroup(groupSecretParams).receiveGroupSendEndorsements(selfAci, decryptedGroupState, changeResponse.group_send_endorsements_response), terminatorRecipientId, selfAuthoredTitle);
@@ -807,7 +828,15 @@ final class GroupManagerV2 {
       }
 
       GroupMutation      groupMutation      = new GroupMutation(previousGroupState, decryptedChange, decryptedGroupState);
+      long               updateSentTime     = System.currentTimeMillis();
       RecipientAndThread recipientAndThread = sendGroupUpdateHelper.sendGroupUpdate(groupMasterKey, groupMutation, signedGroupChange, sendToMembers);
+
+      if (recipientAndThread.threadId > 0 && GroupChangeDeleteData.shouldDeleteSelfData(decryptedChange, decryptedGroupState, serviceIds)) {
+        Log.i(TAG, "Change requested deleting our group data, deleting send data after send");
+        groupDatabase.deleteGroupDisplayData(groupId, recipientAndThread.threadId, updateSentTime);
+        DeleteThreadMessagesJob.enqueue(recipientAndThread.threadId);
+        DeleteGroupDataAfterSendJob.enqueue(recipientAndThread.groupRecipient.getId(), groupId);
+      }
       int                newMembersCount    = decryptedChange.newMembers.size();
       List<RecipientId>  newPendingMembers  = getPendingMemberRecipientIds(decryptedChange.newPendingMembers);
 

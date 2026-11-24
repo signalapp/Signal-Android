@@ -43,6 +43,7 @@ import org.signal.network.exceptions.NonSuccessfulResponseCodeException
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
 import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
+import org.signal.storageservice.storage.protos.groups.local.DecryptedPendingMember
 import org.signal.storageservice.storage.protos.groups.local.DecryptedString
 import org.signal.storageservice.storage.protos.groups.local.DecryptedTimer
 import org.thoughtcrime.securesms.database.GroupStateTestData
@@ -80,6 +81,7 @@ import org.whispersystems.signalservice.api.groupsv2.GroupsV2Operations
 import org.whispersystems.signalservice.api.groupsv2.NotAbleToApplyGroupV2ChangeException
 import org.whispersystems.signalservice.api.groupsv2.ReceivedGroupSendEndorsements
 import org.whispersystems.signalservice.api.push.ServiceIds
+import org.whispersystems.signalservice.internal.push.GroupContextV2
 import org.whispersystems.signalservice.internal.push.exceptions.GroupNotFoundException
 import org.whispersystems.signalservice.internal.push.exceptions.NotInGroupException
 import java.io.IOException
@@ -197,6 +199,12 @@ class GroupsV2StateProcessorTest {
     data.joinedAtRevision?.let { joinedAt ->
       every { groupsV2API.getGroupJoinedAt(any()) } returns NetworkResult.Success(joinedAt)
     }
+  }
+
+  private fun givenExistingRecordOnCreate() {
+    every { groupTable.create(any<GroupMasterKey>(), any<DecryptedGroup>(), anyNullable<ReceivedGroupSendEndorsements>(), anyNullable<ByteArray>()) } returns null
+    justRun { groupTable.update(any<GroupMasterKey>(), any<DecryptedGroup>(), anyNullable<ReceivedGroupSendEndorsements>(), anyNullable<RecipientId>(), any<Boolean>()) }
+    every { profileAndMessageHelper.insertUpdateMessages(any(), anyNullable(), any(), anyNullable(), anyNullable()) } returns 0L
   }
 
   private fun givenData(init: GroupStateTestData.() -> Unit): GroupStateTestData {
@@ -1204,6 +1212,163 @@ class GroupsV2StateProcessorTest {
     verify { jobManager.add(ofType(ConversationShortcutUpdateJob::class)) }
   }
 
+  private fun givenTerminateWithDeleteData(): DecryptedGroupChange {
+    given {
+      localState(
+        revision = 5,
+        members = selfAndOthers
+      )
+      expectTableUpdate = true
+    }
+
+    every { recipientTable.getAndPossiblyMerge(otherAci, null) } returns RecipientId.from(200)
+    justRun { jobManager.add(any()) }
+    justRun { groupTable.deleteGroupData(groupId) }
+
+    return DecryptedGroupChange(
+      revision = 6,
+      editorServiceIdBytes = otherAci.toByteString(),
+      terminateGroup = true
+    )
+  }
+
+  @Test
+  fun `when P2P change terminates group with delete data from the editor, then group data is deleted`() {
+    val signedChange = givenTerminateWithDeleteData()
+
+    processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = otherAci, deleteData = GroupContextV2.DeleteData(terminate = true))
+    )
+
+    verify { groupTable.update(masterKey, match { it.terminated }, null, any()) }
+    verify { groupTable.deleteGroupData(groupId) }
+  }
+
+  @Test
+  fun `when P2P change terminates group with delete data from a sender that is not the editor, then group data is kept`() {
+    val signedChange = givenTerminateWithDeleteData()
+
+    processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = ACI.from(UUID.randomUUID()), deleteData = GroupContextV2.DeleteData(terminate = true))
+    )
+
+    verify { groupTable.update(masterKey, match { it.terminated }, null, any()) }
+    verify(exactly = 0) { groupTable.deleteGroupData(any()) }
+  }
+
+  @Test
+  fun `when P2P change terminates group without delete data, then group data is kept`() {
+    val signedChange = givenTerminateWithDeleteData()
+
+    processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = otherAci)
+    )
+
+    verify(exactly = 0) { groupTable.deleteGroupData(any()) }
+  }
+
+  @Test
+  fun `when P2P change removes self with delete data, then group data is deleted`() {
+    given {
+      localState(
+        revision = 5,
+        members = selfAndOthers,
+        active = true
+      )
+      expectTableUpdate = true
+    }
+
+    justRun { groupTable.deleteGroupData(groupId) }
+
+    val signedChange = DecryptedGroupChange(
+      revision = 6,
+      editorServiceIdBytes = otherAci.toByteString(),
+      deleteMembers = listOf(selfAci.toByteString())
+    )
+
+    processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = otherAci, deleteData = GroupContextV2.DeleteData(memberAcis = listOf(selfAci.toByteString())))
+    )
+
+    verify { groupTable.update(masterKey, match { state -> state.members.none { it.aciBytes == selfAci.toByteString() } }, null) }
+    verify { groupTable.deleteGroupData(groupId) }
+  }
+
+  @Test
+  fun `when P2P change removes another member with delete data, then group data is kept`() {
+    val removedAci = ACI.from(UUID.randomUUID())
+
+    given {
+      localState(
+        revision = 5,
+        members = selfAndOthers + member(removedAci),
+        active = true
+      )
+      expectTableUpdate = true
+    }
+
+    val signedChange = DecryptedGroupChange(
+      revision = 6,
+      editorServiceIdBytes = otherAci.toByteString(),
+      deleteMembers = listOf(removedAci.toByteString())
+    )
+
+    processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = otherAci, deleteData = GroupContextV2.DeleteData(memberAcis = listOf(removedAci.toByteString())))
+    )
+
+    verify { groupTable.update(masterKey, any<DecryptedGroup>(), null) }
+    verify(exactly = 0) { groupTable.deleteGroupData(any()) }
+  }
+
+  @Test
+  fun `when P2P change that removes self with delete data is force applied after server not a member, then group data is deleted`() {
+    given {
+      localState(
+        revision = 1,
+        members = selfAndOthers,
+        active = true
+      )
+      expectTableUpdate = true
+    }
+
+    every { groupsV2API.getGroupHistoryPage(any(), 2, any(), false, 0) } throws NotInGroupException()
+    every { groupsV2API.getGroupJoinedAt(any()) } returns NetworkResult.StatusCodeError(NotInGroupException())
+    every { groupsV2API.getGroupAsResult(any(), any()) } returns NetworkResult.StatusCodeError(NotInGroupException())
+    justRun { groupTable.deleteGroupData(groupId) }
+
+    val signedChange = DecryptedGroupChange(
+      revision = 3,
+      editorServiceIdBytes = otherAci.toByteString(),
+      deleteMembers = listOf(selfAci.toByteString())
+    )
+
+    val result = processor.updateLocalGroupToRevision(
+      targetRevision = 3,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = false, sender = otherAci, deleteData = GroupContextV2.DeleteData(memberAcis = listOf(selfAci.toByteString())))
+    )
+
+    assertThat(result.updateStatus).isEqualTo(GroupUpdateResult.UpdateStatus.GROUP_UPDATED)
+    verify { groupTable.deleteGroupData(groupId) }
+  }
+
   @Test
   fun `when P2P change terminates group without editor, then setTerminatedBy is not called`() {
     given {
@@ -1285,6 +1450,98 @@ class GroupsV2StateProcessorTest {
 
     assertThat(result.updateStatus, "already terminated group should not update")
       .isEqualTo(GroupUpdateResult.UpdateStatus.GROUP_CONSISTENT_OR_AHEAD)
+  }
+
+  @Test
+  fun `when P2P change re-adds self to a deleted data tombstone, then the full state is fetched from the server`() {
+    given {
+      localState(
+        active = false,
+        revision = 5,
+        title = "Tombstone",
+        isDeletedDataTombstone = true
+      )
+      serverState(
+        revision = 6,
+        title = "Tombstone",
+        members = selfAndOthers
+      )
+      changeSet {
+        changeLog(6) {
+          fullSnapshot(serverState)
+        }
+      }
+      apiCallParameters(requestedRevision = 6, includeFirst = true)
+      joinedAtRevision = 6
+      expectTableUpdate = true
+    }
+    givenExistingRecordOnCreate()
+
+    val signedChange = DecryptedGroupChange(
+      revision = 6,
+      newMembers = listOf(selfAndOthers[0])
+    )
+
+    val result = processor.updateLocalGroupToRevision(
+      targetRevision = 6,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = UUID.randomUUID().toString(), receivedTime = null, sentBySelf = false)
+    )
+
+    assertThat(result.updateStatus).isEqualTo(GroupUpdateResult.UpdateStatus.GROUP_UPDATED)
+    assertThat(result.latestServer).isNotNull().transform {
+      assertThat(it.members).isEqualTo(selfAndOthers)
+      assertThat(it.isDeletedDataTombstone).isFalse()
+    }
+  }
+
+  @Test
+  fun `when P2P change re-invites self as pending to a deleted data tombstone, then it is handled like a fresh invite`() {
+    val others = listOf(member(otherAci))
+    val selfPending = DecryptedPendingMember(serviceIdBytes = selfAci.toByteString())
+
+    given {
+      localState(
+        active = false,
+        revision = 5,
+        title = "Tombstone",
+        isDeletedDataTombstone = true
+      )
+      serverState(
+        revision = 8,
+        title = "Server Title",
+        description = "Server description",
+        members = others,
+        pendingMembers = listOf(selfPending)
+      )
+      expectTableUpdate = true
+    }
+    givenExistingRecordOnCreate()
+    every { groupsV2API.getGroupJoinedAt(any()) } returns NetworkResult.StatusCodeError(NotInGroupException())
+
+    val signedChange = DecryptedGroupChange(
+      editorServiceIdBytes = otherAci.toByteString(),
+      revision = 8,
+      newPendingMembers = listOf(selfPending)
+    )
+
+    val result = processor.updateLocalGroupToRevision(
+      targetRevision = 8,
+      timestamp = 0,
+      signedGroupChange = signedChange,
+      triggeringMessage = TriggeringMessage(serverGuid = UUID.randomUUID().toString(), receivedTime = null, sentBySelf = false)
+    )
+
+    assertThat(result.updateStatus).isEqualTo(GroupUpdateResult.UpdateStatus.GROUP_UPDATED)
+    assertThat(result.latestServer).isNotNull().transform {
+      assertThat(it.title).isEqualTo("Server Title")
+      assertThat(it.description).isEqualTo("Server description")
+      assertThat(it.members).isEqualTo(others)
+      assertThat(it.pendingMembers).isEqualTo(listOf(selfPending))
+      assertThat(it.isDeletedDataTombstone).isFalse()
+    }
+    verify { profileAndMessageHelper.insertUpdateMessages(any(), null, any(), any(), anyNullable()) }
   }
 
   @Test

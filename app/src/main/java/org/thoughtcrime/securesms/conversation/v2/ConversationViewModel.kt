@@ -146,6 +146,10 @@ class ConversationViewModel(
       .take(10)
       .sortedBy { it == Recipient.self().id }
 
+    if (firstTenIds.isEmpty()) {
+      return@switchMap Observable.just(emptyList())
+    }
+
     Observable.combineLatest(
       firstTenIds.map { Recipient.observable(it) }
     ) { objects ->

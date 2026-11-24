@@ -140,9 +140,10 @@ class GroupStateTestData(private val masterKey: GroupMasterKey, private val grou
     disappearingMessageTimer: DecryptedTimer = DecryptedTimer(),
     isPlaceholderGroup: Boolean = false,
     terminated: Boolean = false,
-    needsServerSnapshot: Boolean = false
+    needsServerSnapshot: Boolean = false,
+    isDeletedDataTombstone: Boolean = false
   ) {
-    localState = decryptedGroup(revision, title, avatar, description, accessControl, members, pendingMembers, requestingMembers, inviteLinkPassword, disappearingMessageTimer, isPlaceholderGroup, terminated, needsServerSnapshot)
+    localState = decryptedGroup(revision, title, avatar, description, accessControl, members, pendingMembers, requestingMembers, inviteLinkPassword, disappearingMessageTimer, isPlaceholderGroup, terminated, needsServerSnapshot, isDeletedDataTombstone)
     groupRecord = groupRecord(masterKey, localState!!, active = active)
   }
 
@@ -233,7 +234,8 @@ fun decryptedGroup(
   disappearingMessageTimer: DecryptedTimer = DecryptedTimer(),
   isPlaceholderGroup: Boolean = false,
   terminated: Boolean = false,
-  needsServerSnapshot: Boolean = false
+  needsServerSnapshot: Boolean = false,
+  isDeletedDataTombstone: Boolean = false
 ): DecryptedGroup {
   return DecryptedGroup(
     accessControl = accessControl,
@@ -249,6 +251,7 @@ fun decryptedGroup(
     requestingMembers = requestingMembers,
     isPlaceholderGroup = isPlaceholderGroup,
     terminated = terminated,
-    needsServerSnapshot = needsServerSnapshot
+    needsServerSnapshot = needsServerSnapshot,
+    isDeletedDataTombstone = isDeletedDataTombstone
   )
 }

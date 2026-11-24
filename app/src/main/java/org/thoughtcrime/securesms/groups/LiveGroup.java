@@ -89,13 +89,18 @@ public final class LiveGroup {
   }
 
   protected static LiveData<List<GroupMemberEntry.FullMember>> mapToFullMembers(@NonNull LiveData<GroupRecord> groupRecord) {
-    return LiveDataUtil.mapAsync(groupRecord,
-                                 g -> g.getMembers().stream()
-                                       .map(m -> {
-                                              Recipient recipient = Recipient.resolved(m);
-                                              return new GroupMemberEntry.FullMember(recipient, g.isAdmin(recipient));
-                                            })
-                                       .sorted(MEMBER_ORDER).collect(Collectors.toList()));
+    return LiveDataUtil.mapAsync(groupRecord, g -> {
+      if (g.isDeletedDataTombstone()) {
+        return Collections.emptyList();
+      }
+
+      return g.getMembers().stream()
+              .map(m -> {
+                     Recipient recipient = Recipient.resolved(m);
+                     return new GroupMemberEntry.FullMember(recipient, g.isAdmin(recipient));
+                   })
+              .sorted(MEMBER_ORDER).collect(Collectors.toList());
+    });
   }
 
   protected static LiveData<List<GroupMemberEntry.RequestingMember>> mapToRequestingMembers(@NonNull LiveData<GroupRecord> groupRecord) {

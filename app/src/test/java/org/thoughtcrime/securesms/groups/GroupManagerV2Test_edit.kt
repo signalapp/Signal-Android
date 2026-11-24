@@ -3,9 +3,13 @@ package org.thoughtcrime.securesms.groups
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import io.mockk.every
+import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
@@ -31,6 +35,7 @@ import org.signal.libsignal.zkgroup.groups.GroupMasterKey
 import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.remoteconfig.RemoteConfig
 import org.signal.storageservice.storage.protos.groups.AccessControl
+import org.signal.storageservice.storage.protos.groups.GroupChange
 import org.signal.storageservice.storage.protos.groups.GroupChangeResponse
 import org.signal.storageservice.storage.protos.groups.Member
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
@@ -39,7 +44,10 @@ import org.thoughtcrime.securesms.database.GroupStateTestData
 import org.thoughtcrime.securesms.database.GroupTable
 import org.thoughtcrime.securesms.database.RecipientDatabaseTestUtils
 import org.thoughtcrime.securesms.database.model.databaseprotos.member
+import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.v2.GroupCandidateHelper
+import org.thoughtcrime.securesms.jobs.DeleteGroupDataAfterSendJob
+import org.thoughtcrime.securesms.jobs.DeleteThreadMessagesJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.logging.CustomSignalProtocolLogger
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -130,6 +138,7 @@ class GroupManagerV2Test_edit {
     every { groupTable.getGroup(groupId) } returns data.groupRecord
     every { groupTable.requireGroup(groupId) } returns data.groupRecord.get()
     every { groupTable.update(any<GroupId.V2>(), any(), any(), anyNullable()) } returns Unit
+    justRun { groupTable.deleteGroupDisplayData(any(), any(), any()) }
     every { Recipient.self() } returns RecipientDatabaseTestUtils.createRecipient(isSelf = true, recipientId = RecipientId.from(1L))
     every { sendGroupUpdateHelper.sendGroupUpdate(masterKey, any(), any(), any()) } returns GroupManagerV2.RecipientAndThread(Recipient.UNKNOWN, 1)
     every { groupsV2API.patchGroup(any(), any(), any()) } returns GroupChangeResponse(group_change = data.groupChange!!)
@@ -138,6 +147,18 @@ class GroupManagerV2Test_edit {
 
   private fun editGroup(perform: GroupManagerV2.GroupEditor.() -> Unit) {
     manager.edit(groupId).use { it.perform() }
+  }
+
+  private fun thenSentMutation(then: (GroupMutation) -> Unit) {
+    val mutationArg = slot<GroupMutation>()
+    verify { sendGroupUpdateHelper.sendGroupUpdate(masterKey, capture(mutationArg), any(), any()) }
+    then(mutationArg.captured)
+  }
+
+  private fun thenPatched(then: (GroupChange.Actions) -> Unit) {
+    val actionsArg = slot<GroupChange.Actions>()
+    verify { groupsV2API.patchGroup(capture(actionsArg), any(), any()) }
+    then(actionsArg.captured)
   }
 
   private fun then(then: (DecryptedGroup) -> Unit) {
@@ -329,12 +350,204 @@ class GroupManagerV2Test_edit {
     }
 
     editGroup {
-      terminateGroup()
+      terminateGroup(false)
     }
 
     then { patchedGroup ->
       assertThat(patchedGroup.revision, "Revision updated by one").isEqualTo(6)
       assertThat(patchedGroup.terminated, "Group is terminated").isEqualTo(true)
+    }
+  }
+
+  @Test
+  fun `removing a member with delete data marks that member in the sent change`() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        deleteMember(otherAci)
+      }
+    }
+
+    editGroup {
+      ejectMember(otherAci, false, false, true, true)
+    }
+
+    thenSentMutation { mutation ->
+      assertThat(mutation.groupChange!!.deleteMembersDeleteData).isEqualTo(listOf(otherAci.toByteString()))
+      assertThat(mutation.groupChange!!.terminateGroupDeleteData).isFalse()
+    }
+  }
+
+  @Test
+  fun `removing a member without delete data leaves the sent change unmarked`() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        deleteMember(otherAci)
+      }
+    }
+
+    editGroup {
+      ejectMember(otherAci, false, false, true, false)
+    }
+
+    thenSentMutation { mutation ->
+      assertThat(mutation.groupChange!!.deleteMembersDeleteData).isEmpty()
+    }
+  }
+
+  @Test
+  fun `terminating with delete data marks the sent change`() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        terminateGroup()
+      }
+    }
+
+    editGroup {
+      terminateGroup(true)
+    }
+
+    thenSentMutation { mutation ->
+      assertThat(mutation.groupChange!!.terminateGroupDeleteData).isTrue()
+      assertThat(mutation.groupChange!!.deleteMembersDeleteData).isEmpty()
+    }
+  }
+
+  @Test
+  fun `terminating with delete data asks the server to clear membership`() {
+    givenTerminate()
+
+    editGroup {
+      terminateGroup(true)
+    }
+
+    thenPatched { actions ->
+      assertThat(actions.terminate_group!!.clearMembership).isTrue()
+    }
+  }
+
+  @Test
+  fun `terminating without delete data does not ask the server to clear membership`() {
+    givenTerminate()
+
+    editGroup {
+      terminateGroup(false)
+    }
+
+    thenPatched { actions ->
+      assertThat(actions.terminate_group!!.clearMembership).isFalse()
+    }
+  }
+
+  @Test
+  fun `terminating with delete data deletes display data and messages now and send data after send`() {
+    givenTerminate()
+
+    editGroup {
+      terminateGroup(true)
+    }
+
+    verify(exactly = 1) { groupTable.deleteGroupDisplayData(groupId, any(), any()) }
+    verify(exactly = 1) { AppDependencies.jobManager.add(ofType<DeleteThreadMessagesJob>()) }
+    verify(exactly = 1) { AppDependencies.jobManager.add(ofType<DeleteGroupDataAfterSendJob>()) }
+  }
+
+  @Test
+  fun `terminating without delete data does not delete our own group data`() {
+    givenTerminate()
+
+    editGroup {
+      terminateGroup(false)
+    }
+
+    verify(exactly = 0) { AppDependencies.jobManager.add(ofType<DeleteGroupDataAfterSendJob>()) }
+  }
+
+  @Test
+  fun `removing a member with delete data does not delete our own group data`() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        deleteMember(otherAci)
+      }
+    }
+
+    editGroup {
+      ejectMember(otherAci, false, false, true, true)
+    }
+
+    verify(exactly = 0) { AppDependencies.jobManager.add(ofType<DeleteGroupDataAfterSendJob>()) }
+  }
+
+  @Test
+  fun `delete data intent for a removal the server did not apply is dropped`() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci),
+          member(otherAci2)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        deleteMember(otherAci2)
+      }
+    }
+
+    editGroup {
+      ejectMember(otherAci, false, false, true, true)
+    }
+
+    thenSentMutation { mutation ->
+      assertThat(mutation.groupChange!!.deleteMembersDeleteData).isEmpty()
+    }
+  }
+
+  private fun givenTerminate() {
+    given {
+      localState(
+        revision = 5,
+        members = listOf(
+          member(selfAci, role = Member.Role.ADMINISTRATOR),
+          member(otherAci)
+        )
+      )
+      groupChange(6) {
+        source(selfAci)
+        terminateGroup()
+      }
     }
   }
 }

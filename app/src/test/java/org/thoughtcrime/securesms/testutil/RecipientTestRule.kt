@@ -187,7 +187,7 @@ class RecipientTestRule : TestRule {
     }
     SignalDatabase.recipients.setProfileName(id, profileName)
     SignalDatabase.recipients.setProfileKeyIfAbsent(id, ProfileKey(Random.nextBytes(32)))
-    SignalDatabase.recipients.setCapabilities(id, SignalServiceProfile.Capabilities(true, true, true, false))
+    SignalDatabase.recipients.setCapabilities(id, SignalServiceProfile.Capabilities(storage = true, storageServiceEncryptionV2 = true, usernameSyncMessages = true, optionalPhoneNumber = false, adminRemoveAndDelete = true))
     SignalDatabase.recipients.setProfileSharing(id, profileSharing)
     SignalDatabase.recipients.markRegistered(id, aci)
     return id

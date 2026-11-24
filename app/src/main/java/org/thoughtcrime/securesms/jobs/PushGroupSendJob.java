@@ -356,7 +356,8 @@ public final class PushGroupSendJob extends PushSendJob {
           if (groupChange != null) {
             byte[] serializedGroupChange = groupChange.toByteArray();
             if (serializedGroupChange.length <= ByteUnit.KILOBYTES.toBytes(2)) {
-              builder.withSignedGroupChange(serializedGroupChange);
+              builder.withSignedGroupChange(serializedGroupChange)
+                     .withDeleteData(groupContext.deleteData);
             } else {
               Log.w(TAG, "Group update is too large to attach! Size: " + serializedGroupChange.length + " bytes");
             }

@@ -7,6 +7,9 @@ import android.text.TextUtils
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.core.content.contentValuesOf
+import com.bumptech.glide.Glide
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import okio.ByteString
 import org.intellij.lang.annotations.Language
 import org.signal.core.database.SqlUtil
@@ -23,6 +26,8 @@ import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
 import org.signal.core.models.recipients.RecipientId
+import org.signal.core.util.ThreadUtil
+import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.isAbsent
 import org.signal.core.util.logging.Log
 import org.signal.core.util.optionalString
@@ -73,6 +78,7 @@ import org.whispersystems.signalservice.api.groupsv2.findPendingByServiceId
 import org.whispersystems.signalservice.api.groupsv2.findRequestingByAci
 import org.whispersystems.signalservice.api.groupsv2.toAciList
 import org.whispersystems.signalservice.api.groupsv2.toAciListWithUnknowns
+import org.whispersystems.signalservice.api.groupsv2.toDeletedDataTombstone
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentRemoteId
 import org.whispersystems.signalservice.api.push.DistributionId
@@ -607,6 +613,30 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
     }
   }
 
+  /**
+   * Members of the group other than self whose stored [capability] is not supported, including unknown. [capability] is a
+   * position from [RecipientTable.Capabilities].
+   */
+  @WorkerThread
+  fun getMembersWithoutCapability(groupId: GroupId.V2, capability: Int): List<RecipientId> {
+    val shift = capability * RecipientTable.Capabilities.BIT_LENGTH
+    val mask = (1 shl RecipientTable.Capabilities.BIT_LENGTH) - 1
+    val supported = Recipient.Capability.SUPPORTED.serialize()
+
+    val query = """
+      SELECT ${MembershipTable.TABLE_NAME}.${MembershipTable.RECIPIENT_ID}
+      FROM ${MembershipTable.TABLE_NAME}
+      INNER JOIN ${RecipientTable.TABLE_NAME} ON ${RecipientTable.TABLE_NAME}.${RecipientTable.ID} = ${MembershipTable.TABLE_NAME}.${MembershipTable.RECIPIENT_ID}
+      WHERE ${MembershipTable.TABLE_NAME}.${MembershipTable.GROUP_ID} = ?
+        AND ${MembershipTable.TABLE_NAME}.${MembershipTable.RECIPIENT_ID} != ?
+        AND ((${RecipientTable.TABLE_NAME}.${RecipientTable.CAPABILITIES} >> $shift) & $mask) != $supported
+    """
+
+    return readableDatabase
+      .rawQuery(query, buildArgs(groupId, Recipient.self().id))
+      .readToList { RecipientId.from(it.requireLong(MembershipTable.RECIPIENT_ID)) }
+  }
+
   @WorkerThread
   fun getGroupMembers(groupId: GroupId, memberSet: MemberSet): List<Recipient> {
     return if (groupId.isV2) {
@@ -752,7 +782,7 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
     if (groupId.isV2) {
       values.put(IS_MEMBER, if (groupState != null && isGroupMember(groupState)) 1 else 0)
       values.put(TERMINATED_BY, if (groupState?.terminated == true) -1 else 0)
-      values.put(DISTRIBUTION_ID, DistributionId.create().toString())
+      values.put(DISTRIBUTION_ID, if (groupState?.isDeletedDataTombstone == true) null else DistributionId.create().toString())
       values.put(GROUP_SEND_ENDORSEMENTS_EXPIRATION, receivedGroupSendEndorsements?.expirationMs ?: 0)
     } else if (groupId.isV1) {
       values.put(IS_MEMBER, 1)
@@ -1076,6 +1106,133 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
     }
 
     AvatarHelper.delete(context, record.recipientId)
+  }
+
+  /**
+   * Deletes all group data and the thread draft, keeping only what the chat list and storage service need.
+   */
+  fun deleteGroupData(groupId: GroupId.V2) {
+    val record = getGroupForDataDelete(groupId) ?: return
+
+    writableDatabase.withinTransaction { db ->
+      clearDisplayData(db, record)
+      clearSendData(db, record)
+    }
+
+    Log.i(TAG, "Deleted group data for $groupId")
+    onDisplayDataCleared(record)
+  }
+
+  /**
+   * Deletes everything [deleteGroupData] does except the membership, send endorsements, distribution id, and sender keys
+   * needed to finish an in-flight send. Call [deleteGroupSendData] once that send completes.
+   */
+  @JvmOverloads
+  fun deleteGroupDisplayData(groupId: GroupId.V2, threadId: Long = -1, deleteMessagesBefore: Long = 0) {
+    val record = getGroupForDataDelete(groupId) ?: return
+
+    writableDatabase.withinTransaction { db ->
+      clearDisplayData(db, record)
+
+      if (threadId > 0 && deleteMessagesBefore > 0) {
+        SignalDatabase.threads.setPendingMessageDelete(threadId, deleteMessagesBefore)
+      }
+    }
+
+    Log.i(TAG, "Deleted group display data for $groupId")
+    onDisplayDataCleared(record)
+  }
+
+  fun deleteGroupSendData(groupId: GroupId.V2) {
+    val record = getGroupForDataDelete(groupId) ?: return
+
+    writableDatabase.withinTransaction { db ->
+      clearSendData(db, record)
+    }
+
+    Log.i(TAG, "Deleted group send data for $groupId")
+    Recipient.live(record.recipientId).refresh()
+    AppDependencies.databaseObserver.notifyRecipientChanged(record.recipientId)
+  }
+
+  private fun getGroupForDataDelete(groupId: GroupId.V2): GroupRecord? {
+    val record = getGroup(groupId).orNull()
+    if (record == null || !record.hasV2GroupProperties) {
+      Log.w(TAG, "Unable to delete group data for unknown group $groupId")
+      return null
+    }
+    return record
+  }
+
+  private fun clearDisplayData(db: SQLiteDatabase, record: GroupRecord) {
+    val strippedGroup = record.requireV2GroupProperties().decryptedGroup.toDeletedDataTombstone()
+
+    db
+      .update(TABLE_NAME)
+      .values(buildDeletedDisplayDataValues(strippedGroup))
+      .where("$GROUP_ID = ?", record.id)
+      .run()
+  }
+
+  private fun clearSendData(db: SQLiteDatabase, record: GroupRecord) {
+    db
+      .update(TABLE_NAME)
+      .values(buildDeletedSendDataValues())
+      .where("$GROUP_ID = ?", record.id)
+      .run()
+
+    db
+      .delete(MembershipTable.TABLE_NAME)
+      .where("${MembershipTable.GROUP_ID} = ?", record.id)
+      .run()
+
+    record.distributionId?.let { distributionId ->
+      SignalDatabase.senderKeys.deleteAllFor(distributionId)
+      SignalDatabase.senderKeyShared.deleteAllFor(distributionId)
+    }
+  }
+
+  private fun onDisplayDataCleared(record: GroupRecord) {
+    AvatarHelper.delete(context, record.recipientId)
+    CoroutineScope(SignalDispatchers.IO).launch { Glide.get(context).clearDiskCache() }
+    ThreadUtil.runOnMain { Glide.get(context).clearMemory() }
+
+    val threadId = SignalDatabase.threads.getThreadIdFor(record.recipientId)
+    if (threadId != null) {
+      SignalDatabase.drafts.clearDrafts(threadId)
+      SignalDatabase.threads.update(threadId, unarchive = false, allowDeletion = false)
+    }
+
+    Recipient.live(record.recipientId).refresh()
+    AppDependencies.databaseObserver.notifyRecipientChanged(record.recipientId)
+    threadId?.let { AppDependencies.databaseObserver.notifyConversationListeners(it) }
+    notifyConversationListListeners()
+  }
+
+  /**
+   * The values written when deleting a group's data, split with [buildDeletedSendDataValues]. Together every column must
+   * appear except the ones intentionally preserved. See [GroupTableTest] which enforces this.
+   */
+  @VisibleForTesting
+  fun buildDeletedDisplayDataValues(strippedGroup: DecryptedGroup): ContentValues {
+    return contentValuesOf(
+      AVATAR_ID to 0,
+      AVATAR_KEY to null,
+      AVATAR_CONTENT_TYPE to null,
+      AVATAR_DIGEST to null,
+      EXPECTED_V2_ID to null,
+      UNMIGRATED_V1_MEMBERS to null,
+      V2_DECRYPTED_GROUP to strippedGroup.encode()
+    )
+  }
+
+  @VisibleForTesting
+  fun buildDeletedSendDataValues(): ContentValues {
+    return contentValuesOf(
+      DISTRIBUTION_ID to null,
+      GROUP_SEND_ENDORSEMENTS_EXPIRATION to 0,
+      IS_MEMBER to 0
+    )
   }
 
   /**

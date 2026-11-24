@@ -1641,6 +1641,10 @@
     <string name="MessageRecord_s_terminated_the_group">%1$s ended the group</string>
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">You ended the group</string>
+    <!-- Update message shown when you ended a group and deleted the group messages for all members -->
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">You ended the group and deleted the group messages.</string>
+    <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s ended the group and deleted the group messages.</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">Outgoing voice call</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1710,6 +1714,10 @@
     <string name="MessageRecord_you_removed_s">You removed %1$s.</string>
     <string name="MessageRecord_s_removed_s">%1$s removed %2$s.</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s removed you from the group.</string>
+    <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member's name -->
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">You removed %1$s and deleted the group messages on their device.</string>
+    <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s removed you and deleted the group messages on your device.</string>
     <string name="MessageRecord_you_left_the_group">You left the group.</string>
     <string name="MessageRecord_s_left_the_group">%1$s left the group.</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">You are no longer in the group.</string>
@@ -4484,10 +4492,28 @@
     <string name="RecipientBottomSheet_remove_s_as_group_admin_and_clear_member_label">Remove %1$s as group admin? This will also clear their member label.</string>
     <string name="RecipientBottomSheet_s_will_be_able_to_edit_group">"%1$s" will be able to edit this group and its members.</string>
 
-    <string name="RecipientBottomSheet_remove_s_from_the_group">Remove %1$s from the group?</string>
-    <!-- Dialog message shown when removing someone from a group with group link being active to indicate they will not be able to rejoin -->
-    <string name="RecipientBottomSheet_remove_s_from_the_group_they_will_not_be_able_to_rejoin">Remove %1$s from the group? They will not be able to rejoin via the group link.</string>
-    <string name="RecipientBottomSheet_remove">Remove</string>
+
+    <!-- RemoveFromGroupDialog -->
+    <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member's name -->
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Remove \"%1$s\" from the group?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified">They will be notified that you removed them from the group.</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">They will be notified that you removed them from the group. They will not be able to rejoin via the group link.</string>
+    <!-- Dialog button to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__remove">Remove</string>
+    <!-- Dialog button to remove a member from a group and delete the group's messages from their devices -->
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Remove and delete messages</string>
+    <!-- Title of dialog confirming an admin wants to remove a member and delete the group's messages from the member's devices. Placeholder is the member's name -->
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Remove \"%1$s\" and delete group messages from their device?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member and delete the group's messages from the member's devices. Placeholder is the group name -->
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">This will delete all messages, call logs, stories, and the member list from \"%1$s\" on their device. The group name and who removed them will remain.</string>
+    <!-- Dialog message shown when the member's Signal version does not support deleting group messages on removal -->
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Delete messages is not available for this user.</string>
+    <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
+    <string name="RemoveFromGroupDialog__learn_more">Learn more</string>
+    <!-- Dialog button to remove a member from a group without deleting messages, shown when the member's Signal version does not support deleting group messages on removal -->
+    <string name="RemoveFromGroupDialog__remove_anyway">Remove anyway</string>
 
     <string name="GroupRecipientListItem_admin">Admin</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5116,6 +5142,8 @@
     <string name="ConversationSettingsFragment__end_group">End group</string>
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">This group has ended.</string>
+    <!-- Label under the group name in group settings after you were removed and the group's data was deleted from your device -->
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">You\'re no longer a member of this group</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -7391,8 +7419,20 @@
     <string name="EndGroupDialog__end_group">End group</string>
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">End \"%1$s\"?</string>
-    <!-- Body of first end group confirmation dialog -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send">Members will no longer be able to send messages or start calls in the group. They will be notified that you ended the group, and will still have access to message history.</string>
+    <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Members will no longer be able to send messages or start calls in the group. They will be notified that you ended the group.</string>
+    <!-- Dialog button to end a group and delete the group's messages for every member -->
+    <string name="EndGroupDialog__end_group_and_delete_messages">End group and delete messages</string>
+    <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">End \"%1$s\" and delete the group messages for everybody?</string>
+    <!-- Title of dialog shown when some group members' Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">Some members cannot delete messages</string>
+    <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Delete messages is not available for some group members. Delete messages for everybody else?</string>
+    <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
+    <string name="EndGroupDialog__delete_messages_anyway">Delete messages anyway</string>
+    <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">This will delete the group\'s messages, call logs, stories, and member list for all members. The group name and who ended the group will remain.</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">This will end the group permanently. Are you sure you want to proceed?</string>
     <!-- Progress message shown while ending a group -->

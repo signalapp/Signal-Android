@@ -377,6 +377,9 @@ class Recipient(
   /** The user's capability to receive replies that quote a message from a group in their 1:1 chat */
   val replyPrivatelyCapability: Capability = capabilities.replyPrivately
 
+  /** The user's capability to handle an admin removing them from a group and deleting their group data */
+  val adminRemoveAndDeleteCapability: Capability = capabilities.adminRemoveAndDelete
+
   /** The wallpaper to render as the chat background, if present. */
   val wallpaper: ChatWallpaper?
     get() {

@@ -239,7 +239,11 @@ message GroupChange {
       bool announcements_only = 1;
     }
 
-    message TerminateGroupAction {}
+    message TerminateGroupAction {
+      // request-only. Removes all members, pending members, and requesting
+      // members. Always cleared from the signed change.
+      bool clearMembership = 1;
+    }
 
     bytes sourceUserId = 1;
     // clients should not provide this value; the server will provide it in the response buffer to ensure the signature is binding to a particular group

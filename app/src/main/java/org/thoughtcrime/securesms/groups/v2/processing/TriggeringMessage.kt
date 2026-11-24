@@ -5,6 +5,9 @@
 
 package org.thoughtcrime.securesms.groups.v2.processing
 
+import org.signal.core.models.ServiceId
+import org.whispersystems.signalservice.internal.push.GroupContextV2
+
 /**
  * Context from the incoming message that caused a group update.
  *
@@ -13,5 +16,7 @@ package org.thoughtcrime.securesms.groups.v2.processing
 data class TriggeringMessage(
   val serverGuid: String?,
   val receivedTime: Long?,
-  val sentBySelf: Boolean
+  val sentBySelf: Boolean,
+  val sender: ServiceId? = null,
+  val deleteData: GroupContextV2.DeleteData? = null
 )

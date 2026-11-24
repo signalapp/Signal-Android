@@ -47,6 +47,8 @@ class SearchTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     private const val TRIGGER_AFTER_INSERT = "message_ai"
     private const val TRIGGER_AFTER_DELETE = "message_ad"
     private const val TRIGGER_AFTER_UPDATE = "message_au"
+    val TRIGGER_NAMES = listOf(TRIGGER_AFTER_INSERT, TRIGGER_AFTER_DELETE, TRIGGER_AFTER_UPDATE)
+
     private const val AFTER_MESSAGE_DELETE_TRIGGER = """
       CREATE TRIGGER $TRIGGER_AFTER_DELETE AFTER DELETE ON ${MessageTable.TABLE_NAME} BEGIN
         INSERT INTO $FTS_TABLE_NAME($FTS_TABLE_NAME, $ID, $BODY, $THREAD_ID) VALUES('delete', old.${MessageTable.ID}, old.${MessageTable.BODY}, old.${MessageTable.THREAD_ID});

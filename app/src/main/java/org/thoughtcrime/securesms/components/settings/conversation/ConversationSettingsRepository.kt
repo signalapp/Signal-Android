@@ -371,6 +371,8 @@ class ConversationSettingsRepository(
     val self = Recipient.self()
     val selfMemberLevel = record.memberLevel(self)
     val members = record.members
+      .takeUnless { record.isDeletedDataTombstone }
+      .orEmpty()
       .map { Recipient.resolved(it) }
       .map { GroupMember(recipient = it, isAdmin = record.isAdmin(it)) }
       .sortedWith(MEMBER_ORDER)
@@ -392,6 +394,7 @@ class ConversationSettingsRepository(
       canAddMembers = record.isActive && record.membershipAdditionAccessControl.allows(selfMemberLevel),
       isActive = record.isActive,
       isTerminated = record.isTerminated,
+      isDataDeleted = record.isDeletedDataTombstone,
       isAnnouncementGroup = record.isAnnouncementGroup,
       groupLinkEnabled = record.isGroupLinkEnabled,
       membershipCountDescription = membershipCountDescription(pendingMemberCount, members.size),
@@ -424,7 +427,8 @@ class ConversationSettingsRepository(
     val isAnnouncementGroup: Boolean,
     val groupLinkEnabled: Boolean,
     val membershipCountDescription: String,
-    val legacyGroupState: LegacyGroupState
+    val legacyGroupState: LegacyGroupState,
+    val isDataDeleted: Boolean = false
   )
 
   companion object {

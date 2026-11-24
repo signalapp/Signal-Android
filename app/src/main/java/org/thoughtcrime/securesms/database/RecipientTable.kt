@@ -452,6 +452,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       value = Bitmask.update(value, Capabilities.USERNAME_SYNC_MESSAGES, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.usernameSyncMessages).serialize().toLong())
       value = Bitmask.update(value, Capabilities.OPTIONAL_PHONE_NUMBER, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.optionalPhoneNumber).serialize().toLong())
       value = Bitmask.update(value, Capabilities.REPLY_PRIVATELY, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.replyPrivately).serialize().toLong())
+      value = Bitmask.update(value, Capabilities.ADMIN_REMOVE_AND_DELETE, Capabilities.BIT_LENGTH, Recipient.Capability.fromBoolean(capabilities.adminRemoveAndDelete).serialize().toLong())
       return value
     }
 
@@ -5523,6 +5524,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     const val USERNAME_SYNC_MESSAGES = 12
     const val OPTIONAL_PHONE_NUMBER = 13
     const val REPLY_PRIVATELY = 14
+    const val ADMIN_REMOVE_AND_DELETE = 15
 
     // IMPORTANT: We cannot store more than 32 capabilities in the bitmask.
   }

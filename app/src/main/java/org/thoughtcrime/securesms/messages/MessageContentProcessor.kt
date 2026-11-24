@@ -252,7 +252,7 @@ open class MessageContentProcessor(private val context: Context) {
       receivedTime: Long? = null
     ): Gv2PreProcessResult {
       val preUpdateGroupRecord = batchCache?.groupRecordCache[groupId] ?: SignalDatabase.groups.getGroup(groupId)
-      val groupUpdateResult = updateGv2GroupFromServerOrP2PChange(context, timestamp, groupV2, preUpdateGroupRecord, groupSecretParams, TriggeringMessage(serverGuid, receivedTime, sentBySelf = senderRecipient.isSelf))
+      val groupUpdateResult = updateGv2GroupFromServerOrP2PChange(context, timestamp, groupV2, preUpdateGroupRecord, groupSecretParams, TriggeringMessage(serverGuid, receivedTime, sentBySelf = senderRecipient.isSelf, sender = metadata.sourceServiceId, deleteData = groupV2.deleteData))
       if (groupUpdateResult == null) {
         log(timestamp, "Ignoring GV2 message for group we are not currently in $groupId")
         return Gv2PreProcessResult.IGNORE

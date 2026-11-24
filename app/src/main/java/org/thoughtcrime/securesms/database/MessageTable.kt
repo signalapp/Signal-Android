@@ -2201,6 +2201,15 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     }
   }
 
+  /**
+   * Returns the [DATE_RECEIVED] of the newest message in the conversation, or null if it has none.
+   */
+  fun getLatestDateReceived(threadId: Long): Long? {
+    return getConversation(threadId, limit = 1).use { cursor ->
+      if (cursor.moveToFirst()) cursor.requireLong(DATE_RECEIVED) else null
+    }
+  }
+
   fun getMessageRecordOrNull(messageId: Long): MessageRecord? {
     queryMessages(RAW_ID_WHERE, buildArgs(messageId)).use { cursor ->
       return MmsReader(cursor).firstOrNull()

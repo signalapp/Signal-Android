@@ -105,7 +105,8 @@ data class InternalConversationSettingsState(
           val named = listOf(
             "usernameSyncMessages" to capabilities.usernameSyncMessages,
             "optionalPhoneNumber" to capabilities.optionalPhoneNumber,
-            "replyPrivately" to capabilities.replyPrivately
+            "replyPrivately" to capabilities.replyPrivately,
+            "adminRemoveAndDelete" to capabilities.adminRemoveAndDelete
           )
 
           buildAnnotatedString {

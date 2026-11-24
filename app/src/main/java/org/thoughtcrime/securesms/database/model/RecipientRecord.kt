@@ -128,7 +128,8 @@ data class RecipientRecord(
     val rawBits: Long,
     val usernameSyncMessages: Recipient.Capability,
     val optionalPhoneNumber: Recipient.Capability,
-    val replyPrivately: Recipient.Capability
+    val replyPrivately: Recipient.Capability,
+    val adminRemoveAndDelete: Recipient.Capability
   ) {
     companion object {
       @JvmField
@@ -136,7 +137,8 @@ data class RecipientRecord(
         rawBits = 0,
         usernameSyncMessages = Recipient.Capability.UNKNOWN,
         optionalPhoneNumber = Recipient.Capability.UNKNOWN,
-        replyPrivately = Recipient.Capability.UNKNOWN
+        replyPrivately = Recipient.Capability.UNKNOWN,
+        adminRemoveAndDelete = Recipient.Capability.UNKNOWN
       )
     }
   }

@@ -64,6 +64,8 @@ class MessageSendLogTables constructor(context: Context?, databaseHelper: Signal
 
     @JvmField
     val CREATE_TRIGGERS: Array<String> = MslPayloadTable.CREATE_TRIGGERS
+
+    val TRIGGER_NAMES: List<String> = MslPayloadTable.TRIGGER_NAMES
   }
 
   private object MslPayloadTable {
@@ -98,10 +100,14 @@ class MessageSendLogTables constructor(context: Context?, databaseHelper: Signal
       END
     """
 
+    const val AFTER_ATTACHMENT_DELETE_TRIGGER_NAME = "msl_attachment_delete"
+
+    val TRIGGER_NAMES = listOf(AFTER_MESSAGE_DELETE_TRIGGER_NAME, AFTER_ATTACHMENT_DELETE_TRIGGER_NAME)
+
     val CREATE_TRIGGERS = arrayOf(
       AFTER_MESSAGE_DELETE_TRIGGER,
       """
-        CREATE TRIGGER msl_attachment_delete AFTER DELETE ON ${AttachmentTable.TABLE_NAME}
+        CREATE TRIGGER $AFTER_ATTACHMENT_DELETE_TRIGGER_NAME AFTER DELETE ON ${AttachmentTable.TABLE_NAME}
         BEGIN
           DELETE FROM $TABLE_NAME WHERE $ID IN (SELECT ${MslMessageTable.PAYLOAD_ID} FROM ${MslMessageTable.TABLE_NAME} WHERE ${MslMessageTable.TABLE_NAME}.${MslMessageTable.MESSAGE_ID} = old.${AttachmentTable.MESSAGE_ID});
         END

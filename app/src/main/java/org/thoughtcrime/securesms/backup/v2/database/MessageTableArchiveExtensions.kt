@@ -5,26 +5,35 @@
 
 package org.thoughtcrime.securesms.backup.v2.database
 
+import androidx.annotation.VisibleForTesting
+import org.signal.core.database.delete
 import org.signal.core.database.select
+import org.signal.core.database.withinTransaction
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.backup.v2.ExportState
 import org.thoughtcrime.securesms.backup.v2.ImportState
 import org.thoughtcrime.securesms.backup.v2.exporters.ChatItemArchiveExporter
 import org.thoughtcrime.securesms.backup.v2.importer.ChatItemArchiveImporter
+import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.GroupTable
+import org.thoughtcrime.securesms.database.MessageSendLogTables
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.MessageTable.Companion.DATE_RECEIVED
 import org.thoughtcrime.securesms.database.MessageTable.Companion.EXPIRES_IN
 import org.thoughtcrime.securesms.database.MessageTable.Companion.PARENT_STORY_ID
 import org.thoughtcrime.securesms.database.MessageTable.Companion.SCHEDULED_DATE
 import org.thoughtcrime.securesms.database.MessageTable.Companion.STORY_TYPE
+import org.thoughtcrime.securesms.database.SearchTable
 import org.thoughtcrime.securesms.database.SignalDatabase
+import org.thoughtcrime.securesms.database.ThreadTable
 import kotlin.time.Duration.Companion.days
 
 private val TAG = "MessageTableArchiveExtensions"
 
 fun MessageTable.getMessagesForBackup(db: SignalDatabase, backupTime: Long, selfRecipientId: RecipientId, messageInclusionCutoffTime: Long, exportState: ExportState): ChatItemArchiveExporter {
+  db.dropTriggersForExport()
+
   // We create a covering index for the query to drastically speed up perf here.
   // Remember that we're working on a temporary snapshot of the database, so we can create an index and not worry about cleaning it up.
   val startTime = System.currentTimeMillis()
@@ -109,6 +118,10 @@ fun MessageTable.getMessagesForBackup(db: SignalDatabase, backupTime: Long, self
   )
   Log.d(TAG, "Cleanup took ${System.currentTimeMillis() - cleanupStartTime} ms")
 
+  val pendingDeleteStartTime = System.currentTimeMillis()
+  db.deleteMessagesPendingDeletion()
+  Log.d(TAG, "Removing messages pending deletion took ${System.currentTimeMillis() - pendingDeleteStartTime} ms")
+
   val cutoffQuery = if (messageInclusionCutoffTime > 0) {
     " AND $DATE_RECEIVED >= $messageInclusionCutoffTime"
   } else {
@@ -186,4 +199,33 @@ fun MessageTable.getMessagesForBackup(db: SignalDatabase, backupTime: Long, self
 
 fun MessageTable.createChatItemInserter(importState: ImportState): ChatItemArchiveImporter {
   return ChatItemArchiveImporter(writableDatabase, importState, 500)
+}
+
+/** Drops triggers for the unexported search and send log tables. Only call on a backup snapshot. */
+@VisibleForTesting
+fun SignalDatabase.dropTriggersForExport() {
+  (SearchTable.TRIGGER_NAMES + MessageSendLogTables.TRIGGER_NAMES).forEach { trigger ->
+    signalWritableDatabase.execSQL("DROP TRIGGER IF EXISTS $trigger")
+  }
+}
+
+/** Deletes messages pending deletion and their attachment rows, leaving files alone. Only call on a backup snapshot. */
+@VisibleForTesting
+fun SignalDatabase.deleteMessagesPendingDeletion() {
+  val pendingMessageIdsSubselect = """
+    SELECT m.${MessageTable.ID}
+    FROM ${MessageTable.TABLE_NAME} AS m
+    INNER JOIN ${ThreadTable.TABLE_NAME} AS t ON t.${ThreadTable.ID} = m.${MessageTable.THREAD_ID}
+    WHERE t.${ThreadTable.PENDING_MESSAGE_DELETE_BEFORE} > 0 AND m.${MessageTable.DATE_RECEIVED} < t.${ThreadTable.PENDING_MESSAGE_DELETE_BEFORE}
+  """
+
+  signalWritableDatabase.withinTransaction { db ->
+    db.delete(AttachmentTable.TABLE_NAME)
+      .where("${AttachmentTable.MESSAGE_ID} IN ($pendingMessageIdsSubselect)")
+      .run()
+
+    db.delete(MessageTable.TABLE_NAME)
+      .where("${MessageTable.ID} IN ($pendingMessageIdsSubselect)")
+      .run()
+  }
 }

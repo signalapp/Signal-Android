@@ -69,7 +69,7 @@ object RecipientCreator {
       isSelf = false,
       registeredState = recipientRecord.registered,
       record = recipientRecord,
-      participantIds = groupRecord.members,
+      participantIds = if (groupRecord.isDeletedDataTombstone) emptyList() else groupRecord.members,
       isReleaseChannel = false,
       avatarColor = null,
       groupRecord = Optional.of(groupRecord)

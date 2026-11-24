@@ -1678,5 +1678,19 @@ object RemoteConfig {
   ) { value ->
     internalUser || value.asBoolean(false)
   }
+
+  /** Whether admins can choose to delete messages when removing a member or ending a group. */
+  val groupDeleteDataSend: Boolean by remoteBoolean(
+    key = "android.groupDeleteData.send",
+    defaultValue = false,
+    hotSwappable = true
+  )
+
+  /** Whether to allow deleting messages when removing a member or ending a group even if some members lack the capability. */
+  val groupDeleteDataSkipCapabilityCheck: Boolean by remoteBoolean(
+    key = "android.groupDeleteData.skipCapabilityCheck",
+    defaultValue = false,
+    hotSwappable = true
+  )
   // endregion
 }

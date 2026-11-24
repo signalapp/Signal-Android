@@ -704,7 +704,7 @@ object SyncMessageProcessor {
       return
     }
 
-    if (MessageContentProcessor.updateGv2GroupFromServerOrP2PChange(context, envelope.clientTimestamp!!, dataMessage.groupV2!!, SignalDatabase.groups.getGroup(groupId), triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = true)) == null) {
+    if (MessageContentProcessor.updateGv2GroupFromServerOrP2PChange(context, envelope.clientTimestamp!!, dataMessage.groupV2!!, SignalDatabase.groups.getGroup(groupId), triggeringMessage = TriggeringMessage(serverGuid = null, receivedTime = null, sentBySelf = true, sender = SignalStore.account.requireAci(), deleteData = dataMessage.groupV2!!.deleteData)) == null) {
       log(envelope.clientTimestamp!!, "Ignoring GV2 message for group we are not currently in $groupId")
     }
   }

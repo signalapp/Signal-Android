@@ -184,6 +184,8 @@ public final class JobManagerFactories {
       put(DeleteAbandonedAttachmentsJob.KEY,           new DeleteAbandonedAttachmentsJob.Factory());
       put(DeprecatedNotificationJob.KEY,               new DeprecatedNotificationJob.Factory());
       put(DeviceNameChangeJob.KEY,                     new DeviceNameChangeJob.Factory());
+      put(DeleteGroupDataAfterSendJob.KEY,             new DeleteGroupDataAfterSendJob.Factory());
+      put(DeleteThreadMessagesJob.KEY,                 new DeleteThreadMessagesJob.Factory());
       put(DirectoryRefreshJob.KEY,                     new DirectoryRefreshJob.Factory());
       put(DownloadLatestEmojiDataJob.KEY,              new DownloadLatestEmojiDataJob.Factory());
       put(E164FormattingJob.KEY,                       new E164FormattingJob.Factory());

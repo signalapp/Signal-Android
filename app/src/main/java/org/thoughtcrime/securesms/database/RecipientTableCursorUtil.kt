@@ -182,7 +182,8 @@ object RecipientTableCursorUtil {
       rawBits = capabilities,
       usernameSyncMessages = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.USERNAME_SYNC_MESSAGES, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
       optionalPhoneNumber = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.OPTIONAL_PHONE_NUMBER, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
-      replyPrivately = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.REPLY_PRIVATELY, RecipientTable.Capabilities.BIT_LENGTH).toInt())
+      replyPrivately = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.REPLY_PRIVATELY, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
+      adminRemoveAndDelete = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE, RecipientTable.Capabilities.BIT_LENGTH).toInt())
     )
   }
 

@@ -53,6 +53,19 @@ public final class GroupIdTest {
   }
 
   @Test
+  public void can_create_for_gv2_from_bytes() throws IOException {
+    GroupId.V2 groupId = GroupId.v2orThrow(Hex.fromStringCondensed("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"));
+
+    assertEquals("__signal_group__v2__!0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", groupId.toString());
+    assertTrue(groupId.isV2());
+  }
+
+  @Test(expected = AssertionError.class)
+  public void v2orThrow_rejects_wrong_length() {
+    GroupId.v2orThrow(new byte[]{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 });
+  }
+
+  @Test
   public void can_create_for_gv2_from_GroupMasterKey() throws IOException, InvalidInputException {
     assumeLibSignalSupportedOnOS();
 

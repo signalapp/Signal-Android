@@ -314,6 +314,7 @@ message Group {
   bool blocked = 6;
   optional AvatarColor avatarColor = 7;
   uint64 blockedAtTimestamp = 8; // if `blocked` is true, 0 means unknown block time
+  bool deletedTombstone = 9;
 
   // These are simply plaintext copies of the groups proto from Groups.proto.
   // They should be kept completely in-sync with Groups.proto.
@@ -1209,6 +1210,7 @@ message GroupMemberLeftUpdate {
 message GroupMemberRemovedUpdate {
   optional bytes removerAci = 1;
   bytes removedAci = 2;
+  bool deleteData = 3;
 }
 
 message SelfInvitedToGroupUpdate {
@@ -1350,6 +1352,7 @@ message GroupExpirationTimerUpdate {
 
 message GroupTerminateChangeUpdate {
   optional bytes updaterAci = 1;
+  bool deleteData = 2;
 }
 
 message PollTerminateUpdate {

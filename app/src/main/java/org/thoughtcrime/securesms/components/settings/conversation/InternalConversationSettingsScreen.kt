@@ -34,6 +34,7 @@ private enum class Dialog {
   DISABLE_PROFILE_SHARING,
   CLEAR_SENDER_KEY,
   CLEAR_SENDER_KEY_AND_ARCHIVE_SESSIONS,
+  TERMINATE_AND_DELETE,
   DELETE_SESSIONS,
   ARCHIVE_SESSIONS,
   DELETE_AVATAR,
@@ -218,6 +219,24 @@ fun InternalConversationSettingsScreen(
             }
           )
         }
+
+        item {
+          Rows.TextRow(
+            text = "Fetch group from server",
+            label = "Fetches the group directly from the server, ignoring local terminated state, and shows the result.",
+            onClick = { callbacks.debugFetchGroupFromServer(state.recipientId) }
+          )
+        }
+
+        item {
+          Rows.TextRow(
+            text = "Terminate and delete",
+            label = "Ends the group for everyone and asks every member to delete the group's data and messages. You must be an admin.",
+            onClick = {
+              dialog = Dialog.TERMINATE_AND_DELETE
+            }
+          )
+        }
       } else {
         item {
           Rows.TextRow(
@@ -389,6 +408,9 @@ private fun rememberOnConfirm(
       Dialog.CLEAR_SENDER_KEY_AND_ARCHIVE_SESSIONS -> {
         { callbacks.clearSenderKeyAndArchiveSessions(state.recipientId) }
       }
+      Dialog.TERMINATE_AND_DELETE -> {
+        { callbacks.terminateAndDelete(state.recipientId) }
+      }
     }
   }
 }
@@ -488,6 +510,9 @@ interface InternalConversationSettingsScreenCallbacks {
   fun splitWithoutCreatingThreads(recipientId: RecipientId) = Unit
   fun clearSenderKey(recipientId: RecipientId) = Unit
   fun clearSenderKeyAndArchiveSessions(recipientId: RecipientId) = Unit
+  fun terminateAndDelete(recipientId: RecipientId) = Unit
+
+  fun debugFetchGroupFromServer(recipientId: RecipientId) = Unit
 
   object Empty : InternalConversationSettingsScreenCallbacks
 }

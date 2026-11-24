@@ -15,14 +15,16 @@ import io.reactivex.rxjava3.annotations.NonNull;
  */
 public final class SignalServiceGroupV2 {
 
-  private final GroupMasterKey masterKey;
-  private final int            revision;
-  private final byte[]         signedGroupChange;
+  private final GroupMasterKey            masterKey;
+  private final int                       revision;
+  private final byte[]                    signedGroupChange;
+  private final GroupContextV2.DeleteData deleteData;
 
   private SignalServiceGroupV2(Builder builder) {
     this.masterKey         = builder.masterKey;
     this.revision          = builder.revision;
     this.signedGroupChange = builder.signedGroupChange != null ? builder.signedGroupChange.clone() : null;
+    this.deleteData        = builder.deleteData;
   }
 
   /**
@@ -44,6 +46,10 @@ public final class SignalServiceGroupV2 {
       builder.withSignedGroupChange(groupContextV2.groupChange.toByteArray());
     }
 
+    if (groupContextV2.deleteData != null) {
+      builder.withDeleteData(groupContextV2.deleteData);
+    }
+
     return builder.withRevision(groupContextV2.revision)
                   .build();
   }
@@ -60,6 +66,10 @@ public final class SignalServiceGroupV2 {
     return signedGroupChange;
   }
 
+  public GroupContextV2.DeleteData getDeleteData() {
+    return deleteData;
+  }
+
   public boolean hasSignedGroupChange() {
     return signedGroupChange != null && signedGroupChange.length > 0;
   }
@@ -70,9 +80,10 @@ public final class SignalServiceGroupV2 {
 
   public static class Builder {
 
-    private final GroupMasterKey masterKey;
-    private       int            revision;
-    private       byte[]         signedGroupChange;
+    private final GroupMasterKey            masterKey;
+    private       int                       revision;
+    private       byte[]                    signedGroupChange;
+    private       GroupContextV2.DeleteData deleteData;
 
     private Builder(GroupMasterKey masterKey) {
       if (masterKey == null) {
@@ -88,6 +99,11 @@ public final class SignalServiceGroupV2 {
 
     public Builder withSignedGroupChange(byte[] signedGroupChange) {
       this.signedGroupChange = signedGroupChange;
+      return this;
+    }
+
+    public Builder withDeleteData(GroupContextV2.DeleteData deleteData) {
+      this.deleteData = deleteData;
       return this;
     }
 

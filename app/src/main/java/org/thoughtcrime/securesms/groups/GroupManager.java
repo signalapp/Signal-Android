@@ -82,11 +82,11 @@ public final class GroupManager {
   }
 
   @WorkerThread
-  public static void terminateGroup(@NonNull Context context, @NonNull GroupId.V2 groupId)
+  public static void terminateGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, boolean deleteData)
       throws GroupChangeBusyException, GroupChangeFailedException, IOException
   {
     try (GroupManagerV2.GroupEditor edit = new GroupManagerV2(context).edit(groupId.requireV2())) {
-      edit.terminateGroup();
+      edit.terminateGroup(deleteData);
       SignalDatabase.groups().setTerminatedBy(groupId, Recipient.self().getId());
       ConversationShortcutUpdateJob.enqueue();
       Log.i(TAG, "Terminated group " + groupId);
@@ -148,11 +148,11 @@ public final class GroupManager {
   }
 
   @WorkerThread
-  public static void ejectAndBanFromGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, @NonNull Recipient recipient)
+  public static void ejectAndBanFromGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, @NonNull Recipient recipient, boolean deleteData)
       throws GroupChangeBusyException, GroupChangeFailedException, GroupInsufficientRightsException, GroupNotAMemberException, IOException
   {
     try (GroupManagerV2.GroupEditor edit = new GroupManagerV2(context).edit(groupId.requireV2())) {
-      edit.ejectMember(recipient.requireAci(), false, true, true);
+      edit.ejectMember(recipient.requireAci(), false, true, true, deleteData);
       Log.i(TAG, "Member removed from group " + groupId);
     }
   }

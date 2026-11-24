@@ -82,6 +82,15 @@ sealed class GroupId(private val encodedId: String) : DatabaseId, Parcelable {
     }
 
     @JvmStatic
+    fun v2orThrow(gv2GroupIdBytes: ByteArray): V2 {
+      try {
+        return v2(gv2GroupIdBytes)
+      } catch (e: BadGroupIdException) {
+        throw AssertionError(e)
+      }
+    }
+
+    @JvmStatic
     fun v2(groupIdentifier: GroupIdentifier): V2 {
       try {
         return v2(groupIdentifier.serialize())

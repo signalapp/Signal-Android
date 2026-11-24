@@ -190,6 +190,7 @@ import org.thoughtcrime.securesms.database.helpers.migration.V334_AddHiddenAtToR
 import org.thoughtcrime.securesms.database.helpers.migration.V335_AddQuoteGroupRecipientIdColumn
 import org.thoughtcrime.securesms.database.helpers.migration.V336_EnsureHiddenAtOnRecipientTable
 import org.thoughtcrime.securesms.database.helpers.migration.V337_AddDeletedContactRecipient
+import org.thoughtcrime.securesms.database.helpers.migration.V338_AddThreadPendingMessageDeleteBefore
 import org.thoughtcrime.securesms.database.SQLiteDatabase as SignalSqliteDatabase
 
 /**
@@ -387,10 +388,11 @@ object SignalDatabaseMigrations {
     334 to V334_AddHiddenAtToRecipientTable,
     335 to V335_AddQuoteGroupRecipientIdColumn,
     336 to V336_EnsureHiddenAtOnRecipientTable,
-    337 to V337_AddDeletedContactRecipient
+    337 to V337_AddDeletedContactRecipient,
+    338 to V338_AddThreadPendingMessageDeleteBefore
   )
 
-  const val DATABASE_VERSION = 337
+  const val DATABASE_VERSION = 338
 
   @JvmStatic
   fun migrate(context: Application, db: SignalSqliteDatabase, oldVersion: Int, newVersion: Int) {

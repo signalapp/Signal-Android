@@ -75,11 +75,11 @@ final class RecipientDialogRepository {
     });
   }
 
-  void removeMember(@NonNull Consumer<Boolean> onComplete, @NonNull GroupChangeErrorCallback error) {
+  void removeMember(boolean deleteData, @NonNull Consumer<Boolean> onComplete, @NonNull GroupChangeErrorCallback error) {
     SimpleTask.run(SignalExecutors.UNBOUNDED,
                    () -> {
                      try {
-                       GroupManager.ejectAndBanFromGroup(context, Objects.requireNonNull(groupId).requireV2(), Recipient.resolved(recipientId));
+                       GroupManager.ejectAndBanFromGroup(context, Objects.requireNonNull(groupId).requireV2(), Recipient.resolved(recipientId), deleteData);
                        return true;
                      } catch (GroupChangeException | IOException e) {
                        Log.w(TAG, e);

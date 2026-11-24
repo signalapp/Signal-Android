@@ -114,16 +114,38 @@ public final class LiveRecipientCache {
     }
 
     if (!cachedIds.isEmpty()) {
-      Set<Recipient> recipients = SignalDatabase
-          .recipients()
-          .getExistingRecords(cachedIds)
-          .values()
-          .stream()
-          .map(RecipientCreator::forRecord)
-          .collect(Collectors.toSet());
-
-      addToCache(recipients);
+      addToCache(loadRecipients(cachedIds));
     }
+  }
+
+  /**
+   * Loads any of the given recipients that aren't already resolved in the cache with a single query, rather than a
+   * query per recipient like {@link Recipient#resolvedList(Collection)}.
+   */
+  @WorkerThread
+  public void warm(@NonNull Collection<RecipientId> recipientIds) {
+    Set<RecipientId> unresolvedIds;
+    synchronized (recipients) {
+      unresolvedIds = recipientIds.stream()
+                                  .filter(id -> {
+                                    LiveRecipient live = recipients.get(id);
+                                    return live == null || live.get().isResolving();
+                                  })
+                                  .collect(Collectors.toSet());
+    }
+
+    if (!unresolvedIds.isEmpty()) {
+      addToCache(loadRecipients(unresolvedIds));
+    }
+  }
+
+  @WorkerThread
+  private @NonNull Set<Recipient> loadRecipients(@NonNull Set<RecipientId> recipientIds) {
+    return recipientTable.getExistingRecords(recipientIds)
+                         .values()
+                         .stream()
+                         .map(RecipientCreator::forRecord)
+                         .collect(Collectors.toSet());
   }
 
   /**

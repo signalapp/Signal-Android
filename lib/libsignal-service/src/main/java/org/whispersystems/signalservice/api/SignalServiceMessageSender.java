@@ -1842,6 +1842,7 @@ public class SignalServiceMessageSender {
     byte[] signedGroupChange = group.getSignedGroupChange();
     if (signedGroupChange != null && signedGroupChange.length <= 2048) {
       builder.groupChange(ByteString.of(signedGroupChange));
+      builder.deleteData(group.getDeleteData());
     }
 
     return builder.build();

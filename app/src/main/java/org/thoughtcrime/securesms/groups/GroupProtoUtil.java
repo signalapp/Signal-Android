@@ -15,6 +15,7 @@ import org.signal.archive.proto.GroupChangeChatUpdate;
 import org.thoughtcrime.securesms.database.model.GroupsV2UpdateMessageConverter;
 import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2Context;
 import org.thoughtcrime.securesms.database.model.databaseprotos.GV2UpdateDescription;
+import org.thoughtcrime.securesms.groups.v2.GroupChangeDeleteData;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.signal.core.models.ServiceId;
@@ -56,7 +57,8 @@ public final class GroupProtoUtil {
                                                                 .revision(revision);
 
     if (signedServerChange != null) {
-      contextBuilder.groupChange(signedServerChange.encodeByteString());
+      contextBuilder.groupChange(signedServerChange.encodeByteString())
+                    .deleteData(GroupChangeDeleteData.toDeleteData(plainGroupChange));
     }
 
     DecryptedGroupV2Context.Builder builder = new DecryptedGroupV2Context.Builder()

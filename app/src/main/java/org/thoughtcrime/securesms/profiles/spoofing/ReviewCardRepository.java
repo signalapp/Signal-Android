@@ -96,7 +96,7 @@ class ReviewCardRepository {
 
     SignalExecutors.BOUNDED.execute(() -> {
       try {
-        GroupManager.ejectAndBanFromGroup(context, groupId, reviewCard.getReviewRecipient());
+        GroupManager.ejectAndBanFromGroup(context, groupId, reviewCard.getReviewRecipient(), false);
         onRemoveFromGroupListener.onActionCompleted();
       } catch (GroupChangeException | IOException e) {
         onRemoveFromGroupListener.onActionFailed();

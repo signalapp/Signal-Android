@@ -35,6 +35,7 @@ import org.thoughtcrime.securesms.groups.v2.processing.GroupsV2StateProcessor
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
 import org.whispersystems.signalservice.api.groupsv2.GroupsV2Operations
+import org.whispersystems.signalservice.api.groupsv2.toDeletedDataTombstone
 
 /**
  * Handles the importing of [ArchiveGroup] models into the local database.
@@ -46,11 +47,12 @@ object GroupArchiveImporter {
 
     val operations = AppDependencies.groupsV2Operations.forGroup(GroupSecretParams.deriveFromMasterKey(masterKey))
     val snapshot = group.snapshot
-    val decryptedState = if (snapshot == null) {
+    val snapshotState = if (snapshot == null) {
       DecryptedGroup(revision = GroupsV2StateProcessor.RESTORE_PLACEHOLDER_REVISION)
     } else {
       snapshot.toLocal(operations)
     }
+    val decryptedState = if (group.deletedTombstone) snapshotState.toDeletedDataTombstone() else snapshotState
 
     val values = ContentValues().apply {
       put(RecipientTable.GROUP_ID, groupId.toString())

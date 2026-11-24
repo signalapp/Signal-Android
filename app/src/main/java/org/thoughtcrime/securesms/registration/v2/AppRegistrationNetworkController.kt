@@ -905,7 +905,8 @@ class AppRegistrationNetworkController(
       spqr,
       usernameChangeSyncMessage,
       optionalPhoneNumber,
-      replyPrivately
+      replyPrivately,
+      adminRemoveAndDelete
     )
   }
 }

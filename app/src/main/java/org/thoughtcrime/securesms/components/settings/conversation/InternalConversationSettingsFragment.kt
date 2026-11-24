@@ -22,11 +22,14 @@ import org.signal.core.ui.compose.ComposeFragment
 import org.signal.core.util.Util
 import org.signal.core.util.bitmaps.BitmapUtil
 import org.signal.core.util.concurrent.SignalExecutors
+import org.signal.core.util.groups.GroupChangeException
 import org.signal.core.util.isAbsent
 import org.signal.core.util.logging.Log
 import org.signal.core.util.orNull
 import org.signal.core.util.roundedString
+import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.libsignal.zkgroup.profiles.ProfileKey
+import org.signal.network.NetworkResult
 import org.thoughtcrime.securesms.MainActivity
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.UriAttachment
@@ -36,6 +39,7 @@ import org.thoughtcrime.securesms.database.MessageType
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
+import org.thoughtcrime.securesms.groups.GroupManager
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
@@ -43,6 +47,7 @@ import org.thoughtcrime.securesms.profiles.AvatarHelper
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientForeverObserver
 import org.thoughtcrime.securesms.util.MediaUtil
+import java.io.IOException
 import java.util.Objects
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.nanoseconds
@@ -328,6 +333,58 @@ class InternalConversationSettingsFragment : ComposeFragment(), InternalConversa
       withContext(Dispatchers.Main) {
         dialog.dismiss()
       }
+    }
+  }
+
+  override fun terminateAndDelete(recipientId: RecipientId) {
+    lifecycleScope.launch {
+      val dialog = SignalProgressDialog.show(requireContext(), "Terminating...", cancelable = false, indeterminate = true)
+
+      val error = withContext(Dispatchers.IO) {
+        val groupId = SignalDatabase.groups.getGroup(recipientId).orNull()?.id?.takeIf { it.isV2 }?.requireV2()
+        if (groupId == null) {
+          "Not a GV2 group"
+        } else {
+          try {
+            GroupManager.terminateGroup(requireContext(), groupId, true)
+            null
+          } catch (e: GroupChangeException) {
+            Log.w(TAG, "Failed to terminate and delete", e)
+            e.toString()
+          } catch (e: IOException) {
+            Log.w(TAG, "Failed to terminate and delete", e)
+            e.toString()
+          }
+        }
+      }
+
+      dialog.dismiss()
+      Toast.makeText(requireContext(), error ?: "Terminated with delete data", Toast.LENGTH_SHORT).show()
+    }
+  }
+
+  override fun debugFetchGroupFromServer(recipientId: RecipientId) {
+    lifecycleScope.launch {
+      val message = withContext(Dispatchers.IO) {
+        val group = SignalDatabase.groups.getGroup(recipientId).orNull()
+        if (group == null || !group.hasV2GroupProperties) {
+          "Not a GV2 group"
+        } else {
+          try {
+            val params = GroupSecretParams.deriveFromMasterKey(group.requireV2GroupProperties().groupMasterKey)
+            val authorization = AppDependencies.groupsV2Authorization.getAuthorizationForToday(SignalStore.account.getServiceIds(), params)
+            when (val result = AppDependencies.signalServiceAccountManager.getGroupsV2Api().getGroupAsResult(params, authorization)) {
+              is NetworkResult.Success -> "Server group: revision=${result.result.group.revision} members=${result.result.group.members.size} pending=${result.result.group.pendingMembers.size} requesting=${result.result.group.requestingMembers.size} terminated=${result.result.group.terminated}"
+              else -> "Fetch failed: ${result.getCause()}"
+            }
+          } catch (e: IOException) {
+            "Fetch failed: $e"
+          }
+        }
+      }
+
+      Log.i(TAG, "[debugFetchGroupFromServer] $message")
+      Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
     }
   }
 

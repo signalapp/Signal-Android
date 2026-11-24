@@ -7,9 +7,16 @@ package org.thoughtcrime.securesms.database
 
 import android.app.Application
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isNotEmpty
+import com.bumptech.glide.Glide
 import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,7 +39,9 @@ import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
+import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
 import java.security.SecureRandom
 import kotlin.random.Random
 
@@ -42,6 +51,9 @@ class GroupTableTest {
 
   @get:Rule
   val recipients = RecipientTestRule()
+
+  @get:Rule
+  val coroutineDispatcherRule = CoroutineDispatcherRule(UnconfinedTestDispatcher())
 
   private lateinit var groupTable: GroupTable
   private lateinit var threadTable: ThreadTable
@@ -497,6 +509,150 @@ class GroupTableTest {
     insertMmsGroup()
 
     assertEquals(listOf(active), groupTable.getV2GroupsForRefresh(includeInactive = true).map { it.id })
+  }
+
+  @Test
+  fun `deleting group data keeps only identity and title`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+    groupTable.getOrCreateDistributionId(groupId)
+
+    val terminatedState = groupTable.requireGroup(groupId).requireV2GroupProperties().decryptedGroup.newBuilder()
+      .revision(3)
+      .description("Remove me")
+      .avatar("avatar-key")
+      .terminated(true)
+      .build()
+    groupTable.update(groupId, terminatedState, null, alice)
+    SignalDatabase.drafts.replaceDrafts(threadId, listOf(DraftTable.Draft(DraftTable.Draft.TEXT, "draft")))
+
+    val glide = mockk<Glide>(relaxed = true)
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns glide
+
+    groupTable.deleteGroupData(groupId)
+    unmockkStatic(Glide::class)
+
+    verify { glide.clearDiskCache() }
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals("Keep Me", record.title)
+    assertEquals(alice, record.terminatedByRecipientId)
+    assertEquals(DecryptedGroup(title = "Keep Me", revision = 3, terminated = true, isDeletedDataTombstone = true), record.requireV2GroupProperties().decryptedGroup)
+    assertEquals(null, record.distributionId)
+    assertFalse(record.isActive)
+    assertThat(groupTable.getGroupMembers(groupId, GroupTable.MemberSet.FULL_MEMBERS_INCLUDING_SELF)).isEmpty()
+    assertEquals(threadId, threadTable.getThreadIdFor(record.recipientId))
+    assertThat(SignalDatabase.drafts.getDrafts(threadId)).isEmpty()
+  }
+
+  @Test
+  fun `deleting group display data keeps membership and distribution id for an in flight send`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+    val distributionId = groupTable.getOrCreateDistributionId(groupId)
+    val membersBefore = groupTable.requireGroup(groupId).members
+    SignalDatabase.drafts.replaceDrafts(threadId, listOf(DraftTable.Draft(DraftTable.Draft.TEXT, "draft")))
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId)
+    unmockkStatic(Glide::class)
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals(true, record.isDeletedDataTombstone)
+    assertEquals(distributionId, record.distributionId)
+    assertTrue(record.isActive)
+    assertThat(membersBefore).isNotEmpty()
+    assertEquals(membersBefore, record.members)
+    assertThat(SignalDatabase.drafts.getDrafts(threadId)).isEmpty()
+  }
+
+  @Test
+  fun `deleting group display data with a thread marks its messages for delete`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId, threadId, 500)
+    unmockkStatic(Glide::class)
+
+    assertEquals(true, groupTable.requireGroup(groupId).isDeletedDataTombstone)
+    assertEquals(500L, threadTable.getPendingMessageDelete(threadId))
+  }
+
+  @Test
+  fun `deleting group send data after display data matches a full delete`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    groupTable.getOrCreateDistributionId(groupId)
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId)
+    groupTable.deleteGroupSendData(groupId)
+    unmockkStatic(Glide::class)
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals(DecryptedGroup(title = "Keep Me", isDeletedDataTombstone = true), record.requireV2GroupProperties().decryptedGroup)
+    assertEquals(null, record.distributionId)
+    assertFalse(record.isActive)
+    assertThat(record.members).isEmpty()
+  }
+
+  @Test
+  fun `no members lack a capability when everyone supports it`() {
+    val group = recipients.createGroup(recipients.createRecipient("Alice"), recipients.createRecipient("Bob"))
+
+    assertThat(groupTable.getMembersWithoutCapability(group.groupId, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE)).isEmpty()
+  }
+
+  @Test
+  fun `members without a capability or with an unknown capability are returned, excluding self`() {
+    val supported = recipients.createRecipient("Alice")
+    val notSupported = recipients.createRecipient("Bob")
+    val unknown = recipients.createRecipient("Carol")
+    SignalDatabase.recipients.setCapabilities(
+      notSupported,
+      SignalServiceProfile.Capabilities(storage = true, storageServiceEncryptionV2 = true, usernameSyncMessages = true, optionalPhoneNumber = false, adminRemoveAndDelete = false)
+    )
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.CAPABILITIES to 0)
+      .where("${RecipientTable.ID} = ?", unknown)
+      .run()
+
+    val group = recipients.createGroup(supported, notSupported, unknown)
+
+    assertThat(groupTable.getMembersWithoutCapability(group.groupId, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE)).containsExactlyInAnyOrder(notSupported, unknown)
+  }
+
+  @Test
+  fun `deleted group data values account for every column`() {
+    val keptColumns = setOf(
+      GroupTable.ID,
+      GroupTable.RECIPIENT_ID,
+      GroupTable.GROUP_ID,
+      GroupTable.V2_MASTER_KEY,
+      GroupTable.TITLE,
+      GroupTable.V2_VERIFIED_NAME_HASH,
+      GroupTable.V2_REVISION,
+      GroupTable.TIMESTAMP,
+      GroupTable.TERMINATED_BY,
+      GroupTable.MMS,
+      GroupTable.SHOW_AS_STORY_STATE,
+      GroupTable.LAST_FORCE_UPDATE_TIMESTAMP
+    )
+
+    val resetColumns = groupTable.buildDeletedDisplayDataValues(DecryptedGroup()).keySet() + groupTable.buildDeletedSendDataValues().keySet()
+    val allColumns = SqlUtil.getAllColumns(groupTable.writableDatabase, GroupTable.TABLE_NAME)
+    val uncategorized = allColumns - resetColumns - keptColumns
+
+    assertThat(allColumns).isNotEmpty()
+    assertThat(uncategorized).isEmpty()
   }
 
   private fun setThreadDate(threadId: Long, date: Long) {

@@ -138,3 +138,12 @@ enum class GroupChangeField(val changeSilently: Boolean = false) {
     val silentChanges = GroupChangeField.entries.filter { it.changeSilently }
   }
 }
+
+fun DecryptedGroup.toDeletedDataTombstone(): DecryptedGroup {
+  return DecryptedGroup(
+    title = title,
+    revision = revision,
+    terminated = terminated,
+    isDeletedDataTombstone = true
+  )
+}

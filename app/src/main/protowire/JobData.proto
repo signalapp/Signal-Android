@@ -305,3 +305,11 @@ message UnreadReminderJobData {
 message MultiDeviceSyncRequestJobData {
   uint32 type = 1;
 }
+
+message DeleteThreadMessagesJobData {
+  uint64 threadId = 1;
+}
+
+message DeleteGroupDataAfterSendJobData {
+  bytes groupId = 1;
+}

@@ -130,6 +130,7 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     const val UNREAD_SELF_MENTION_COUNT = "unread_self_mention_count"
     const val ACTIVE = "active"
     const val LAST_UNREAD_REMINDER = "last_unread_reminder"
+    const val PENDING_MESSAGE_DELETE_BEFORE = "pending_message_delete_before"
 
     const val MAX_CACHE_SIZE = 1000
 
@@ -162,7 +163,8 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
         $ACTIVE INTEGER DEFAULT 0,
         $SNIPPET_MESSAGE_EXTRAS BLOB DEFAULT NULL,
         $SNIPPET_MESSAGE_ID INTEGER DEFAULT 0,
-        $LAST_UNREAD_REMINDER INTEGER DEFAULT 0
+        $LAST_UNREAD_REMINDER INTEGER DEFAULT 0,
+        $PENDING_MESSAGE_DELETE_BEFORE INTEGER DEFAULT 0
       )
     """
 
@@ -405,18 +407,16 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       return
     }
 
-    val trimResult = writableDatabase.withinTransaction {
-      val result = trimThreadInternal(threadId, syncThreadTrimDeletes, length, trimBeforeDate, inclusive)
-      if (result.deletedCount > 0 && messages.deleteAbandonedMessages(threadId) > 0) {
-        attachments.trimAllAbandonedAttachments()
-        groupReceipts.deleteAbandonedRows()
-        mentions.deleteAbandonedMentions()
-      }
-      result
-    }
+    val trimResult = trimThreadInternal(threadId, syncThreadTrimDeletes, length, trimBeforeDate, inclusive)
 
     if (trimResult.deletedCount == 0) {
       return
+    }
+
+    if (messages.deleteAbandonedMessages(threadId) > 0) {
+      attachments.trimAllAbandonedAttachments()
+      groupReceipts.deleteAbandonedRows()
+      mentions.deleteAbandonedMentions()
     }
 
     DeleteAbandonedAttachmentsJob.enqueue()
@@ -429,6 +429,44 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     AppDependencies.databaseObserver.notifyAttachmentDeletedObservers()
     notifyStickerPackListeners()
     OptimizeMessageSearchIndexJob.enqueue()
+  }
+
+  /**
+   * Marks messages in [threadId] received before [beforeDateReceived] as pending deletion. The watermark only moves forward.
+   */
+  fun setPendingMessageDelete(threadId: Long, beforeDateReceived: Long) {
+    writableDatabase
+      .update(TABLE_NAME)
+      .values(PENDING_MESSAGE_DELETE_BEFORE to beforeDateReceived)
+      .where("$ID = ? AND $PENDING_MESSAGE_DELETE_BEFORE < ?", threadId, beforeDateReceived)
+      .run()
+  }
+
+  fun getPendingMessageDelete(threadId: Long): Long {
+    return readableDatabase
+      .select(PENDING_MESSAGE_DELETE_BEFORE)
+      .from(TABLE_NAME)
+      .where("$ID = ?", threadId)
+      .run()
+      .readToSingleLong(0)
+  }
+
+  /** Clears the watermark only if it still equals [expected], so a newer pending delete is never lost. */
+  fun clearPendingMessageDelete(threadId: Long, expected: Long): Boolean {
+    return writableDatabase
+      .update(TABLE_NAME)
+      .values(PENDING_MESSAGE_DELETE_BEFORE to 0)
+      .where("$ID = ? AND $PENDING_MESSAGE_DELETE_BEFORE = ?", threadId, expected)
+      .run() > 0
+  }
+
+  fun getThreadIdsWithPendingMessageDeletes(): List<Long> {
+    return readableDatabase
+      .select(ID)
+      .from(TABLE_NAME)
+      .where("$PENDING_MESSAGE_DELETE_BEFORE > 0")
+      .run()
+      .readToList { it.requireLong(ID) }
   }
 
   private fun trimThreadInternal(
