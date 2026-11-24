@@ -699,6 +699,7 @@ private fun HiddenStoriesHeader(
     Text(
       text = stringResource(R.string.StoriesLandingFragment__hidden_stories),
       style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurface,
       modifier = Modifier
         .weight(1f)
         .padding(end = 16.dp)
