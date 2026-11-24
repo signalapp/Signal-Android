@@ -6,6 +6,7 @@
 package org.signal.camera
 
 import android.content.Context
+import android.view.Surface
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraInfo
@@ -20,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.MutableLiveData
 import assertk.assertThat
+import assertk.assertions.hasSize
 import assertk.assertions.isCloseTo
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -139,6 +141,7 @@ class CameraScreenViewModelTest {
   private fun List<Any?>.hasVideoCapture() = any { it is VideoCapture<*> }
   private fun List<Any?>.hasImageAnalysis() = any { it is ImageAnalysis }
   private fun List<Any?>.imageCapture() = filterIsInstance<ImageCapture>().firstOrNull()
+  private fun List<Any?>.preview() = filterIsInstance<Preview>().firstOrNull()
 
   private fun setupZoomState(minZoom: Float, maxZoom: Float, zoomRatio: Float = 1f) {
     zoomStateLiveData.value = mockk<ZoomState>().also {
@@ -146,6 +149,44 @@ class CameraScreenViewModelTest {
       every { it.maxZoomRatio } returns maxZoom
       every { it.zoomRatio } returns zoomRatio
     }
+  }
+
+  // ===========================================================================
+  // SetDeviceRotation — preview target rotation
+  // ===========================================================================
+
+  @Test
+  fun `rotation received before binding builds the preview for that rotation`() {
+    val captured = captureBindingAttempts()
+    viewModel.onEvent(CameraScreenEvents.SetDeviceRotation(rotation = Surface.ROTATION_90, isSmallScreen = false))
+
+    bindCamera(captureMode = CameraCaptureMode.ImageOnly, enableQrScanning = true)
+
+    assertThat(captured).hasSize(1)
+    assertThat(captured.single().preview()!!.targetRotation).isEqualTo(Surface.ROTATION_90)
+  }
+
+  @Test
+  fun `rotation received after binding rebuilds the preview for the new rotation`() {
+    val captured = captureBindingAttempts()
+    bindCamera(captureMode = CameraCaptureMode.ImageOnly, enableQrScanning = true)
+    assertThat(captured.single().preview()!!.targetRotation).isEqualTo(Surface.ROTATION_0)
+
+    viewModel.onEvent(CameraScreenEvents.SetDeviceRotation(rotation = Surface.ROTATION_90, isSmallScreen = false))
+
+    assertThat(captured).hasSize(2)
+    assertThat(captured.last().preview()!!.targetRotation).isEqualTo(Surface.ROTATION_90)
+  }
+
+  @Test
+  fun `small screen rotation keeps the preview in portrait`() {
+    val captured = captureBindingAttempts()
+    bindCamera()
+
+    viewModel.onEvent(CameraScreenEvents.SetDeviceRotation(rotation = Surface.ROTATION_90, isSmallScreen = true))
+
+    assertThat(captured).hasSize(1)
+    assertThat(captured.single().preview()!!.targetRotation).isEqualTo(Surface.ROTATION_0)
   }
 
   // ===========================================================================

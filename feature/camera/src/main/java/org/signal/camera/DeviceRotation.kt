@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 
 /** How long a new rotation must hold before we commit it, so a sweep past a diagonal doesn't flicker. */
@@ -72,4 +74,22 @@ fun rememberDeviceRotation(): Int {
   }
 
   return committedRotation
+}
+
+/**
+ * Rotation of the display this window is drawn on, re-read on every configuration change.
+ *
+ * Windows that rotate with the device (e.g. the QR scanners) must build their preview for this rotation rather
+ * than the physical one from [rememberDeviceRotation]: the two only differ while a window is locked to portrait,
+ * and a preview built for the wrong rotation is laid out for the wrong orientation and stretched by the viewfinder.
+ */
+@Composable
+fun rememberWindowRotation(): Int {
+  val view = LocalView.current
+  val context = LocalContext.current
+  val configuration = LocalConfiguration.current
+
+  return remember(configuration) {
+    (view.display ?: ContextCompat.getDisplayOrDefault(context)).rotation
+  }
 }
