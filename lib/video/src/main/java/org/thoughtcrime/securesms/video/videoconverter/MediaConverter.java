@@ -515,21 +515,18 @@ public final class MediaConverter {
                 ((videoTrackConverter != null && !videoTrackConverter.mVideoEncoderDone) ||
                  (audioTrackConverter != null &&!audioTrackConverter.mAudioEncoderDone))) {
 
-            mLastProgressTime = System.currentTimeMillis();
-
             final MediaConverterState currentState = new MediaConverterState(videoTrackConverter != null ? videoTrackConverter.dumpState() : null, audioTrackConverter != null ? audioTrackConverter.dumpState() : null, muxing);
 
             if (VERBOSE) {
                 Log.d(TAG, "loop: " + currentState);
             }
 
-            if (muxing && currentState.equals(oldState)) {
-                if (++stuckFrames >= STUCK_FRAME_THRESHOLD) {
-                    mCancelled = true;
-                }
-            } else {
+            if (!currentState.equals(oldState)) {
                 oldState = currentState;
                 stuckFrames = 0;
+                mLastProgressTime = System.currentTimeMillis();
+            } else if (muxing && ++stuckFrames >= STUCK_FRAME_THRESHOLD) {
+                mCancelled = true;
             }
 
             if (videoTrackConverter != null && (audioTrackConverter == null || audioTrackConverter.mAudioExtractorDone || videoTrackConverter.mMuxingVideoPresentationTime <= audioTrackConverter.mMuxingAudioPresentationTime)) {
