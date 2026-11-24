@@ -6,12 +6,14 @@
 package org.signal.mediakeyboard.screens.emoji
 
 import android.graphics.drawable.Drawable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +97,8 @@ private val EMOJI_CELL_MIN_SIZE = 48.dp
  * @param gridState The emoji grid's scroll state.
  * @param searchResultsGridState The search results grid's scroll state.
  * @param railLeadingContent Shown at the start of the category rail.
+ * @param searchFieldFocused Whether the host's search field has focus. The variation selector then leaves focus with
+ *   it, so the system keyboard stays up.
  */
 @Composable
 fun EmojiPageScreen(
@@ -107,7 +112,8 @@ fun EmojiPageScreen(
   contentPadding: PaddingValues = PaddingValues(),
   gridState: LazyGridState = rememberLazyGridState(),
   searchResultsGridState: LazyGridState = rememberLazyGridState(),
-  railLeadingContent: (@Composable () -> Unit)? = null
+  railLeadingContent: (@Composable () -> Unit)? = null,
+  searchFieldFocused: Boolean = false
 ) {
   val searching = state.searchResults != null
 
@@ -125,6 +131,7 @@ fun EmojiPageScreen(
         state = state,
         onEvent = onEvent,
         getEmojiDrawable = getEmojiDrawable,
+        variationSelectorFocusable = !searchFieldFocused,
         contentPadding = contentPadding + railPadding,
         gridState = searchResultsGridState
       )
@@ -136,6 +143,7 @@ fun EmojiPageScreen(
         onSearchClicked = onSearchClicked,
         onSearchFieldRevealedChange = onSearchFieldRevealedChange,
         hostOwnsSearch = barsState != null,
+        variationSelectorFocusable = !searchFieldFocused,
         contentPadding = contentPadding + railPadding,
         gridState = gridState
       )
@@ -207,6 +215,7 @@ private fun EmojiGrid(
   onSearchClicked: () -> Unit,
   onSearchFieldRevealedChange: (Boolean) -> Unit,
   hostOwnsSearch: Boolean,
+  variationSelectorFocusable: Boolean,
   contentPadding: PaddingValues,
   gridState: LazyGridState,
   modifier: Modifier = Modifier
@@ -284,7 +293,8 @@ private fun EmojiGrid(
               emoji = emoji,
               display = state.displayEmoji(emoji),
               cellKey = cellKey,
-              showVariationSelector = state.variationSelector?.cellKey == cellKey,
+              showVariationSelector = state.isVariationSelectorShownFor(cellKey, emoji),
+              variationSelectorFocusable = variationSelectorFocusable,
               onEvent = onEvent,
               getEmojiDrawable = getEmojiDrawable,
               modifier = Modifier.aspectRatio(1f)
@@ -301,6 +311,7 @@ private fun EmojiSearchResults(
   state: EmojiPageState,
   onEvent: (EmojiPageScreenEvents) -> Unit,
   getEmojiDrawable: (String) -> Drawable?,
+  variationSelectorFocusable: Boolean,
   contentPadding: PaddingValues,
   gridState: LazyGridState
 ) {
@@ -340,7 +351,8 @@ private fun EmojiSearchResults(
             emoji = emoji,
             display = state.displayEmoji(emoji),
             cellKey = cellKey,
-            showVariationSelector = state.variationSelector?.cellKey == cellKey,
+            showVariationSelector = state.isVariationSelectorShownFor(cellKey, emoji),
+            variationSelectorFocusable = variationSelectorFocusable,
             onEvent = onEvent,
             getEmojiDrawable = getEmojiDrawable,
             modifier = Modifier.aspectRatio(1f)
@@ -391,7 +403,8 @@ internal fun EmojiSearchResultsRow(
             emoji = emoji,
             display = state.displayEmoji(emoji),
             cellKey = cellKey,
-            showVariationSelector = state.variationSelector?.cellKey == cellKey,
+            showVariationSelector = state.isVariationSelectorShownFor(cellKey, emoji),
+            variationSelectorFocusable = false,
             onEvent = onEvent,
             getEmojiDrawable = getEmojiDrawable,
             modifier = Modifier.size(EMOJI_CELL_MIN_SIZE)
@@ -411,7 +424,8 @@ private fun EmojiCell(
   showVariationSelector: Boolean,
   onEvent: (EmojiPageScreenEvents) -> Unit,
   getEmojiDrawable: (String) -> Drawable?,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  variationSelectorFocusable: Boolean = true
 ) {
   Box(
     contentAlignment = Alignment.Center,
@@ -437,6 +451,7 @@ private fun EmojiCell(
     if (showVariationSelector) {
       VariationSelectorPopup(
         emoji = emoji,
+        focusable = variationSelectorFocusable,
         onEvent = onEvent,
         getEmojiDrawable = getEmojiDrawable
       )
@@ -447,16 +462,21 @@ private fun EmojiCell(
 @Composable
 private fun VariationSelectorPopup(
   emoji: KeyboardEmoji,
+  focusable: Boolean,
   onEvent: (EmojiPageScreenEvents) -> Unit,
   getEmojiDrawable: (String) -> Drawable?
 ) {
   val yOffset = with(LocalDensity.current) { -56.dp.roundToPx() }
 
+  BackHandler(enabled = !focusable) {
+    onEvent(EmojiPageScreenEvents.VariationSelectorDismissed)
+  }
+
   Popup(
     alignment = Alignment.TopCenter,
     offset = IntOffset(0, yOffset),
     onDismissRequest = { onEvent(EmojiPageScreenEvents.VariationSelectorDismissed) },
-    properties = PopupProperties(focusable = true)
+    properties = PopupProperties(focusable = focusable)
   ) {
     Surface(
       shape = RoundedCornerShape(24.dp),
@@ -476,6 +496,31 @@ private fun VariationSelectorPopup(
           }
         }
       }
+    }
+  }
+}
+
+/**
+ * While the variation selector is open, a tap anywhere on [content] closes it instead of landing on what's beneath.
+ */
+@Composable
+internal fun VariationSelectorScrim(
+  state: EmojiPageState,
+  onEvent: (EmojiPageScreenEvents) -> Unit,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit
+) {
+  Box(modifier = modifier) {
+    content()
+
+    if (state.variationSelector != null) {
+      Box(
+        modifier = Modifier
+          .matchParentSize()
+          .pointerInput(onEvent) {
+            detectTapGestures(onPress = { onEvent(EmojiPageScreenEvents.VariationSelectorDismissed) })
+          }
+      )
     }
   }
 }

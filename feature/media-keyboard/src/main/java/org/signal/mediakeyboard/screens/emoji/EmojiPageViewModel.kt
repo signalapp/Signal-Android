@@ -145,9 +145,9 @@ class EmojiPageViewModel(
 
     return when {
       query == null && state.searchResults == null -> state
-      query == null -> state.copy(searchResults = null, searchQuery = "", pages = buildPages())
-      query.isBlank() -> state.copy(searchResults = repository.getRecentEmoji(), searchQuery = query)
-      else -> state.copy(searchResults = repository.search(query), searchQuery = query)
+      query == null -> state.copy(searchResults = null, searchQuery = "", pages = buildPages(), variationSelector = null)
+      query.isBlank() -> state.copy(searchResults = repository.getRecentEmoji(), searchQuery = query, variationSelector = null)
+      else -> state.copy(searchResults = repository.search(query), searchQuery = query, variationSelector = null)
     }
   }
 

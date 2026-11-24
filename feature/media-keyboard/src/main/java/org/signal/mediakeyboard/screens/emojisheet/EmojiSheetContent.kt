@@ -24,6 +24,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -47,7 +51,9 @@ import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.core.ui.compose.topBarPadding
 import org.signal.mediakeyboard.R
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreen
+import org.signal.mediakeyboard.screens.emoji.EmojiPageScreenEvents
 import org.signal.mediakeyboard.screens.emoji.EmojiPageState
+import org.signal.mediakeyboard.screens.emoji.VariationSelectorScrim
 
 @VisibleForTesting
 object EmojiSheetTestTags {
@@ -73,6 +79,7 @@ fun EmojiSheetContent(
 
   val sheet = LocalBottomSheetHostState.current
   val focusManager = LocalFocusManager.current
+  var searchFieldFocused by remember { mutableStateOf(false) }
 
   // Typing only fits at full height.
   LaunchedEffect(sheet.isExpanded) {
@@ -86,41 +93,55 @@ fun EmojiSheetContent(
     key = state.page.searchQuery
   )
 
-  Column(modifier = modifier.fillMaxSize()) {
-    BottomSheets.Handle(modifier = Modifier.align(Alignment.CenterHorizontally))
+  val onPageEvent: (EmojiPageScreenEvents) -> Unit = { onEvent(EmojiSheetEvents.EmojiPageScreenEvent(it)) }
 
-    Box(
-      modifier = Modifier
-        .weight(1f)
-        .fillMaxWidth()
-        .clipToBounds()
-        .nestedScroll(barsState.nestedScrollConnection)
-    ) {
-      EmojiPageScreen(
-        state = state.page,
-        onEvent = { onEvent(EmojiSheetEvents.EmojiPageScreenEvent(it)) },
-        getEmojiDrawable = getEmojiDrawable,
-        barsState = barsState,
-        contentPadding = barsState.topBarPadding,
-        gridState = gridState,
-        searchResultsGridState = searchResultsGridState,
-        railLeadingContent = if (state.showCustomizeReactions) {
-          { CustomizeReactionsButton(onClick = { onEvent(EmojiSheetEvents.CustomizeReactionsClicked) }) }
-        } else {
-          null
-        }
-      )
+  VariationSelectorScrim(
+    state = state.page,
+    onEvent = onPageEvent,
+    modifier = modifier.fillMaxSize()
+  ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+      BottomSheets.Handle(modifier = Modifier.align(Alignment.CenterHorizontally))
 
       Box(
         modifier = Modifier
-          .collapsingTopBar(barsState)
+          .weight(1f)
           .fillMaxWidth()
-          .background(SignalTheme.colors.colorSurface1)
+          .clipToBounds()
+          .nestedScroll(barsState.nestedScrollConnection)
       ) {
-        SearchField(
-          searchFieldState = searchFieldState,
-          onFocused = sheet::expand
+        EmojiPageScreen(
+          state = state.page,
+          onEvent = onPageEvent,
+          getEmojiDrawable = getEmojiDrawable,
+          barsState = barsState,
+          contentPadding = barsState.topBarPadding,
+          gridState = gridState,
+          searchResultsGridState = searchResultsGridState,
+          searchFieldFocused = searchFieldFocused,
+          railLeadingContent = if (state.showCustomizeReactions) {
+            { CustomizeReactionsButton(onClick = { onEvent(EmojiSheetEvents.CustomizeReactionsClicked) }) }
+          } else {
+            null
+          }
         )
+
+        Box(
+          modifier = Modifier
+            .collapsingTopBar(barsState)
+            .fillMaxWidth()
+            .background(SignalTheme.colors.colorSurface1)
+        ) {
+          SearchField(
+            searchFieldState = searchFieldState,
+            onFocusChanged = { focused ->
+              searchFieldFocused = focused
+              if (focused) {
+                sheet.expand()
+              }
+            }
+          )
+        }
       }
     }
   }
@@ -129,7 +150,7 @@ fun EmojiSheetContent(
 @Composable
 private fun SearchField(
   searchFieldState: TextFieldState,
-  onFocused: () -> Unit
+  onFocusChanged: (Boolean) -> Unit
 ) {
   TextFields.SearchField(
     state = searchFieldState,
@@ -161,7 +182,7 @@ private fun SearchField(
     modifier = Modifier
       .padding(horizontal = 16.dp, vertical = 8.dp)
       .fillMaxWidth()
-      .onFocusChanged { if (it.isFocused) onFocused() }
+      .onFocusChanged { onFocusChanged(it.isFocused) }
       .testTag(EmojiSheetTestTags.SEARCH_FIELD)
   )
 }

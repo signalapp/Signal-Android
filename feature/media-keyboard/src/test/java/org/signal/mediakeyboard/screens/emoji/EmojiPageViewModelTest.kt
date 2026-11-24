@@ -10,8 +10,10 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -71,6 +73,21 @@ class EmojiPageViewModelTest {
     val viewModel = EmojiPageViewModel(repository, searchQuery)
     collectorScope.launch { viewModel.actions.collect { actions += it } }
     testDispatcher.scheduler.advanceUntilIdle()
+    return viewModel
+  }
+
+  /** Searches "thumb" through the host and opens the variation selector on the first result. */
+  private fun createViewModelWithSearchResultSelector(): EmojiPageViewModel {
+    coEvery { repository.search(any()) } returns listOf(thumbsUp)
+
+    val viewModel = createViewModel()
+    hostSearchQuery.value = "thumb"
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    viewModel.onEvent(EmojiPageScreenEvents.EmojiLongPressed("search:0", thumbsUp))
+    testDispatcher.scheduler.advanceUntilIdle()
+    assertThat(viewModel.state.value.variationSelector).isNotNull()
+
     return viewModel
   }
 
@@ -179,6 +196,45 @@ class EmojiPageViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertThat(viewModel.state.value.searchResults).isNull()
+  }
+
+  @Test
+  fun `host search - closes the variation selector when search ends`() {
+    val viewModel = createViewModelWithSearchResultSelector()
+
+    hostSearchQuery.value = null
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.variationSelector).isNull()
+  }
+
+  @Test
+  fun `host search - closes the variation selector when the query changes`() {
+    val viewModel = createViewModelWithSearchResultSelector()
+
+    hostSearchQuery.value = "thumbs"
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.variationSelector).isNull()
+  }
+
+  @Test
+  fun `host search - closes the variation selector when the query is cleared`() {
+    val viewModel = createViewModelWithSearchResultSelector()
+
+    hostSearchQuery.value = ""
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.variationSelector).isNull()
+  }
+
+  @Test
+  fun `variation selector - only shows on the cell it opened on, for the emoji it opened for`() {
+    val viewModel = createViewModelWithSearchResultSelector()
+
+    assertThat(viewModel.state.value.isVariationSelectorShownFor("search:0", thumbsUp)).isTrue()
+    assertThat(viewModel.state.value.isVariationSelectorShownFor("search:0", grin)).isFalse()
+    assertThat(viewModel.state.value.isVariationSelectorShownFor("search:1", thumbsUp)).isFalse()
   }
 
   @Test

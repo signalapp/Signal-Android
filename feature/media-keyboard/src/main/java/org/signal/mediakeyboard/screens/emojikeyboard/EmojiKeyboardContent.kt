@@ -48,7 +48,9 @@ import org.signal.core.ui.compose.TextFields
 import org.signal.mediakeyboard.R
 import org.signal.mediakeyboard.data.KeyboardEmoji
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreen
+import org.signal.mediakeyboard.screens.emoji.EmojiPageScreenEvents
 import org.signal.mediakeyboard.screens.emoji.EmojiSearchResultsRow
+import org.signal.mediakeyboard.screens.emoji.VariationSelectorScrim
 import org.signal.mediakeyboard.screens.emoji.previewEmojiPageState
 
 @VisibleForTesting
@@ -180,45 +182,53 @@ private fun EmojiSearch(
     onEvent(EmojiKeyboardEvents.SearchCloseClicked)
   }
 
-  Column(modifier = modifier.fillMaxWidth()) {
-    TextFields.SearchField(
-      state = searchFieldState,
-      placeholder = stringResource(R.string.MediaKeyboard__search_emoji),
-      leadingIcon = {
-        IconButton(
-          onClick = { onEvent(EmojiKeyboardEvents.SearchCloseClicked) },
-          modifier = Modifier.testTag(EmojiKeyboardTestTags.CLOSE_SEARCH)
-        ) {
-          Icon(
-            imageVector = SignalIcons.ArrowStart.imageVector,
-            contentDescription = stringResource(R.string.MediaKeyboard__close_search)
-          )
-        }
-      },
-      trailingIcon = if (searchFieldState.text.isNotEmpty()) {
-        {
-          IconButton(onClick = { searchFieldState.clearText() }) {
+  val onPageEvent: (EmojiPageScreenEvents) -> Unit = { onEvent(EmojiKeyboardEvents.EmojiPageScreenEvent(it)) }
+
+  VariationSelectorScrim(
+    state = state.page,
+    onEvent = onPageEvent,
+    modifier = modifier.fillMaxWidth()
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      TextFields.SearchField(
+        state = searchFieldState,
+        placeholder = stringResource(R.string.MediaKeyboard__search_emoji),
+        leadingIcon = {
+          IconButton(
+            onClick = { onEvent(EmojiKeyboardEvents.SearchCloseClicked) },
+            modifier = Modifier.testTag(EmojiKeyboardTestTags.CLOSE_SEARCH)
+          ) {
             Icon(
-              imageVector = SignalIcons.X.imageVector,
-              contentDescription = stringResource(R.string.MediaKeyboard__clear_search)
+              imageVector = SignalIcons.ArrowStart.imageVector,
+              contentDescription = stringResource(R.string.MediaKeyboard__close_search)
             )
           }
-        }
-      } else {
-        null
-      },
-      modifier = Modifier
-        .padding(horizontal = 16.dp, vertical = 8.dp)
-        .fillMaxWidth()
-        .focusRequester(focusRequester)
-        .testTag(EmojiKeyboardTestTags.SEARCH_FIELD)
-    )
+        },
+        trailingIcon = if (searchFieldState.text.isNotEmpty()) {
+          {
+            IconButton(onClick = { searchFieldState.clearText() }) {
+              Icon(
+                imageVector = SignalIcons.X.imageVector,
+                contentDescription = stringResource(R.string.MediaKeyboard__clear_search)
+              )
+            }
+          }
+        } else {
+          null
+        },
+        modifier = Modifier
+          .padding(horizontal = 16.dp, vertical = 8.dp)
+          .fillMaxWidth()
+          .focusRequester(focusRequester)
+          .testTag(EmojiKeyboardTestTags.SEARCH_FIELD)
+      )
 
-    EmojiSearchResultsRow(
-      state = state.page,
-      onEvent = { onEvent(EmojiKeyboardEvents.EmojiPageScreenEvent(it)) },
-      getEmojiDrawable = getEmojiDrawable
-    )
+      EmojiSearchResultsRow(
+        state = state.page,
+        onEvent = onPageEvent,
+        getEmojiDrawable = getEmojiDrawable
+      )
+    }
   }
 }
 

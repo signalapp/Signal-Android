@@ -66,6 +66,7 @@ import org.signal.mediakeyboard.screens.LocalMediaKeyboardExpanded
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreen
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreenEvents
 import org.signal.mediakeyboard.screens.emoji.EmojiPageViewModel
+import org.signal.mediakeyboard.screens.emoji.VariationSelectorScrim
 import org.signal.mediakeyboard.screens.gif.GifPageScreen
 import org.signal.mediakeyboard.screens.gif.GifPageViewModel
 import org.signal.mediakeyboard.screens.sticker.StickerPageScreen
@@ -158,6 +159,7 @@ fun MediaKeyboard(
               repository = repository,
               parentStateFlow = viewModel.state,
               onAction = onAction,
+              searching = searching,
               onSearchClicked = host::beginTextEntry,
               onSearchFieldRevealedChange = { searchFieldRevealed = it }
             )
@@ -314,6 +316,7 @@ private fun EmojiTab(
   repository: MediaKeyboardRepository,
   parentStateFlow: StateFlow<MediaKeyboardState>,
   onAction: (MediaKeyboardAction) -> Unit,
+  searching: Boolean,
   onSearchClicked: () -> Unit,
   onSearchFieldRevealedChange: (Boolean) -> Unit
 ) {
@@ -339,13 +342,16 @@ private fun EmojiTab(
 
   CollectActions(viewModel.actions, onAction)
 
-  EmojiPageScreen(
-    state = state,
-    onEvent = viewModel::onEvent,
-    getEmojiDrawable = repository.emoji::getEmojiDrawable,
-    onSearchClicked = onSearchClicked,
-    onSearchFieldRevealedChange = onSearchFieldRevealedChange
-  )
+  VariationSelectorScrim(state = state, onEvent = viewModel::onEvent) {
+    EmojiPageScreen(
+      state = state,
+      onEvent = viewModel::onEvent,
+      getEmojiDrawable = repository.emoji::getEmojiDrawable,
+      onSearchClicked = onSearchClicked,
+      onSearchFieldRevealedChange = onSearchFieldRevealedChange,
+      searchFieldFocused = searching
+    )
+  }
 }
 
 @Composable

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +29,7 @@ import org.signal.core.ui.compose.LocalBottomSheetHostState
 import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.mediakeyboard.data.KeyboardEmoji
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreenEvents
+import org.signal.mediakeyboard.screens.emoji.EmojiPageState
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -83,6 +85,27 @@ class EmojiSheetContentTest {
 
     composeTestRule.onNodeWithText("🍔").assertIsDisplayed()
     composeTestRule.onNodeWithText("❤️").assertDoesNotExist()
+  }
+
+  @Test
+  fun `with the variation selector open in search, tapping another emoji only closes the selector`() {
+    val thumbsUp = KeyboardEmoji("👍", listOf("👍", "👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿"))
+    val burger = KeyboardEmoji("🍔")
+    val state = previewEmojiSheetState()
+    setContent(
+      state.copy(
+        page = state.page.copy(
+          searchResults = listOf(burger, thumbsUp),
+          searchQuery = "burger",
+          variationSelector = EmojiPageState.VariationSelectorTarget("search:1", thumbsUp)
+        )
+      )
+    )
+
+    composeTestRule.onNodeWithText(burger.canonical).performClick()
+
+    assertThat(events).contains(EmojiSheetEvents.EmojiPageScreenEvent(EmojiPageScreenEvents.VariationSelectorDismissed))
+    assertThat(events).doesNotContain(EmojiSheetEvents.EmojiPageScreenEvent(EmojiPageScreenEvents.EmojiClicked(burger)))
   }
 
   private fun setContent(state: EmojiSheetState, sheet: BottomSheetHostState = BottomSheetHostState()) {
