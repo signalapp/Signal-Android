@@ -59,8 +59,10 @@ abstract class ConversationListDataSource implements PagedDataSource<Long, Conve
 
   @Override
   public int size() {
+    SignalTrace.beginSection("ConversationListDataSource#size");
     long startTime = System.currentTimeMillis();
     int  count     = getTotalCount();
+    SignalTrace.endSection();
 
     if (conversationFilter != ConversationFilter.OFF) {
       count += 1;

@@ -185,6 +185,7 @@ import org.thoughtcrime.securesms.util.CachedInflater
 import org.thoughtcrime.securesms.util.CommunicationActions
 import org.thoughtcrime.securesms.util.DynamicNoActionBarTheme
 import org.thoughtcrime.securesms.util.Material3OnScrollHelper
+import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.SplashScreenUtil
 import org.thoughtcrime.securesms.util.TopToastPopup
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
@@ -208,6 +209,7 @@ class MainActivity :
 
     private const val KEY_STARTING_TAB = "STARTING_TAB"
     private const val KEY_EXIT_DETAIL = "EXIT_DETAIL"
+    private const val FIRST_FRAME_HOLD_TRACE = "MainActivity#firstFrameHold"
 
     /** Width the navigation rail occupies inside the list pane. */
     private val RAIL_WIDTH = 80.dp
@@ -298,6 +300,8 @@ class MainActivity :
       return
     }
 
+    SignalTrace.beginSection("MainActivity#onCreate")
+    SignalTrace.beginAsyncSection(FIRST_FRAME_HOLD_TRACE, hashCode())
     AppStartup.getInstance().onCriticalRenderEventStart()
 
     super.onCreate(savedInstanceState, ready)
@@ -517,6 +521,7 @@ class MainActivity :
         // Use pre draw listener to delay drawing frames till conversation list is ready
         return if (onFirstRender) {
           content.viewTreeObserver.removeOnPreDrawListener(this)
+          SignalTrace.endAsyncSection(FIRST_FRAME_HOLD_TRACE, this@MainActivity.hashCode())
           true
         } else {
           false
@@ -532,6 +537,7 @@ class MainActivity :
     CachedInflater.from(this).clear()
 
     lifecycleDisposable += vitalsViewModel.vitalsState.subscribe(this::presentVitalsState)
+    SignalTrace.endSection()
   }
 
   /**

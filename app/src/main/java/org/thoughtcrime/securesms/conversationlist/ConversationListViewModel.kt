@@ -40,6 +40,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.notifications.MarkReadReceiver
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
+import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.rx.RxStore
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 import java.util.concurrent.TimeUnit
@@ -132,9 +133,12 @@ sealed class ConversationListViewModel(
     viewModelScope.launch(Dispatchers.Default) {
       for (request in folderRefreshRequests) {
         try {
+          SignalTrace.beginSection("ConversationListViewModel#loadCurrentFolders")
           loadCurrentFolders()
         } catch (e: Exception) {
           Log.w(TAG, "Failed to load current folders", e)
+        } finally {
+          SignalTrace.endSection()
         }
       }
     }
