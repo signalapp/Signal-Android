@@ -15,6 +15,7 @@ import assertk.assertions.isTrue
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -152,6 +153,68 @@ class GifPageViewModelTest {
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertThat(viewModel.state.value.searchQuery).isEqualTo("cats")
+    assertThat(viewModel.state.value.gifs).hasSize(3)
+  }
+
+  @Test
+  fun `search query - a cancelled fetch that reports failure does not overwrite the newer query`() {
+    coEvery { repository.getGifs("ca", 0, any()) } coAnswers {
+      try {
+        delay(1_000)
+        Result.success(GifPage(gifs(7), hasMore = false))
+      } catch (e: CancellationException) {
+        // The production repository reports an interrupted request as a network failure rather than rethrowing.
+        Result.failure(GifFetchError.Network)
+      }
+    }
+    coEvery { repository.getGifs("cats", 0, any()) } coAnswers {
+      delay(1_000)
+      Result.success(GifPage(gifs(3), hasMore = false))
+    }
+
+    val viewModel = createViewModel()
+    viewModel.onEvent(GifPageScreenEvents.SearchQueryChanged("ca"))
+    testDispatcher.scheduler.runCurrent()
+    viewModel.onEvent(GifPageScreenEvents.SearchQueryChanged("cats"))
+    testDispatcher.scheduler.advanceTimeBy(500)
+
+    assertThat(viewModel.state.value.searchQuery).isEqualTo("cats")
+    assertThat(viewModel.state.value.isLoading).isTrue()
+    assertThat(viewModel.state.value.loadFailed).isFalse()
+
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.searchQuery).isEqualTo("cats")
+    assertThat(viewModel.state.value.gifs).hasSize(3)
+  }
+
+  @Test
+  fun `load more - a cancelled fetch that reports failure does not overwrite the newer query`() {
+    coEvery { repository.getGifs("", 20, any()) } coAnswers {
+      try {
+        delay(1_000)
+        Result.success(GifPage(gifs(10, offset = 20), hasMore = false))
+      } catch (e: CancellationException) {
+        Result.failure(GifFetchError.Network)
+      }
+    }
+    coEvery { repository.getGifs("cats", 0, any()) } coAnswers {
+      delay(1_000)
+      Result.success(GifPage(gifs(3), hasMore = false))
+    }
+
+    val viewModel = createViewModel()
+    viewModel.onEvent(GifPageScreenEvents.LoadMoreRequested)
+    testDispatcher.scheduler.runCurrent()
+    viewModel.onEvent(GifPageScreenEvents.SearchQueryChanged("cats"))
+    testDispatcher.scheduler.advanceTimeBy(500)
+
+    assertThat(viewModel.state.value.searchQuery).isEqualTo("cats")
+    assertThat(viewModel.state.value.isLoading).isTrue()
+    assertThat(viewModel.state.value.gifs).hasSize(0)
+
+    testDispatcher.scheduler.advanceUntilIdle()
+
     assertThat(viewModel.state.value.gifs).hasSize(3)
   }
 

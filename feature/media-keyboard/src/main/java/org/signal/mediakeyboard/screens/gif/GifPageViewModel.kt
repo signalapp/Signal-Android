@@ -13,6 +13,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -117,7 +119,10 @@ class GifPageViewModel(
     stateEmitter(loading)
 
     launchLoad {
-      when (val result = repository.getGifs(loading.query, offset = 0, limit = PAGE_SIZE)) {
+      val result = repository.getGifs(loading.query, offset = 0, limit = PAGE_SIZE)
+      ensureStillWanted()
+
+      when (result) {
         is Result.Success -> {
           stateEmitter(loading.copy(gifs = result.success.gifs, hasMore = result.success.hasMore, isLoading = false))
         }
@@ -140,7 +145,10 @@ class GifPageViewModel(
   }
 
   private suspend fun appendNextPage(state: GifPageState, stateEmitter: (GifPageState) -> Unit) {
-    when (val result = repository.getGifs(state.query, offset = state.gifs.size, limit = PAGE_SIZE)) {
+    val result = repository.getGifs(state.query, offset = state.gifs.size, limit = PAGE_SIZE)
+    ensureStillWanted()
+
+    when (result) {
       is Result.Success -> {
         stateEmitter(
           state.copy(
@@ -155,6 +163,10 @@ class GifPageViewModel(
         stateEmitter(state.copy(isLoadingMore = false, hasMore = false))
       }
     }
+  }
+
+  private suspend fun ensureStillWanted() {
+    currentCoroutineContext().ensureActive()
   }
 
   class Factory(
