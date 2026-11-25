@@ -12,7 +12,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -51,6 +53,7 @@ class FragmentsTest {
   fun setUp() {
     isFragmentShown = true
     isNestedFragmentShown = true
+    movableGeneration = 0
     controller = Robolectric.buildActivity(HostActivity::class.java).setup()
     composeTestRule.waitForIdle()
   }
@@ -136,6 +139,43 @@ class FragmentsTest {
     assertThat(nested).isEmpty()
   }
 
+  @Test
+  fun `a fragment whose movable content is replaced is not shared with its replacement`() {
+    val movableController = Robolectric.buildActivity(MovableHostActivity::class.java).setup()
+    val fragmentManager = movableController.get().supportFragmentManager
+    composeTestRule.waitForIdle()
+    val original = fragmentManager.fragments.filterIsInstance<TestFragment>().single()
+
+    movableGeneration++
+    composeTestRule.waitForIdle()
+
+    val replacement = fragmentManager.fragments.filterIsInstance<TestFragment>()
+    assertThat(replacement).hasSize(1)
+    assertThat(replacement.single()).isNotSameInstanceAs(original)
+    assertThat(replacement.single().requireView().isAttachedToWindow).isTrue()
+
+    isFragmentShown = false
+    composeTestRule.waitForIdle()
+
+    assertThat(fragmentManager.fragments.filterIsInstance<TestFragment>()).isEmpty()
+  }
+
+  class MovableHostActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+      super.onCreate(savedInstanceState)
+
+      setContent {
+        val movable = remember(movableGeneration) {
+          movableContentOf { Fragments.Fragment<TestFragment>() }
+        }
+
+        if (isFragmentShown) {
+          movable()
+        }
+      }
+    }
+  }
+
   class HostActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
       super.onCreate(savedInstanceState)
@@ -185,5 +225,6 @@ class FragmentsTest {
   companion object {
     private var isFragmentShown by mutableStateOf(true)
     private var isNestedFragmentShown by mutableStateOf(true)
+    private var movableGeneration by mutableStateOf(0)
   }
 }
