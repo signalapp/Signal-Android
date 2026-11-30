@@ -191,6 +191,7 @@ fun CallScreen(
       isScreenSharing = callScreenState.isLocalScreenSharing,
       displayScreenShareToggle = callControlsState.displayEndCallButton && RemoteConfig.screenSharing,
       isGroupCall = callControlsState.isGroupCall,
+      displayLogBookmark = RemoteConfig.internalUser,
       listener = additionalActionsListener,
       triggerAlignedPopupState = additionalActionsPopupState
     )

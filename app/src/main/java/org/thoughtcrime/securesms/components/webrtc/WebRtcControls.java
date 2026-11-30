@@ -167,7 +167,7 @@ public final class WebRtcControls {
 
   public boolean displayOverflow() {
     boolean connectedGroupCall = isGroupCall() && groupCallState == GroupCallState.CONNECTED && hasAtLeastOneRemote;
-    boolean connected1to1Call  = !isGroupCall() && callState == CallState.ONGOING && RemoteConfig.screenSharing();
+    boolean connected1to1Call  = !isGroupCall() && callState == CallState.ONGOING && (RemoteConfig.screenSharing() || RemoteConfig.internalUser());
     return isAtLeastOutgoing() && (connectedGroupCall || connected1to1Call);
   }
 

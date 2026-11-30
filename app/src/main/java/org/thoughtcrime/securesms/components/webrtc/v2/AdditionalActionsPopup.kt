@@ -40,6 +40,7 @@ import org.signal.core.ui.compose.TriggerAlignedPopupState
 import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.emoji.EmojiImage
 import org.thoughtcrime.securesms.R
+import org.signal.core.ui.R as CoreUiR
 
 data class AdditionalActionsState(
   val triggerAlignedPopupState: TriggerAlignedPopupState,
@@ -49,6 +50,7 @@ data class AdditionalActionsState(
   val isScreenSharing: Boolean = false,
   val displayScreenShareToggle: Boolean = false,
   val isGroupCall: Boolean = true,
+  val displayLogBookmark: Boolean = false,
   @Stable val listener: AdditionalActionsListener = AdditionalActionsListener.Empty
 )
 
@@ -57,12 +59,14 @@ interface AdditionalActionsListener {
   fun onReactWithAnyClick()
   fun onRaiseHandClick(raised: Boolean)
   fun onScreenShareClick(sharing: Boolean)
+  fun onLogBookmarkClick()
 
   object Empty : AdditionalActionsListener {
     override fun onReactClick(reaction: String) = Unit
     override fun onReactWithAnyClick() = Unit
     override fun onRaiseHandClick(raised: Boolean) = Unit
     override fun onScreenShareClick(sharing: Boolean) = Unit
+    override fun onLogBookmarkClick() = Unit
   }
 }
 
@@ -102,7 +106,9 @@ private fun AdditionalActionsPopupContent(
       isSelfHandRaised = state.isSelfHandRaised,
       isScreenSharing = state.isScreenSharing,
       displayScreenShareToggle = state.displayScreenShareToggle,
-      onScreenShareClick = state.listener::onScreenShareClick
+      onScreenShareClick = state.listener::onScreenShareClick,
+      displayLogBookmark = state.displayLogBookmark,
+      onLogBookmarkClick = state.listener::onLogBookmarkClick
     )
   }
 }
@@ -150,7 +156,9 @@ private fun CallScreenMenu(
   onRaiseHandClick: (Boolean) -> Unit,
   isScreenSharing: Boolean = false,
   displayScreenShareToggle: Boolean = false,
-  onScreenShareClick: (Boolean) -> Unit = {}
+  onScreenShareClick: (Boolean) -> Unit = {},
+  displayLogBookmark: Boolean = false,
+  onLogBookmarkClick: () -> Unit = {}
 ) {
   Column(
     modifier = Modifier
@@ -170,6 +178,14 @@ private fun CallScreenMenu(
         imageVector = ImageVector.vectorResource(R.drawable.symbol_screen_share_24),
         title = if (isScreenSharing) stringResource(R.string.CallOverflowPopupWindow__stop_screen_share) else stringResource(R.string.CallOverflowPopupWindow__share_screen),
         onClick = { onScreenShareClick(!isScreenSharing) }
+      )
+    }
+
+    if (displayLogBookmark) {
+      CallScreenMenuOption(
+        imageVector = ImageVector.vectorResource(CoreUiR.drawable.symbol_error_circle_24),
+        title = "Log error (internal)",
+        onClick = onLogBookmarkClick
       )
     }
   }

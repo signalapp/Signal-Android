@@ -441,6 +441,12 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
     controlsListener.value.onScreenShareChanged(sharing)
   }
 
+  override fun onLogBookmarkClick() {
+    callScreenViewModel.callScreenState.update { it.copy(displayAdditionalActionsDialog = false) }
+    AppDependencies.signalCallManager.logBookmarkMessage()
+    Toast.makeText(activity, "Marked a problem happening now in logs", Toast.LENGTH_SHORT).show()
+  }
+
   private fun handleFailure() {
     Toast.makeText(activity, R.string.CallLinkDetailsFragment__couldnt_save_changes, Toast.LENGTH_LONG).show()
   }

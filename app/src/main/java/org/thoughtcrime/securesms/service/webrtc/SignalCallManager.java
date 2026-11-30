@@ -431,6 +431,16 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
     process((s, p) -> p.handleBlockFromCallLink(s, participant));
   }
 
+  public void logBookmarkMessage() {
+    if (callManager == null) {
+      Log.w(TAG, "Unable to log bookmark message, call manager is null");
+      return;
+    }
+
+    Log.i(TAG, "Logging bookmark message");
+    callManager.logBookmarkMessage();
+  }
+
   public void peekCallLinkCall(@NonNull RecipientId id) {
     if (callManager == null) {
       Log.i(TAG, "Unable to peekCallLinkCall, call manager is null");
