@@ -133,7 +133,7 @@ class AppSettingsNavigationActivity : PassphraseRequiredActivity(), GooglePayCom
   private fun tryLaunchActivity(route: AppSettingsRoute): Boolean {
     val intent = when (route) {
       AppSettingsRoute.Payments -> Intent(this, PaymentsActivity::class.java)
-      AppSettingsRoute.AppearanceRoute.Wallpaper -> ChatWallpaperActivity.createIntent(this)
+      AppSettingsRoute.AppearanceRoute.Wallpaper -> ChatWallpaperActivity.Contract().createIntent(this, null)
       AppSettingsRoute.PrivacyRoute.BlockedUsers -> Intent(this, BlockedUsersActivity::class.java)
       AppSettingsRoute.AccountRoute.OldDeviceTransfer -> Intent(this, OldDeviceTransferActivity::class.java)
       AppSettingsRoute.HelpRoute.DebugLog -> Intent(this, SubmitDebugLogActivity::class.java)

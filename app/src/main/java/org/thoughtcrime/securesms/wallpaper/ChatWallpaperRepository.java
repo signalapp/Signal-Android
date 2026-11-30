@@ -18,13 +18,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 
-class ChatWallpaperRepository {
+final class ChatWallpaperRepository {
 
   private static final Executor EXECUTOR = new SerialExecutor(SignalExecutors.BOUNDED);
 
+  private ChatWallpaperRepository() {}
+
   @MainThread
-  @Nullable ChatWallpaper getCurrentWallpaper(@Nullable RecipientId recipientId) {
+  static @Nullable ChatWallpaper getCurrentWallpaper(@Nullable RecipientId recipientId) {
     if (recipientId != null) {
       return Recipient.live(recipientId).get().getWallpaper();
     } else {
@@ -33,7 +36,7 @@ class ChatWallpaperRepository {
   }
 
   @MainThread
-  @NonNull ChatColors getCurrentChatColors(@Nullable RecipientId recipientId) {
+  static @NonNull ChatColors getCurrentChatColors(@Nullable RecipientId recipientId) {
     if (recipientId != null) {
       return Recipient.live(recipientId).get().getChatColors();
     } else if (SignalStore.chatColors().hasChatColors()) {
@@ -45,16 +48,19 @@ class ChatWallpaperRepository {
     }
   }
 
-  void getAllWallpaper(@NonNull Consumer<List<ChatWallpaper>> consumer) {
+  static void getAllWallpaper(boolean dimInDarkTheme, @NonNull Consumer<List<ChatWallpaper>> consumer) {
     EXECUTOR.execute(() -> {
+      float               dimLevel   = dimInDarkTheme ? ChatWallpaper.FIXED_DIM_LEVEL_FOR_DARK_THEME : 0f;
       List<ChatWallpaper> wallpapers = new ArrayList<>(ChatWallpaper.BuiltIns.INSTANCE.getAllBuiltIns());
 
       wallpapers.addAll(WallpaperStorage.getAll());
-      consumer.accept(wallpapers);
+      consumer.accept(wallpapers.stream()
+                                .map(wallpaper -> ChatWallpaperFactory.updateWithDimming(wallpaper, dimLevel))
+                                .collect(Collectors.toList()));
     });
   }
 
-  void saveWallpaper(@Nullable RecipientId recipientId, @Nullable ChatWallpaper chatWallpaper, @NonNull Runnable onWallpaperSaved) {
+  static void saveWallpaper(@Nullable RecipientId recipientId, @Nullable ChatWallpaper chatWallpaper, @NonNull Runnable onWallpaperSaved) {
     EXECUTOR.execute(() -> {
       if (recipientId != null) {
         //noinspection CodeBlock2Expr
@@ -67,7 +73,7 @@ class ChatWallpaperRepository {
     });
   }
 
-  void resetAllWallpaper(@NonNull Runnable onWallpaperReset) {
+  static void resetAllWallpaper(@NonNull Runnable onWallpaperReset) {
     EXECUTOR.execute(() -> {
       SignalStore.wallpaper().setWallpaper(null);
       SignalDatabase.recipients().resetAllWallpaper();
@@ -75,7 +81,7 @@ class ChatWallpaperRepository {
     });
   }
 
-  void resetAllChatColors(@NonNull Runnable onColorsReset) {
+  static void resetAllChatColors(@NonNull Runnable onColorsReset) {
     SignalStore.chatColors().setChatColors(null);
     EXECUTOR.execute(() -> {
       SignalDatabase.recipients().clearAllColors();
@@ -83,7 +89,7 @@ class ChatWallpaperRepository {
     });
   }
 
-  void setDimInDarkTheme(@Nullable RecipientId recipientId, boolean dimInDarkTheme) {
+  static void setDimInDarkTheme(@Nullable RecipientId recipientId, boolean dimInDarkTheme) {
     if (recipientId != null) {
       EXECUTOR.execute(() -> {
         Recipient recipient = Recipient.resolved(recipientId);
@@ -105,7 +111,7 @@ class ChatWallpaperRepository {
     }
   }
 
-  public void clearChatColor(@Nullable RecipientId recipientId, @NonNull Runnable onChatColorCleared) {
+  public static void clearChatColor(@Nullable RecipientId recipientId, @NonNull Runnable onChatColorCleared) {
     if (recipientId == null) {
       SignalStore.chatColors().setChatColors(null);
       onChatColorCleared.run();

@@ -18,6 +18,7 @@ import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.BundleCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
@@ -27,6 +28,7 @@ import androidx.navigation.Navigation;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import org.signal.core.models.recipients.RecipientId;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.components.AvatarImageView;
 import org.thoughtcrime.securesms.conversation.colors.ColorizerView;
@@ -47,14 +49,25 @@ public class ChatWallpaperFragment extends Fragment {
   private SwitchCompat           dimInNightMode;
 
   @Override
+  public void onCreate(@Nullable Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+
+    RecipientId recipientId = ChatWallpaperFragmentArgs.fromBundle(requireArguments()).getRecipientId();
+    viewModel = new ViewModelProvider(this, new ChatWallpaperViewModel.Factory(recipientId)).get(ChatWallpaperViewModel.class);
+
+    getParentFragmentManager().setFragmentResultListener(ChatWallpaperSelectionFragment.REQUEST_KEY, this, (requestKey, result) -> {
+      viewModel.setWallpaper(BundleCompat.getParcelable(result, ChatWallpaperSelectionFragment.RESULT_WALLPAPER, ChatWallpaper.class));
+      viewModel.saveWallpaperSelection();
+    });
+  }
+
+  @Override
   public @NonNull View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
     return inflater.inflate(R.layout.chat_wallpaper_fragment, container, false);
   }
 
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-    viewModel = new ViewModelProvider(requireActivity()).get(ChatWallpaperViewModel.class);
-
     AvatarImageView    portrait             = view.findViewById(R.id.chat_wallpaper_preview_top_bar_portrait);
     Toolbar            toolbar              = view.findViewById(R.id.toolbar);
     ImageView          chatWallpaperPreview = view.findViewById(R.id.chat_wallpaper_preview_background);
@@ -115,7 +128,7 @@ public class ChatWallpaperFragment extends Fragment {
 
     chatWallpaperPreview.setOnClickListener(unused -> setWallpaper.performClick());
     setWallpaper.setOnClickListener(unused -> SafeNavigation.safeNavigate(Navigation.findNavController(view),
-                                                                          R.id.action_chatWallpaperFragment_to_chatWallpaperSelectionFragment));
+                                                                          ChatWallpaperFragmentDirections.actionChatWallpaperFragmentToChatWallpaperSelectionFragment(viewModel.getRecipientId(), viewModel.isDimInDarkTheme())));
     setChatColor.setOnClickListener(unused -> SafeNavigation.safeNavigate(Navigation.findNavController(view),
                                                                           ChatWallpaperFragmentDirections.actionChatWallpaperFragmentToChatColorSelectionFragment(viewModel.getRecipientId())));
 

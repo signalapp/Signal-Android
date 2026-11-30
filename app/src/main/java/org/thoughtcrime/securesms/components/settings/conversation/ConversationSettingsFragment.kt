@@ -125,6 +125,7 @@ class ConversationSettingsFragment : ComposeFragment() {
 
   private lateinit var addToGroupStoryDelegate: AddToGroupStoryDelegate
   private lateinit var nicknameLauncher: ActivityResultLauncher<NicknameActivity.Args>
+  private lateinit var chatWallpaperLauncher: ActivityResultLauncher<RecipientId?>
 
   private val navController get() = Navigation.findNavController(requireView())
 
@@ -140,6 +141,8 @@ class ConversationSettingsFragment : ComposeFragment() {
     nicknameLauncher = registerForActivityResult(NicknameActivity.Contract()) {
       // No result to handle -- the nickname is saved to the database, and the recipient observer picks it up
     }
+
+    chatWallpaperLauncher = registerForActivityResult(ChatWallpaperActivity.Contract()) {}
   }
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -398,7 +401,7 @@ class ConversationSettingsFragment : ComposeFragment() {
         nicknameLauncher.launch(NicknameActivity.Args(action.recipientId, false))
       }
       is ConversationSettingsAction.OpenChatWallpaper -> {
-        startActivity(ChatWallpaperActivity.createIntent(requireContext(), action.recipientId))
+        chatWallpaperLauncher.launch(action.recipientId)
       }
       is ConversationSettingsAction.NavigateToSoundsAndNotifications -> {
         val directions = ConversationSettingsFragmentDirections.actionConversationSettingsFragmentToSoundsAndNotificationsSettingsFragment(action.recipientId)

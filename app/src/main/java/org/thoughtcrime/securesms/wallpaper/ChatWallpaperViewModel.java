@@ -8,8 +8,6 @@ import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 
-import java.util.stream.Collectors;
-
 import org.signal.core.models.recipients.RecipientId;
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor;
 import org.thoughtcrime.securesms.conversation.colors.ChatColors;
@@ -18,33 +16,29 @@ import org.thoughtcrime.securesms.recipients.LiveRecipient;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.recipients.RecipientForeverObserver;
 import org.thoughtcrime.securesms.util.DefaultValueLiveData;
-import org.thoughtcrime.securesms.util.adapter.mapping.MappingModel;
-import org.thoughtcrime.securesms.util.livedata.LiveDataUtil;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 public class ChatWallpaperViewModel extends ViewModel {
 
-  private final ChatWallpaperRepository                  repository = new ChatWallpaperRepository();
-  private final MutableLiveData<Optional<ChatWallpaper>> wallpaper  = new MutableLiveData<>();
-  private final MutableLiveData<List<ChatWallpaper>>     builtins   = new MutableLiveData<>();
-  private final MutableLiveData<Boolean>                 dimInDarkTheme          = new MutableLiveData<>();
-  private final MutableLiveData<Boolean>                 enableWallpaperControls = new MutableLiveData<>();
-  private final MutableLiveData<ChatColors>              chatColors              = new MutableLiveData<>();
-  private final RecipientId                              recipientId;
-  private final LiveRecipient                            liveRecipient;
-  private final RecipientForeverObserver                 recipientObserver       = r -> refreshChatColors();
-  private final LiveData<WallpaperPreviewPortrait>       wallpaperPreviewPortrait;
+  private final DefaultValueLiveData<Optional<ChatWallpaper>> wallpaper;
+  private final DefaultValueLiveData<Boolean>                 dimInDarkTheme;
+  private final MutableLiveData<Boolean>                      enableWallpaperControls = new MutableLiveData<>();
+  private final MutableLiveData<ChatColors>                   chatColors              = new MutableLiveData<>();
+  private final RecipientId                                   recipientId;
+  private final LiveRecipient                                 liveRecipient;
+  private final RecipientForeverObserver                      recipientObserver       = r -> refreshChatColors();
+  private final LiveData<WallpaperPreviewPortrait>            wallpaperPreviewPortrait;
 
   private ChatWallpaperViewModel(@Nullable RecipientId recipientId) {
     this.recipientId = recipientId;
 
-    ChatWallpaper currentWallpaper = repository.getCurrentWallpaper(recipientId);
-    dimInDarkTheme.setValue(currentWallpaper == null || currentWallpaper.getDimLevelForDarkTheme() > 0f);
+    ChatWallpaper currentWallpaper = ChatWallpaperRepository.getCurrentWallpaper(recipientId);
+    dimInDarkTheme = new DefaultValueLiveData<>(currentWallpaper == null || currentWallpaper.getDimLevelForDarkTheme() > 0f);
+    wallpaper      = new DefaultValueLiveData<>(Optional.ofNullable(currentWallpaper));
+
     enableWallpaperControls.setValue(hasClearableWallpaper());
-    wallpaper.setValue(Optional.ofNullable(currentWallpaper));
 
     if (recipientId != null) {
       liveRecipient = Recipient.live(recipientId);
@@ -69,12 +63,8 @@ public class ChatWallpaperViewModel extends ViewModel {
     }
   }
 
-  void refreshWallpaper() {
-    repository.getAllWallpaper(builtins::postValue);
-  }
-
   void refreshChatColors() {
-    chatColors.postValue(repository.getCurrentChatColors(recipientId));
+    chatColors.postValue(ChatWallpaperRepository.getCurrentChatColors(recipientId));
   }
 
   void setDimInDarkTheme(boolean shouldDimInDarkTheme) {
@@ -82,7 +72,7 @@ public class ChatWallpaperViewModel extends ViewModel {
 
     Optional<ChatWallpaper> wallpaper = this.wallpaper.getValue();
     if (wallpaper.isPresent()) {
-      repository.setDimInDarkTheme(recipientId, shouldDimInDarkTheme);
+      ChatWallpaperRepository.setDimInDarkTheme(recipientId, shouldDimInDarkTheme);
     }
   }
 
@@ -95,7 +85,7 @@ public class ChatWallpaperViewModel extends ViewModel {
     boolean                 dimInDarkTheme = this.dimInDarkTheme.getValue();
 
     if (!wallpaper.isPresent()) {
-      repository.saveWallpaper(recipientId, null, this::refreshChatColors);
+      ChatWallpaperRepository.saveWallpaper(recipientId, null, this::refreshChatColors);
 
       if (recipientId != null) {
         ChatWallpaper globalWallpaper = SignalStore.wallpaper().getWallpaper();
@@ -106,19 +96,17 @@ public class ChatWallpaperViewModel extends ViewModel {
 
       enableWallpaperControls.setValue(false);
       return;
-    } else {
-      enableWallpaperControls.setValue(true);
     }
 
-    Optional<ChatWallpaper> updated = wallpaper.map(paper -> ChatWallpaperFactory.updateWithDimming(paper, dimInDarkTheme ? ChatWallpaper.FIXED_DIM_LEVEL_FOR_DARK_THEME : 0f));
+    enableWallpaperControls.setValue(true);
 
-    if (updated.isPresent()) {
-      repository.saveWallpaper(recipientId, updated.get(), this::refreshChatColors);
-    }
+    ChatWallpaper updated = ChatWallpaperFactory.updateWithDimming(wallpaper.get(), dimInDarkTheme ? ChatWallpaper.FIXED_DIM_LEVEL_FOR_DARK_THEME : 0f);
+
+    ChatWallpaperRepository.saveWallpaper(recipientId, updated, this::refreshChatColors);
   }
 
   void resetAllWallpaper() {
-    repository.resetAllWallpaper(this::refreshChatColors);
+    ChatWallpaperRepository.resetAllWallpaper(this::refreshChatColors);
   }
 
   @Nullable RecipientId getRecipientId() {
@@ -137,16 +125,12 @@ public class ChatWallpaperViewModel extends ViewModel {
     return wallpaperPreviewPortrait;
   }
 
-  @NonNull LiveData<List<MappingModel<?>>> getWallpapers() {
-    return LiveDataUtil.combineLatest(builtins, dimInDarkTheme, (wallpapers, dimInDarkMode) ->
-        wallpapers.stream()
-                  .map(paper -> ChatWallpaperFactory.updateWithDimming(paper, dimInDarkMode ? ChatWallpaper.FIXED_DIM_LEVEL_FOR_DARK_THEME : 0f))
-                  .<MappingModel<?>>map(ChatWallpaperSelectionMappingModel::new).collect(Collectors.toList())
-    );
-  }
-
   @NonNull LiveData<Boolean> getDimInDarkTheme() {
     return dimInDarkTheme;
+  }
+
+  boolean isDimInDarkTheme() {
+    return dimInDarkTheme.getValue();
   }
 
   @NonNull LiveData<Boolean> getEnableWallpaperControls() {
@@ -158,7 +142,7 @@ public class ChatWallpaperViewModel extends ViewModel {
   }
 
   void clearChatColor() {
-    repository.clearChatColor(recipientId, this::refreshChatColors);
+    ChatWallpaperRepository.clearChatColor(recipientId, this::refreshChatColors);
   }
 
   private boolean hasClearableWallpaper() {
@@ -167,7 +151,7 @@ public class ChatWallpaperViewModel extends ViewModel {
   }
 
   public void resetAllChatColors() {
-    repository.resetAllChatColors(this::refreshChatColors);
+    ChatWallpaperRepository.resetAllChatColors(this::refreshChatColors);
   }
 
   public static class Factory implements ViewModelProvider.Factory {

@@ -26,12 +26,28 @@
             app:exitAnim="@anim/fragment_open_exit"
             app:popEnterAnim="@anim/fragment_close_enter"
             app:popExitAnim="@anim/fragment_close_exit" />
+
+        <argument
+            android:name="recipient_id"
+            android:defaultValue="@null"
+            app:argType="org.signal.core.models.recipients.RecipientId"
+            app:nullable="true" />
     </fragment>
     <fragment
         android:id="@+id/chatWallpaperSelectionFragment"
         android:name="org.thoughtcrime.securesms.wallpaper.ChatWallpaperSelectionFragment"
         android:label="chat_wallpaper_selection_fragment"
-        tools:layout="@layout/chat_wallpaper_selection_fragment" />
+        tools:layout="@layout/chat_wallpaper_selection_fragment">
+
+        <argument
+            android:name="recipient_id"
+            app:argType="org.signal.core.models.recipients.RecipientId"
+            app:nullable="true" />
+
+        <argument
+            android:name="dim_in_dark_theme"
+            app:argType="boolean" />
+    </fragment>
     <fragment
         android:id="@+id/chatColorSelectionFragment"
         android:name="org.thoughtcrime.securesms.conversation.colors.ui.ChatColorSelectionFragment"

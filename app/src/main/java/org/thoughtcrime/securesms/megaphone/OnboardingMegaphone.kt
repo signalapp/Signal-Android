@@ -348,7 +348,7 @@ abstract class OnboardingState private constructor(
           SignalStore.onboarding.setShowAddPhoto(false)
         }
         OnboardingListItem.APPEARANCE -> {
-          megaphoneActionController.onMegaphoneNavigationRequested(ChatWallpaperActivity.createIntent(megaphoneActionController.megaphoneActivity))
+          megaphoneActionController.onMegaphoneNavigationRequested(ChatWallpaperActivity.Contract().createIntent(megaphoneActionController.megaphoneActivity, null))
           SignalStore.onboarding.setShowAppearance(false)
         }
       }

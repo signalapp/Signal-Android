@@ -40,7 +40,7 @@ import org.thoughtcrime.securesms.util.DynamicTheme;
 import org.thoughtcrime.securesms.util.Projection;
 import org.signal.core.ui.util.ViewUtil;
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaper;
-import org.thoughtcrime.securesms.wallpaper.ChatWallpaperPreviewActivity;
+import org.thoughtcrime.securesms.wallpaper.ChatWallpaperPickResult;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -178,7 +178,7 @@ public final class WallpaperCropActivity extends BaseActivity {
                          if (progressCard != null) {
                            progressCard.setVisibility(View.GONE);
                          }
-                         setResult(RESULT_OK, new Intent().putExtra(ChatWallpaperPreviewActivity.EXTRA_CHAT_WALLPAPER, result));
+                         setResult(RESULT_OK, ChatWallpaperPickResult.createResultData(result));
                          finish();
                        }
 
