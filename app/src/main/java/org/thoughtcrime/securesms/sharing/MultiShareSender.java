@@ -192,13 +192,15 @@ public final class MultiShareSender {
                                                             @NonNull ChatColors generatedTextStoryBackgroundColor,
                                                             @NonNull List<Contact> contacts)
   {
-    String body = multiShareArgs.getDraftText();
+    String  body       = multiShareArgs.getDraftText();
+    boolean isLongText = false;
     if (sendType.usesSignalTransport() && body != null) {
       MessageUtil.SplitResult splitMessage = MessageUtil.getSplitMessage(context, body);
       body = splitMessage.getBody();
 
       if (splitMessage.getTextSlide().isPresent()) {
         slideDeck.addSlide(splitMessage.getTextSlide().get());
+        isLongText = true;
       }
     }
 
@@ -281,7 +283,7 @@ public final class MultiShareSender {
                                                             expireTimerVersion,
                                                             isViewOnce,
                                                             StoryType.NONE,
-                                                            buildLinkPreviews(context, multiShareArgs.getLinkPreview()),
+                                                            isLongText ? Collections.emptyList() : buildLinkPreviews(context, multiShareArgs.getLinkPreview()),
                                                             validatedMentions,
                                                             false,
                                                             multiShareArgs.getBodyRanges(),

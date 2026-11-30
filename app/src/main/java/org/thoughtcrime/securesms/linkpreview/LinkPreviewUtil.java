@@ -13,6 +13,7 @@ import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.util.DateUtils;
 import org.thoughtcrime.securesms.util.LinkUtil;
 import org.signal.core.util.Util;
+import org.whispersystems.signalservice.api.messages.SignalServiceMessageLimits;
 import org.whispersystems.signalservice.api.util.OptionalUtil;
 
 import java.util.Collections;
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import okhttp3.HttpUrl;
+import okio.Utf8;
 
 public final class LinkPreviewUtil {
 
@@ -50,6 +52,17 @@ public final class LinkPreviewUtil {
     }
 
     return null;
+  }
+
+  /**
+   * @return The URL to preview for a message being composed, or empty when the text is longer than the inline body limit.
+   */
+  public static @NonNull Optional<Link> findComposerPreviewUrl(@NonNull String text) {
+    if (Utf8.size(text) > SignalServiceMessageLimits.MAX_INLINE_BODY_SIZE_BYTES) {
+      return Optional.empty();
+    }
+
+    return findValidPreviewUrls(text).findFirst();
   }
 
   /**

@@ -100,7 +100,7 @@ class LinkPreviewViewModelV2(
         return@publish
       }
 
-      val link: Optional<Link> = LinkPreviewUtil.findValidPreviewUrls(text).findFirst()
+      val link: Optional<Link> = LinkPreviewUtil.findComposerPreviewUrl(text)
       if (link.isPresent && link.get().url == activeUrl) {
         return@publish
       }

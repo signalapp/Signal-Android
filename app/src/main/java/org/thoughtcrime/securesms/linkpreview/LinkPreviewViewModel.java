@@ -120,8 +120,7 @@ public class LinkPreviewViewModel extends ViewModel {
         return;
       }
 
-      Optional<Link> link = LinkPreviewUtil.findValidPreviewUrls(text)
-                                           .findFirst();
+      Optional<Link> link = LinkPreviewUtil.findComposerPreviewUrl(text);
 
       if (link.isPresent() && link.get().url.equals(activeUrl)) {
         return;
