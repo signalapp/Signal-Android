@@ -394,16 +394,6 @@ class CdnService(
     )
   }
 
-  private fun UploadError.toException(): IOException {
-    return when (this) {
-      is UploadError.ResumeLocationInvalid -> ResumeLocationInvalidException()
-      is UploadError.InvalidRequest -> NonSuccessfulResponseCodeException(400)
-      is UploadError.TooLarge -> NonSuccessfulResponseCodeException(413)
-      is UploadError.ChecksumMismatch -> NonSuccessfulResponseCodeException(415)
-      is UploadError.RateLimited -> NonSuccessfulResponseCodeException(429)
-    }
-  }
-
   private fun Throwable.asThrowable(): Throwable {
     return when (this) {
       is IOException, is RuntimeException -> this
@@ -444,5 +434,15 @@ class CdnService(
 
     /** An unexpected client-side failure (likely a bug). */
     data class ApplicationError(val throwable: Throwable) : ResumableUploadSpecResult
+  }
+}
+
+internal fun UploadError.toException(): IOException {
+  return when (this) {
+    is UploadError.ResumeLocationInvalid -> ResumeLocationInvalidException()
+    is UploadError.InvalidRequest -> NonSuccessfulResponseCodeException(400)
+    is UploadError.TooLarge -> NonSuccessfulResponseCodeException(413)
+    is UploadError.ChecksumMismatch -> NonSuccessfulResponseCodeException(415)
+    is UploadError.RateLimited -> NonSuccessfulResponseCodeException(429)
   }
 }

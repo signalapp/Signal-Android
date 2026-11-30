@@ -6,6 +6,7 @@
 package org.signal.network.api
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -32,6 +33,9 @@ import org.signal.network.config.SignalSvr2Url
 import org.signal.network.config.TrustStore
 import org.signal.network.rest.SignalRestClient
 import org.whispersystems.signalservice.internal.push.AttachmentUploadForm
+import org.whispersystems.signalservice.internal.push.ProfileAvatarData
+import org.whispersystems.signalservice.internal.push.ProfileAvatarUploadAttributes
+import org.whispersystems.signalservice.internal.push.http.NoCipherOutputStreamFactory
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.Optional
@@ -66,6 +70,16 @@ class CdnApiTest {
     key = "cdn-key",
     headers = mapOf("Authorization" to "Bearer token"),
     signedUploadLocation = "https://upload.test/signed"
+  )
+
+  private val avatarForm = ProfileAvatarUploadAttributes(
+    key = "profiles/avatar-key",
+    credential = "credential",
+    acl = "private",
+    algorithm = "AWS4-HMAC-SHA256",
+    date = "20261130T000000Z",
+    policy = "policy",
+    signature = "signature"
   )
 
   @Test
@@ -114,6 +128,41 @@ class CdnApiTest {
 
     responder = { respond(it, 429, "Retry-After" to "5") }
     assertThat(cdnApi.createResumableUpload(cdn3Form, null)).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.RateLimited(5.seconds)))
+  }
+
+  @Test
+  fun `uploadProfileAvatar posts the signed form and avatar to CDN0 and returns the key`() = runTest {
+    responder = { respond(it, 204) }
+
+    val result = cdnApi.uploadProfileAvatar(avatarForm, avatarData())
+
+    assertThat(result).isEqualTo(RequestResult.Success("profiles/avatar-key"))
+    val request = requests.single()
+    assertThat(request.method).isEqualTo("POST")
+    assertThat(request.url).isEqualTo("https://cdn0.test/")
+    assertThat(request.original.body?.contentType().toString()).contains("multipart/form-data")
+
+    val body = request.body.toString(Charsets.UTF_8)
+    assertThat(body).contains("name=\"acl\"\r\n\r\nprivate")
+    assertThat(body).contains("name=\"key\"\r\n\r\nprofiles/avatar-key")
+    assertThat(body).contains("name=\"x-amz-signature\"\r\n\r\nsignature")
+    assertThat(body).contains("name=\"file\"; filename=\"file\"")
+    assertThat(body).contains("avatar-bytes")
+  }
+
+  @Test
+  fun `uploadProfileAvatar maps documented errors`() = runTest {
+    responder = { respond(it, 400) }
+    assertThat(cdnApi.uploadProfileAvatar(avatarForm, avatarData())).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.InvalidRequest))
+
+    responder = { respond(it, 413) }
+    assertThat(cdnApi.uploadProfileAvatar(avatarForm, avatarData())).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.TooLarge))
+
+    responder = { respond(it, 429, "Retry-After" to "5") }
+    assertThat(cdnApi.uploadProfileAvatar(avatarForm, avatarData())).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.RateLimited(5.seconds)))
+
+    responder = { respond(it, 403) }
+    assertThat(cdnApi.uploadProfileAvatar(avatarForm, avatarData())).isInstanceOf<RequestResult.RetryableNetworkError>()
   }
 
   @Test
@@ -357,6 +406,11 @@ class CdnApiTest {
 
   private fun body() = bodyBytes().toRequestBody("application/offset+octet-stream".toMediaType())
 
+  private fun avatarData(): ProfileAvatarData {
+    val bytes = "avatar-bytes".toByteArray()
+    return ProfileAvatarData(ByteArrayInputStream(bytes), bytes.size.toLong(), "application/octet-stream", NoCipherOutputStreamFactory())
+  }
+
   private fun respond(request: RecordedRequest, code: Int, vararg headers: Pair<String, String>): Response {
     val builder = Response.Builder()
       .request(request.original)
@@ -397,6 +451,7 @@ class CdnApiTest {
     return SignalServiceConfiguration(
       signalServiceUrls = arrayOf(SignalServiceUrl("https://service.test", DUMMY_TRUST_STORE)),
       signalCdnUrlMap = mapOf(
+        0 to arrayOf(SignalCdnUrl("https://cdn0.test", DUMMY_TRUST_STORE)),
         2 to arrayOf(SignalCdnUrl("https://cdn2.test", DUMMY_TRUST_STORE)),
         3 to arrayOf(SignalCdnUrl("https://cdn3.test", DUMMY_TRUST_STORE))
       ),

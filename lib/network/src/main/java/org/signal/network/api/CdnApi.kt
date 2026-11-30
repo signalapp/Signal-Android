@@ -5,6 +5,7 @@
 
 package org.signal.network.api
 
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import org.signal.core.util.logging.Log
 import org.signal.libsignal.net.BadRequestError
@@ -15,11 +16,14 @@ import org.signal.network.rest.RestResponse
 import org.signal.network.rest.RestStatusCodeError
 import org.signal.network.rest.SignalRestClient
 import org.whispersystems.signalservice.internal.push.AttachmentUploadForm
+import org.whispersystems.signalservice.internal.push.ProfileAvatarData
+import org.whispersystems.signalservice.internal.push.ProfileAvatarUploadAttributes
+import org.whispersystems.signalservice.internal.push.http.DigestingRequestBody
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * CDN upload endpoints. CDN2 uses resumable uploads and CDN3 uses TUS.
+ * CDN upload endpoints. CDN0 uses signed form uploads, CDN2 uses resumable uploads, and CDN3 uses TUS.
  *
  * These requests go straight to the CDN rather than over the chat connection, so they are made with [SignalRestClient]. A 5xx or an unmapped
  * status is reported as a [RequestResult.RetryableNetworkError] carrying a [ServerSideErrorException].
@@ -206,6 +210,75 @@ class CdnApi(private val restClient: SignalRestClient) {
     }
   }
 
+  /**
+   * Encrypts and uploads a profile avatar to CDN0 using the signed form in [formAttributes]. Returns the avatar's CDN key.
+   *
+   * `POST /`
+   * - 2xx: Success
+   * - 400: Request is invalid
+   * - 413: Upload is too large
+   * - 429: Rate limited
+   */
+  suspend fun uploadProfileAvatar(formAttributes: ProfileAvatarUploadAttributes, avatar: ProfileAvatarData): RequestResult<String, UploadError> {
+    val file = DigestingRequestBody(
+      inputStream = avatar.data,
+      outputStreamFactory = avatar.outputStreamFactory,
+      contentType = avatar.contentType,
+      contentLength = avatar.dataLength,
+      incremental = false,
+      progressListener = null,
+      cancelationSignal = null,
+      contentStart = 0
+    )
+
+    val form = Cdn0Form(
+      key = formAttributes.key,
+      credential = formAttributes.credential,
+      acl = formAttributes.acl,
+      algorithm = formAttributes.algorithm,
+      date = formAttributes.date,
+      policy = formAttributes.policy,
+      signature = formAttributes.signature
+    )
+
+    return uploadToCdn0(form, avatar.contentType, file)
+  }
+
+  private suspend fun uploadToCdn0(form: Cdn0Form, contentType: String, file: RequestBody): RequestResult<String, UploadError> {
+    val body = MultipartBody.Builder()
+      .setType(MultipartBody.FORM)
+      .addFormDataPart("acl", form.acl)
+      .addFormDataPart("key", form.key)
+      .addFormDataPart("policy", form.policy)
+      .addFormDataPart("Content-Type", contentType)
+      .addFormDataPart("x-amz-algorithm", form.algorithm)
+      .addFormDataPart("x-amz-credential", form.credential)
+      .addFormDataPart("x-amz-date", form.date)
+      .addFormDataPart("x-amz-signature", form.signature)
+      .addFormDataPart("file", "file", file)
+      .build()
+
+    val spec = RequestSpec(
+      method = RequestSpec.Method.POST,
+      host = RequestSpec.Host.Cdn(0),
+      path = "/",
+      body = body
+    )
+
+    return request(
+      spec = spec,
+      parseSuccess = { form.key },
+      mapError = { error ->
+        when (error.statusCode) {
+          400 -> UploadError.InvalidRequest
+          413 -> UploadError.TooLarge
+          429 -> UploadError.RateLimited(error.retryAfter())
+          else -> null
+        }
+      }
+    )
+  }
+
   private suspend fun getCdn2UploadOffset(resumeUrl: String, length: Long): RequestResult<Long, UploadError> {
     val spec = RequestSpec(
       method = RequestSpec.Method.PUT,
@@ -345,8 +418,18 @@ class CdnApi(private val restClient: SignalRestClient) {
     return filterKeys { !it.equals("host", ignoreCase = true) }
   }
 
+  private data class Cdn0Form(
+    val key: String,
+    val credential: String,
+    val acl: String,
+    val algorithm: String,
+    val date: String,
+    val policy: String,
+    val signature: String
+  )
+
   sealed interface UploadError : BadRequestError {
-    /** The CDN rejected the upload's resumable state (HTTP 400). The upload has to start over with a new upload form. */
+    /** The CDN rejected the request (HTTP 400). The upload has to start over with a new upload form. */
     data object InvalidRequest : UploadError
 
     /** The upload has expired, the CDN no longer has it, or it reported progress we can't use. The upload has to start over with a new upload form. */

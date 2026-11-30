@@ -5,6 +5,7 @@
 
 package org.signal.network.api
 
+import kotlinx.coroutines.runBlocking
 import org.signal.core.models.ServiceId
 import org.signal.core.util.Hex
 import org.signal.core.util.logging.Log
@@ -17,6 +18,8 @@ import org.signal.libsignal.zkgroup.profiles.ProfileKey
 import org.signal.libsignal.zkgroup.profiles.ProfileKeyCredentialRequestContext
 import org.signal.network.NetworkResult
 import org.signal.network.crypto.SealedSenderAccess
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException
+import org.signal.network.service.toException
 import org.signal.network.util.JsonUtil
 import org.signal.network.websocket.WebSocketRequestMessage
 import org.signal.network.websocket.WebsocketResponse
@@ -33,7 +36,6 @@ import org.whispersystems.signalservice.api.websocket.SignalWebSocket
 import org.whispersystems.signalservice.internal.push.PaymentAddress
 import org.whispersystems.signalservice.internal.push.ProfileAvatarData
 import org.whispersystems.signalservice.internal.push.ProfileAvatarUploadAttributes
-import org.whispersystems.signalservice.internal.push.PushServiceSocket
 import org.whispersystems.signalservice.internal.push.http.ProfileCipherOutputStreamFactory
 import java.security.SecureRandom
 
@@ -44,7 +46,7 @@ import java.security.SecureRandom
 class ProfileApi(
   private val authWebSocket: SignalWebSocket.AuthenticatedWebSocket,
   private val unauthWebSocket: SignalWebSocket.UnauthenticatedWebSocket,
-  private val pushServiceSocket: PushServiceSocket,
+  private val cdnApi: CdnApi,
   private val clientZkProfileOperations: ClientZkProfileOperations
 ) {
 
@@ -105,7 +107,7 @@ class ProfileApi(
       .then { fromResponse: String ->
         if (profileWrite.avatar && profileAvatarData != null) {
           val formAttributes = JsonUtil.fromJsonResponse(fromResponse, ProfileAvatarUploadAttributes::class.java)
-          pushServiceSocket.uploadProfileAvatar(formAttributes, profileAvatarData)
+          runBlocking { cdnApi.uploadProfileAvatar(formAttributes, profileAvatarData) }.toNetworkResult()
         } else {
           NetworkResult.Success(null)
         }
@@ -197,6 +199,18 @@ class ProfileApi(
   suspend fun accountExists(serviceId: ServiceId): RequestResult<Boolean, Nothing> {
     return unauthWebSocket.runCatchingWithChatConnection { connection ->
       UnauthProfilesService(connection).accountExists(serviceId.libSignalServiceId)
+    }
+  }
+
+  private fun RequestResult<String, CdnApi.UploadError>.toNetworkResult(): NetworkResult<String?> {
+    return when (this) {
+      is RequestResult.Success -> NetworkResult.Success(result)
+      is RequestResult.NonSuccess -> when (val exception = error.toException()) {
+        is NonSuccessfulResponseCodeException -> NetworkResult.StatusCodeError(exception)
+        else -> NetworkResult.NetworkError(exception)
+      }
+      is RequestResult.RetryableNetworkError -> NetworkResult.NetworkError(networkError)
+      is RequestResult.ApplicationError -> NetworkResult.ApplicationError(cause)
     }
   }
 
