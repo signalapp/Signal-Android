@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.ComposeView;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -1001,6 +1003,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
     Class<? extends ConversationListViewModel> viewModelClass = isArchived() ? ConversationListViewModel.ArchivedConversationListViewModel.class : ConversationListViewModel.UnarchivedConversationListViewModel.class;
     viewModel = new ViewModelProvider(requireActivity(), new ConversationListViewModel.Factory(isArchived())).get(viewModelClass);
 
+    submitLoadedConversationsOnStart();
     RxExtensions.subscribeWhileStarted(viewModel.getConversationsState(), getViewLifecycleOwner(), this::onConversationListChanged);
     RxExtensions.subscribeWhileStarted(viewModel.getHasNoConversations(), getViewLifecycleOwner(), this::updateEmptyState);
     lifecycleDisposable.add(viewModel.getWebSocketState().subscribe(pipeState -> requireCallback().updateProxyStatus(pipeState)));
@@ -1057,6 +1060,22 @@ public class ConversationListFragment extends MainFragment implements Conversati
       CachedInflater.from(context).cacheUntilLimit(R.layout.cursor_adapter_header_footer_view, parent, 2);
       CachedInflater.from(context).cacheUntilLimit(R.layout.v2_conversation_fragment, parent, 1);
     }
+  }
+
+  /**
+   * The subscription delivers through a main thread message, which cannot run until the frame that started this view
+   * has finished. Submitting an already loaded list directly lets that same frame draw it.
+   */
+  private void submitLoadedConversationsOnStart() {
+    getViewLifecycleOwner().getLifecycle().addObserver(new DefaultLifecycleObserver() {
+      @Override
+      public void onStart(@NonNull LifecycleOwner owner) {
+        List<Conversation> loaded = viewModel.getCurrentConversations();
+        if (!loaded.isEmpty()) {
+          onConversationListChanged(loaded);
+        }
+      }
+    });
   }
 
   private void onConversationListChanged(@NonNull List<Conversation> conversations) {

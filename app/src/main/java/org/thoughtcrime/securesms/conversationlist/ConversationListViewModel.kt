@@ -33,6 +33,7 @@ import org.thoughtcrime.securesms.conversationlist.chatfilter.ConversationFilter
 import org.thoughtcrime.securesms.conversationlist.model.Conversation
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
 import org.thoughtcrime.securesms.conversationlist.model.ConversationSet
+import org.thoughtcrime.securesms.database.ChatFolderQuery
 import org.thoughtcrime.securesms.database.RxDatabaseObserver
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.dependencies.AppDependencies
@@ -75,6 +76,8 @@ sealed class ConversationListViewModel(
     .build()
 
   val conversationsState: Flowable<List<Conversation>> = store.mapDistinctForUi { it.conversations }
+  val currentConversations: List<Conversation>
+    get() = store.state.conversations
   val selectedState: Flowable<ConversationSet> = store.mapDistinctForUi { it.selectedConversations }
   val filterRequestState: Flowable<ConversationFilterRequest> = savedStateHandle.getStateFlow(STATE, SaveableState()).map { it.filterRequest }.asFlowable().observeOn(AndroidSchedulers.mainThread())
   val chatFolderState: Flowable<List<ChatFolderMappingModel>> = savedStateHandle.getStateFlow(STATE, SaveableState()).map { it.chatFolders }.asFlowable().observeOn(AndroidSchedulers.mainThread())
@@ -104,7 +107,7 @@ sealed class ConversationListViewModel(
       .subscribeOn(Schedulers.io())
       .filter { it.currentFolder.id != -1L }
       .map { it.filterRequest to it.currentFolder }
-      .distinctUntilChanged()
+      .distinctUntilChanged { (filterRequest, folder) -> filterRequest to ChatFolderQuery.from(folder) }
       .map { (filterRequest, folder) ->
         ConversationListDataSource.create(
           folder,

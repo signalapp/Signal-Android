@@ -2509,6 +2509,10 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
   }
 
   private fun ChatFolderRecord.toQuery(): String {
+    return ChatFolderQuery.from(this).toQuery()
+  }
+
+  private fun ChatFolderQuery.toQuery(): String {
     if (this.id == -1L || this.folderType == ChatFolderRecord.FolderType.ALL) {
       return ""
     }

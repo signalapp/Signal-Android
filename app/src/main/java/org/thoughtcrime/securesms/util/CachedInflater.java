@@ -13,7 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.asynclayoutinflater.appcompat.AsyncAppCompatFactory;
 import androidx.asynclayoutinflater.view.AsyncLayoutInflater;
 
-import org.signal.core.util.ThreadUtil;
 import org.signal.core.util.Util;
 import org.signal.core.util.concurrent.SignalExecutors;
 import org.signal.core.util.logging.Log;
@@ -90,10 +89,13 @@ public class CachedInflater {
 
     private static final ViewCache INSTANCE           = new ViewCache();
     private static final Executor  ENQUEUING_EXECUTOR = new SerialExecutor(SignalExecutors.BOUNDED);
+    private static final Executor  DIRECT_EXECUTOR    = Runnable::run;
 
     private final Map<Integer, List<View>> cache = new HashMap<>();
 
-    private long  lastClearTime;
+    private volatile long lastClearTime;
+
+    // Only touched on the main thread.
     private int   nightModeConfiguration;
     private float fontScale;
     private int   layoutDirection;
@@ -121,7 +123,10 @@ public class CachedInflater {
 
       AsyncLayoutInflater inflater = new AsyncLayoutInflater(context, new AsyncAppCompatFactory());
 
-      int  existingCount = Util.getOrDefault(cache, layoutRes, Collections.emptyList()).size();
+      int existingCount;
+      synchronized (cache) {
+        existingCount = Util.getOrDefault(cache, layoutRes, Collections.emptyList()).size();
+      }
       int  inflateCount  = Math.max(limit - existingCount, 0);
       long enqueueTime   = System.currentTimeMillis();
 
@@ -134,22 +139,23 @@ public class CachedInflater {
         }
 
         AsyncLayoutInflater.OnInflateFinishedListener onInflateFinishedListener = (view, resId, p) -> {
-          ThreadUtil.assertMainThread();
-          if (enqueueTime < lastClearTime) {
-            Log.d(TAG, "Prefetch is no longer valid. Ignoring.");
-            return;
+          synchronized (cache) {
+            if (enqueueTime < lastClearTime) {
+              Log.d(TAG, "Prefetch is no longer valid. Ignoring.");
+              return;
+            }
+
+            List<View> views = cache.get(resId);
+
+            views = views == null ? new LinkedList<>() : views;
+            views.add(view);
+
+            cache.put(resId, views);
           }
-
-          List<View> views = cache.get(resId);
-
-          views = views == null ? new LinkedList<>() : views;
-          views.add(view);
-
-          cache.put(resId, views);
         };
 
         for (int i = 0; i < inflateCount; i++) {
-          inflater.inflate(layoutRes, parent, onInflateFinishedListener);
+          inflater.inflate(layoutRes, parent, DIRECT_EXECUTOR, onInflateFinishedListener);
         }
       });
     }
@@ -164,15 +170,19 @@ public class CachedInflater {
         return null;
       }
 
-      List<View> views = cache.get(layoutRes);
-      return  views != null && !views.isEmpty() ? views.remove(0)
-                                                : null;
+      synchronized (cache) {
+        List<View> views = cache.get(layoutRes);
+        return  views != null && !views.isEmpty() ? views.remove(0)
+                                                  : null;
+      }
     }
 
     @MainThread
     void clear() {
-      lastClearTime = System.currentTimeMillis();
-      cache.clear();
+      synchronized (cache) {
+        lastClearTime = System.currentTimeMillis();
+        cache.clear();
+      }
     }
   }
 }
