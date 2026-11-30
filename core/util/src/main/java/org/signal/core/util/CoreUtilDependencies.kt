@@ -42,7 +42,8 @@ object CoreUtilDependencies {
 
   data class BuildInfo(
     val canonicalVersionCode: Int,
-    val buildTimestamp: Long
+    val buildTimestamp: Long,
+    val managesAppUpdates: Boolean
   )
 
   interface Provider {

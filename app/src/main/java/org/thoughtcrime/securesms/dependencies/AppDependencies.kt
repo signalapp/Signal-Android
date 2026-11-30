@@ -130,7 +130,8 @@ object AppDependencies {
       CoreUtilDependenciesProvider,
       CoreUtilDependencies.BuildInfo(
         canonicalVersionCode = BuildConfig.CANONICAL_VERSION_CODE,
-        buildTimestamp = BuildConfig.BUILD_TIMESTAMP
+        buildTimestamp = BuildConfig.BUILD_TIMESTAMP,
+        managesAppUpdates = BuildConfig.MANAGES_APP_UPDATES
       )
     )
     CoreUiDependencies.init(application, CoreUiDependenciesProvider)

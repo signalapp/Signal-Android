@@ -22,13 +22,13 @@ import org.signal.appsettings.routes.AppSettingsNavigationEvent
 import org.signal.core.ui.biometrics.rememberBiometricsAuthentication
 import org.signal.core.ui.compose.CollectActions
 import org.signal.core.ui.navigation.ResultEffect
+import org.signal.core.util.PlayStoreUtil
 import org.signal.core.util.ServiceUtil
 import org.signal.passwordmanager.SignalPasskeyManager
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.lock.v2.CreateSvrPinActivity
 import org.thoughtcrime.securesms.registration.ui.RegistrationIntents
 import org.thoughtcrime.securesms.util.CommunicationActions
-import org.thoughtcrime.securesms.util.PlayStoreUtil
 import org.signal.appsettings.R as AppSettingsR
 
 /**

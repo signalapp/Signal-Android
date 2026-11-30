@@ -7,10 +7,7 @@
 
 package org.signal.registration
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.os.Parcelable
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
@@ -29,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -56,6 +52,7 @@ import org.signal.core.ui.navigation.ResultEventBus
 import org.signal.core.ui.navigation.TransitionSpecs
 import org.signal.core.util.LinkActions
 import org.signal.core.util.LinkActions.OpenUrlError
+import org.signal.core.util.PlayStoreUtil
 import org.signal.core.util.Result
 import org.signal.core.util.Util
 import org.signal.core.util.billing.OneTimePurchaseResult
@@ -755,7 +752,7 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
           }
         }
 
-        SignalLoginPaymentScreenActions.OpenPlayStore -> openPlayStore(context)
+        SignalLoginPaymentScreenActions.OpenPlayStore -> PlayStoreUtil.openPlayStoreHome(context)
       }
     }
 
@@ -1441,21 +1438,5 @@ private fun openUrl(context: Context, url: String) {
     when (error) {
       OpenUrlError.NoBrowserFound -> Toast.makeText(context, R.string.LinkActions_error_no_browser_found, Toast.LENGTH_SHORT).show()
     }
-  }
-}
-
-/** Opens the Play Store app so the user can sign into it, falling back to the web store when it is not installed. */
-private fun openPlayStore(context: Context) {
-  val intent = Intent(Intent.ACTION_VIEW, "market://details?id=com.android.vending".toUri()).apply {
-    setPackage("com.android.vending")
-    if (context !is Activity) {
-      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-  }
-
-  try {
-    context.startActivity(intent)
-  } catch (_: ActivityNotFoundException) {
-    openUrl(context, "https://play.google.com/store/apps/")
   }
 }

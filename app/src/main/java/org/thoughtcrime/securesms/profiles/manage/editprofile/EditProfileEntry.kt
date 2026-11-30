@@ -32,12 +32,12 @@ import org.signal.core.ui.compose.CollectActions
 import org.signal.core.ui.compose.LocalSharedTransitionScope
 import org.signal.core.ui.compose.WindowOverlay
 import org.signal.core.ui.navigation.ResultEffect
+import org.signal.core.util.PlayStoreUtil
 import org.thoughtcrime.securesms.avatar.picker.AvatarPickerResult
 import org.thoughtcrime.securesms.components.settings.app.subscription.BadgeImageLarge
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.rememberRecipientField
 import org.thoughtcrime.securesms.registration.ui.RegistrationIntents
-import org.thoughtcrime.securesms.util.PlayStoreUtil
 
 /**
  * Hosts [EditProfileScreen] and carries out its [EditProfileAction]s. A picked avatar arrives through the host's
