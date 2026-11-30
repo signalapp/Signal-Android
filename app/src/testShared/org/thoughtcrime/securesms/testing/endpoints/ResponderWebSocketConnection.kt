@@ -61,7 +61,7 @@ class ResponderWebSocketConnection(
 
   /**
    * The coroutine counterpart to [sendRequest]. The suspend API backs, among others,
-   * [org.whispersystems.signalservice.api.profiles.ProfileApi]; background profile fetches use it, so
+   * [org.signal.network.api.ProfileApi]; background profile fetches use it, so
    * without this override the interface default throws and takes the whole app process down — invisible
    * on a warm device whose profile cache is populated, but fatal on a clean Firebase device where the
    * orchestrator wipes app data before every test.

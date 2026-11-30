@@ -16,6 +16,11 @@ import org.signal.libsignal.protocol.IdentityKey
 import org.signal.libsignal.protocol.InvalidKeyException
 import org.signal.libsignal.zkgroup.profiles.ExpiringProfileKeyCredential
 import org.signal.libsignal.zkgroup.profiles.ProfileKey
+import org.signal.network.api.ProfileRepository
+import org.signal.network.api.ProfileRepository.IdProfilePair
+import org.signal.network.api.ProfileRepository.ProfileFetchRequest
+import org.signal.network.api.ProfileRepository.ProfileFetchResult
+import org.signal.network.api.ProfileRepository.SignalServiceProfileWithCredential
 import org.thoughtcrime.securesms.badges.Badges
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
 import org.thoughtcrime.securesms.crypto.SealedSenderAccessUtil
@@ -44,11 +49,6 @@ import org.thoughtcrime.securesms.transport.RetryLaterException
 import org.thoughtcrime.securesms.util.IdentityUtil
 import org.thoughtcrime.securesms.util.ProfileUtil
 import org.whispersystems.signalservice.api.crypto.ProfileCipher
-import org.whispersystems.signalservice.api.profiles.ProfileRepository
-import org.whispersystems.signalservice.api.profiles.ProfileRepository.IdProfilePair
-import org.whispersystems.signalservice.api.profiles.ProfileRepository.ProfileFetchRequest
-import org.whispersystems.signalservice.api.profiles.ProfileRepository.ProfileFetchResult
-import org.whispersystems.signalservice.api.profiles.ProfileRepository.SignalServiceProfileWithCredential
 import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
 import java.io.IOException
 import java.util.concurrent.TimeUnit

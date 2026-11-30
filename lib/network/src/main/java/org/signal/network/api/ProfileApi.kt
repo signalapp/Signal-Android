@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-package org.whispersystems.signalservice.api.profiles
+package org.signal.network.api
 
 import org.signal.core.models.ServiceId
 import org.signal.core.util.Hex
@@ -25,6 +25,9 @@ import org.signal.network.websocket.put
 import org.whispersystems.signalservice.api.crypto.ProfileCipher
 import org.whispersystems.signalservice.api.crypto.ProfileCipherOutputStream
 import org.whispersystems.signalservice.api.fromWebSocketRequest
+import org.whispersystems.signalservice.api.profiles.AvatarUploadParams
+import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
+import org.whispersystems.signalservice.api.profiles.SignalServiceProfileWrite
 import org.whispersystems.signalservice.api.services.ProfileService
 import org.whispersystems.signalservice.api.websocket.SignalWebSocket
 import org.whispersystems.signalservice.internal.push.PaymentAddress
