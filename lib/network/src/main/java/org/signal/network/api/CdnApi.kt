@@ -5,8 +5,10 @@
 
 package org.signal.network.api
 
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.signal.core.util.logging.Log
 import org.signal.libsignal.net.BadRequestError
 import org.signal.libsignal.net.RequestResult
@@ -15,6 +17,7 @@ import org.signal.network.rest.RequestSpec
 import org.signal.network.rest.RestResponse
 import org.signal.network.rest.RestStatusCodeError
 import org.signal.network.rest.SignalRestClient
+import org.signal.storageservice.storage.protos.groups.AvatarUploadAttributes
 import org.whispersystems.signalservice.internal.push.AttachmentUploadForm
 import org.whispersystems.signalservice.internal.push.ProfileAvatarData
 import org.whispersystems.signalservice.internal.push.ProfileAvatarUploadAttributes
@@ -38,6 +41,7 @@ class CdnApi(private val restClient: SignalRestClient) {
 
     private const val TUS_VERSION = "1.0.0"
     private const val CHECKSUM_HEADER = "x-signal-checksum-sha256"
+    private const val CDN0_UPLOAD_CONTENT_TYPE = "application/octet-stream"
   }
 
   /**
@@ -242,6 +246,29 @@ class CdnApi(private val restClient: SignalRestClient) {
     )
 
     return uploadToCdn0(form, avatar.contentType, file)
+  }
+
+  /**
+   * Uploads an already-encrypted group avatar to CDN0 using the signed form in [formAttributes]. Returns the avatar's CDN key.
+   *
+   * `POST /`
+   * - 2xx: Success
+   * - 400: Request is invalid
+   * - 413: Upload is too large
+   * - 429: Rate limited
+   */
+  suspend fun uploadGroupAvatar(formAttributes: AvatarUploadAttributes, avatarCipherText: ByteArray): RequestResult<String, UploadError> {
+    val form = Cdn0Form(
+      key = formAttributes.key,
+      credential = formAttributes.credential,
+      acl = formAttributes.acl,
+      algorithm = formAttributes.algorithm,
+      date = formAttributes.date,
+      policy = formAttributes.policy,
+      signature = formAttributes.signature
+    )
+
+    return uploadToCdn0(form, CDN0_UPLOAD_CONTENT_TYPE, avatarCipherText.toRequestBody(CDN0_UPLOAD_CONTENT_TYPE.toMediaType()))
   }
 
   private suspend fun uploadToCdn0(form: Cdn0Form, contentType: String, file: RequestBody): RequestResult<String, UploadError> {

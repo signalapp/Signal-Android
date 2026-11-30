@@ -132,7 +132,7 @@ class NetworkDependenciesModule(
   }
 
   val signalServiceAccountManager: SignalServiceAccountManager by lazy {
-    provider.provideSignalServiceAccountManager(authWebSocket, accountApi, pushServiceSocket, groupsV2Operations)
+    provider.provideSignalServiceAccountManager(authWebSocket, accountApi, pushServiceSocket, cdnService, groupsV2Operations)
   }
 
   val networkProxyState: NetworkProxyState = NetworkProxyState()

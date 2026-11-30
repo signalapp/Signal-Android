@@ -32,6 +32,7 @@ import org.signal.network.config.SignalStorageUrl
 import org.signal.network.config.SignalSvr2Url
 import org.signal.network.config.TrustStore
 import org.signal.network.rest.SignalRestClient
+import org.signal.storageservice.storage.protos.groups.AvatarUploadAttributes
 import org.whispersystems.signalservice.internal.push.AttachmentUploadForm
 import org.whispersystems.signalservice.internal.push.ProfileAvatarData
 import org.whispersystems.signalservice.internal.push.ProfileAvatarUploadAttributes
@@ -74,6 +75,16 @@ class CdnApiTest {
 
   private val avatarForm = ProfileAvatarUploadAttributes(
     key = "profiles/avatar-key",
+    credential = "credential",
+    acl = "private",
+    algorithm = "AWS4-HMAC-SHA256",
+    date = "20261130T000000Z",
+    policy = "policy",
+    signature = "signature"
+  )
+
+  private val groupAvatarForm = AvatarUploadAttributes(
+    key = "groups/avatar-key",
     credential = "credential",
     acl = "private",
     algorithm = "AWS4-HMAC-SHA256",
@@ -163,6 +174,35 @@ class CdnApiTest {
 
     responder = { respond(it, 403) }
     assertThat(cdnApi.uploadProfileAvatar(avatarForm, avatarData())).isInstanceOf<RequestResult.RetryableNetworkError>()
+  }
+
+  @Test
+  fun `uploadGroupAvatar posts the signed form and ciphertext to CDN0 and returns the key`() = runTest {
+    responder = { respond(it, 204) }
+
+    val result = cdnApi.uploadGroupAvatar(groupAvatarForm, "group-ciphertext".toByteArray())
+
+    assertThat(result).isEqualTo(RequestResult.Success("groups/avatar-key"))
+    val request = requests.single()
+    assertThat(request.method).isEqualTo("POST")
+    assertThat(request.url).isEqualTo("https://cdn0.test/")
+
+    val body = request.body.toString(Charsets.UTF_8)
+    assertThat(body).contains("name=\"key\"\r\n\r\ngroups/avatar-key")
+    assertThat(body).contains("name=\"Content-Type\"\r\n\r\napplication/octet-stream")
+    assertThat(body).contains("group-ciphertext")
+  }
+
+  @Test
+  fun `uploadGroupAvatar maps documented errors`() = runTest {
+    responder = { respond(it, 400) }
+    assertThat(cdnApi.uploadGroupAvatar(groupAvatarForm, ByteArray(1))).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.InvalidRequest))
+
+    responder = { respond(it, 429, "Retry-After" to "5") }
+    assertThat(cdnApi.uploadGroupAvatar(groupAvatarForm, ByteArray(1))).isEqualTo(RequestResult.NonSuccess(CdnApi.UploadError.RateLimited(5.seconds)))
+
+    responder = { respond(it, 503) }
+    assertThat(cdnApi.uploadGroupAvatar(groupAvatarForm, ByteArray(1))).isInstanceOf<RequestResult.RetryableNetworkError>()
   }
 
   @Test
