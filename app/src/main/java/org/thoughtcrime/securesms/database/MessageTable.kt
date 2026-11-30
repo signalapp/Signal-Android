@@ -24,6 +24,7 @@ import android.text.SpannableString
 import android.text.TextUtils
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.contentValuesOf
+import okio.ByteString.Companion.toByteString
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -42,6 +43,7 @@ import org.signal.core.database.update
 import org.signal.core.database.withFtsSecureDelete
 import org.signal.core.database.withinTransaction
 import org.signal.core.models.ServiceId
+import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
@@ -63,6 +65,7 @@ import org.signal.core.util.requireBoolean
 import org.signal.core.util.requireInt
 import org.signal.core.util.requireLong
 import org.signal.core.util.requireLongOrNull
+import org.signal.core.util.requireNonNullBlob
 import org.signal.core.util.requireNonNullString
 import org.signal.core.util.requireString
 import org.signal.core.util.toInt
@@ -4585,6 +4588,159 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     deleteMessagesInThread(threadIds, "AND $FROM_RECIPIENT_ID = ${recipientId.toLong()}")
 
     return threadIds
+  }
+
+  /**
+   * Removes every trace of [identifiers] from data that messages hold in serialized form
+   * @return The threads with messages that were deleted or rewritten.
+   */
+  fun scrubSerializedReferences(identifiers: RecipientIdentifiers): Set<Long> {
+    if (identifiers.isEmpty) {
+      return emptySet()
+    }
+
+    return scrubEventsReferencing(identifiers) + scrubGroupCallParticipants(identifiers) + scrubQuoteMentions(identifiers)
+  }
+
+  private fun scrubEventsReferencing(identifiers: RecipientIdentifiers): Set<Long> {
+    val byteForms = identifiers.byteForms
+    val threadIds: MutableSet<Long> = mutableSetOf()
+
+    val extrasQuery = SqlUtil.buildBlobContainsQuery(MESSAGE_EXTRAS, byteForms)
+    val extrasMatches: List<Triple<Long, Long, MessageExtras>> = readableDatabase
+      .select(ID, THREAD_ID, MESSAGE_EXTRAS)
+      .from(TABLE_NAME)
+      .where(extrasQuery.where, extrasQuery.whereArgs)
+      .run()
+      .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), MessageExtras.ADAPTER.decode(cursor.requireNonNullBlob(MESSAGE_EXTRAS))) }
+
+    for ((messageId, threadId, extras) in extrasMatches) {
+      threadIds += threadId
+      val scrubbed = extras.gv2UpdateDescription?.gv2ChangeDescription?.let { context ->
+        extras.copy(gv2UpdateDescription = extras.gv2UpdateDescription.copy(gv2ChangeDescription = context.withSnapshotsScrubbed(identifiers)))
+      }?.encode()
+
+      if (scrubbed != null && !scrubbed.containsAny(byteForms)) {
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(MESSAGE_EXTRAS to scrubbed)
+          .where("$ID = ?", messageId)
+          .run()
+      } else {
+        deleteMessage(messageId, threadId, notify = false, updateThread = false)
+      }
+    }
+
+    // Group updates from before the details moved into the extras keep them, base64 encoded, in the body
+    val bodyQuery = SqlUtil.buildBase64ContainsQuery(BODY, byteForms)
+    val bodyMatches: List<Triple<Long, Long, String>> = readableDatabase
+      .select(ID, THREAD_ID, BODY)
+      .from(TABLE_NAME)
+      .where("$TYPE & ${MessageTypes.GROUP_V2_BIT} != 0 AND $TYPE & ${MessageTypes.GROUP_UPDATE_BIT} != 0 AND ${bodyQuery.where}", bodyQuery.whereArgs)
+      .run()
+      .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), cursor.requireNonNullString(BODY)) }
+
+    for ((messageId, threadId, body) in bodyMatches) {
+      threadIds += threadId
+      val scrubbed = Base64.decodeOrNull(body)
+        ?.let { DecryptedGroupV2Context.ADAPTER.decode(it) }
+        ?.withSnapshotsScrubbed(identifiers)
+        ?.encode()
+
+      if (scrubbed != null && !scrubbed.containsAny(byteForms)) {
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(BODY to Base64.encodeWithPadding(scrubbed))
+          .where("$ID = ?", messageId)
+          .run()
+      } else {
+        deleteMessage(messageId, threadId, notify = false, updateThread = false)
+      }
+    }
+
+    return threadIds
+  }
+
+  private fun DecryptedGroupV2Context.withSnapshotsScrubbed(identifiers: RecipientIdentifiers): DecryptedGroupV2Context {
+    return copy(
+      groupState = groupState?.withMembersScrubbed(identifiers),
+      previousGroupState = previousGroupState?.withMembersScrubbed(identifiers)
+    )
+  }
+
+  private fun ByteArray.containsAny(patterns: List<ByteArray>): Boolean {
+    val bytes = toByteString()
+    return patterns.any { bytes.indexOf(it) >= 0 }
+  }
+
+  private fun scrubGroupCallParticipants(identifiers: RecipientIdentifiers): Set<Long> {
+    val serviceIdStrings = identifiers.serviceIdStrings
+    if (serviceIdStrings.isEmpty()) {
+      return emptySet()
+    }
+
+    val query = SqlUtil.buildBase64ContainsQuery(BODY, serviceIdStrings.map { it.toByteArray() })
+    val calls: List<Triple<Long, Long, GroupCallUpdateDetails>> = readableDatabase
+      .select(ID, THREAD_ID, BODY)
+      .from(TABLE_NAME)
+      .where("$TYPE = ${MessageTypes.GROUP_CALL_TYPE} AND ${query.where}", query.whereArgs)
+      .run()
+      .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), GroupCallUpdateDetailsUtil.parse(cursor.requireString(BODY))) }
+
+    for ((messageId, threadId, details) in calls) {
+      val scrubbed = details.copy(
+        startedCallUuid = if (details.startedCallUuid.matchesAny(identifiers)) {
+          ACI.DELETED_CONTACT.toString()
+        } else {
+          details.startedCallUuid
+        },
+        inCallUuids = details.inCallUuids.filterNot { it.matchesAny(identifiers) }
+      )
+
+      if (scrubbed != details) {
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(BODY to Base64.encodeWithPadding(scrubbed.encode()))
+          .where("$ID = ?", messageId)
+          .run()
+      } else {
+        Log.w(TAG, "Group call $messageId references the recipient in a field we don't scrub. Deleting it.")
+        deleteMessage(messageId, threadId, notify = false, updateThread = false)
+      }
+    }
+
+    return calls.map { it.second }.toSet()
+  }
+
+  private fun scrubQuoteMentions(identifiers: RecipientIdentifiers): Set<Long> {
+    val serviceIdStrings = identifiers.serviceIdStrings
+    if (serviceIdStrings.isEmpty()) {
+      return emptySet()
+    }
+
+    val query = SqlUtil.buildBlobContainsQuery(QUOTE_BODY_RANGES, serviceIdStrings.map { it.toByteArray() })
+    val quotes: List<Triple<Long, Long, BodyRangeList>> = readableDatabase
+      .select(ID, THREAD_ID, QUOTE_BODY_RANGES)
+      .from(TABLE_NAME)
+      .where(query.where, query.whereArgs)
+      .run()
+      .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), BodyRangeList.ADAPTER.decode(cursor.requireNonNullBlob(QUOTE_BODY_RANGES))) }
+
+    for ((messageId, threadId, ranges) in quotes) {
+      val scrubbed = ranges.withMentionsScrubbed(identifiers)
+      if (scrubbed != ranges) {
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(QUOTE_BODY_RANGES to scrubbed.encode())
+          .where("$ID = ?", messageId)
+          .run()
+      } else {
+        Log.w(TAG, "Message $messageId references the recipient in a quote body range field we don't scrub. Deleting it.")
+        deleteMessage(messageId, threadId, notify = false, updateThread = false)
+      }
+    }
+
+    return quotes.map { it.second }.toSet()
   }
 
   fun deleteAbandonedMessages(threadId: Long? = null): Int {

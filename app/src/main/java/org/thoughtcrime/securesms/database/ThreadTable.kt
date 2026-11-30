@@ -1836,6 +1836,36 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     update(threadId, unarchive)
   }
 
+  /**
+   * Finds the threads whose snippet extras point at [recipientId] as the author, deleter, or the one who added us to the group. Extras that
+   * mention the id anywhere else are cleared.
+   *
+   * @return The threads whose snippets need to be rebuilt.
+   */
+  fun scrubSnippetsReferencing(recipientId: RecipientId): Set<Long> {
+    val serialized = recipientId.serialize()
+
+    val threads: List<Pair<Long, Extra?>> = readableDatabase
+      .select(ID, SNIPPET_EXTRAS)
+      .from(TABLE_NAME)
+      .where("instr($SNIPPET_EXTRAS, ?) > 0", "\"$serialized\"")
+      .run()
+      .readToList { cursor -> cursor.requireLong(ID) to parseSnippetExtras(cursor.requireString(SNIPPET_EXTRAS)) }
+
+    for ((threadId, extra) in threads) {
+      if (extra == null || serialized !in setOf(extra.getIndividualRecipientId(), extra.deletedBy, extra.groupAddedBy)) {
+        Log.w(TAG, "Thread $threadId references the recipient in a snippet field we don't scrub. Clearing the snippet extras.")
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(SNIPPET_EXTRAS to null)
+          .where("$ID = ?", threadId)
+          .run()
+      }
+    }
+
+    return threads.map { it.first }.toSet()
+  }
+
   fun update(threadId: Long, unarchive: Boolean, syncThreadDelete: Boolean = true): Boolean {
     return update(
       threadId = threadId,

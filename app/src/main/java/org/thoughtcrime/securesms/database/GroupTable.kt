@@ -41,6 +41,7 @@ import org.signal.core.util.requireBlob
 import org.signal.core.util.requireBoolean
 import org.signal.core.util.requireInt
 import org.signal.core.util.requireLong
+import org.signal.core.util.requireNonNullBlob
 import org.signal.core.util.requireNonNullString
 import org.signal.core.util.requireString
 import org.signal.libsignal.zkgroup.InvalidInputException
@@ -1053,6 +1054,47 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
   fun isActive(groupId: GroupId): Boolean {
     val record = getGroup(groupId)
     return record.isPresent && record.get().isActive
+  }
+
+  /**
+   * Takes [identifiers] out of the membership we have stored for every group we're no longer in.
+   *
+   * Groups we're still in are left alone: their state has to match the server's for us to keep following its changes.
+   *
+   * @return How many groups were changed.
+   */
+  fun scrubFromInactiveGroups(identifiers: RecipientIdentifiers): Int {
+    val serviceIdBytes = identifiers.serviceIdBytes
+    if (serviceIdBytes.isEmpty()) {
+      return 0
+    }
+
+    val query = SqlUtil.buildBlobContainsQuery(V2_DECRYPTED_GROUP, serviceIdBytes)
+    val groups: Map<String, DecryptedGroup> = readableDatabase
+      .select(GROUP_ID, V2_DECRYPTED_GROUP)
+      .from(TABLE_NAME)
+      .where("$IS_MEMBER = 0 AND ${query.where}", query.whereArgs)
+      .run()
+      .readToMap { cursor -> cursor.requireNonNullString(GROUP_ID) to DecryptedGroup.ADAPTER.decode(cursor.requireNonNullBlob(V2_DECRYPTED_GROUP)) }
+
+    var scrubbedCount = 0
+    for ((groupId, group) in groups) {
+      val scrubbed = group.withMembersScrubbed(identifiers)
+      val replacement = if (scrubbed != group) {
+        scrubbed
+      } else {
+        Log.w(TAG, "Group $groupId references the recipient in a field we don't scrub. Clearing the group state.")
+        DecryptedGroup(title = group.title, avatar = group.avatar, description = group.description, revision = group.revision)
+      }
+
+      scrubbedCount += writableDatabase
+        .update(TABLE_NAME)
+        .values(V2_DECRYPTED_GROUP to replacement.encode())
+        .where("$GROUP_ID = ?", groupId)
+        .run()
+    }
+
+    return scrubbedCount
   }
 
   fun clearGroupIfLeftAndDeleted(groupId: GroupId) {

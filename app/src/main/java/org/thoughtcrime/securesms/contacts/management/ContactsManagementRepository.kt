@@ -13,7 +13,9 @@ import org.signal.core.util.Stopwatch
 import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.groups.GroupChangeException
 import org.signal.core.util.logging.Log
+import org.thoughtcrime.securesms.contacts.sync.FuzzyPhoneNumberHelper
 import org.thoughtcrime.securesms.crypto.ReentrantSessionLock
+import org.thoughtcrime.securesms.database.RecipientIdentifiers
 import org.thoughtcrime.securesms.database.RecipientTable
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.GroupRecord
@@ -174,24 +176,38 @@ class ContactsManagementRepository(context: Context) {
         val affectedThreadIds = SignalDatabase.messages.deleteMessagesFromRecipient(recipientId)
         stopwatch.split("group-messages")
 
+        val e164s: Set<String> = recipientRecord.e164?.let { FuzzyPhoneNumberHelper.getVariants(it) + it }.orEmpty()
+        val identifiers = RecipientIdentifiers(recipientRecord.aci, recipientRecord.pni, e164s)
+        val scrubbedThreadIds = SignalDatabase.messages.scrubSerializedReferences(identifiers)
+        stopwatch.split("serialized-messages")
+
+        SignalDatabase.groups.scrubFromInactiveGroups(identifiers)
+        stopwatch.split("serialized-groups")
+
+        SignalDatabase.drafts.scrubMentions(identifiers)
+        stopwatch.split("serialized-drafts")
+
         SignalDatabase.recipients.setWallpaper(recipientId, chatWallpaper = null, notifyDeselected = true)
         stopwatch.split("wallpaper")
 
         SignalDatabase.senderKeyShared.deleteAllFor(recipientId)
-        for (addressName in listOfNotNull(recipientRecord.aci?.toString(), recipientRecord.pni?.toString(), recipientRecord.e164)) {
+        for (addressName in listOfNotNull(recipientRecord.aci?.toString(), recipientRecord.pni?.toString()) + e164s) {
           SignalDatabase.sessions.deleteAllFor(addressName)
           SignalDatabase.senderKeys.deleteAllFor(addressName)
           AppDependencies.protocolStore.aci().identities().delete(addressName)
         }
         stopwatch.split("protocol")
 
-        recipientRecord.e164?.let { SignalDatabase.cds.delete(it) }
+        e164s.forEach { SignalDatabase.cds.delete(it) }
         stopwatch.split("cds")
+
+        val snippetThreadIds = SignalDatabase.threads.scrubSnippetsReferencing(recipientId)
+        stopwatch.split("snippets")
 
         SignalDatabase.recipients.remapToDeletedContact(recipientId)
         stopwatch.split("recipient")
 
-        for (threadId in affectedThreadIds) {
+        for (threadId in affectedThreadIds + scrubbedThreadIds + snippetThreadIds) {
           SignalDatabase.threads.update(threadId, unarchive = false, allowDeletion = false, syncThreadDelete = false)
         }
         stopwatch.split("thread-update")

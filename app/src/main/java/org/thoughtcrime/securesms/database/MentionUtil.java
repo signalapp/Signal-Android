@@ -119,7 +119,9 @@ public final class MentionUtil {
       return bodyRanges.ranges.stream()
                               .filter(bodyRange -> bodyRange.mentionUuid != null)
                               .map(mention -> {
-                     RecipientId id = Recipient.externalPush(ServiceId.parseOrThrow(mention.mentionUuid)).getId();
+                     ServiceId   serviceId = ServiceId.parseOrThrow(mention.mentionUuid);
+                     RecipientId id        = ServiceId.ACI.DELETED_CONTACT.equals(serviceId) ? SignalDatabase.recipients().getOrCreateDeletedContactId()
+                                                                                             : Recipient.externalPush(serviceId).getId();
                      return new Mention(id, mention.start, mention.length);
                    }).collect(Collectors.toList());
     } else {

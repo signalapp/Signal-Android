@@ -9,10 +9,13 @@ import org.signal.core.database.deleteAll
 import org.signal.core.database.select
 import org.signal.core.database.update
 import org.signal.core.database.withinTransaction
+import org.signal.core.util.Base64
 import org.signal.core.util.logging.Log
 import org.signal.core.util.readToList
+import org.signal.core.util.requireLong
 import org.signal.core.util.requireNonNullString
 import org.thoughtcrime.securesms.R
+import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList
 import java.util.LinkedList
 
 class DraftTable(context: Context?, databaseHelper: SignalDatabase?) : DatabaseTable(context, databaseHelper), ThreadIdDatabaseReference {
@@ -88,6 +91,40 @@ class DraftTable(context: Context?, databaseHelper: SignalDatabase?) : DatabaseT
         )
       }
       .asDrafts()
+  }
+
+  /**
+   * Points mentions of the [identifiers] in drafts at the deleted contact. A draft that references them in a way we can't scrub is cleared.
+   */
+  fun scrubMentions(identifiers: RecipientIdentifiers) {
+    val serviceIdStrings = identifiers.serviceIdStrings
+    if (serviceIdStrings.isEmpty()) {
+      return
+    }
+
+    val query = SqlUtil.buildBase64ContainsQuery(DRAFT_VALUE, serviceIdStrings.map { it.toByteArray() })
+    val drafts: List<Triple<Long, Long, String>> = readableDatabase
+      .select(ID, THREAD_ID, DRAFT_VALUE)
+      .from(TABLE_NAME)
+      .where("$DRAFT_TYPE = ? AND ${query.where}", SqlUtil.buildArgs(Draft.BODY_RANGES, *query.whereArgs))
+      .run()
+      .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), cursor.requireNonNullString(DRAFT_VALUE)) }
+
+    for ((draftId, threadId, value) in drafts) {
+      val ranges = Base64.decodeOrNull(value)?.let { BodyRangeList.ADAPTER.decode(it) }
+      val scrubbed = ranges?.withMentionsScrubbed(identifiers)
+
+      if (scrubbed != null && scrubbed != ranges) {
+        writableDatabase
+          .update(TABLE_NAME)
+          .values(DRAFT_VALUE to Base64.encodeWithPadding(scrubbed.encode()))
+          .where("$ID = ?", draftId)
+          .run()
+      } else {
+        Log.w(TAG, "Draft $draftId references the recipient in a field we don't scrub. Clearing the drafts for thread $threadId.")
+        clearDrafts(threadId)
+      }
+    }
   }
 
   fun getAllVoiceNoteDrafts(): Drafts {

@@ -70,6 +70,10 @@ object RecipientIds {
       return RecipientId.UNKNOWN
     }
 
+    if (serviceId == ServiceId.ACI.DELETED_CONTACT) {
+      return SignalDatabase.recipients.getOrCreateDeletedContactId()
+    }
+
     var recipientId = RecipientIdCache.INSTANCE.get(serviceId, e164)
     if (recipientId == null) {
       recipientId = SignalDatabase.recipients.getAndPossiblyMerge(serviceId, e164)

@@ -10,6 +10,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.signal.core.models.database.DatabaseId;
+import org.signal.core.util.Base64;
 import org.signal.core.util.Hex;
 
 import java.io.IOException;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
@@ -350,6 +352,51 @@ public final class SqlUtilTest {
 
     assertEquals("(a = ?) AND (b = ?)", q3.getWhere());
     assertArrayEquals(new String[]{"1", "2"}, q3.getWhereArgs());
+  }
+
+  @Test
+  public void buildBlobContainsQuery_multiplePatterns() {
+    SqlUtil.Query query = SqlUtil.buildBlobContainsQuery("a", Arrays.asList(hexToBytes("0102"), "+1".getBytes()));
+
+    assertEquals("(instr(a, x'0102') > 0 OR instr(a, x'2b31') > 0)", query.getWhere());
+    assertArrayEquals(new String[0], query.getWhereArgs());
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void buildBlobContainsQuery_emptyPattern() {
+    SqlUtil.buildBlobContainsQuery("a", Collections.singletonList(new byte[0]));
+  }
+
+  @Test
+  public void buildBase64ContainsQuery_matchesPatternAtEveryAlignment() {
+    byte[]        pattern = hexToBytes("de1e7ed0000040008000000000000000");
+    SqlUtil.Query query   = SqlUtil.buildBase64ContainsQuery("a", Collections.singletonList(pattern));
+
+    assertEquals("(instr(a, ?) > 0 OR instr(a, ?) > 0 OR instr(a, ?) > 0)", query.getWhere());
+
+    for (int prefixLength = 0; prefixLength < 6; prefixLength++) {
+      for (int suffixLength = 0; suffixLength < 3; suffixLength++) {
+        byte[] data = new byte[prefixLength + pattern.length + suffixLength];
+        Arrays.fill(data, (byte) 0xff);
+        System.arraycopy(pattern, 0, data, prefixLength, pattern.length);
+
+        String encoded = Base64.encodeWithPadding(data);
+        assertTrue("prefix " + prefixLength + ", suffix " + suffixLength, Arrays.stream(query.getWhereArgs()).anyMatch(encoded::contains));
+      }
+    }
+  }
+
+  @Test
+  public void buildBase64ContainsQuery_doesNotMatchOtherData() {
+    SqlUtil.Query query   = SqlUtil.buildBase64ContainsQuery("a", Collections.singletonList(hexToBytes("de1e7ed0000040008000000000000000")));
+    String        encoded = Base64.encodeWithPadding(hexToBytes("de1e7ed0000040008000000000000080"));
+
+    assertFalse(Arrays.stream(query.getWhereArgs()).anyMatch(encoded::contains));
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void buildBase64ContainsQuery_shortPattern() {
+    SqlUtil.buildBase64ContainsQuery("a", Collections.singletonList(new byte[2]));
   }
 
   private static byte[] hexToBytes(String hex) {

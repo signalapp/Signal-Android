@@ -5,6 +5,7 @@ import android.text.TextUtils
 import androidx.annotation.VisibleForTesting
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.signal.core.models.database.DatabaseId
+import org.signal.core.util.Base64
 import org.signal.core.util.Hex
 import org.signal.core.util.ListUtil
 import org.signal.core.util.StringUtil
@@ -340,6 +341,37 @@ object SqlUtil {
     require(!values.isEmpty()) { "Must have values!" }
     val prefixFilter = if (prefix.isEmpty() || prefix.endsWith(" ")) prefix else "$prefix "
     return Query("$prefixFilter$column IN (SELECT e.value FROM json_each(?) e)", arrayOf(jsonEncode(buildArgs(values))))
+  }
+
+  /**
+   * A query matching rows whose blob [column] contains any of [patterns].
+   */
+  @JvmStatic
+  fun buildBlobContainsQuery(column: String, patterns: Collection<ByteArray>): Query {
+    require(patterns.isNotEmpty() && patterns.none { it.isEmpty() }) { "Must have non-empty patterns!" }
+
+    val clauses = patterns.joinToString(separator = " OR ") { "instr($column, x'${Hex.toStringCondensed(it)}') > 0" }
+    return Query("($clauses)", emptyArray())
+  }
+
+  /**
+   * A query matching rows whose standard base64 text [column] encodes data containing any of [patterns].
+   *
+   * Where a pattern sits relative to the 3-byte groups that base64 encodes changes how it's encoded, so each pattern is searched for in all three alignments,
+   * leaving off the characters at either end that also depend on the neighboring bytes.
+   */
+  @JvmStatic
+  fun buildBase64ContainsQuery(column: String, patterns: Collection<ByteArray>): Query {
+    require(patterns.isNotEmpty() && patterns.all { it.size >= 3 }) { "Must have patterns of at least 3 bytes!" }
+
+    val encodings = patterns.flatMap { pattern ->
+      (0..2).map { offset ->
+        val encoded = Base64.encodeWithoutPadding(ByteArray(offset) + pattern)
+        encoded.substring((offset * 8 + 5) / 6, (offset + pattern.size) * 8 / 6)
+      }
+    }
+
+    return Query(encodings.joinToString(separator = " OR ", prefix = "(", postfix = ")") { "instr($column, ?) > 0" }, encodings.toTypedArray())
   }
 
   /**

@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.contacts.management
 
 import android.app.Application
+import android.database.Cursor
 import androidx.core.content.contentValuesOf
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertFailure
@@ -23,6 +24,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
+import okio.ByteString.Companion.toByteString
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -33,27 +35,43 @@ import org.robolectric.annotation.Config
 import org.signal.core.database.SqlUtil
 import org.signal.core.database.exists
 import org.signal.core.database.select
+import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.models.recipients.RecipientId
+import org.signal.core.util.Base64
 import org.signal.core.util.groups.GroupChangeFailedException
 import org.signal.core.util.readToSingleObject
 import org.signal.core.util.requireNonNullString
+import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
+import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
+import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository.DeleteEligibility
 import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository.DeleteResult
 import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository.LeaveGroupsResult
+import org.thoughtcrime.securesms.contacts.sync.FuzzyPhoneNumberHelper
 import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.CdsTable
+import org.thoughtcrime.securesms.database.DraftTable
 import org.thoughtcrime.securesms.database.GroupTable
 import org.thoughtcrime.securesms.database.MentionTable
+import org.thoughtcrime.securesms.database.MentionUtil
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTypes
+import org.thoughtcrime.securesms.database.RecipientIdentifiers
 import org.thoughtcrime.securesms.database.RecipientTable
 import org.thoughtcrime.securesms.database.SenderKeyTable
 import org.thoughtcrime.securesms.database.SessionTable
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.ThreadTable
+import org.thoughtcrime.securesms.database.model.GroupCallUpdateDetailsUtil
+import org.thoughtcrime.securesms.database.model.Mention
 import org.thoughtcrime.securesms.database.model.StoryType
+import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList
+import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2Context
+import org.thoughtcrime.securesms.database.model.databaseprotos.GV2UpdateDescription
+import org.thoughtcrime.securesms.database.model.databaseprotos.MessageExtras
 import org.thoughtcrime.securesms.database.model.databaseprotos.Wallpaper
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
@@ -63,6 +81,7 @@ import org.thoughtcrime.securesms.keyvalue.WallpaperValues
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import java.io.IOException
 import java.security.SecureRandom
@@ -286,6 +305,24 @@ class ContactsManagementRepositoryTest {
   }
 
   @Test
+  fun `deleting also removes what we hold under other forms of their phone number`() {
+    val e164 = "+525512345678"
+    val variant = "+5215512345678"
+    SignalDatabase.writableDatabase.update(RecipientTable.TABLE_NAME, contentValuesOf(RecipientTable.E164 to e164), "${RecipientTable.ID} = ?", SqlUtil.buildArgs(target))
+
+    val identities = AppDependencies.protocolStore.aci().identities()
+    val db = SignalDatabase.writableDatabase
+    db.insert(SessionTable.TABLE_NAME, null, contentValuesOf(SessionTable.ACCOUNT_ID to recipients.selfAci.toString(), SessionTable.ADDRESS to variant, SessionTable.DEVICE to 1, SessionTable.RECORD to byteArrayOf(1)))
+    db.insert(CdsTable.TABLE_NAME, null, contentValuesOf(CdsTable.E164 to variant))
+
+    delete(target)
+
+    assertThat(db.exists(SessionTable.TABLE_NAME).where("${SessionTable.ADDRESS} = ?", variant).run()).isFalse()
+    assertThat(db.exists(CdsTable.TABLE_NAME).where("${CdsTable.E164} = ?", variant).run()).isFalse()
+    verify { identities.delete(variant) }
+  }
+
+  @Test
   fun `deleting removes everything else tied to them instead of remapping it`() {
     val third = recipients.createRecipient("Third Person")
     recipients.insertIncomingMessage(other)
@@ -411,6 +448,303 @@ class ContactsManagementRepositoryTest {
   }
 
   @Test
+  fun `deleting takes them out of the stored membership of groups we left`() {
+    val group = recipients.createGroup(target, other)
+    val identifiers = identifiersOf(target)
+    val otherIdentifiers = identifiersOf(other)
+    leave(group.groupId)
+
+    delete(target)
+
+    val decryptedGroup = SignalDatabase.groups.getGroup(group.groupId).get().requireV2GroupProperties().decryptedGroup.encode()
+    assertThat(decryptedGroup.mentions(identifiers)).isFalse()
+    assertThat(decryptedGroup.mentions(otherIdentifiers)).isTrue()
+  }
+
+  @Test
+  fun `deleting clears the stored state of a group we left when they are in a field we cannot scrub`() {
+    val group = recipients.createGroup(other)
+    val identifiers = identifiersOf(target)
+    val original = SignalDatabase.groups.getGroup(group.groupId).get().requireV2GroupProperties().decryptedGroup
+    val withTarget = original.copy(inviteLinkPassword = identifiers.serviceIdBytes.first().toByteString())
+    SignalDatabase.writableDatabase.update(GroupTable.TABLE_NAME, contentValuesOf(GroupTable.V2_DECRYPTED_GROUP to withTarget.encode()), "${GroupTable.GROUP_ID} = ?", SqlUtil.buildArgs(group.groupId))
+    leave(group.groupId)
+
+    delete(target)
+
+    val decryptedGroup = SignalDatabase.groups.getGroup(group.groupId).get().requireV2GroupProperties().decryptedGroup
+    assertThat(decryptedGroup.encode().mentions(identifiers)).isFalse()
+    assertThat(decryptedGroup.title).isEqualTo(original.title)
+    assertThat(decryptedGroup.revision).isEqualTo(original.revision)
+    assertThat(decryptedGroup.members).isEmpty()
+  }
+
+  @Test
+  fun `deleting removes group updates that name them and keeps the ones that do not`() {
+    val group = recipients.createGroup(target, other)
+    val groupThreadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    val aboutTarget = insertGroupUpdate(from = other, about = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 100, inBody = false)
+    val legacyAboutTarget = insertGroupUpdate(from = other, about = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 200, inBody = true)
+    val aboutOther = insertGroupUpdate(from = other, about = other, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 300, inBody = false)
+    leave(group.groupId)
+
+    delete(target)
+
+    assertThat(messageCount("${MessageTable.ID} = $aboutTarget")).isEqualTo(0)
+    assertThat(messageCount("${MessageTable.ID} = $legacyAboutTarget")).isEqualTo(0)
+    assertThat(messageCount("${MessageTable.ID} = $aboutOther")).isEqualTo(1)
+  }
+
+  @Test
+  fun `deleting keeps group updates that only list them in a group snapshot and takes them out of it`() {
+    val group = recipients.createGroup(target, other)
+    val groupThreadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    val identifiers = identifiersOf(target)
+    val otherIdentifiers = identifiersOf(other)
+    val update = insertGroupUpdate(from = other, about = other, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 100, inBody = false, snapshotMembers = listOf(target, other))
+    val legacyUpdate = insertGroupUpdate(from = other, about = other, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 200, inBody = true, snapshotMembers = listOf(target, other))
+    leave(group.groupId)
+
+    delete(target)
+
+    val extras = messageBytes(update, MessageTable.MESSAGE_EXTRAS)
+    assertThat(extras.mentions(identifiers)).isFalse()
+    assertThat(extras.mentions(otherIdentifiers)).isTrue()
+
+    val body = Base64.decode(String(messageBytes(legacyUpdate, MessageTable.BODY)))
+    assertThat(body.mentions(identifiers)).isFalse()
+    assertThat(body.mentions(otherIdentifiers)).isTrue()
+  }
+
+  @Test
+  fun `deleting updates thread snippets that name them as the one who deleted the message`() {
+    val group = recipients.createGroup(target, other)
+    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    insertGroupMessage(from = other, groupId = group.groupId, threadId = threadId, sentTimeMillis = 100)
+    SignalDatabase.messages.markAsRemoteDelete(SignalDatabase.messages.getMessageRecord(latestMessageId()), target)
+    leave(group.groupId)
+    assertThat(SignalDatabase.threads.getThreadRecord(threadId)!!.snippetExtras?.deletedBy).isEqualTo(target.serialize())
+
+    delete(target)
+
+    assertThat(SignalDatabase.threads.getThreadRecord(threadId)!!.snippetExtras?.deletedBy).isEqualTo(deletedContactId().serialize())
+  }
+
+  @Test
+  fun `deleting clears thread snippet extras that name them in a field we cannot scrub`() {
+    val group = recipients.createGroup(target, other)
+    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    insertGroupMessage(from = other, groupId = group.groupId, threadId = threadId, sentTimeMillis = 100)
+    leave(group.groupId)
+    SignalDatabase.writableDatabase.update(
+      ThreadTable.TABLE_NAME,
+      contentValuesOf(ThreadTable.SNIPPET_EXTRAS to """{"stickerEmoji":"${target.serialize()}","individualRecipientId":"${other.serialize()}"}"""),
+      "${ThreadTable.ID} = ?",
+      SqlUtil.buildArgs(threadId)
+    )
+
+    delete(target)
+
+    assertThat(SignalDatabase.threads.getThreadRecord(threadId)!!.snippetExtras?.stickerEmoji).isNull()
+  }
+
+  @Test
+  fun `deleting takes them out of group call participant lists`() {
+    val group = recipients.createGroup(target, other)
+    val targetUuid = SignalDatabase.recipients.getRecord(target).aci!!.rawUuid
+    val otherUuid = SignalDatabase.recipients.getRecord(other).aci!!.rawUuid
+    val callMessageId = SignalDatabase.messages.insertGroupCall(
+      groupRecipientId = group.recipientId,
+      sender = other,
+      timestamp = 100,
+      eraId = "era",
+      joinedUuids = listOf(targetUuid, otherUuid),
+      isCallFull = false,
+      isIncomingGroupCallRingingOnLocalDevice = false
+    )
+    leave(group.groupId)
+
+    delete(target)
+
+    val body = SignalDatabase.readableDatabase.query("SELECT ${MessageTable.BODY} FROM ${MessageTable.TABLE_NAME} WHERE ${MessageTable.ID} = ${callMessageId.id}").use {
+      it.moveToFirst()
+      it.getString(0)
+    }
+    assertThat(GroupCallUpdateDetailsUtil.parse(body).inCallUuids).isEqualTo(listOf(otherUuid.toString()))
+  }
+
+  @Test
+  fun `deleting removes a group call that names them in a field we cannot scrub`() {
+    val group = recipients.createGroup(target, other)
+    val targetUuid = SignalDatabase.recipients.getRecord(target).aci!!.rawUuid
+    val otherUuid = SignalDatabase.recipients.getRecord(other).aci!!.rawUuid
+    val callMessageId = SignalDatabase.messages.insertGroupCall(
+      groupRecipientId = group.recipientId,
+      sender = other,
+      timestamp = 100,
+      eraId = targetUuid.toString(),
+      joinedUuids = listOf(otherUuid),
+      isCallFull = false,
+      isIncomingGroupCallRingingOnLocalDevice = false
+    )
+    leave(group.groupId)
+
+    delete(target)
+
+    assertThat(messageCount("${MessageTable.ID} = ${callMessageId.id}")).isEqualTo(0)
+  }
+
+  @Test
+  fun `deleting points mentions of them inside quotes at the deleted contact`() {
+    recipients.insertIncomingMessage(other)
+    val messageId = latestMessageId()
+    val targetAci = SignalDatabase.recipients.getRecord(target).aci!!.toString()
+    val otherAci = SignalDatabase.recipients.getRecord(other).aci!!.toString()
+    val ranges = BodyRangeList(
+      ranges = listOf(
+        BodyRangeList.BodyRange(start = 0, length = 3, style = BodyRangeList.BodyRange.Style.BOLD),
+        BodyRangeList.BodyRange(start = 0, length = 1, mentionUuid = targetAci),
+        BodyRangeList.BodyRange(start = 2, length = 1, mentionUuid = otherAci)
+      )
+    )
+    SignalDatabase.writableDatabase.update(
+      MessageTable.TABLE_NAME,
+      contentValuesOf(MessageTable.QUOTE_ID to 1L, MessageTable.QUOTE_AUTHOR to other.toLong(), MessageTable.QUOTE_BODY to "\uFFFC \uFFFC", MessageTable.QUOTE_BODY_RANGES to ranges.encode()),
+      "${MessageTable.ID} = ?",
+      SqlUtil.buildArgs(messageId)
+    )
+
+    delete(target)
+
+    val (body, scrubbed) = SignalDatabase.readableDatabase.query("SELECT ${MessageTable.QUOTE_BODY}, ${MessageTable.QUOTE_BODY_RANGES} FROM ${MessageTable.TABLE_NAME} WHERE ${MessageTable.ID} = $messageId").use {
+      it.moveToFirst()
+      it.getString(0) to BodyRangeList.ADAPTER.decode(it.getBlob(1))
+    }
+    assertThat(body).isEqualTo("\uFFFC \uFFFC")
+    assertThat(scrubbed.ranges).isEqualTo(
+      listOf(
+        BodyRangeList.BodyRange(start = 0, length = 3, style = BodyRangeList.BodyRange.Style.BOLD),
+        BodyRangeList.BodyRange(start = 0, length = 1, mentionUuid = ACI.DELETED_CONTACT.toString()),
+        BodyRangeList.BodyRange(start = 2, length = 1, mentionUuid = otherAci)
+      )
+    )
+    assertThat(MentionUtil.bodyRangeListToMentions(scrubbed)).isEqualTo(
+      listOf(
+        Mention(deletedContactId(), 0, 1),
+        Mention(other, 2, 1)
+      )
+    )
+    assertThat(SignalDatabase.recipients.getByAci(ACI.DELETED_CONTACT).get()).isEqualTo(deletedContactId())
+  }
+
+  @Test
+  fun `deleting removes a message whose quote names them in a field we cannot scrub`() {
+    recipients.insertIncomingMessage(other)
+    val messageId = latestMessageId()
+    val targetAci = SignalDatabase.recipients.getRecord(target).aci!!.toString()
+    val ranges = BodyRangeList(ranges = listOf(BodyRangeList.BodyRange(start = 0, length = 1, link = targetAci)))
+    SignalDatabase.writableDatabase.update(
+      MessageTable.TABLE_NAME,
+      contentValuesOf(MessageTable.QUOTE_ID to 1L, MessageTable.QUOTE_AUTHOR to other.toLong(), MessageTable.QUOTE_BODY to "link", MessageTable.QUOTE_BODY_RANGES to ranges.encode()),
+      "${MessageTable.ID} = ?",
+      SqlUtil.buildArgs(messageId)
+    )
+
+    delete(target)
+
+    assertThat(messageCount("${MessageTable.ID} = $messageId")).isEqualTo(0)
+  }
+
+  @Test
+  fun `deleting points mentions of them inside drafts at the deleted contact`() {
+    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(other))
+    val targetAci = SignalDatabase.recipients.getRecord(target).aci!!.toString()
+    val otherAci = SignalDatabase.recipients.getRecord(other).aci!!.toString()
+    val ranges = BodyRangeList(
+      ranges = listOf(
+        BodyRangeList.BodyRange(start = 0, length = 1, mentionUuid = targetAci),
+        BodyRangeList.BodyRange(start = 2, length = 1, mentionUuid = otherAci)
+      )
+    )
+    SignalDatabase.drafts.replaceDrafts(
+      threadId,
+      listOf(
+        DraftTable.Draft(DraftTable.Draft.TEXT, "\uFFFC \uFFFC"),
+        DraftTable.Draft(DraftTable.Draft.BODY_RANGES, Base64.encodeWithPadding(ranges.encode()))
+      )
+    )
+
+    delete(target)
+
+    val drafts = SignalDatabase.drafts.getDrafts(threadId)
+    val scrubbed = BodyRangeList.ADAPTER.decode(Base64.decodeOrThrow(drafts.getDraftOfType(DraftTable.Draft.BODY_RANGES)!!.value))
+    assertThat(scrubbed.ranges.map { it.mentionUuid }).isEqualTo(listOf(ACI.DELETED_CONTACT.toString(), otherAci))
+    assertThat(drafts.getDraftOfType(DraftTable.Draft.TEXT)?.value).isEqualTo("\uFFFC \uFFFC")
+  }
+
+  @Test
+  fun `deleting clears drafts that name them in a field we cannot scrub`() {
+    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(other))
+    val targetAci = SignalDatabase.recipients.getRecord(target).aci!!.toString()
+    val ranges = BodyRangeList(ranges = listOf(BodyRangeList.BodyRange(start = 0, length = 1, link = targetAci)))
+    SignalDatabase.drafts.replaceDrafts(
+      threadId,
+      listOf(
+        DraftTable.Draft(DraftTable.Draft.TEXT, "link"),
+        DraftTable.Draft(DraftTable.Draft.BODY_RANGES, Base64.encodeWithPadding(ranges.encode()))
+      )
+    )
+
+    delete(target)
+
+    assertThat(SignalDatabase.drafts.getDrafts(threadId)).isEmpty()
+  }
+
+  @Test
+  fun `the reserved aci resolves to the deleted contact even after a restore dropped its row`() {
+    SignalDatabase.writableDatabase.delete(RecipientTable.TABLE_NAME, "${RecipientTable.TYPE} = ?", SqlUtil.buildArgs(RecipientTable.RecipientType.DELETED_CONTACT.id))
+
+    val resolved = RecipientIds.from(ACI.DELETED_CONTACT)
+
+    assertThat(SignalDatabase.recipients.getRecord(resolved).recipientType).isEqualTo(RecipientTable.RecipientType.DELETED_CONTACT)
+    assertThat(SignalDatabase.recipients.getByAci(ACI.DELETED_CONTACT).get()).isEqualTo(resolved)
+  }
+
+  @Test
+  fun `deleting leaves no trace of their identifiers anywhere in the database`() {
+    val e164 = "+525512345678"
+    val variant = "+5215512345678"
+    SignalDatabase.writableDatabase.update(RecipientTable.TABLE_NAME, contentValuesOf(RecipientTable.E164 to e164), "${RecipientTable.ID} = ?", SqlUtil.buildArgs(target))
+    val identifiers = identifiersOf(target)
+    val aci = SignalDatabase.recipients.getRecord(target).aci!!
+
+    val group = recipients.createGroup(target, other)
+    val groupThreadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    recipients.insertIncomingMessage(target)
+    recipients.insertOutgoingMessage(target)
+    insertGroupMessage(from = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 100)
+    insertGroupUpdate(from = other, about = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 200, inBody = false)
+    insertGroupUpdate(from = other, about = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 300, inBody = true)
+    insertGroupUpdate(from = other, about = other, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 310, inBody = false, snapshotMembers = listOf(target, other))
+    insertGroupUpdate(from = other, about = other, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 320, inBody = true, snapshotMembers = listOf(target, other))
+    SignalDatabase.messages.insertGroupCall(group.recipientId, other, 400, "era", listOf(aci.rawUuid), false, false)
+
+    val db = SignalDatabase.writableDatabase
+    db.insert(SessionTable.TABLE_NAME, null, contentValuesOf(SessionTable.ACCOUNT_ID to recipients.selfAci.toString(), SessionTable.ADDRESS to aci.toString(), SessionTable.DEVICE to 1, SessionTable.RECORD to byteArrayOf(1)))
+    db.insert(SenderKeyTable.TABLE_NAME, null, contentValuesOf(SenderKeyTable.ADDRESS to aci.toString(), SenderKeyTable.DEVICE to 1, SenderKeyTable.DISTRIBUTION_ID to "dist", SenderKeyTable.RECORD to byteArrayOf(1), SenderKeyTable.CREATED_AT to 1))
+    db.insert(CdsTable.TABLE_NAME, null, contentValuesOf(CdsTable.E164 to e164))
+    db.insert(CdsTable.TABLE_NAME, null, contentValuesOf(CdsTable.E164 to variant))
+    db.insert(SessionTable.TABLE_NAME, null, contentValuesOf(SessionTable.ACCOUNT_ID to recipients.selfAci.toString(), SessionTable.ADDRESS to variant, SessionTable.DEVICE to 1, SessionTable.RECORD to byteArrayOf(1)))
+    leave(group.groupId)
+
+    assertThat(findTraces(identifiers).isEmpty()).isFalse()
+
+    delete(target)
+
+    assertThat(findTraces(identifiers)).isEqualTo(emptySet<String>())
+  }
+
+  @Test
   fun `leaving a group retries network errors`() {
     val group = recipients.createGroup(target, other)
     var attempts = 0
@@ -527,6 +861,95 @@ class ContactsManagementRepositoryTest {
       ),
       threadId
     )
+  }
+
+  private fun identifiersOf(id: RecipientId): RecipientIdentifiers {
+    val record = SignalDatabase.recipients.getRecord(id)
+    return RecipientIdentifiers(record.aci, record.pni, setOfNotNull(record.e164) + record.e164?.let { FuzzyPhoneNumberHelper.getVariants(it) }.orEmpty())
+  }
+
+  private fun ByteArray?.mentions(identifiers: RecipientIdentifiers): Boolean {
+    val bytes = this?.toByteString() ?: return false
+    return identifiers.byteForms.any { bytes.indexOf(it) >= 0 }
+  }
+
+  /**
+   * Looks through every column of every table for the identifiers, including inside base64 encoded text.
+   *
+   * @return The `table.column`s they were found in.
+   */
+  private fun findTraces(identifiers: RecipientIdentifiers): Set<String> {
+    val db = SignalDatabase.readableDatabase
+    val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+      buildList {
+        while (cursor.moveToNext()) {
+          add(cursor.getString(0))
+        }
+      }
+    }
+
+    val traces = mutableSetOf<String>()
+    for (table in tables) {
+      db.query("SELECT * FROM $table").use { cursor ->
+        while (cursor.moveToNext()) {
+          for (column in 0 until cursor.columnCount) {
+            val found = when (cursor.getType(column)) {
+              Cursor.FIELD_TYPE_BLOB -> {
+                cursor.getBlob(column).mentions(identifiers)
+              }
+              Cursor.FIELD_TYPE_STRING -> {
+                val value = cursor.getString(column)
+                value.toByteArray().mentions(identifiers) || Base64.decodeOrNull(value).mentions(identifiers)
+              }
+              else -> {
+                false
+              }
+            }
+
+            if (found) {
+              traces += "$table.${cursor.getColumnName(column)}"
+            }
+          }
+        }
+      }
+    }
+
+    return traces
+  }
+
+  /**
+   * Inserts a group update from [from] that adds [about] to the group, with its details in the body like older messages or in the extras like newer ones.
+   * Older messages also carry full before and after snapshots of the group, which list [snapshotMembers].
+   */
+  private fun insertGroupUpdate(from: RecipientId, about: RecipientId, groupId: GroupId.V2, threadId: Long, sentTimeMillis: Long, inBody: Boolean, snapshotMembers: List<RecipientId> = emptyList()): Long {
+    insertGroupMessage(from, groupId, threadId, sentTimeMillis)
+    val messageId = latestMessageId()
+
+    val snapshot = DecryptedGroup(members = snapshotMembers.map { DecryptedMember(aciBytes = SignalDatabase.recipients.getRecord(it).aci!!.toByteString()) })
+    val context = DecryptedGroupV2Context(
+      change = DecryptedGroupChange(newMembers = listOf(DecryptedMember(aciBytes = SignalDatabase.recipients.getRecord(about).aci!!.toByteString()))),
+      groupState = snapshot.takeIf { snapshotMembers.isNotEmpty() },
+      previousGroupState = snapshot.takeIf { snapshotMembers.isNotEmpty() }
+    )
+    val values = if (inBody) {
+      contentValuesOf(MessageTable.BODY to Base64.encodeWithPadding(context.encode()))
+    } else {
+      contentValuesOf(
+        MessageTable.BODY to null,
+        MessageTable.MESSAGE_EXTRAS to MessageExtras(gv2UpdateDescription = GV2UpdateDescription(gv2ChangeDescription = context)).encode()
+      )
+    }
+    values.put(MessageTable.TYPE, MessageTypes.GROUP_V2_BIT or MessageTypes.GROUP_UPDATE_BIT or MessageTypes.BASE_INBOX_TYPE)
+
+    SignalDatabase.writableDatabase.update(MessageTable.TABLE_NAME, values, "${MessageTable.ID} = ?", SqlUtil.buildArgs(messageId))
+    return messageId
+  }
+
+  private fun messageBytes(messageId: Long, column: String): ByteArray {
+    return SignalDatabase.readableDatabase.query("SELECT CAST($column AS BLOB) FROM ${MessageTable.TABLE_NAME} WHERE ${MessageTable.ID} = $messageId").use {
+      assertThat(it.moveToFirst()).isTrue()
+      it.getBlob(0)
+    }
   }
 
   private fun latestMessageId(): Long {

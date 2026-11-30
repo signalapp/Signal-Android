@@ -18,9 +18,27 @@ import java.util.Set;
  * when doing contact intersection, we can try both with and without the '1' and make a decision
  * based on the results.
  */
-class FuzzyPhoneNumberHelper {
+public class FuzzyPhoneNumberHelper {
 
   private final static List<FuzzyMatcher> FUZZY_MATCHERS = Arrays.asList(new MexicoFuzzyMatcher(), new ArgentinaFuzzyMatcher(), new BeninFuzzyMatcher());
+
+  /**
+   * @return The other forms {@code number} may be registered under, not including {@code number} itself.
+   */
+  public static @NonNull Set<String> getVariants(@NonNull String number) {
+    Set<String> variants = new HashSet<>();
+
+    for (FuzzyMatcher matcher : FUZZY_MATCHERS) {
+      if (matcher.matches(number)) {
+        String variant = matcher.getVariant(number);
+        if (variant != null) {
+          variants.add(variant);
+        }
+      }
+    }
+
+    return variants;
+  }
 
   /**
    * This should be run on the list of eligible numbers for contact intersection so that we can
@@ -31,12 +49,9 @@ class FuzzyPhoneNumberHelper {
     Map<String, String> originalToVariant = new HashMap<>();
 
     for (String number : testNumbers) {
-      for (FuzzyMatcher matcher : FUZZY_MATCHERS) {
-        if(matcher.matches(number)) {
-          String variant = matcher.getVariant(number);
-          if(variant != null && !storedNumbers.contains(variant) && allNumbers.add(variant)) {
-            originalToVariant.put(number, variant);
-          }
+      for (String variant : getVariants(number)) {
+        if (!storedNumbers.contains(variant) && allNumbers.add(variant)) {
+          originalToVariant.put(number, variant);
         }
       }
     }
