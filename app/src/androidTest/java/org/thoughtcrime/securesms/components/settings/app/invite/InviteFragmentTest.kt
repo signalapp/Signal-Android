@@ -24,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.thoughtcrime.securesms.components.settings.app.AppSettingsActivity
+import org.thoughtcrime.securesms.components.settings.app.AppSettingsNavigationActivity
 import org.thoughtcrime.securesms.testing.DisableAnimationsRule
 import org.thoughtcrime.securesms.testing.SignalActivityRule
 import org.signal.appsettings.R as AppSettingsR
@@ -49,9 +50,9 @@ class InviteFragmentTest {
    */
   @Test
   fun givenDirectLaunch_whenNavigationIconClicked_thenActivityFinishes() {
-    ActivityScenario.launch<AppSettingsActivity>(AppSettingsActivity.invite(context)).use { scenario ->
+    ActivityScenario.launch<AppSettingsNavigationActivity>(AppSettingsActivity.invite(context)).use { scenario ->
       awaitInviteScreen()
-      lateinit var activity: AppSettingsActivity
+      lateinit var activity: AppSettingsNavigationActivity
       scenario.onActivity { activity = it }
 
       clickNavigationIcon()
@@ -62,7 +63,7 @@ class InviteFragmentTest {
 
   @Test
   fun givenLaunchFromAppSettings_whenNavigationIconClicked_thenAppSettingsIsDisplayed() {
-    ActivityScenario.launch<AppSettingsActivity>(AppSettingsActivity.home(context)).use { scenario ->
+    ActivityScenario.launch<AppSettingsNavigationActivity>(AppSettingsActivity.home(context)).use { scenario ->
       val inviteRowText = context.getString(AppSettingsR.string.AppSettingsFragment__invite_your_friends)
 
       composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(inviteRowText))

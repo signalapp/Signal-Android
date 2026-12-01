@@ -1655,13 +1655,6 @@ object RemoteConfig {
     hotSwappable = true
   )
 
-  /** Whether to host app settings in the new navigation activity in place of the fragment nav graph. */
-  val useAppSettingsNavigation: Boolean by remoteBoolean(
-    key = "android.appSettingsNavigation.2",
-    defaultValue = false,
-    hotSwappable = true
-  )
-
   /** Whether contacts can be hidden, listed and unhidden, and deleted outright. */
   val contactDelete: Boolean by remoteBoolean(
     key = "android.contactDelete",

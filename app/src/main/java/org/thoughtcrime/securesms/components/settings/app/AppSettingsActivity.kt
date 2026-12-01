@@ -14,7 +14,6 @@ import org.signal.core.ui.permissions.Permissions
 import org.signal.core.util.getParcelableExtraCompat
 import org.signal.core.util.logging.Log
 import org.signal.donations.InAppPaymentType
-import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.NavGraphHostActivity
 import org.thoughtcrime.securesms.components.settings.app.backups.local.usesOnDeviceBackupsScreen
@@ -36,7 +35,7 @@ class AppSettingsActivity : NavGraphHostActivity(), GooglePayComponent {
   override val googlePayResultPublisher: Subject<GooglePayComponent.GooglePayResult> = PublishSubject.create()
 
   override fun onCreate(savedInstanceState: Bundle?, ready: Boolean) {
-    if (savedInstanceState == null && RemoteConfig.useAppSettingsNavigation) {
+    if (savedInstanceState == null) {
       openInNavigationActivity()
       return
     }
@@ -101,8 +100,7 @@ class AppSettingsActivity : NavGraphHostActivity(), GooglePayComponent {
 
   /**
    * Hands this launch to [AppSettingsNavigationActivity] before anything is drawn, for launches that still reach this
-   * activity directly, such as the system's notification settings for the app or a notification posted before the
-   * flag changed.
+   * activity directly, such as the system's notification settings for the app or an intent created by an older build.
    */
   private fun openInNavigationActivity() {
     val navigationIntent = AppSettingsNavigationActivity.createIntent(this, resolveStartRoute() ?: AppSettingsRoute.Empty)
@@ -252,13 +250,7 @@ class AppSettingsActivity : NavGraphHostActivity(), GooglePayComponent {
     fun upgradeLocalBackups(context: Context): Intent = getIntentForStartLocation(context, AppSettingsRoute.BackupsRoute.Local(triggerUpdateFlow = true))
 
     private fun getIntentForStartLocation(context: Context, startRoute: AppSettingsRoute): Intent {
-      if (RemoteConfig.useAppSettingsNavigation) {
-        return AppSettingsNavigationActivity.createIntent(context, startRoute)
-      }
-
-      return Intent(context, AppSettingsActivity::class.java)
-        .putExtra(ARG_NAV_GRAPH, R.navigation.app_settings_with_change_number)
-        .putExtra(START_ROUTE, startRoute)
+      return AppSettingsNavigationActivity.createIntent(context, startRoute)
     }
   }
 }
