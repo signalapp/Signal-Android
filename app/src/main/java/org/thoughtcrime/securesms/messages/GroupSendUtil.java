@@ -9,6 +9,7 @@ import androidx.annotation.WorkerThread;
 import org.signal.core.models.ServiceId;
 import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.Util;
+import org.signal.core.util.groups.GroupChangeBusyException;
 import org.signal.core.util.groups.GroupChangeException;
 import org.signal.core.util.logging.Log;
 import org.signal.libsignal.metadata.certificate.SenderCertificate;
@@ -297,12 +298,14 @@ public final class GroupSendUtil {
           groupSendEndorsementExpiration = SignalDatabase.groups().getGroupSendEndorsementsExpiration(groupId);
           groupSendEndorsementRecords    = SignalDatabase.groups().getGroupSendEndorsements(groupId);
         } catch (GroupChangeException | IOException e) {
-          if (groupSendEndorsementExpiration == 0) {
-            Log.w(TAG, "Unable to update group send endorsements, falling back to legacy", e);
+          if (groupSendEndorsementExpiration <= System.currentTimeMillis()) {
+            Log.w(TAG, "Unable to update missing or expired group send endorsements, falling back to legacy", e);
             useGroupSendEndorsements = false;
             groupSendEndorsementRecords = new GroupSendEndorsementRecords(Collections.emptyMap());
 
-            GroupSendEndorsementInternalNotifier.maybePostGroupSendFallbackError(context);
+            if (!(e instanceof GroupChangeBusyException)) {
+              GroupSendEndorsementInternalNotifier.maybePostGroupSendFallbackError(context);
+            }
           } else {
             Log.w(TAG, "Unable to update group send endorsements, using what we have", e);
           }

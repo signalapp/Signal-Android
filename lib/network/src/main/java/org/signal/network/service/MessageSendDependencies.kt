@@ -32,7 +32,7 @@ interface MessageSendDependencies {
 
   fun getGroupSendInfo(groupId: GroupIdentifier): GroupSendInfo?
 
-  fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendInfo?
+  fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendRefreshResult
 
   fun getSenderKeyCreatedAt(distributionId: DistributionId): Long
   fun rotateSenderKey(distributionId: DistributionId)
@@ -58,3 +58,9 @@ data class GroupSendInfo(
   val expirationMs: Long,
   val groupSecretParams: GroupSecretParams
 )
+
+sealed interface GroupSendRefreshResult {
+  data class Refreshed(val info: GroupSendInfo) : GroupSendRefreshResult
+  data object Busy : GroupSendRefreshResult
+  data object Failed : GroupSendRefreshResult
+}

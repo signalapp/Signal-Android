@@ -146,6 +146,41 @@ class GroupMessageServiceTest {
   }
 
   @Test
+  fun `failed refresh with expired endorsements fans out and reports the fallback`() = runTest {
+    dependencies.sendInfo = sendInfo(alice, bob, expirationMs = now - 1_000)
+    dependencies.refreshed = null
+
+    groupSend(alice, bob)
+
+    assertThat(sendTargets.captured.map { it.serviceId }).containsExactlyInAnyOrder(alice.serviceId, bob.serviceId)
+    assertThat(dependencies.fallbackReports).isEqualTo(1)
+    coVerify(exactly = 0) { service.sendMessageViaSenderKey(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }
+  }
+
+  @Test
+  fun `busy refresh with expired endorsements fans out without reporting the fallback`() = runTest {
+    dependencies.sendInfo = sendInfo(alice, bob, expirationMs = now - 1_000)
+    dependencies.refreshed = null
+    dependencies.refreshFailure = GroupSendRefreshResult.Busy
+
+    groupSend(alice, bob)
+
+    assertThat(sendTargets.captured.map { it.serviceId }).containsExactlyInAnyOrder(alice.serviceId, bob.serviceId)
+    assertThat(dependencies.fallbackReports).isEqualTo(0)
+  }
+
+  @Test
+  fun `failed refresh with endorsements that have not expired yet still uses them`() = runTest {
+    dependencies.sendInfo = sendInfo(alice, bob, expirationMs = now + 1_000)
+    dependencies.refreshed = null
+
+    groupSend(alice, bob)
+
+    assertThat(senderKeyAuth.captured).isInstanceOf(SenderKeyAuthorization.GroupSend::class)
+    assertThat(dependencies.fallbackReports).isEqualTo(0)
+  }
+
+  @Test
   fun `not a member skips the refresh and fans out`() = runTest {
     dependencies.sendInfo = sendInfo(alice, bob, expirationMs = 0, isMember = false)
 
@@ -303,6 +338,7 @@ class GroupMessageServiceTest {
     var certificate: SenderCertificate? = mockk()
     var sendInfo: GroupSendInfo? = null
     var refreshed: GroupSendInfo? = null
+    var refreshFailure: GroupSendRefreshResult = GroupSendRefreshResult.Failed
     var senderKeyCreatedAt: Long = -1
 
     var refreshes = 0
@@ -313,7 +349,10 @@ class GroupMessageServiceTest {
     override fun getSenderCertificate(): SenderCertificate? = certificate
     override fun getDistributionId(groupId: GroupIdentifier): DistributionId = distributionId
     override fun getGroupSendInfo(groupId: GroupIdentifier): GroupSendInfo? = sendInfo
-    override fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendInfo? = refreshed.also { refreshes++ }
+    override fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendRefreshResult {
+      refreshes++
+      return refreshed?.let { GroupSendRefreshResult.Refreshed(it) } ?: refreshFailure
+    }
     override fun getSenderKeyCreatedAt(distributionId: DistributionId): Long = senderKeyCreatedAt
     override fun rotateSenderKey(distributionId: DistributionId) {
       rotations++

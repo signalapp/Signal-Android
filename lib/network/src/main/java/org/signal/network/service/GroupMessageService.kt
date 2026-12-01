@@ -320,6 +320,9 @@ class GroupMessageService @JvmOverloads constructor(
               }
               is RequestUnauthorizedException -> {
                 Log.w(TAG, "[$timestamp] Multi-recipient send was unauthorized. Fanning out to everyone left.")
+                if (authorization is SenderKeyAuthorization.GroupSend) {
+                  dependencies.onGroupSendFallback()
+                }
                 state.moveToFanOut(state.remaining)
               }
             }
@@ -442,10 +445,12 @@ class GroupMessageService @JvmOverloads constructor(
 
     val refreshed = dependencies.refreshGroupSendEndorsements(groupId)
     return when {
-      refreshed != null -> refreshed
-      info.expirationMs == 0L -> {
-        Log.w(TAG, "[$timestamp] Unable to refresh group send endorsements and have none. Fanning out.")
-        dependencies.onGroupSendFallback()
+      refreshed is GroupSendRefreshResult.Refreshed -> refreshed.info
+      info.expirationMs <= now() -> {
+        Log.w(TAG, "[$timestamp] Unable to refresh group send endorsements and have none that are unexpired. Fanning out.")
+        if (refreshed != GroupSendRefreshResult.Busy) {
+          dependencies.onGroupSendFallback()
+        }
         null
       }
       else -> {

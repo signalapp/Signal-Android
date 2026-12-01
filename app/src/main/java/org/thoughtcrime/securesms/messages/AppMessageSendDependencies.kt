@@ -8,6 +8,7 @@ package org.thoughtcrime.securesms.messages
 import android.content.Context
 import org.signal.core.models.ServiceId
 import org.signal.core.models.recipients.RecipientId
+import org.signal.core.util.groups.GroupChangeBusyException
 import org.signal.core.util.groups.GroupChangeException
 import org.signal.core.util.logging.Log
 import org.signal.core.util.orNull
@@ -16,6 +17,7 @@ import org.signal.libsignal.zkgroup.groups.GroupIdentifier
 import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.network.service.GroupSendInfo
 import org.signal.network.service.GroupSendRecipient
+import org.signal.network.service.GroupSendRefreshResult
 import org.signal.network.service.MessageSendDependencies
 import org.signal.network.service.MessageService.SendSuccess
 import org.signal.remoteconfig.RemoteConfig
@@ -92,19 +94,22 @@ class AppMessageSendDependencies(private val context: Context) : MessageSendDepe
     )
   }
 
-  override fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendInfo? {
+  override fun refreshGroupSendEndorsements(groupId: GroupIdentifier): GroupSendRefreshResult {
     val id = GroupId.v2(groupId)
-    val masterKey = SignalDatabase.groups.getGroup(id).orNull()?.requireV2GroupProperties()?.groupMasterKey ?: return null
+    val masterKey = SignalDatabase.groups.getGroup(id).orNull()?.requireV2GroupProperties()?.groupMasterKey ?: return GroupSendRefreshResult.Failed
 
     val refreshed = try {
       GroupManager.updateGroupSendEndorsements(context, masterKey)
-      getGroupSendInfo(groupId)
+      getGroupSendInfo(groupId)?.let { GroupSendRefreshResult.Refreshed(it) } ?: GroupSendRefreshResult.Failed
+    } catch (e: GroupChangeBusyException) {
+      Log.w(TAG, "Unable to update group send endorsements, group is busy", e)
+      GroupSendRefreshResult.Busy
     } catch (e: GroupChangeException) {
       Log.w(TAG, "Unable to update group send endorsements", e)
-      null
+      GroupSendRefreshResult.Failed
     } catch (e: IOException) {
       Log.w(TAG, "Unable to update group send endorsements", e)
-      null
+      GroupSendRefreshResult.Failed
     }
 
     AppDependencies.jobManager.add(RequestGroupV2InfoJob(id))

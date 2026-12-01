@@ -67,6 +67,13 @@ class GroupMessageServiceSenderKeyTest {
   private val alice = ServiceId.ACI.from(UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002"))
   private val bob = ServiceId.ACI.from(UUID.fromString("cccccccc-0000-0000-0000-000000000003"))
 
+  private val dependencies: MessageSendDependencies = mockk {
+    every { this@mockk.localAci } returns this@GroupMessageServiceSenderKeyTest.localAci
+    every { localDeviceId } returns 1
+    every { maxContentSizeBytes } returns 0L
+    every { onGroupSendFallback() } just Runs
+  }
+
   private val distributionId = DistributionId.from(UUID.fromString("dddddddd-0000-0000-0000-000000000004"))
   private val content = Content(dataMessage = DataMessage(body = "hi"))
   private val timestamp = 1_700_000_000L
@@ -173,6 +180,7 @@ class GroupMessageServiceSenderKeyTest {
     val sent = (result as Either.Right).value
     assertThat(sent.fanOut).isEqualTo(targets)
     assertThat(sent.results).isEqualTo(emptyList())
+    verify(exactly = 1) { dependencies.onGroupSendFallback() }
   }
 
   @Test
@@ -310,11 +318,6 @@ class GroupMessageServiceSenderKeyTest {
   }
 
   private fun newService(): GroupMessageService {
-    val dependencies: MessageSendDependencies = mockk {
-      every { this@mockk.localAci } returns this@GroupMessageServiceSenderKeyTest.localAci
-      every { localDeviceId } returns 1
-      every { maxContentSizeBytes } returns 0L
-    }
     val individual: IndividualMessageService = spyk(IndividualMessageService(messageApi, keysApi, protocolStore, sessionLock, cipher, dependencies))
     every { with(individual) { any<Raise<MessageService.SendError>>().createSessionFromPreKeys(any(), any(), any()) } } just Runs
 
