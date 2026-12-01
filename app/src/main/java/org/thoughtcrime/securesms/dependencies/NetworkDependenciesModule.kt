@@ -103,7 +103,7 @@ class NetworkDependenciesModule(
   }
   val signalServiceMessageSender: SignalServiceMessageSender by _signalServiceMessageSender
 
-  val messageApiV2: MessageApiV2 by lazy { MessageApiV2(authWebSocket, unauthWebSocket) }
+  val messageApiV2: MessageApiV2 by lazy { provider.provideMessageApiV2(authWebSocket, unauthWebSocket) }
 
   val keysApiV2: KeysApiV2 by lazy { provider.provideKeysApiV2(authWebSocket, unauthWebSocket) }
 
