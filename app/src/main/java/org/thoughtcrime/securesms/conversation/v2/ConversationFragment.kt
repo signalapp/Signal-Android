@@ -458,6 +458,9 @@ class ConversationFragment :
 
     private const val ACTION_PINNED_SHORTCUT = "action_pinned_shortcut"
     private const val SAVED_STATE_IS_SEARCH_REQUESTED = "is_search_requested"
+    private const val SAVED_STATE_SCROLL_ANCHOR_POSITION = "scroll_anchor_position"
+    private const val SAVED_STATE_SCROLL_ANCHOR_TOP = "scroll_anchor_top"
+    private const val SAVED_STATE_SCROLL_ANCHOR_AT_BOTTOM = "scroll_anchor_at_bottom"
     private const val MESSAGE_DETAILS_TAG = "MessageDetailsFragment"
 
     /** Message rows the expanded media keyboard has to leave in view. */
@@ -602,6 +605,8 @@ class ConversationFragment :
   private lateinit var addToContactsLauncher: ActivityResultLauncher<Intent>
   private lateinit var conversationActivityResultContracts: ConversationActivityResultContracts
   private lateinit var scrollToPositionDelegate: ScrollToPositionDelegate
+  private var scrollAnchorToRestore: ScrollAnchor? = null
+
   private lateinit var adapter: ConversationAdapterV2
   private lateinit var typingIndicatorAdapter: ConversationTypingIndicatorAdapter
   private lateinit var recyclerViewColorizer: RecyclerViewColorizer
@@ -988,6 +993,16 @@ class ConversationFragment :
     SignalLocalMetrics.ConversationOpen.start()
     registerForResults()
 
+    scrollAnchorToRestore = savedInstanceState
+      ?.takeIf { it.containsKey(SAVED_STATE_SCROLL_ANCHOR_POSITION) }
+      ?.let {
+        ScrollAnchor(
+          position = it.getInt(SAVED_STATE_SCROLL_ANCHOR_POSITION),
+          top = it.getInt(SAVED_STATE_SCROLL_ANCHOR_TOP),
+          atBottom = it.getBoolean(SAVED_STATE_SCROLL_ANCHOR_AT_BOTTOM, false)
+        )
+      }
+
     if (args.conversationScreenType.isInBubble) {
       AppDependencies.messageNotifier.addActiveBubbleThread(ConversationId.forConversation(args.threadId))
     }
@@ -1268,6 +1283,12 @@ class ConversationFragment :
     super.onSaveInstanceState(outState)
 
     outState.putBoolean(SAVED_STATE_IS_SEARCH_REQUESTED, isSearchRequested)
+
+    currentScrollAnchor()?.let { anchor ->
+      outState.putInt(SAVED_STATE_SCROLL_ANCHOR_POSITION, anchor.position)
+      outState.putInt(SAVED_STATE_SCROLL_ANCHOR_TOP, anchor.top)
+      outState.putBoolean(SAVED_STATE_SCROLL_ANCHOR_AT_BOTTOM, anchor.atBottom)
+    }
   }
 
   override fun onStart() {
@@ -3814,6 +3835,13 @@ class ConversationFragment :
   //region Scroll Handling
 
   private fun moveToStartPosition(meta: ConversationData) {
+    val anchor = scrollAnchorToRestore
+    if (anchor != null) {
+      scrollAnchorToRestore = null
+      restoreScrollAnchor(anchor)
+      return
+    }
+
     if (meta.getStartPosition() == 0) {
       layoutManager.scrollToPositionWithOffset(0, 0) {
         animationsAllowed = true
@@ -3823,6 +3851,53 @@ class ConversationFragment :
       binding.toolbar.viewTreeObserver.addOnGlobalLayoutListener(StartPositionScroller(meta))
     }
   }
+
+  private fun restoreScrollAnchor(anchor: ScrollAnchor) {
+    binding.toolbar.viewTreeObserver.addOnGlobalLayoutListener(
+      object : ViewTreeObserver.OnGlobalLayoutListener {
+        override fun onGlobalLayout() {
+          if (!isAdded || view == null) {
+            return
+          }
+
+          binding.toolbar.viewTreeObserver.removeOnGlobalLayoutListener(this)
+
+          val afterScroll = {
+            animationsAllowed = true
+            markReadHelper.stopIgnoringViewReveals(
+              MarkReadHelper.getLatestTimestamp(adapter, layoutManager).orNull()
+            )
+          }
+
+          if (anchor.atBottom) {
+            layoutManager.scrollToPositionWithOffset(0, 0, afterScroll)
+          } else {
+            layoutManager.scrollToPositionTopAligned(anchor.position, anchor.top, afterScroll)
+          }
+        }
+      }
+    )
+  }
+
+  private fun currentScrollAnchor(): ScrollAnchor? {
+    if (!::layoutManager.isInitialized) {
+      return null
+    }
+
+    if (!binding.conversationItemRecycler.canScrollVertically(1)) {
+      return ScrollAnchor(position = 0, top = 0, atBottom = true)
+    }
+
+    val position = layoutManager.findLastVisibleItemPosition()
+    if (position == RecyclerView.NO_POSITION) {
+      return null
+    }
+
+    val view = layoutManager.findViewByPosition(position) ?: return null
+    return ScrollAnchor(position, layoutManager.getDecoratedTop(view), atBottom = false)
+  }
+
+  private data class ScrollAnchor(val position: Int, val top: Int, val atBottom: Boolean)
 
   /** Helper to scroll the conversation to the correct position and offset based on toolbar height and the type of position */
   private inner class StartPositionScroller(private val meta: ConversationData) : ViewTreeObserver.OnGlobalLayoutListener {
