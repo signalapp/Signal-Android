@@ -8459,6 +8459,8 @@
     <string name="SelectContactScreen__select_contact">Select contact</string>
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">Search</string>
+    <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
+    <string name="SelectContactScreen__section_other">Other</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">Clear search</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

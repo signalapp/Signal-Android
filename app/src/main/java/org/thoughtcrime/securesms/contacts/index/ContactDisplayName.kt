@@ -5,7 +5,6 @@
 
 package org.thoughtcrime.securesms.contacts.index
 
-import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 
@@ -26,6 +25,9 @@ object ContactDisplayName {
 
   /** Section for business entries, unnamed entries, and names that do not start with a letter. */
   const val SECTION_OTHER = "#"
+
+  /** Section for letters no section covers, such as kanji with no reading. A sentinel the UI relabels. */
+  const val SECTION_OTHER_LETTERS = "\u2026"
 
   /** Escape character for the LIKE patterns built here, so a typed % or _ is not a wildcard. */
   const val LIKE_ESCAPE = "\\"
@@ -58,21 +60,17 @@ object ContactDisplayName {
     return firstNotBlank(nickname, providerDisplayName)
   }
 
-  /**
-   * Which A-Z section a row belongs to.
-   *
-   * A row whose display name stands in for a personal name, because the provider had to fall back to
-   * a company, email, or phone number, goes to [SECTION_OTHER] rather than under that fallback's
-   * initial. A Signal nickname overrides that, since it is a real name to sort under.
-   */
-  fun sectionFor(displayName: String, hasPersonalName: Boolean, hasNickname: Boolean): String {
-    if (!hasPersonalName && !hasNickname) {
-      return SECTION_OTHER
+  fun sortRankOf(section: String): Int {
+    return when (section) {
+      SECTION_OTHER -> 2
+      SECTION_OTHER_LETTERS -> 1
+      else -> 0
     }
+  }
 
-    val first = normalize(displayName).firstOrNull { !it.isWhitespace() } ?: return SECTION_OTHER
-
-    return if (first.isLetter()) first.uppercaseChar().toString() else SECTION_OTHER
+  /** A phonetic name is the reading of the provider's name, so it does not apply to a nickname. */
+  fun collationNameFor(displayName: String, phoneticName: String?, hasNickname: Boolean): String {
+    return if (hasNickname || phoneticName.isNullOrBlank()) displayName else phoneticName.trim()
   }
 
   /**
@@ -131,22 +129,5 @@ object ContactDisplayName {
 
   private fun firstNotBlank(vararg candidates: String?): String? {
     return candidates.firstOrNull { !it.isNullOrBlank() }?.trim()
-  }
-}
-
-/**
- * Produces the sort keys the index is ordered by.
- *
- * [Collator] is not thread safe, so one of these belongs to a single index build and must not be
- * shared. `PRIMARY` strength matches the rest of the app's name ordering, and means names differing
- * only by case or accent tie. Ties are broken by display name at insert time so the resulting order
- * is deterministic.
- */
-class ContactSortKeyGenerator(locale: Locale = Locale.getDefault()) {
-
-  private val collator: Collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
-
-  fun of(displayName: String): ByteArray {
-    return collator.getCollationKey(displayName).toByteArray()
   }
 }

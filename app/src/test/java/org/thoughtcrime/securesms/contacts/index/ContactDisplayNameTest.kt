@@ -9,7 +9,6 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import org.junit.Test
-import java.util.Locale
 
 class ContactDisplayNameTest {
 
@@ -74,46 +73,27 @@ class ContactDisplayNameTest {
   }
 
   @Test
-  fun `section is the uppercased first letter`() {
-    assertThat(ContactDisplayName.sectionFor("alice", hasPersonalName = true, hasNickname = false)).isEqualTo("A")
-    assertThat(ContactDisplayName.sectionFor("Bob", hasPersonalName = true, hasNickname = false)).isEqualTo("B")
+  fun `a phonetic name is what a row is sorted by`() {
+    assertThat(ContactDisplayName.collationNameFor("山田太郎", " やまだ たろう ", hasNickname = false)).isEqualTo("やまだ たろう")
   }
 
   @Test
-  fun `section folds accents so accented names are not stranded`() {
-    assertThat(ContactDisplayName.sectionFor("Éric", hasPersonalName = true, hasNickname = false)).isEqualTo("E")
-    assertThat(ContactDisplayName.sectionFor("Ólafur", hasPersonalName = true, hasNickname = false)).isEqualTo("O")
+  fun `a nickname is sorted by itself rather than the provider's phonetic name`() {
+    assertThat(ContactDisplayName.collationNameFor("Taro", "やまだ たろう", hasNickname = true)).isEqualTo("Taro")
   }
 
   @Test
-  fun `section is other for names that do not start with a letter`() {
-    assertThat(ContactDisplayName.sectionFor("+15551234567", hasPersonalName = true, hasNickname = false)).isEqualTo(ContactDisplayName.SECTION_OTHER)
-    assertThat(ContactDisplayName.sectionFor("911", hasPersonalName = true, hasNickname = false)).isEqualTo(ContactDisplayName.SECTION_OTHER)
-    assertThat(ContactDisplayName.sectionFor("", hasPersonalName = true, hasNickname = false)).isEqualTo(ContactDisplayName.SECTION_OTHER)
+  fun `a blank phonetic name falls back to the display name`() {
+    assertThat(ContactDisplayName.collationNameFor("山田太郎", "  ", hasNickname = false)).isEqualTo("山田太郎")
+    assertThat(ContactDisplayName.collationNameFor("山田太郎", null, hasNickname = false)).isEqualTo("山田太郎")
   }
 
   @Test
-  fun `section ignores leading whitespace`() {
-    assertThat(ContactDisplayName.sectionFor("   Zoe", hasPersonalName = true, hasNickname = false)).isEqualTo("Z")
-  }
+  fun `a phonetic name in the search text lets a reading find a kanji name`() {
+    val text = ContactDisplayName.searchTextOf("山田太郎", null, "やまだ たろう")
+    val pattern = ContactDisplayName.searchPatternFor("やまだ").removeSurrounding("%").trimEnd('%')
 
-  @Test
-  fun `a name standing in for a personal name is sectioned as other`() {
-    assertThat(ContactDisplayName.sectionFor("Pacific Plumbing", hasPersonalName = false, hasNickname = false))
-      .isEqualTo(ContactDisplayName.SECTION_OTHER)
-    assertThat(ContactDisplayName.sectionFor("paige@signal.org", hasPersonalName = false, hasNickname = false))
-      .isEqualTo(ContactDisplayName.SECTION_OTHER)
-  }
-
-  @Test
-  fun `a nicknamed entry is sectioned under the nickname even without a personal name`() {
-    assertThat(ContactDisplayName.sectionFor("Plumber Dave", hasPersonalName = false, hasNickname = true)).isEqualTo("P")
-  }
-
-  @Test
-  fun `a person who has an organization is sectioned by their own name`() {
-    // Organization is a field on a named contact, so having one says nothing about being a company.
-    assertThat(ContactDisplayName.sectionFor("Luke Skywalker", hasPersonalName = true, hasNickname = false)).isEqualTo("L")
+    assertThat(text.contains(pattern)).isEqualTo(true)
   }
 
   @Test
@@ -144,30 +124,6 @@ class ContactDisplayNameTest {
   }
 
   @Test
-  fun `sort keys order names case and accent insensitively`() {
-    val generator = ContactSortKeyGenerator(Locale.US)
-
-    val alice = generator.of("alice")
-    val aliceUpper = generator.of("ALICE")
-    val bob = generator.of("Bob")
-
-    assertThat(compare(alice, aliceUpper)).isEqualTo(0)
-    assertThat(compare(alice, bob) < 0).isEqualTo(true)
-  }
-
-  @Test
-  fun `sort keys put accented names next to their unaccented form rather than after z`() {
-    val generator = ContactSortKeyGenerator(Locale.US)
-
-    val eric = generator.of("Eric")
-    val ericAccented = generator.of("Éric")
-    val zoe = generator.of("Zoe")
-
-    assertThat(compare(eric, ericAccented)).isEqualTo(0)
-    assertThat(compare(ericAccented, zoe) < 0).isEqualTo(true)
-  }
-
-  @Test
   fun `name query becomes a word prefix pattern`() {
     assertThat(ContactDisplayName.searchPatternFor("ali")).isEqualTo("% ali%")
   }
@@ -194,16 +150,5 @@ class ContactDisplayNameTest {
   @Test
   fun `blank query is a word prefix pattern that matches every row`() {
     assertThat(ContactDisplayName.searchPatternFor("   ")).isEqualTo("% %")
-  }
-
-  /** Mirrors SQLite's blob comparison, which is a memcmp over the stored bytes. */
-  private fun compare(left: ByteArray, right: ByteArray): Int {
-    for (i in 0 until minOf(left.size, right.size)) {
-      val diff = (left[i].toInt() and 0xFF) - (right[i].toInt() and 0xFF)
-      if (diff != 0) {
-        return diff
-      }
-    }
-    return left.size - right.size
   }
 }

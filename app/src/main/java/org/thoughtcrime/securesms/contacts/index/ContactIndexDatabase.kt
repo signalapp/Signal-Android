@@ -102,7 +102,7 @@ class ContactIndexDatabase private constructor(
     /** Ordering columns, present only while staging. */
     private const val SORT_KEY = "sort_key"
 
-    /** Sorts ahead of [SORT_KEY] so that "#" cannot land among the letters and split a section. */
+    /** Sorts ahead of [SORT_KEY] so that the catch-all sections cannot land among the letters and split a section. */
     private const val SORT_RANK = "sort_rank"
 
     private val INSERT_COLUMNS = arrayOf(SORT_RANK, SORT_KEY, TYPE, SECTION, DISPLAY_NAME, SEARCH_TEXT, RECIPIENT_ID, LOOKUP_KEY, CONTACT_ID, HAS_PERSONAL_NAME, IS_ORG_ONLY, HAS_PHOTO)
@@ -243,9 +243,7 @@ class ContactIndexDatabase private constructor(
 
     val values = entries.map { entry ->
       ContentValues(INSERT_COLUMNS.size).apply {
-        // Everything that is not a letter sorts after everything that is, matching the design's
-        // trailing "#" section.
-        put(SORT_RANK, if (entry.section == ContactDisplayName.SECTION_OTHER) 1 else 0)
+        put(SORT_RANK, ContactDisplayName.sortRankOf(entry.section))
         put(SORT_KEY, entry.sortKey)
         put(TYPE, entry.type.id)
         put(SECTION, entry.section)

@@ -201,8 +201,9 @@ class SelectContactViewModel(
 /**
  * Interleaves section headers into a page of contacts.
  *
- * Relies on the index being ordered section major, so each section is one unbroken run. Filtered
- * results are a subset and do not share those boundaries, which is why search renders flat.
+ * Sections are one unbroken run except on API 23, where the index collation cannot guarantee it, so a
+ * label can repeat. Filtered results are a subset and do not share those boundaries, which is why
+ * search renders flat.
  */
 private fun PagingData<ContactIndexRecord>.withSectionHeaders(showHeaders: Boolean): PagingData<SelectContactRow> {
   val rows: PagingData<SelectContactRow> = map { SelectContactRow.Contact(it) }
@@ -212,9 +213,9 @@ private fun PagingData<ContactIndexRecord>.withSectionHeaders(showHeaders: Boole
   }
 
   return rows.insertSeparators { before, after ->
-    val nextSection = (after as? SelectContactRow.Contact)?.contact?.section ?: return@insertSeparators null
+    val next = (after as? SelectContactRow.Contact)?.contact ?: return@insertSeparators null
     val previousSection = (before as? SelectContactRow.Contact)?.contact?.section
 
-    if (previousSection != nextSection) SelectContactRow.Header(nextSection) else null
+    if (previousSection != next.section) SelectContactRow.Header(label = next.section, position = next.position) else null
   }
 }

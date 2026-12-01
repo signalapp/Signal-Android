@@ -87,6 +87,7 @@ import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.avatar.AvatarImage
 import org.thoughtcrime.securesms.avatar.fallback.FallbackAvatar
 import org.thoughtcrime.securesms.avatar.fallback.FallbackAvatarImage
+import org.thoughtcrime.securesms.contacts.index.ContactDisplayName
 import org.thoughtcrime.securesms.contacts.index.ContactIndexRecord
 import org.thoughtcrime.securesms.contacts.index.ContactIndexType
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
@@ -226,7 +227,7 @@ private fun ContactList(
       // new results, which undoes the reset that runs when the query changes.
       key = rows.itemKey { row ->
         when (row) {
-          is SelectContactRow.Header -> "${state.query}-header-${row.label}"
+          is SelectContactRow.Header -> "${state.query}-header-${row.position}"
           is SelectContactRow.Contact -> "${state.query}-contact-${row.contact.position}"
         }
       }
@@ -306,7 +307,7 @@ private fun SectionHeader(label: String) {
       .padding(horizontal = ROW_START_PADDING)
   ) {
     Text(
-      text = label,
+      text = if (label == ContactDisplayName.SECTION_OTHER_LETTERS) stringResource(R.string.SelectContactScreen__section_other) else label,
       style = MaterialTheme.typography.titleSmall,
       color = MaterialTheme.colorScheme.onSurface
     )
@@ -651,13 +652,13 @@ private fun previewContact(
 }
 
 private val PREVIEW_ROWS = listOf(
-  SelectContactRow.Header("A"),
+  SelectContactRow.Header("A", position = 1),
   SelectContactRow.Contact(previewContact(1, "Andrew Bell")),
   SelectContactRow.Contact(previewContact(2, "Abby Franklin", ContactIndexType.BOTH)),
   SelectContactRow.Contact(previewContact(3, "Anna Morris", ContactIndexType.SIGNAL_ONLY)),
-  SelectContactRow.Header("C"),
+  SelectContactRow.Header("C", position = 4),
   SelectContactRow.Contact(previewContact(4, "Casey Fields", ContactIndexType.BOTH)),
-  SelectContactRow.Header("#"),
+  SelectContactRow.Header("#", position = 5),
   SelectContactRow.Contact(previewContact(5, "Pacific Plumbing", hasPersonalName = false, isOrgOnly = true)),
   SelectContactRow.Contact(previewContact(6, "+1 555-123-4567", hasPersonalName = false))
 )

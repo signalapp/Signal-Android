@@ -196,6 +196,7 @@ object SystemContactsRepository {
       ContactsContract.Contacts.LOOKUP_KEY,
       ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
       ContactsContract.Contacts.DISPLAY_NAME_SOURCE,
+      ContactsContract.Contacts.PHONETIC_NAME,
       ContactsContract.Contacts.HAS_PHONE_NUMBER,
       ContactsContract.Contacts.PHOTO_URI
     )
