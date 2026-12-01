@@ -11,6 +11,7 @@ android {
 
 dependencies {
   api(project(":core:util-jvm"))
+  implementation(project(":core:serialization"))
 
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.compose.runtime.annotation)
