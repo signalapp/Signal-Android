@@ -3255,7 +3255,7 @@ class ConversationFragment :
 
     if (menuState.shouldShowReplyPrivatelyAction()) {
       items.add(
-        ActionItem(CoreUiR.drawable.symbol_person_reply_24, resources.getString(R.string.conversation_selection__menu_reply_privately)) {
+        ActionItem(CoreUiR.drawable.symbol_person_reply_24, resources.getString(R.string.conversation_selection__menu_reply_directly)) {
           handleReplyPrivately(getSelectedConversationMessage())
           finishActionMode()
         }
@@ -3603,7 +3603,7 @@ class ConversationFragment :
   private fun handleReplyPrivately(conversationMessage: ConversationMessage) {
     val author = conversationMessage.messageRecord.fromRecipient
     if (!RemoteConfig.internalUser && !author.replyPrivatelyCapability.isSupported) {
-      Toast.makeText(requireContext(), R.string.ConversationFragment_reply_privately_not_supported, Toast.LENGTH_LONG).show()
+      Toast.makeText(requireContext(), R.string.ConversationFragment_reply_directly_not_supported, Toast.LENGTH_LONG).show()
       return
     }
 

@@ -540,7 +540,7 @@
     <string name="ConversationFragment_delete">Delete</string>
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">This message will be deleted for everyone in the chat. They will be able to see that you deleted a message.</string>
     <string name="ConversationFragment_quoted_message_not_found">Original message not found</string>
-    <!-- Toast shown after tapping a quoted message that came from a group chat (private reply), when neither the quoted message nor its group is found -->
+    <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
     <string name="ConversationFragment_quoted_message_and_group_not_found">Original message and group not found</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">Original message no longer available</string>
     <string name="ConversationFragment_failed_to_open_message">Failed to open message</string>
@@ -2960,7 +2960,7 @@
     <!-- MessageNotifier -->
     <!-- Text shown in a system notification that is used to summarize your notification. The first placeholder is a pluralized string that describes how many messages (e.g. "3 messages"), and the second placeholder is a pluralized string that describes the number of unique chats those message appear in (e.g. "2 chats"). -->
     <string name="MessageNotifier_s_in_s">%1$s in %2$s</string>
-    <!-- Subtext shown in a group chat notification when the most recent message is a direct reply to a message you sent. -->
+    <!-- Subtext shown in a group chat notification when the most recent message is a reply to a message you sent. -->
     <string name="MessageNotifier_replied_to_you">Replied to you: %1$s</string>
     <!-- Text shown in a system notification that is used to summary how many messages you received. -->
     <plurals name="MessageNotifier_d_messages">
@@ -3403,9 +3403,9 @@
     <string name="QuoteView_sticker">Sticker</string>
     <string name="QuoteView_you">You</string>
     <string name="QuoteView_original_missing">Original message not found</string>
-    <!-- Shown under a quoted message that came from a group chat (private reply), when neither the quoted message nor its group is found. -->
+    <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
     <string name="QuoteView_original_and_group_missing">Original message and group not found</string>
-    <!-- Shown after the author's name in a quote of a group message (a private reply) when the group is not found. -->
+    <!-- Shown after the author's name in a quote of a group message (a direct reply) when the group is not found. -->
     <string name="QuoteView_unknown_group">Unknown group</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · Story</string>
@@ -3997,9 +3997,9 @@
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">Reply</string>
     <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
-    <string name="conversation_selection__menu_reply_privately">Reply privately</string>
-    <!-- Toast shown after tapping "Reply privately" on a group message whose author can't receive private replies -->
-    <string name="ConversationFragment_reply_privately_not_supported">This person is on a version of Signal that does not support private replies</string>
+    <string name="conversation_selection__menu_reply_directly">Reply directly</string>
+    <!-- Toast shown after tapping "Reply directly" on a group message whose author can't receive direct replies -->
+    <string name="ConversationFragment_reply_directly_not_supported">This person is on a version of Signal that does not support direct replies</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">Edit</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->

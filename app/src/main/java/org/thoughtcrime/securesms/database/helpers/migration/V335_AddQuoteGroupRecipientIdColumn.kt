@@ -9,7 +9,7 @@ import android.app.Application
 import org.thoughtcrime.securesms.database.SQLiteDatabase
 
 /**
- * Adds the group a quoted message came from, for quotes that reply privately to a group message.
+ * Adds the group a quoted message came from, for quotes that reply directly to a group message.
  */
 @Suppress("ClassName")
 object V335_AddQuoteGroupRecipientIdColumn : SignalDatabaseMigration {

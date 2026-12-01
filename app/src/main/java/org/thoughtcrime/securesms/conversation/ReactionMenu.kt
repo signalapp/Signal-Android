@@ -55,7 +55,7 @@ object ReactionMenu {
     }
 
     if (menuState.shouldShowReplyPrivatelyAction()) {
-      add(CoreUiR.drawable.symbol_person_reply_24, R.string.conversation_selection__menu_reply_privately, ReactionAction.REPLY_PRIVATELY)
+      add(CoreUiR.drawable.symbol_person_reply_24, R.string.conversation_selection__menu_reply_directly, ReactionAction.REPLY_PRIVATELY)
     }
 
     if (menuState.shouldShowEditAction()) {
