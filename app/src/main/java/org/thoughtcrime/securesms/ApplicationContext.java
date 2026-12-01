@@ -253,7 +253,7 @@ public class ApplicationContext extends Application implements AppForegroundObse
               .addNonBlocking(BackupRepository::maybeFixAnyDanglingUploadProgress)
               .addNonBlocking(InAppPaymentsRepository::recoverAbandonedPayments)
               .addPostRender(() -> AppDependencies.getDeletedCallEventManager().scheduleIfNecessary())
-              .addPostRender(() -> RateLimitUtil.retryAllRateLimitedMessages(this))
+              .addPostRender(() -> RateLimitUtil.retryAllRateLimitedMessages())
               .addPostRender(this::initializeExpiringMessageManager)
               .addPostRender(this::initializeTrimThreadsByDateManager)
               .addPostRender(RefreshSvrCredentialsJob::enqueueIfNecessary)

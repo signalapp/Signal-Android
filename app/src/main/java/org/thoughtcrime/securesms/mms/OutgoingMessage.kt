@@ -241,19 +241,12 @@ data class OutgoingMessage(
      */
     @JvmStatic
     fun groupUpdateMessage(threadRecipient: Recipient, update: GV2UpdateDescription, sentTimeMillis: Long, isSelfGroupAdd: Boolean): OutgoingMessage {
-      val messageExtras = MessageExtras(gv2UpdateDescription = update)
-      val groupContext = MessageGroupContext(update.gv2ChangeDescription!!)
-
-      return OutgoingMessage(
+      return groupUpdateMessage(
         threadRecipient = threadRecipient,
+        groupContext = MessageGroupContext(update.gv2ChangeDescription!!),
         sentTimeMillis = sentTimeMillis,
-        messageGroupContext = groupContext,
-        isGroup = true,
-        isGroupUpdate = true,
-        isSecure = true,
-        messageExtras = messageExtras,
-        isSelfGroupAdd = isSelfGroupAdd,
-        isUrgent = !GroupV2UpdateMessageUtil.isJustATimerChange(groupContext)
+        messageExtras = MessageExtras(gv2UpdateDescription = update),
+        isSelfGroupAdd = isSelfGroupAdd
       )
     }
 
@@ -264,29 +257,23 @@ data class OutgoingMessage(
     fun groupUpdateMessage(
       threadRecipient: Recipient,
       groupContext: MessageGroupContext,
-      avatar: List<Attachment> = emptyList(),
       sentTimeMillis: Long,
-      expiresIn: Long = 0L,
-      viewOnce: Boolean = false,
-      quote: QuoteModel? = null,
-      contacts: List<Contact> = emptyList(),
-      previews: List<LinkPreview> = emptyList(),
-      mentions: List<Mention> = emptyList()
+      messageExtras: MessageExtras? = null,
+      isSelfGroupAdd: Boolean = false,
+      networkFailures: Set<NetworkFailure> = emptySet(),
+      mismatches: Set<IdentityKeyMismatch> = emptySet()
     ): OutgoingMessage {
       return OutgoingMessage(
         threadRecipient = threadRecipient,
+        sentTimeMillis = sentTimeMillis,
+        messageGroupContext = groupContext,
         isGroup = true,
         isGroupUpdate = true,
-        messageGroupContext = groupContext,
-        attachments = avatar,
-        sentTimeMillis = sentTimeMillis,
-        expiresIn = expiresIn,
-        isViewOnce = viewOnce,
-        outgoingQuote = quote,
-        sharedContacts = contacts,
-        linkPreviews = previews,
-        mentions = mentions,
         isSecure = true,
+        messageExtras = messageExtras,
+        isSelfGroupAdd = isSelfGroupAdd,
+        networkFailures = networkFailures,
+        identityKeyMismatches = mismatches,
         isUrgent = !GroupV2UpdateMessageUtil.isJustATimerChange(groupContext)
       )
     }

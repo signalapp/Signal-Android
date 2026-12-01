@@ -140,6 +140,18 @@ class JobControllerTest {
   }
 
   @Test
+  fun `getJobSpecs returns specs for known ids and skips unknown ones`() {
+    val job1Spec = createJobSpec("job-1", "TestFactory")
+    every { jobStorage.getJobSpec("job-1") } returns job1Spec
+    every { jobStorage.getJobSpec("missing") } returns null
+
+    val result = jobController.getJobSpecs(listOf("job-1", "missing"))
+
+    assertThat(result).isEqualTo(listOf(job1Spec))
+    verify(exactly = 0) { jobStorage.getAllMatchingFilter(any()) }
+  }
+
+  @Test
   fun `cancelJob handles unknown job`() {
     // Given
     every { jobStorage.getJobSpec("unknown-job") } returns null

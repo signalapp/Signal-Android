@@ -10,6 +10,7 @@ import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.jobs.MultiDeviceDeleteSyncJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.ratelimit.RateLimitUtil
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.sms.MessageSender
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
@@ -152,6 +153,10 @@ object DeleteDialog {
       }
 
       MultiDeviceDeleteSyncJob.enqueueMessageDeletes(messageRecords)
+
+      if (messageRecords.any { it.isOutgoing && it.isPending }) {
+        RateLimitUtil.unblockSendJobsForDeletedMessages()
+      }
 
       return threadDeleted
     }

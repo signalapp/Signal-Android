@@ -3046,14 +3046,10 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
         OutgoingMessage.groupUpdateMessage(
           threadRecipient = threadRecipient,
           groupContext = if (messageExtras != null) MessageGroupContext(messageExtras, MessageTypes.isGroupV2(outboxType)) else MessageGroupContext(body, MessageTypes.isGroupV2(outboxType)),
-          avatar = attachments,
           sentTimeMillis = timestamp,
-          expiresIn = 0,
-          viewOnce = false,
-          quote = quote,
-          contacts = contacts,
-          previews = previews,
-          mentions = mentions
+          messageExtras = messageExtras,
+          networkFailures = networkFailures,
+          mismatches = mismatches
         )
       } else if (MessageTypes.isExpirationTimerUpdate(outboxType)) {
         OutgoingMessage.expirationUpdateMessage(
@@ -5755,6 +5751,23 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       .exists(TABLE_NAME)
       .where("$ID = ?", messageRecord.id)
       .run()
+  }
+
+  /**
+   * @return the subset of [messageIds] that still have a row in the message table.
+   */
+  fun checkMessagesStillExist(messageIds: Collection<Long>): Set<Long> {
+    if (messageIds.isEmpty()) {
+      return emptySet()
+    }
+
+    val query = SqlUtil.buildFastCollectionQuery(ID, messageIds)
+    return readableDatabase
+      .select(ID)
+      .from(TABLE_NAME)
+      .where(query.where, query.whereArgs)
+      .run()
+      .readToSet { it.requireLong(ID) }
   }
 
   fun messageExists(sentTimestamp: Long, author: RecipientId): Boolean {

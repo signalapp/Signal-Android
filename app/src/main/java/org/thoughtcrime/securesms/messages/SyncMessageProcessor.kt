@@ -309,7 +309,7 @@ object SyncMessageProcessor {
 
       if (SignalStore.rateLimit.needsRecaptcha()) {
         log(envelope.clientTimestamp!!, "Got a sent transcript while in reCAPTCHA mode. Assuming we're good to message again.")
-        RateLimitUtil.retryAllRateLimitedMessages(context)
+        RateLimitUtil.retryAllRateLimitedMessages()
       }
 
       SignalStore.misc.lastSyncMessageSeenTimeMs = System.currentTimeMillis()

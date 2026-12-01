@@ -27,6 +27,7 @@ import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
 import org.signal.storageservice.storage.protos.groups.local.DecryptedString
 import org.thoughtcrime.securesms.database.MessageTable.InsertResult
+import org.thoughtcrime.securesms.database.documents.NetworkFailure
 import org.thoughtcrime.securesms.database.model.GroupsV2UpdateMessageConverter
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2Context
@@ -513,6 +514,32 @@ class MessageTableTest_groupUpdates {
       members = listOf(member(aliceServiceId).copy(profileKey = byteArrayOf(9, 9).toByteString()), member(bobServiceId)),
       pendingMembers = listOf(pendingMember(davePni))
     )
+  }
+
+  @Test
+  fun `outgoing group update retains network failures`() {
+    val updateContext = groupContext(masterKey = masterKey) {
+      change = groupChange(editor = localAci) {
+        addMember(bobServiceId)
+      }
+    }
+
+    val updateDescription = GV2UpdateDescription(
+      gv2ChangeDescription = updateContext,
+      groupChangeUpdate = GroupsV2UpdateMessageConverter.translateDecryptedChangeUpdate(SignalStore.account.getServiceIds(), updateContext)
+    )
+
+    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(alice, false, ThreadTable.DistributionTypes.DEFAULT)
+    val outgoing = OutgoingMessage.groupUpdateMessage(Recipient.resolved(alice), updateDescription, 1_000L, false)
+    val messageId = sms.insertMessageOutbox(outgoing, threadId).messageId
+
+    assertThat(sms.getOutgoingMessage(messageId).isGroupUpdate, "is a group update").isEqualTo(true)
+    assertThat(sms.getOutgoingMessage(messageId).networkFailures, "no failures initially").isEqualTo(emptySet())
+
+    val failures = setOf(NetworkFailure(bob))
+    sms.setNetworkFailures(messageId, failures)
+
+    assertThat(sms.getOutgoingMessage(messageId).networkFailures, "failures are retained").isEqualTo(failures)
   }
 
   private fun joinUpdateMessage(sentTime: Long, receivedTime: Long): IncomingMessage {

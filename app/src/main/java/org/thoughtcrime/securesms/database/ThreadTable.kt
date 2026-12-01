@@ -25,6 +25,7 @@ import org.signal.core.util.JsonUtils
 import org.signal.core.util.JsonUtils.SaneJSONObject
 import org.signal.core.util.LRUCache
 import org.signal.core.util.Stopwatch
+import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import org.signal.core.util.or
 import org.signal.core.util.readToList
@@ -73,6 +74,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.SlideDeck
 import org.thoughtcrime.securesms.mms.StickerSlide
 import org.thoughtcrime.securesms.notifications.v2.ConversationId
+import org.thoughtcrime.securesms.ratelimit.RateLimitUtil
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientCreator
 import org.thoughtcrime.securesms.recipients.RecipientIds
@@ -101,6 +103,7 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
 
   companion object {
     private val TAG = Log.tag(ThreadTable::class.java)
+    private const val UNBLOCK_SEND_JOBS_DEDUPE_KEY = "unblock-send-jobs-for-deleted-messages"
 
     const val TABLE_NAME = "thread"
     const val ID = "_id"
@@ -1487,6 +1490,9 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
 
     Log.d(TAG, "[deleteConversations] Enqueue jobs and notify listeners")
     DeleteAbandonedAttachmentsJob.enqueue()
+    writableDatabase.runPostSuccessfulTransaction(UNBLOCK_SEND_JOBS_DEDUPE_KEY) {
+      SignalExecutors.BOUNDED.execute { RateLimitUtil.unblockSendJobsForDeletedMessages() }
+    }
 
     if (syncThreadDeletes) {
       MultiDeviceDeleteSyncJob.enqueueThreadDeletes(addressableMessages, isFullDelete = true)

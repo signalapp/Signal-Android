@@ -312,6 +312,15 @@ public class JobManager implements ConstraintObserver.Notifier {
   }
 
   /**
+   * Gets the full {@link JobSpec} for each still enqueued job id. Unlike {@link #find(Predicate)}, this only loads the requested jobs instead of every job.
+   */
+  @WorkerThread
+  public @NonNull List<JobSpec> getJobSpecs(@NonNull Collection<String> ids) {
+    waitUntilInitialized();
+    return jobController.getJobSpecs(ids);
+  }
+
+  /**
    * Runs the specified job synchronously. Beware: All normal dependencies are respected, meaning
    * you must take great care where you call this. It could take a very long time to complete!
    *
