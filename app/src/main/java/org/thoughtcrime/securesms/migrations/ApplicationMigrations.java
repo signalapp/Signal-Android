@@ -223,9 +223,10 @@ public class ApplicationMigrations {
     static final int MEDIA_OVERVIEW_INDEXES        = 178;
     static final int REPLY_PRIVATELY_CAPABILITY    = 179;
     static final int REMOVE_DELETE_CAPABILITY      = 180;
+    static final int THREAD_MEDIA_INDEX            = 181;
   }
 
-  public static final int CURRENT_VERSION = 180;
+  public static final int CURRENT_VERSION = 181;
 
   /**
    * This *must* be called after the {@link JobManager} has been instantiated, but *before* the call
@@ -1042,6 +1043,10 @@ public class ApplicationMigrations {
 
     if (lastSeenVersion < Version.REMOVE_DELETE_CAPABILITY) {
       jobs.put(Version.REMOVE_DELETE_CAPABILITY, new AttributesMigrationJob());
+    }
+
+    if (lastSeenVersion < Version.THREAD_MEDIA_INDEX) {
+      jobs.put(Version.THREAD_MEDIA_INDEX, new DatabaseMigrationJob());
     }
 
     return jobs;

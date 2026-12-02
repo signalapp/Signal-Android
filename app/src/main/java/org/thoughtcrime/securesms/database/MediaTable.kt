@@ -28,7 +28,6 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
     const val ALL_THREADS = -1
     private const val THREAD_RECIPIENT_ID = "THREAD_RECIPIENT_ID"
     const val MEDIA_MESSAGE_ID = "media_message_id"
-    private const val THREAD_MESSAGE_ID = "thread_message_id"
 
     /** Projection used for most queries. Only [linkMediaQuery] rows carry link previews. */
     private const val MEDIA_QUERY_PROJECTION = """
@@ -88,8 +87,9 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
       """
 
     /**
-     * The same join, but driven from the message thread/date index so a single-thread query ordered by
-     * date_received streams rows in index order and LIMIT/OFFSET can stop early instead of sorting the whole gallery.
+     * The same join, but driven from the message thread/date index so a single-thread query ordered by date_received
+     * streams rows in index order and LIMIT/OFFSET can stop early instead of sorting the whole gallery. The index
+     * covers the message conditions, so messages without attachments are skipped without reading their rows.
      */
     private const val MEDIA_QUERY_TABLES_BY_THREAD_DATE = """
         ${MessageTable.TABLE_NAME} INDEXED BY ${MessageTable.INDEX_THREAD_STORY_SCHEDULED_DATE_LATEST_REVISION_ID}
@@ -121,6 +121,28 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
         (${MessageTable.LINK_PREVIEWS} IS NOT NULL AND ${AttachmentTable.CONTENT_TYPE} LIKE 'image/%')
       """
 
+    /**
+     * NOT [LINK_PREVIEW_THUMBNAIL_CONDITION], but checks for the message in the link preview index instead of reading
+     * its row. Only valid alongside [MEDIA_QUERY_CONDITIONS], which match the rest of that index's conditions.
+     */
+    private const val NOT_LINK_PREVIEW_THUMBNAIL_CONDITION = """
+        NOT (
+          ${AttachmentTable.CONTENT_TYPE} LIKE 'image/%' AND
+          EXISTS (
+            SELECT 1 FROM ${MessageTable.TABLE_NAME} AS link_message INDEXED BY ${MessageTable.INDEX_LINK_PREVIEW_DATE}
+            WHERE
+              link_message.${MessageTable.DATE_RECEIVED} = ${MessageTable.TABLE_NAME}.${MessageTable.DATE_RECEIVED} AND
+              link_message.${MessageTable.THREAD_ID} = ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID} AND
+              link_message.${MessageTable.ID} = ${MessageTable.TABLE_NAME}.${MessageTable.ID} AND
+              link_message.${MessageTable.LINK_PREVIEWS} IS NOT NULL AND
+              link_message.${MessageTable.STORY_TYPE} = 0 AND
+              link_message.${MessageTable.SCHEDULED_DATE} < 0 AND
+              link_message.${MessageTable.LATEST_REVISION_ID} IS NULL AND
+              link_message.${MessageTable.VIEW_ONCE} = 0
+          )
+        )
+      """
+
     /** Attachments taking up local storage. The all-chats overview is opened from storage management, so it only lists these. */
     private const val STORED_LOCALLY_CONDITION = "${AttachmentTable.TABLE_NAME}.${AttachmentTable.DATA_FILE} IS NOT NULL"
 
@@ -138,7 +160,7 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
     private const val GALLERY_TYPE_CONDITIONS = """
         ${AttachmentTable.CONTENT_TYPE} NOT LIKE 'image/svg%' AND
         (${AttachmentTable.CONTENT_TYPE} LIKE 'image/%' OR ${AttachmentTable.CONTENT_TYPE} LIKE 'video/%') AND
-        NOT $LINK_PREVIEW_THUMBNAIL_CONDITION
+        $NOT_LINK_PREVIEW_THUMBNAIL_CONDITION
       """
   }
 
@@ -403,7 +425,7 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
         $source AND
         ${availabilityCondition(threadId)} AND
         ${AttachmentTable.CONTENT_TYPE} NOT LIKE 'text/x-signal-plain' AND
-        NOT $LINK_PREVIEW_THUMBNAIL_CONDITION AND
+        $NOT_LINK_PREVIEW_THUMBNAIL_CONDITION AND
         $MEDIA_QUERY_CONDITIONS
       """
 
@@ -445,27 +467,13 @@ class MediaTable internal constructor(context: Context?, databaseHelper: SignalD
     }
   }
 
-  /**
-   * Like [mediaSource], but walks the thread's message ids from the index alone and only reads the
-   * message rows that have an attachment. Much cheaper for a count in a thread with mostly text, but
-   * rows come out unordered, so pages keep using [mediaSource].
-   */
+  /** The FROM and WHERE clause for counting what [mediaSource] would page through. */
   private fun countSource(threadId: Long): String {
-    if (threadId == ALL_THREADS.toLong()) {
-      return "$MEDIA_QUERY_TABLES WHERE ${threadSubqueryFilter(threadId)}"
+    return if (threadId == ALL_THREADS.toLong()) {
+      "$MEDIA_QUERY_TABLES WHERE ${threadSubqueryFilter(threadId)}"
+    } else {
+      "$MEDIA_QUERY_TABLES_BY_THREAD_DATE WHERE ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID} = $threadId"
     }
-
-    return """
-      (
-        SELECT ${MessageTable.ID} AS $THREAD_MESSAGE_ID
-        FROM ${MessageTable.TABLE_NAME} INDEXED BY ${MessageTable.INDEX_THREAD_STORY_SCHEDULED_DATE_LATEST_REVISION_ID}
-        WHERE ${MessageTable.THREAD_ID} = $threadId
-      )
-      CROSS JOIN ${AttachmentTable.TABLE_NAME} ON ${AttachmentTable.TABLE_NAME}.${AttachmentTable.MESSAGE_ID} = $THREAD_MESSAGE_ID
-      CROSS JOIN ${MessageTable.TABLE_NAME} ON ${MessageTable.TABLE_NAME}.${MessageTable.ID} = $THREAD_MESSAGE_ID
-      LEFT JOIN ${ThreadTable.TABLE_NAME} ON ${ThreadTable.TABLE_NAME}.${ThreadTable.ID} = ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID}
-      WHERE ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID} = $threadId
-    """
   }
 
   private fun count(query: String, args: Array<String>?): Int {
