@@ -36,10 +36,19 @@ class GroupChangeDeleteDataTest {
 
   @Test
   fun `peer delete data from the editor is applied to removed members`() {
-    val result = GroupChangeDeleteData.applyFromPeer(removalChange, editor, GroupContextV2.DeleteData(memberAcis = listOf(member1.toByteString())))
+    val result = GroupChangeDeleteData.applyFromPeer(removalChange, editor, GroupContextV2.DeleteData(memberAcis = listOf(member1.toByteString())), isCapable = true)
 
     assertThat(result.deleteMembersDeleteData).isEqualTo(listOf(member1.toByteString()))
     assertThat(result.terminateGroupDeleteData).isFalse()
+  }
+
+  @Test
+  fun `peer delete data is ignored when not capable`() {
+    val removal = GroupChangeDeleteData.applyFromPeer(removalChange, editor, GroupContextV2.DeleteData(memberAcis = listOf(member1.toByteString())), isCapable = false)
+    val terminate = GroupChangeDeleteData.applyFromPeer(terminateChange, editor, GroupContextV2.DeleteData(terminate = true), isCapable = false)
+
+    assertThat(removal.deleteMembersDeleteData).isEmpty()
+    assertThat(terminate.terminateGroupDeleteData).isFalse()
   }
 
   @Test
@@ -58,7 +67,7 @@ class GroupChangeDeleteDataTest {
 
   @Test
   fun `peer terminate delete data from the editor is applied`() {
-    val result = GroupChangeDeleteData.applyFromPeer(terminateChange, editor, GroupContextV2.DeleteData(terminate = true))
+    val result = GroupChangeDeleteData.applyFromPeer(terminateChange, editor, GroupContextV2.DeleteData(terminate = true), isCapable = true)
 
     assertThat(result.terminateGroupDeleteData).isTrue()
   }
