@@ -12,6 +12,7 @@ import android.net.wifi.WifiManager;
 import android.net.wifi.WpsInfo;
 import android.net.wifi.p2p.WifiP2pConfig;
 import android.net.wifi.p2p.WifiP2pDevice;
+import android.net.wifi.p2p.WifiP2pDeviceList;
 import android.net.wifi.p2p.WifiP2pInfo;
 import android.net.wifi.p2p.WifiP2pManager;
 import android.net.wifi.p2p.nsd.WifiP2pDnsSdServiceInfo;
@@ -29,9 +30,15 @@ import androidx.core.content.ContextCompat;
 import org.signal.core.util.ThreadUtil;
 import org.signal.core.util.concurrent.SignalExecutors;
 import org.signal.core.util.logging.Log;
+import org.signal.core.util.logging.Scrubber;
 import org.signal.devicetransfer.WifiDirectUnavailableException.Reason;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -47,6 +54,8 @@ public final class WifiDirect {
 
   private static final IntentFilter intentFilter = new IntentFilter() {{
     addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION);
+    addAction(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION);
+    addAction(WifiP2pManager.WIFI_P2P_DISCOVERY_CHANGED_ACTION);
   }};
 
   private static final String  EXTRA_INFO_PLACEHOLDER    = "%%EXTRA_INFO%%";
@@ -126,7 +135,7 @@ public final class WifiDirect {
       throw new WifiDirectUnavailableException(Reason.WIFI_P2P_MANAGER);
     }
 
-    wifiDirectCallbacks = new WifiDirectCallbacks(connectionListener);
+    wifiDirectCallbacks = new WifiDirectCallbacks(connectionListener, () -> SignalExecutors.BOUNDED.execute(this::rediscoverServices));
     channel             = manager.initialize(context, wifiDirectCallbacksHandler.getLooper(), wifiDirectCallbacks);
     if (channel == null) {
       Log.i(TAG, "Unable to initialize channel");
@@ -248,6 +257,10 @@ public final class WifiDirect {
 
     manager.setDnsSdResponseListeners(channel, serviceListener, txtListener);
 
+    SyncActionListener discoverPeersListener = new SyncActionListener("client discover peers", SAFE_FOR_LONG_AWAIT_TIMEOUT);
+    manager.discoverPeers(channel, discoverPeersListener);
+    discoverPeersListener.successful();
+
     serviceRequest = WifiP2pDnsSdServiceRequest.newInstance();
 
     SyncActionListener addServiceListener = new SyncActionListener("add service request", SAFE_FOR_LONG_AWAIT_TIMEOUT);
@@ -261,6 +274,16 @@ public final class WifiDirect {
       serviceRequest = null;
       throw new WifiDirectUnavailableException(Reason.SERVICE_DISCOVERY_START);
     }
+  }
+
+  @SuppressLint("MissingPermission")
+  private synchronized void rediscoverServices() {
+    if (isNotInitialized() || serviceRequest == null) {
+      return;
+    }
+
+    Log.i(TAG, "New service capable peer, requesting services again");
+    manager.discoverServices(channel, LoggingActionListener.message("rediscover services"));
   }
 
   /**
@@ -372,15 +395,44 @@ public final class WifiDirect {
     return null;
   }
 
+  @VisibleForTesting
+  static @NonNull String describePeers(@NonNull Collection<WifiP2pDevice> devices) {
+    List<String> descriptions = new ArrayList<>(devices.size());
+    for (WifiP2pDevice device : devices) {
+      descriptions.add("{name: " + Scrubber.hashForLog(device.deviceName != null ? device.deviceName : "") +
+                       ", status: " + describeStatus(device.status) +
+                       ", service_discovery: " + device.isServiceDiscoveryCapable() +
+                       ", group_owner: " + device.isGroupOwner() +
+                       ", type: " + device.primaryDeviceType + "}");
+    }
+    Collections.sort(descriptions);
+    return "count: " + devices.size() + " " + descriptions;
+  }
+
+  private static @NonNull String describeStatus(int status) {
+    switch (status) {
+      case WifiP2pDevice.CONNECTED:   return "CONNECTED";
+      case WifiP2pDevice.INVITED:     return "INVITED";
+      case WifiP2pDevice.FAILED:      return "FAILED";
+      case WifiP2pDevice.AVAILABLE:   return "AVAILABLE";
+      case WifiP2pDevice.UNAVAILABLE: return "UNAVAILABLE";
+      default:                        return "UNKNOWN(" + status + ")";
+    }
+  }
+
   private interface ManagerRetry {
     void call(@NonNull WifiP2pManager.Channel a, @NonNull WifiP2pManager.ActionListener b);
   }
 
   private static class WifiDirectCallbacks extends BroadcastReceiver implements WifiP2pManager.ChannelListener {
     private WifiDirectConnectionListener connectionListener;
+    private final Runnable               onNewServicePeer;
+    private final Set<String>            servicePeerAddresses = new HashSet<>();
+    private String                       lastPeersDescription;
 
-    public WifiDirectCallbacks(@NonNull WifiDirectConnectionListener connectionListener) {
+    public WifiDirectCallbacks(@NonNull WifiDirectConnectionListener connectionListener, @NonNull Runnable onNewServicePeer) {
       this.connectionListener = connectionListener;
+      this.onNewServicePeer   = onNewServicePeer;
     }
 
     public void clearConnectionListener() {
@@ -402,6 +454,28 @@ public final class WifiDirect {
           if (listener != null) {
             listener.onConnectionChanged(networkInfo);
           }
+        } else if (WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION.equals(action)) {
+          WifiP2pDeviceList         deviceList = intent.getParcelableExtra(WifiP2pManager.EXTRA_P2P_DEVICE_LIST);
+          Collection<WifiP2pDevice> devices    = deviceList != null ? deviceList.getDeviceList() : Collections.emptyList();
+          String                    peers      = describePeers(devices);
+          if (!peers.equals(lastPeersDescription)) {
+            lastPeersDescription = peers;
+            Log.i(TAG, "Peers changed, " + peers);
+          }
+
+          boolean newServicePeer = false;
+          for (WifiP2pDevice device : devices) {
+            if (device.isServiceDiscoveryCapable() && device.status == WifiP2pDevice.AVAILABLE && servicePeerAddresses.add(device.deviceAddress)) {
+              newServicePeer = true;
+            }
+          }
+
+          if (newServicePeer) {
+            onNewServicePeer.run();
+          }
+        } else if (WifiP2pManager.WIFI_P2P_DISCOVERY_CHANGED_ACTION.equals(action)) {
+          int state = intent.getIntExtra(WifiP2pManager.EXTRA_DISCOVERY_STATE, -1);
+          Log.i(TAG, "Peer discovery " + (state == WifiP2pManager.WIFI_P2P_DISCOVERY_STARTED ? "started" : state == WifiP2pManager.WIFI_P2P_DISCOVERY_STOPPED ? "stopped" : "unknown(" + state + ")"));
         }
       }
     }

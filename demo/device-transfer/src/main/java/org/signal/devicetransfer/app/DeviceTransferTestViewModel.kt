@@ -67,6 +67,9 @@ class DeviceTransferTestViewModel(
           _actions.send(DeviceTransferTestAction.RequestPermissions(missing))
         }
       }
+      DeviceTransferTestEvent.OpenAppSettingsClicked -> {
+        _actions.send(DeviceTransferTestAction.OpenAppSettings)
+      }
       is DeviceTransferTestEvent.PayloadSizeSelected -> {
         _state.update { it.copy(payloadSize = event.size) }
       }
@@ -108,7 +111,12 @@ class DeviceTransferTestViewModel(
   }
 
   private fun refreshReadiness() {
-    _state.update { it.copy(readiness = repository.getReadiness()) }
+    val previous = _state.value.readiness
+    val readiness = repository.getReadiness()
+    if (readiness.wifiDirectPermissionGranted != previous.wifiDirectPermissionGranted || readiness.wifiDirectAppOpMode != previous.wifiDirectAppOpMode || readiness.availability != previous.availability) {
+      log("Permission granted: ${readiness.wifiDirectPermissionGranted}, app-op: ${readiness.wifiDirectAppOpMode}, availability: ${readiness.availability}")
+    }
+    _state.update { it.copy(readiness = readiness) }
   }
 
   private fun startRole(role: Role) {

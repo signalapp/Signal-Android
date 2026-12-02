@@ -10,11 +10,16 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
 import org.signal.core.util.logging.AndroidLogger
 import org.signal.core.util.logging.Log
+import org.signal.core.util.logging.Scrubber
+import java.security.SecureRandom
 
 class DeviceTransferApplication : Application() {
   override fun onCreate() {
     super.onCreate()
     Log.initialize(AndroidLogger)
+
+    val logHmacKey = ByteArray(32).also { SecureRandom().nextBytes(it) }
+    Scrubber.identifierHmacKeyProvider = { logHmacKey }
 
     val channel = NotificationChannelCompat.Builder(DeviceTransferTestRepository.NOTIFICATION_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
       .setName("Device transfer")

@@ -5,7 +5,10 @@
 
 package org.signal.devicetransfer.app
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
       CollectActions(viewModel.actions) { action ->
         when (action) {
           is DeviceTransferTestAction.RequestPermissions -> permissionLauncher.launch(action.permissions.toTypedArray())
+          DeviceTransferTestAction.OpenAppSettings -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
         }
       }
 

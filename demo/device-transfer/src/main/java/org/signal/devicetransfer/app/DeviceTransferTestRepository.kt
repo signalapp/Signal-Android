@@ -6,6 +6,7 @@
 package org.signal.devicetransfer.app
 
 import android.Manifest
+import android.app.AppOpsManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Process
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
@@ -44,6 +46,7 @@ class DeviceTransferTestRepository(context: Context) {
       availability = WifiDirect.getAvailability(context),
       usesNearbyPermission = Build.VERSION.SDK_INT >= 33,
       wifiDirectPermissionGranted = isGranted(WifiDirect.requiredPermission()),
+      wifiDirectAppOpMode = appOpMode(WifiDirect.requiredPermission()),
       notificationPermissionGranted = NotificationManagerCompat.from(context).areNotificationsEnabled(),
       wifiEnabled = ContextCompat.getSystemService(context, WifiManager::class.java)?.isWifiEnabled == true,
       locationEnabled = ContextCompat.getSystemService(context, LocationManager::class.java)?.let { LocationManagerCompat.isLocationEnabled(it) } == true
@@ -89,6 +92,22 @@ class DeviceTransferTestRepository(context: Context) {
 
   private fun isGranted(permission: String): Boolean {
     return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+  }
+
+  private fun appOpMode(permission: String): String? {
+    if (Build.VERSION.SDK_INT < 29) {
+      return null
+    }
+    val op = AppOpsManager.permissionToOp(permission) ?: return null
+    val appOps = ContextCompat.getSystemService(context, AppOpsManager::class.java) ?: return null
+    return when (val mode = appOps.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)) {
+      AppOpsManager.MODE_ALLOWED -> "allowed"
+      AppOpsManager.MODE_IGNORED -> "ignored"
+      AppOpsManager.MODE_ERRORED -> "errored"
+      AppOpsManager.MODE_DEFAULT -> "default"
+      AppOpsManager.MODE_FOREGROUND -> "foreground"
+      else -> "unknown ($mode)"
+    }
   }
 
   private fun notificationData(): TransferNotificationData {

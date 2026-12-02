@@ -94,6 +94,7 @@ private fun LazyListScope.readinessSection(readiness: Readiness, onEvent: (Devic
       "Fine location permission"
     }
     GrantedRow(permissionLabel, readiness.wifiDirectPermissionGranted)
+    Rows.TextRow(text = "$permissionLabel app-op", label = readiness.wifiDirectAppOpMode ?: "-")
     GrantedRow("Notification permission", readiness.notificationPermissionGranted)
     YesNoRow("Wi-Fi enabled", readiness.wifiEnabled)
     YesNoRow("Location services enabled", readiness.locationEnabled)
@@ -105,6 +106,13 @@ private fun LazyListScope.readinessSection(readiness: Readiness, onEvent: (Devic
       ) {
         Text(text = "Grant permissions")
       }
+    }
+
+    Buttons.MediumTonal(
+      onClick = { onEvent(DeviceTransferTestEvent.OpenAppSettingsClicked) },
+      modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+    ) {
+      Text(text = "Open app settings")
     }
   }
 }

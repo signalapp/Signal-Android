@@ -47,7 +47,7 @@ final class DeviceTransferServer implements Handler.Callback {
   private static final int NETWORK_CONNECTION_CHANGED = 6;
   private static final int REFRESH_DISCOVERY          = 7;
 
-  private static final long REFRESH_DISCOVERY_INTERVAL = TimeUnit.SECONDS.toMillis(30);
+  private static final long REFRESH_DISCOVERY_INTERVAL = TimeUnit.SECONDS.toMillis(60);
 
   private       NetworkServerThread         serverThread;
   private       HandlerThread               commandAndControlThread;

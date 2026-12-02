@@ -29,12 +29,14 @@ data class DeviceTransferTestState(
 
   /**
    * What the device needs for Wi-Fi Direct. [usesNearbyPermission] is true on API 33+, where the
-   * nearby Wi-Fi devices permission replaces fine location.
+   * nearby Wi-Fi devices permission replaces fine location. [wifiDirectAppOpMode] is the app-op backing
+   * that permission, which can disagree with the permission grant.
    */
   data class Readiness(
     val availability: WifiDirect.AvailableStatus? = null,
     val usesNearbyPermission: Boolean = true,
     val wifiDirectPermissionGranted: Boolean = false,
+    val wifiDirectAppOpMode: String? = null,
     val notificationPermissionGranted: Boolean = false,
     val wifiEnabled: Boolean = false,
     val locationEnabled: Boolean = false

@@ -54,6 +54,8 @@ final class DeviceTransferClient implements Handler.Callback {
   private static final int SET_VERIFIED               = 8;
   private static final int NETWORK_CONNECTION_CHANGED = 9;
 
+  private static final long AUTO_RESTART_INTERVAL = TimeUnit.SECONDS.toMillis(30);
+
   private final Context                     context;
   private       int                         remotePort;
   private       HandlerThread               commandAndControlThread;
@@ -228,7 +230,7 @@ final class DeviceTransferClient implements Handler.Callback {
       wifiDirect.discoverService();
       Log.i(TAG, "Started service discovery, searching for service...");
       update(TransferStatus.discovery());
-      handler.postDelayed(autoRestart, TimeUnit.SECONDS.toMillis(15));
+      handler.postDelayed(autoRestart, AUTO_RESTART_INTERVAL);
     } catch (WifiDirectUnavailableException e) {
       Log.e(TAG, e);
       internalShutdown();

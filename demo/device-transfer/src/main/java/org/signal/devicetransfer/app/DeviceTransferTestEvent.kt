@@ -15,6 +15,8 @@ sealed interface DeviceTransferTestEvent {
 
   data object GrantPermissionsClicked : DeviceTransferTestEvent
 
+  data object OpenAppSettingsClicked : DeviceTransferTestEvent
+
   data class PayloadSizeSelected(val size: DeviceTransferTestState.PayloadSize) : DeviceTransferTestEvent
 
   data object StartServerClicked : DeviceTransferTestEvent
