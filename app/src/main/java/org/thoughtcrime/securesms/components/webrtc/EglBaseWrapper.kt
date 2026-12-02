@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.components.webrtc
 import android.opengl.EGL14
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.components.webrtc.EglBaseWrapper.Companion.acquireEglBase
+import org.thoughtcrime.securesms.components.webrtc.EglBaseWrapper.Companion.pinRootEglBase
 import org.thoughtcrime.securesms.components.webrtc.EglBaseWrapper.Companion.releaseEglBase
 import org.webrtc.EglBase
 import org.webrtc.EglBase10
@@ -20,15 +21,18 @@ private val TAG = Log.tag(EglBaseWrapper::class.java)
  * Must use [acquireEglBase] to get a valid instance to an [EglBaseWrapper] for use in calling.
  * The instance returned may be shared across calls. Call [releaseEglBase] when it is no longer
  * required. When the wrapper has no others are using it, it will be properly released (a la reference counting).
+ *
+ * Once [pinRootEglBase] has been called, [acquireEglBase] hands out that pinned root instead, and the
+ * release calls only drop holders. The root itself is never released.
 */
-class EglBaseWrapper private constructor(val eglBase: EglBase?) {
+class EglBaseWrapper private constructor(val eglBase: EglBase?, private val pinned: Boolean) {
 
   private val lock: Lock = ReentrantLock()
 
   @Volatile
   private var isReleased: Boolean = false
 
-  constructor() : this(null)
+  constructor() : this(null, false)
 
   fun require(): EglBase = requireNotNull(eglBase)
 
@@ -61,7 +65,7 @@ class EglBaseWrapper private constructor(val eglBase: EglBase?) {
   }
 
   private fun releaseEglBase() {
-    if (isReleased || eglBase == null) {
+    if (pinned || isReleased || eglBase == null) {
       return
     }
 
@@ -78,12 +82,27 @@ class EglBaseWrapper private constructor(val eglBase: EglBase?) {
   companion object {
     const val OUTGOING_PLACEHOLDER: String = "OUTGOING_PLACEHOLDER"
 
+    private var rootEglBaseWrapper: EglBaseWrapper? = null
     private var eglBaseWrapper: EglBaseWrapper? = null
     private val holders: MutableSet<Any> = mutableSetOf()
 
+    /**
+     * Creates (once) the process-lifetime root [EglBaseWrapper]. It is never released, and
+     * [acquireEglBase] hands it out so every user shares its EGL context.
+     */
     @JvmStatic
+    @Synchronized
+    fun pinRootEglBase(): EglBaseWrapper {
+      val root: EglBaseWrapper = rootEglBaseWrapper ?: EglBaseWrapper(EglBase.create(), true)
+      rootEglBaseWrapper = root
+      Log.d(TAG, "Pinned root EGL $root")
+      return root
+    }
+
+    @JvmStatic
+    @Synchronized
     fun acquireEglBase(holder: Any): EglBaseWrapper {
-      val eglBase: EglBaseWrapper = eglBaseWrapper ?: EglBaseWrapper(EglBase.create())
+      val eglBase: EglBaseWrapper = eglBaseWrapper ?: rootEglBaseWrapper ?: EglBaseWrapper(EglBase.create(), false)
       eglBaseWrapper = eglBase
       holders += holder
       Log.d(TAG, "Acquire EGL $eglBaseWrapper with holder: $holder")
@@ -91,6 +110,7 @@ class EglBaseWrapper private constructor(val eglBase: EglBase?) {
     }
 
     @JvmStatic
+    @Synchronized
     fun releaseEglBase(holder: Any) {
       Log.d(TAG, "Release EGL with holder: $holder")
       holders.remove(holder)
@@ -102,6 +122,7 @@ class EglBaseWrapper private constructor(val eglBase: EglBase?) {
     }
 
     @JvmStatic
+    @Synchronized
     fun replaceHolder(currentHolder: Any, newHolder: Any) {
       if (currentHolder == newHolder) {
         return
@@ -112,6 +133,7 @@ class EglBaseWrapper private constructor(val eglBase: EglBase?) {
     }
 
     @JvmStatic
+    @Synchronized
     fun forceRelease() {
       eglBaseWrapper?.releaseEglBase()
       eglBaseWrapper = null

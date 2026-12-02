@@ -302,6 +302,8 @@ public class ApplicationContext extends Application implements AppForegroundObse
     FcmFetchManager.onForeground(this);
     startAnrDetector();
 
+    SignalExecutors.BOUNDED.execute(AppDependencies::getSignalCallManager);
+
     SignalExecutors.BOUNDED.execute(() -> {
       SealedSenderConstraint.refreshAndRotateIfNeeded();
       BackupRefreshJob.enqueueIfNecessary();

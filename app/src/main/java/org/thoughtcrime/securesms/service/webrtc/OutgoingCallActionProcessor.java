@@ -169,10 +169,6 @@ public class OutgoingCallActionProcessor extends DeviceAwareActionProcessor {
 
     try {
       webRtcInteractor.getCallManager().proceed(activePeer.getCallId(),
-                                                context,
-                                                videoState.getLockableEglBase().require(),
-                                                RingRtcDynamicConfiguration.getAudioConfig(),
-                                                RingRtcDynamicConfiguration.getVideoConfig(),
                                                 videoState.requireLocalSink(),
                                                 callParticipant.getVideoSink(),
                                                 videoState.requireRouter(),
@@ -180,6 +176,7 @@ public class OutgoingCallActionProcessor extends DeviceAwareActionProcessor {
                                                 hideIp,
                                                 NetworkUtil.getCallingDataMode(context),
                                                 AUDIO_LEVELS_INTERVAL,
+                                                RingRtcDynamicConfiguration.getVideoConfig(),
                                                 dredDuration,
                                                 currentState.getCallSetupState(activePeer).isEnableVideoOnCreate(),
                                                 RingRtcDynamicConfiguration.getStatsIntervalSecs());

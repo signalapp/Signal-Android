@@ -78,7 +78,6 @@ public class GroupNetworkUnavailableActionProcessor extends WebRtcActionProcesso
                                                                                 new byte[0],
                                                                                 AUDIO_LEVELS_INTERVAL,
                                                                                 dredDuration,
-                                                                                RingRtcDynamicConfiguration.getAudioConfig(),
                                                                                 RingRtcDynamicConfiguration.getSvcConfig(),
                                                                                 webRtcInteractor.getGroupCallObserver());
 

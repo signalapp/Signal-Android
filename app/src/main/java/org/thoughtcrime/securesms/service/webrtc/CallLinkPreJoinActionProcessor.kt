@@ -82,7 +82,6 @@ class CallLinkPreJoinActionProcessor(
         ByteArray(0),
         AUDIO_LEVELS_INTERVAL,
         dredDuration,
-        RingRtcDynamicConfiguration.getAudioConfig(),
         RingRtcDynamicConfiguration.getSvcConfig(),
         webRtcInteractor.groupCallObserver
       )
