@@ -3602,7 +3602,7 @@ class ConversationFragment :
 
   private fun handleReplyPrivately(conversationMessage: ConversationMessage) {
     val author = conversationMessage.messageRecord.fromRecipient
-    if (!RemoteConfig.internalUser && !author.replyPrivatelyCapability.isSupported) {
+    if (!author.replyPrivatelyCapability.isSupported) {
       Toast.makeText(requireContext(), R.string.ConversationFragment_reply_directly_not_supported, Toast.LENGTH_LONG).show()
       return
     }

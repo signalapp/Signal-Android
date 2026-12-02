@@ -1665,12 +1665,11 @@ object RemoteConfig {
   /** Whether a group message can be replied to privately, in the 1:1 chat with its author. */
   @JvmStatic
   @get:JvmName("replyPrivately")
-  val replyPrivately: Boolean by remoteValue(
+  val replyPrivately: Boolean by remoteBoolean(
     key = "android.replyPrivately",
+    defaultValue = false,
     hotSwappable = true
-  ) { value ->
-    internalUser || value.asBoolean(false)
-  }
+  )
 
   /** Whether admins can choose to delete messages when removing a member or ending a group. */
   val groupDeleteDataSend: Boolean by remoteBoolean(
