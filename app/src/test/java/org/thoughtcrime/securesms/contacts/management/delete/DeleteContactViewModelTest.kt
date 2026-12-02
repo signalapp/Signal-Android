@@ -62,7 +62,7 @@ class DeleteContactViewModelTest {
     coEvery { repository.getDisplayName(recipientId) } returns "Katie Hall"
     coEvery { repository.getDeleteEligibility(recipientId) } returns DeleteEligibility.Eligible
     coEvery { repository.leaveGroups(any()) } returns LeaveGroupsResult.Success
-    coEvery { repository.deleteContactFromDisk(recipientId) } returns DeleteResult.Success
+    coEvery { repository.beginContactDelete(recipientId) } returns DeleteResult.Success
   }
 
   @After
@@ -99,7 +99,7 @@ class DeleteContactViewModelTest {
     viewModel.onEvent(DeleteContactEvent.DeleteClicked)
 
     assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.ConfirmDelete)
-    coVerify(exactly = 0) { repository.deleteContactFromDisk(any()) }
+    coVerify(exactly = 0) { repository.beginContactDelete(any()) }
   }
 
   @Test
@@ -121,7 +121,7 @@ class DeleteContactViewModelTest {
     viewModel.onEvent(DeleteContactEvent.DeleteConfirmed)
 
     coVerify(exactly = 0) { repository.leaveGroups(any()) }
-    coVerify { repository.deleteContactFromDisk(recipientId) }
+    coVerify { repository.beginContactDelete(recipientId) }
     assertThat(actions).containsExactly(DeleteContactAction.ContactDeleted("Katie Hall"))
   }
 
@@ -137,7 +137,7 @@ class DeleteContactViewModelTest {
 
     val groupRecipientIds = listOf(group1.recipientId, group2.recipientId)
     coVerify { repository.leaveGroups(groupRecipientIds) }
-    coVerify { repository.deleteContactFromDisk(recipientId) }
+    coVerify { repository.beginContactDelete(recipientId) }
     assertThat(actions).containsExactly(DeleteContactAction.ContactDeleted("Katie Hall"))
   }
 
@@ -152,7 +152,7 @@ class DeleteContactViewModelTest {
     viewModel.onEvent(DeleteContactEvent.DeleteConfirmed)
 
     assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.NetworkError)
-    coVerify(exactly = 0) { repository.deleteContactFromDisk(any()) }
+    coVerify(exactly = 0) { repository.beginContactDelete(any()) }
   }
 
   @Test
@@ -170,7 +170,7 @@ class DeleteContactViewModelTest {
 
     assertThat(viewModel.state.value.dialog).isEqualTo(Dialog.GroupsRemain(1))
     assertThat(viewModel.state.value.groups.map { it.title }).containsExactly("Photography")
-    coVerify(exactly = 0) { repository.deleteContactFromDisk(any()) }
+    coVerify(exactly = 0) { repository.beginContactDelete(any()) }
   }
 
   @Test
@@ -192,7 +192,7 @@ class DeleteContactViewModelTest {
 
   @Test
   fun `a delete that finds a newly shared group asks to leave it`() = runTest(testDispatcher) {
-    coEvery { repository.deleteContactFromDisk(recipientId) } returns DeleteResult.NotEligible(DeleteEligibility.SharedGroups(listOf(group1)))
+    coEvery { repository.beginContactDelete(recipientId) } returns DeleteResult.NotEligible(DeleteEligibility.SharedGroups(listOf(group1)))
 
     val viewModel = createViewModel()
     val actions = collectActions(viewModel.actions)
@@ -225,7 +225,7 @@ class DeleteContactViewModelTest {
       dialogs += viewModel.state.value.dialog
       LeaveGroupsResult.Success
     }
-    coEvery { repository.deleteContactFromDisk(recipientId) } answers {
+    coEvery { repository.beginContactDelete(recipientId) } answers {
       dialogs += viewModel.state.value.dialog
       DeleteResult.Success
     }

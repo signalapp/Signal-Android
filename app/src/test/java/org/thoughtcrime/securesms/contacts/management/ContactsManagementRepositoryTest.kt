@@ -18,11 +18,14 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import okio.ByteString.Companion.toByteString
 import org.junit.After
@@ -35,7 +38,9 @@ import org.robolectric.annotation.Config
 import org.signal.core.database.SqlUtil
 import org.signal.core.database.exists
 import org.signal.core.database.select
+import org.signal.core.database.withinTransaction
 import org.signal.core.models.ServiceId.ACI
+import org.signal.core.models.ServiceId.PNI
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
@@ -76,6 +81,10 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.Wallpaper
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupManager
+import org.thoughtcrime.securesms.jobmanager.Job
+import org.thoughtcrime.securesms.jobs.ContactDeleteJob
+import org.thoughtcrime.securesms.jobs.MultiDeviceDeleteContactSyncJob
+import org.thoughtcrime.securesms.jobs.protos.ContactDeleteJobData
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.keyvalue.WallpaperValues
 import org.thoughtcrime.securesms.mms.IncomingMessage
@@ -83,8 +92,10 @@ import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
+import org.whispersystems.signalservice.internal.push.SyncMessage
 import java.io.IOException
 import java.security.SecureRandom
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class)
@@ -96,12 +107,15 @@ class ContactsManagementRepositoryTest {
   private val context: Application = ApplicationProvider.getApplicationContext()
   private val repository = ContactsManagementRepository(context)
 
+  private val addedJobs = mutableListOf<Job>()
+
   private lateinit var target: RecipientId
   private lateinit var other: RecipientId
 
   @Before
   fun setUp() {
     mockkStatic(GroupManager::class)
+    every { AppDependencies.jobManager.add(capture(addedJobs)) } just Runs
     target = recipients.createRecipient("Target Person")
     other = recipients.createRecipient("Other Person")
   }
@@ -121,6 +135,22 @@ class ContactsManagementRepositoryTest {
     val group = recipients.createGroup(other)
 
     assertThat(eligibility(group.recipientId)).isEqualTo(DeleteEligibility.NotAContact)
+  }
+
+  @Test
+  fun `someone we only know by phone number cannot be deleted`() {
+    val e164Only = SignalDatabase.recipients.getOrInsertFromE164("+15555550199")
+
+    assertThat(eligibility(e164Only)).isEqualTo(DeleteEligibility.NoServiceId)
+    assertThat(beginDelete(e164Only)).isEqualTo(DeleteResult.NotEligible(DeleteEligibility.NoServiceId))
+    assertThat(addedJobs.filterIsInstance<ContactDeleteJob>()).isEmpty()
+  }
+
+  @Test
+  fun `someone we only know by pni can be deleted`() {
+    val pniOnly = SignalDatabase.recipients.getOrInsertFromServiceId(PNI.from(UUID.randomUUID()))
+
+    assertThat(eligibility(pniOnly)).isEqualTo(DeleteEligibility.Eligible)
   }
 
   @Test
@@ -155,10 +185,11 @@ class ContactsManagementRepositoryTest {
   @Test
   fun `a failure partway through rolls back the whole delete`() {
     recipients.insertIncomingMessage(target)
-    SignalDatabase.writableDatabase.execSQL("CREATE TRIGGER fail_remap BEFORE DELETE ON ${RecipientTable.TABLE_NAME} BEGIN SELECT RAISE(ABORT, 'fail'); END")
+    SignalDatabase.writableDatabase.execSQL("CREATE TRIGGER fail_clear BEFORE UPDATE OF ${RecipientTable.ACI_COLUMN} ON ${RecipientTable.TABLE_NAME} BEGIN SELECT RAISE(ABORT, 'fail'); END")
 
     assertFailure { delete(target) }
-    SignalDatabase.writableDatabase.execSQL("DROP TRIGGER fail_remap")
+    SignalDatabase.writableDatabase.execSQL("DROP TRIGGER fail_clear")
+    finishPendingDeletes()
 
     assertThat(SignalDatabase.recipients.getRecord(target).aci).isNotNull()
     assertThat(SignalDatabase.threads.getThreadIdFor(target)).isNotNull()
@@ -179,7 +210,7 @@ class ContactsManagementRepositoryTest {
     SignalDatabase.groups.create(groupId, "Old group", listOf(target, other), null)
 
     assertThat(eligibility(target)).isEqualTo(DeleteEligibility.Eligible)
-    assertThat(delete(target)).isEqualTo(DeleteResult.Success)
+    assertThat(delete(target)).isInstanceOf<DeleteResult.Success>()
 
     assertThat(SignalDatabase.groups.getGroup(groupId).get().members).isEqualTo(listOf(other))
   }
@@ -195,7 +226,7 @@ class ContactsManagementRepositoryTest {
       SqlUtil.buildArgs(group.groupId)
     )
 
-    assertThat(delete(target)).isEqualTo(DeleteResult.Success)
+    assertThat(delete(target)).isInstanceOf<DeleteResult.Success>()
 
     val unmigrated = SignalDatabase.readableDatabase
       .select(GroupTable.UNMIGRATED_V1_MEMBERS)
@@ -210,7 +241,7 @@ class ContactsManagementRepositoryTest {
   fun `deleting remaps them to the shared deleted contact`() {
     val aci = SignalDatabase.recipients.getRecord(target).aci!!
 
-    assertThat(delete(target)).isEqualTo(DeleteResult.Success)
+    assertThat(delete(target)).isInstanceOf<DeleteResult.Success>()
 
     val deletedContactId = SignalDatabase.recipients.getOrCreateDeletedContactId()
     val record = SignalDatabase.recipients.getRecord(target)
@@ -234,6 +265,130 @@ class ContactsManagementRepositoryTest {
   @Test
   fun `the deleted contact itself cannot be deleted`() {
     assertThat(eligibility(SignalDatabase.recipients.getOrCreateDeletedContactId())).isEqualTo(DeleteEligibility.NotAContact)
+  }
+
+  @Test
+  fun `deleting makes them unreachable right away and leaves their messages for the job`() {
+    val aci = SignalDatabase.recipients.getRecord(target).aci!!
+    val e164 = "+15555550123"
+    SignalDatabase.writableDatabase.update(RecipientTable.TABLE_NAME, contentValuesOf(RecipientTable.E164 to e164), "${RecipientTable.ID} = ?", SqlUtil.buildArgs(target))
+    recipients.insertIncomingMessage(target)
+    val threadId = SignalDatabase.threads.getThreadIdFor(target)!!
+    val maxMessageId = latestMessageId()
+
+    val result = beginDelete(target)
+
+    assertThat(SignalDatabase.recipients.getByAci(aci).isPresent).isFalse()
+    assertThat(SignalDatabase.recipients.getByE164(e164).isPresent).isFalse()
+    assertThat(SignalDatabase.recipients.isClearedContact(target)).isTrue()
+    assertThat(count(ThreadTable.TABLE_NAME, "${ThreadTable.ID} = $threadId AND ${ThreadTable.ACTIVE} = 0")).isEqualTo(1)
+    assertThat(messageCount("${MessageTable.THREAD_ID} = $threadId")).isEqualTo(1)
+
+    val job = addedJobs.filterIsInstance<ContactDeleteJob>().single()
+    assertThat(result).isEqualTo(DeleteResult.Success)
+    assertThat(ContactDeleteJobData.ADAPTER.decode(job.serialize())).isEqualTo(
+      ContactDeleteJobData(
+        recipientId = target.toLong(),
+        aci = aci.toByteString(),
+        e164 = e164,
+        maxMessageId = maxMessageId
+      )
+    )
+
+    finishPendingDeletes()
+
+    assertThat(SignalDatabase.recipients.getRecord(target).id).isEqualTo(deletedContactId())
+    assertThat(messageCount("${MessageTable.THREAD_ID} = $threadId")).isEqualTo(0)
+    assertThat(count(ThreadTable.TABLE_NAME, "${ThreadTable.ID} = $threadId")).isEqualTo(0)
+  }
+
+  @Test
+  fun `the job is enqueued inside the transaction before their identifiers are cleared`() {
+    val aci = SignalDatabase.recipients.getRecord(target).aci!!
+    var aciPresentAtEnqueue = false
+    var inTransactionAtEnqueue = false
+    every { AppDependencies.jobManager.add(any()) } answers {
+      if (firstArg<Job>() is ContactDeleteJob) {
+        aciPresentAtEnqueue = SignalDatabase.recipients.getByAci(aci).isPresent
+        inTransactionAtEnqueue = SignalDatabase.writableDatabase.inTransaction()
+      }
+    }
+
+    beginDelete(target)
+
+    assertThat(aciPresentAtEnqueue).isTrue()
+    assertThat(inTransactionAtEnqueue).isTrue()
+    assertThat(SignalDatabase.recipients.getByAci(aci).isPresent).isFalse()
+  }
+
+  @Test
+  fun `a contact that cannot be deleted gets no job`() {
+    val group = recipients.createGroup(target)
+
+    assertThat(beginDelete(target)).isInstanceOf<DeleteResult.NotEligible>()
+
+    assertThat(group.recipientId).isNotNull()
+    assertThat(addedJobs.filterIsInstance<ContactDeleteJob>()).isEmpty()
+  }
+
+  @Test
+  fun `finishing a delete that never started leaves the contact alone`() {
+    recipients.insertIncomingMessage(target)
+
+    runBlocking(Dispatchers.Default) { repository.finishContactDelete(target, identifiersOf(target), latestMessageId()) }
+
+    assertThat(SignalDatabase.recipients.getRecord(target).aci).isNotNull()
+    assertThat(messageCount("${MessageTable.FROM_RECIPIENT_ID} = ${target.toLong()}")).isEqualTo(1)
+  }
+
+  @Test
+  fun `the batched deletes stop at the newest message that existed when the delete began`() {
+    val group = recipients.createGroup(target, other)
+    val groupThreadId = SignalDatabase.threads.getOrCreateThreadIdFor(group.recipientId, true)
+    recipients.insertIncomingMessage(target)
+    insertGroupMessage(from = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 100)
+    val threadId = SignalDatabase.threads.getThreadIdFor(target)!!
+    val maxMessageId = latestMessageId()
+    recipients.insertOutgoingMessage(target)
+    insertGroupMessage(from = target, groupId = group.groupId, threadId = groupThreadId, sentTimeMillis = 200)
+
+    SignalDatabase.messages.deleteMessagesInThreadUpToId(threadId, maxMessageId)
+    val affected = SignalDatabase.messages.deleteMessagesFromRecipient(target, maxMessageId)
+
+    assertThat(affected).isEqualTo(setOf(groupThreadId))
+    assertThat(messageCount("${MessageTable.THREAD_ID} = $threadId")).isEqualTo(1)
+    assertThat(messageCount("${MessageTable.THREAD_ID} = $groupThreadId")).isEqualTo(1)
+    assertThat(messageCount("${MessageTable.ID} <= $maxMessageId AND ${MessageTable.THREAD_ID} IN ($threadId, $groupThreadId)")).isEqualTo(0)
+  }
+
+  @Test
+  fun `deleting marks our own record for a storage sync so a pinned chat gets unpinned remotely`() {
+    val self = Recipient.self().id
+    val before = SignalDatabase.recipients.getRecord(self).storageId
+
+    beginDelete(target)
+
+    assertThat(SignalDatabase.recipients.getRecord(self).storageId.contentEquals(before)).isFalse()
+  }
+
+  @Test
+  fun `a delete from a linked device goes ahead even if we still share a group or have them in the address book`() {
+    recipients.createGroup(target)
+    SignalDatabase.writableDatabase.update(RecipientTable.TABLE_NAME, contentValuesOf(RecipientTable.SYSTEM_CONTACT_URI to "content://contacts/1"), "${RecipientTable.ID} = ?", SqlUtil.buildArgs(target))
+
+    val result = SignalDatabase.writableDatabase.withinTransaction { repository.beginContactDeleteFromSyncMessage(target) }
+
+    assertThat(result).isEqualTo(DeleteResult.Success)
+    assertThat(SignalDatabase.recipients.isClearedContact(target)).isTrue()
+  }
+
+  @Test
+  fun `a delete from a linked device never deletes ourselves`() {
+    val self = Recipient.self().id
+
+    val result = SignalDatabase.writableDatabase.withinTransaction { repository.beginContactDeleteFromSyncMessage(self) }
+
+    assertThat(result).isEqualTo(DeleteResult.NotEligible(DeleteEligibility.NotAContact))
   }
 
   @Test
@@ -445,6 +600,55 @@ class ContactsManagementRepositoryTest {
     delete(target)
 
     assertThat(count(MentionTable.TABLE_NAME, "${MentionTable.MESSAGE_ID} = $messageId AND ${MentionTable.RECIPIENT_ID} = ${deletedContactId().toLong()}")).isEqualTo(1)
+  }
+
+  @Test
+  fun `deleting tells linked devices who was deleted`() {
+    every { recipients.signalStore.account.isMultiDevice } returns true
+    val aci = SignalDatabase.recipients.getRecord(target).aci!!
+    val pni = PNI.from(UUID.randomUUID())
+    val e164 = "+15555550123"
+    SignalDatabase.writableDatabase.update(RecipientTable.TABLE_NAME, contentValuesOf(RecipientTable.E164 to e164, RecipientTable.PNI_COLUMN to pni.toString()), "${RecipientTable.ID} = ?", SqlUtil.buildArgs(target))
+
+    delete(target)
+
+    val syncJob = addedJobs.filterIsInstance<MultiDeviceDeleteContactSyncJob>().single()
+    assertThat(SyncMessage.DeleteContact.ADAPTER.decode(syncJob.serialize())).isEqualTo(
+      SyncMessage.DeleteContact(serviceId = aci.toByteString())
+    )
+  }
+
+  @Test
+  fun `deleting someone we only know by pni tells linked devices their pni`() {
+    every { recipients.signalStore.account.isMultiDevice } returns true
+    val pni = PNI.from(UUID.randomUUID())
+    val pniOnly = SignalDatabase.recipients.getOrInsertFromServiceId(pni)
+
+    delete(pniOnly)
+
+    val syncJob = addedJobs.filterIsInstance<MultiDeviceDeleteContactSyncJob>().single()
+    assertThat(SyncMessage.DeleteContact.ADAPTER.decode(syncJob.serialize())).isEqualTo(
+      SyncMessage.DeleteContact(serviceId = pni.toByteString())
+    )
+  }
+
+  @Test
+  fun `deleting does not sync when there are no linked devices`() {
+    delete(target)
+
+    assertThat(addedJobs.filterIsInstance<MultiDeviceDeleteContactSyncJob>()).isEmpty()
+  }
+
+  @Test
+  fun `a delete from a linked device is not synced back`() {
+    every { recipients.signalStore.account.isMultiDevice } returns true
+
+    val result = SignalDatabase.writableDatabase.withinTransaction { repository.beginContactDeleteFromSyncMessage(target) }
+    finishPendingDeletes()
+
+    assertThat(result).isInstanceOf<DeleteResult.Success>()
+    assertThat(SignalDatabase.recipients.getRecord(target).id).isEqualTo(deletedContactId())
+    assertThat(addedJobs.filterIsInstance<MultiDeviceDeleteContactSyncJob>()).isEmpty()
   }
 
   @Test
@@ -793,7 +997,23 @@ class ContactsManagementRepositoryTest {
   }
 
   private fun delete(recipientId: RecipientId): DeleteResult {
-    return runBlocking { repository.deleteContactFromDisk(recipientId) }
+    val result = beginDelete(recipientId)
+    finishPendingDeletes()
+    return result
+  }
+
+  private fun beginDelete(recipientId: RecipientId): DeleteResult {
+    return runBlocking { repository.beginContactDelete(recipientId) }
+  }
+
+  private fun finishPendingDeletes() {
+    val jobs = addedJobs.filterIsInstance<ContactDeleteJob>()
+    addedJobs.removeAll(jobs)
+    runBlocking(Dispatchers.Default) {
+      for (job in jobs) {
+        assertThat(job.run().isSuccess).isTrue()
+      }
+    }
   }
 
   private fun leaveGroups(vararg groupRecipientIds: RecipientId): LeaveGroupsResult {

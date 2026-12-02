@@ -2257,6 +2257,16 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       .readToSingleLong()
   }
 
+  /**
+   * Hides a thread without touching its messages, which stay behind until something deletes them.
+   */
+  fun deactivateThread(threadId: Long) {
+    writableDatabase.withinTransaction { db ->
+      db.deactivateThread(SqlUtil.Query("$ID = ?", SqlUtil.buildArgs(threadId)))
+      drafts.clearDrafts(threadId)
+    }
+  }
+
   private fun SQLiteDatabase.deactivateThreads() {
     deactivateThread(query = null)
   }

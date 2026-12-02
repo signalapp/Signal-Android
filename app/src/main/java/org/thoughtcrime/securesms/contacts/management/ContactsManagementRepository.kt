@@ -22,13 +22,16 @@ import org.thoughtcrime.securesms.database.model.GroupRecord
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupManager
+import org.thoughtcrime.securesms.jobs.ContactDeleteJob
 import org.thoughtcrime.securesms.jobs.DeleteAbandonedAttachmentsJob
+import org.thoughtcrime.securesms.jobs.MultiDeviceDeleteContactSyncJob
 import org.thoughtcrime.securesms.jobs.OptimizeMessageSearchIndexJob
 import org.thoughtcrime.securesms.jobs.RotateProfileKeyJob
 import org.thoughtcrime.securesms.profiles.AvatarHelper
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.recipients.RecipientUtil
+import org.thoughtcrime.securesms.storage.StorageSyncHelper
 import org.thoughtcrime.securesms.util.ConversationUtil
 import java.io.IOException
 import kotlin.jvm.optionals.getOrNull
@@ -77,16 +80,6 @@ class ContactsManagementRepository(context: Context) {
   }
 
   /**
-   * Fully removes a contact from disk to the best of our ability. Most content related to the user will be deleted, and in situations
-   * where we can't/don't-want-to delete the content (like a quote), authorship will be remapped to a "Deleted contact" placeholder.
-   */
-  suspend fun deleteContactFromDisk(recipientId: RecipientId): DeleteResult {
-    return withContext(SignalDispatchers.Default) {
-      deleteContactFromDiskBlocking(recipientId)
-    }
-  }
-
-  /**
    * Leaves all of the specified groups. Will attempt to leave all of them, with some retries in the case of network errors.
    */
   suspend fun leaveGroups(groupRecipientIds: List<RecipientId>): LeaveGroupsResult {
@@ -107,6 +100,104 @@ class ContactsManagementRepository(context: Context) {
         LeaveGroupsResult.Failure
       }
     }
+  }
+
+  /**
+   * Deleting a contact can be very expensive, and because we may have to do it in response to a sync message, we've got to be careful how we
+   * split up the work. The naive approach of doing everything in one transaction could lock up the entire database for tens of seconds while we
+   * delete a thread.
+   *
+   * Instead, we split contact deletion into two parts:
+   *
+   * (1) [beginContactDelete]: Clear out all the identifiers and metadata for a contact, and deactivate the thread so it doesn't show in the list.
+   *     At this point, without any identifiers, it should be impossible for the thread to be found or resurrected. Quote authors for this contact
+   *     will show as "Unknown". It also enqueues a job ([ContactDeleteJob]) that will do part (2).
+   * (2) [finishContactDelete]: Delete all the remaining data. This includes the thread, as well as any references to identifiers that may be serialized in
+   *     columns. Finally, it will remap the recipient to the shared "Deleted contact", which will make things like quote author references switch from
+   *     "Unknown" -> "Deleted contact".
+   */
+  suspend fun beginContactDelete(recipientId: RecipientId): DeleteResult {
+    return withContext(SignalDispatchers.Default) {
+      beginContactDeleteBlocking(recipientId, fromSyncMessage = false)
+    }
+  }
+
+  /**
+   * Same functionality as [beginContactDelete], but we don't send the sync message, and we run it blocking rather than in a suspend function.
+   * We also loosen eligibility requirements.
+   */
+  @WorkerThread
+  fun beginContactDeleteFromSyncMessage(recipientId: RecipientId): DeleteResult {
+    return beginContactDeleteBlocking(recipientId, fromSyncMessage = true)
+  }
+
+  /**
+   * See [beginContactDelete] for more context.
+   *
+   * This finishes the delete, including deleting the actual thread, which is done in batches under the hood to avoid holding a transaction for too long.
+   *
+   * @param identifiers Who they were before their row was blanked, used to find references to them in serialized data.
+   * @param maxMessageId The newest message that existed when the delete began. The batched deletes and scrubs don't go past it.
+   */
+  @WorkerThread
+  fun finishContactDelete(recipientId: RecipientId, identifiers: RecipientIdentifiers, maxMessageId: Long) {
+    // We're basically using the database as the locking layer, since this is called from a job that is enqueued before [beginContactDeletion] finishes.
+    // Acquiring the lock here just keeps the proper sequencing for the two halves of the delete.
+    val isPending = SignalDatabase.writableDatabase.withinTransaction {
+      SignalDatabase.recipients.isClearedContact(recipientId)
+    }
+
+    if (!isPending) {
+      Log.w(TAG, "$recipientId is not waiting to be deleted. Either we already finished, or the delete was rolled back.")
+      return
+    }
+
+    val stopwatch = Stopwatch("finish-contact-delete")
+
+    SignalDatabase.messages.deleteStoriesForRecipient(recipientId, maxMessageId)
+    stopwatch.split("stories")
+
+    val threadId = SignalDatabase.threads.getThreadIdFor(recipientId)
+    if (threadId != null) {
+      SignalDatabase.messages.deleteMessagesInThreadUpToId(threadId, maxMessageId)
+    }
+    stopwatch.split("1:1-chat")
+
+    val affectedThreadIds = SignalDatabase.messages.deleteMessagesFromRecipient(recipientId, maxMessageId)
+    stopwatch.split("group-messages")
+
+    val scrubbedThreadIds = SignalDatabase.messages.scrubSerializedReferences(identifiers, maxMessageId)
+    stopwatch.split("serialized-messages")
+
+    SignalDatabase.groups.scrubFromInactiveGroups(identifiers)
+    stopwatch.split("serialized-groups")
+
+    SignalDatabase.drafts.scrubMentions(identifiers)
+    stopwatch.split("serialized-drafts")
+
+    SignalDatabase.writableDatabase.withinTransaction {
+      SignalDatabase.threads.deleteThread(recipientId)
+      val snippetThreadIds = SignalDatabase.threads.scrubSnippetsReferencing(recipientId)
+      SignalDatabase.recipients.remapToDeletedContact(recipientId)
+
+      for (threadId in affectedThreadIds + scrubbedThreadIds + snippetThreadIds) {
+        SignalDatabase.threads.update(threadId, unarchive = false, allowDeletion = false, syncThreadDelete = false)
+      }
+    }
+    stopwatch.split("recipient")
+    stopwatch.stop(TAG)
+
+    Log.i(TAG, "Finished deleting $recipientId")
+
+    AppDependencies.recipientCache.clear()
+    RecipientIds.clearCache()
+    Glide.get(context).clearDiskCache()
+
+    DeleteAbandonedAttachmentsJob.enqueue()
+    OptimizeMessageSearchIndexJob.enqueue()
+
+    AppDependencies.databaseObserver.notifyRecipientChanged(recipientId)
+    AppDependencies.databaseObserver.notifyConversationListListeners()
   }
 
   /**
@@ -137,6 +228,10 @@ class ContactsManagementRepository(context: Context) {
       return DeleteEligibility.NotAContact
     }
 
+    if (record.aci == null && record.pni == null) {
+      return DeleteEligibility.NoServiceId
+    }
+
     if (record.systemContactUri != null) {
       return DeleteEligibility.SystemContact
     }
@@ -150,92 +245,66 @@ class ContactsManagementRepository(context: Context) {
   }
 
   @WorkerThread
-  private fun deleteContactFromDiskBlocking(recipientId: RecipientId): DeleteResult {
-    val stopwatch = Stopwatch("delete-contact")
-    ReentrantSessionLock.INSTANCE.acquire().use {
-      val result = SignalDatabase.writableDatabase.withinTransaction {
+  private fun beginContactDeleteBlocking(recipientId: RecipientId, fromSyncMessage: Boolean): DeleteResult {
+    return ReentrantSessionLock.INSTANCE.acquire().use {
+      SignalDatabase.writableDatabase.withinTransaction {
         val eligibility = getDeleteEligibilityBlocking(recipientId)
-        if (eligibility != DeleteEligibility.Eligible) {
+        val canDelete = eligibility == DeleteEligibility.Eligible || (fromSyncMessage && (eligibility is DeleteEligibility.SharedGroups || eligibility == DeleteEligibility.SystemContact))
+        if (!canDelete) {
           Log.w(TAG, "Not deleting $recipientId: ${eligibility.javaClass.simpleName}")
           return@withinTransaction DeleteResult.NotEligible(eligibility)
         }
-        stopwatch.split("eligibility")
 
         Log.i(TAG, "Deleting $recipientId")
         val recipientRecord = SignalDatabase.recipients.getRecord(recipientId)
 
-        SignalDatabase.messages.deleteStoriesForRecipient(recipientId)
-        stopwatch.split("stories")
+        ContactDeleteJob.enqueue(
+          recipientId = recipientId,
+          aci = recipientRecord.aci,
+          pni = recipientRecord.pni,
+          e164 = recipientRecord.e164,
+          maxMessageId = SignalDatabase.messages.getMaxId()
+        )
 
         SignalDatabase.threads.getThreadIdFor(recipientId)?.let { threadId ->
-          SignalDatabase.threads.deleteConversation(threadId, syncThreadDelete = false)
+          SignalDatabase.threads.deactivateThread(threadId)
         }
-        SignalDatabase.threads.deleteThread(recipientId)
-        stopwatch.split("1:1-chat")
-
-        val affectedThreadIds = SignalDatabase.messages.deleteMessagesFromRecipient(recipientId)
-        stopwatch.split("group-messages")
-
-        val e164s: Set<String> = recipientRecord.e164?.let { FuzzyPhoneNumberHelper.getVariants(it) + it }.orEmpty()
-        val identifiers = RecipientIdentifiers(recipientRecord.aci, recipientRecord.pni, e164s)
-        val scrubbedThreadIds = SignalDatabase.messages.scrubSerializedReferences(identifiers)
-        stopwatch.split("serialized-messages")
-
-        SignalDatabase.groups.scrubFromInactiveGroups(identifiers)
-        stopwatch.split("serialized-groups")
-
-        SignalDatabase.drafts.scrubMentions(identifiers)
-        stopwatch.split("serialized-drafts")
 
         SignalDatabase.recipients.setWallpaper(recipientId, chatWallpaper = null, notifyDeselected = true)
-        stopwatch.split("wallpaper")
 
         SignalDatabase.senderKeyShared.deleteAllFor(recipientId)
+        val e164s: Set<String> = recipientRecord.e164?.let { FuzzyPhoneNumberHelper.getVariants(it) + it }.orEmpty()
         for (addressName in listOfNotNull(recipientRecord.aci?.toString(), recipientRecord.pni?.toString()) + e164s) {
           SignalDatabase.sessions.deleteAllFor(addressName)
           SignalDatabase.senderKeys.deleteAllFor(addressName)
           AppDependencies.protocolStore.aci().identities().delete(addressName)
         }
-        stopwatch.split("protocol")
 
         e164s.forEach { SignalDatabase.cds.delete(it) }
-        stopwatch.split("cds")
 
-        val snippetThreadIds = SignalDatabase.threads.scrubSnippetsReferencing(recipientId)
-        stopwatch.split("snippets")
+        SignalDatabase.recipients.clearContactRecipient(recipientId)
+        SignalDatabase.recipients.markNeedsSync(Recipient.self().id)
 
-        SignalDatabase.recipients.remapToDeletedContact(recipientId)
-        stopwatch.split("recipient")
+        SignalDatabase.runPostSuccessfulTransaction {
+          AppDependencies.recipientCache.clear()
+          RecipientIds.clearCache()
+          StorageSyncHelper.scheduleSyncForDataChange()
+          AvatarHelper.delete(context, recipientId)
+          ConversationUtil.removeLongLivedShortcuts(context, listOf(recipientId))
 
-        for (threadId in affectedThreadIds + scrubbedThreadIds + snippetThreadIds) {
-          SignalDatabase.threads.update(threadId, unarchive = false, allowDeletion = false, syncThreadDelete = false)
+          AppDependencies.jobManager.add(RotateProfileKeyJob())
+
+          if (!fromSyncMessage) {
+            MultiDeviceDeleteContactSyncJob.enqueue(recipientRecord.aci ?: recipientRecord.pni)
+          }
+
+          AppDependencies.databaseObserver.notifyRecipientChanged(recipientId)
+          AppDependencies.databaseObserver.notifyConversationListListeners()
         }
-        stopwatch.split("thread-update")
 
         DeleteResult.Success
       }
-
-      if (result is DeleteResult.NotEligible) {
-        return result
-      }
     }
-    stopwatch.stop(TAG)
-
-    AppDependencies.recipientCache.clear()
-    RecipientIds.clearCache()
-    AvatarHelper.delete(context, recipientId)
-    Glide.get(context).clearDiskCache()
-    ConversationUtil.removeLongLivedShortcuts(context, listOf(recipientId))
-
-    DeleteAbandonedAttachmentsJob.enqueue()
-    OptimizeMessageSearchIndexJob.enqueue()
-    AppDependencies.jobManager.add(RotateProfileKeyJob())
-
-    AppDependencies.databaseObserver.notifyRecipientChanged(recipientId)
-    AppDependencies.databaseObserver.notifyConversationListListeners()
-
-    Log.i(TAG, "Deleted $recipientId")
-    return DeleteResult.Success
   }
 
   sealed interface DeleteEligibility {
@@ -243,6 +312,9 @@ class ContactsManagementRepository(context: Context) {
 
     /** Only people can be deleted, and never ourselves. */
     data object NotAContact : DeleteEligibility
+
+    /** We only know their phone number, which isn't enough to tell linked devices who to delete. */
+    data object NoServiceId : DeleteEligibility
 
     /** They're in the system address book, which would just sync them straight back. */
     data object SystemContact : DeleteEligibility
@@ -252,6 +324,7 @@ class ContactsManagementRepository(context: Context) {
   }
 
   sealed interface DeleteResult {
+    /** The contact can no longer be found. A [ContactDeleteJob] will finish the longer part of the delete. */
     data object Success : DeleteResult
     data class NotEligible(val reason: DeleteEligibility) : DeleteResult
   }

@@ -4863,7 +4863,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     val cleared = if (keepIdentifier) {
       writableDatabase
         .update(TABLE_NAME)
-        .values(buildClearedGroupRecipientValues())
+        .values(buildCoreClearRecipientValues())
         .where("$ID = ?", recipientId)
         .run()
     } else {
@@ -4880,6 +4880,37 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     Log.i(TAG, "Cleared group recipient data for $recipientId, cleared: $cleared")
 
     return cleared > 0
+  }
+
+  /**
+   * Blanks out every column of a contact's recipient row except [ID] and [TYPE], leaving a row that nothing can be matched to.
+   */
+  fun clearContactRecipient(recipientId: RecipientId) {
+    deleteNotificationChannel(recipientId)
+
+    val values = buildCoreClearRecipientValues().apply {
+      put(BLOCKED, 0)
+      put(BLOCKED_AT, 0)
+      putNull(STORAGE_SERVICE_ID)
+    }
+
+    writableDatabase
+      .update(TABLE_NAME)
+      .values(values)
+      .where("$ID = ? AND $TYPE = ?", recipientId, RecipientType.INDIVIDUAL.id)
+      .run()
+
+    Log.i(TAG, "Cleared contact recipient data for $recipientId")
+  }
+
+  /**
+   * Whether [recipientId] is a contact that [clearContactRecipient] blanked and that hasn't been removed by [remapToDeletedContact] yet.
+   */
+  fun isClearedContact(recipientId: RecipientId): Boolean {
+    return readableDatabase
+      .exists(TABLE_NAME)
+      .where("$ID = ? AND $TYPE = ? AND $ACI_COLUMN IS NULL AND $PNI_COLUMN IS NULL AND $E164 IS NULL AND $USERNAME IS NULL", recipientId, RecipientType.INDIVIDUAL.id)
+      .run()
   }
 
   /**
@@ -4941,11 +4972,13 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
   }
 
   /**
-   * The values written when clearing a group recipient while keeping its identifier. Every column must appear here except the
-   * ones intentionally preserved. See [RecipientTableTest] which enforces this.
+   * A set of values that will clear the bulk of the data saved for a contact. Based on whether you're clearing a group or individual,
+   * you may have to clear additional values.
+   *
+   * Every column must appear here except the ones intentionally preserved. See [RecipientTableTest] which enforces this.
    */
   @VisibleForTesting
-  fun buildClearedGroupRecipientValues(): ContentValues {
+  fun buildCoreClearRecipientValues(): ContentValues {
     return contentValuesOf(
       E164 to null,
       ACI_COLUMN to null,

@@ -267,7 +267,7 @@ class RecipientTableTest {
   }
 
   /**
-   * Guards [RecipientTable.clearGroupRecipient]: every recipient column must be either blanked by [RecipientTable.buildClearedGroupRecipientValues]
+   * Guards [RecipientTable.clearGroupRecipient]: every recipient column must be either blanked by [RecipientTable.buildCoreClearRecipientValues]
    * or explicitly listed here as intentionally preserved. Adding a column without categorizing it fails this test so we don't silently leak it.
    */
   @Test
@@ -281,7 +281,7 @@ class RecipientTableTest {
       RecipientTable.STORAGE_SERVICE_ID
     )
 
-    val clearedColumns = SignalDatabase.recipients.buildClearedGroupRecipientValues().keySet()
+    val clearedColumns = SignalDatabase.recipients.buildCoreClearRecipientValues().keySet()
     val allColumns = SqlUtil.getAllColumns(SignalDatabase.recipients.writableDatabase, RecipientTable.TABLE_NAME)
     val uncategorized = allColumns - clearedColumns - keptColumns
 

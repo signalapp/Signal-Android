@@ -313,3 +313,11 @@ message DeleteThreadMessagesJobData {
 message DeleteGroupDataAfterSendJobData {
   bytes groupId = 1;
 }
+
+message ContactDeleteJobData {
+  uint64 recipientId = 1;
+  optional bytes aci = 2;
+  optional bytes pni = 3;
+  optional string e164 = 4;
+  uint64 maxMessageId = 5;
+}

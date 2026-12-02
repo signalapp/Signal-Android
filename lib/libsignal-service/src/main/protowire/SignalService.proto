@@ -884,6 +884,10 @@ message SyncMessage {
 
   message UsernameChange {}
 
+  message DeleteContact {
+    optional bytes serviceId = 1; // service ID binary (i.e. 16 byte UUID for ACI, 1 byte prefix + 16 byte UUID for PNI)
+  }
+
   oneof content {
     Sent sent = 1;
     Contacts contacts = 2;
@@ -905,6 +909,7 @@ message SyncMessage {
     AttachmentBackfillRequest attachmentBackfillRequest = 24;
     AttachmentBackfillResponse attachmentBackfillResponse = 25;
     UsernameChange usernameChange = 26;
+    DeleteContact deleteContact = 27;
   }
 
   reserved /*groups*/ 3;

@@ -118,6 +118,10 @@ object OutgoingContent {
     return syncMessage(SyncMessage(usernameChange = SyncMessage.UsernameChange()))
   }
 
+  fun syncDeleteContact(deleteContact: SyncMessage.DeleteContact): EnvelopeContent {
+    return syncMessage(SyncMessage(deleteContact = deleteContact))
+  }
+
   fun syncFetchLatest(type: SyncMessage.FetchLatest.Type): EnvelopeContent {
     return syncMessage(SyncMessage(fetchLatest = SyncMessage.FetchLatest(type = type)))
   }

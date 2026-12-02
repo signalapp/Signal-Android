@@ -130,7 +130,8 @@ class NewConversationViewModel : ViewModel() {
         internalUiState.update { it.copy(userMessage = Prompt.CannotDeleteSystemContact(recipient)) }
         false
       }
-      DeleteEligibility.NotAContact -> {
+      DeleteEligibility.NotAContact,
+      DeleteEligibility.NoServiceId -> {
         false
       }
     }

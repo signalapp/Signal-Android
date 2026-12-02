@@ -110,7 +110,7 @@ class DeleteContactViewModel(
 
     _state.update { it.copy(dialog = Dialog.Progress(DeleteContactState.Stage.DELETING_MESSAGES)) }
 
-    when (val result = repository.deleteContactFromDisk(recipientId)) {
+    when (val result = repository.beginContactDelete(recipientId)) {
       DeleteResult.Success -> {
         _actions.send(DeleteContactAction.ContactDeleted(_state.value.contactName))
       }
@@ -138,7 +138,7 @@ class DeleteContactViewModel(
         _state.update { it.copy(groups = groups) }
         true
       }
-      DeleteEligibility.SystemContact, DeleteEligibility.NotAContact -> {
+      DeleteEligibility.SystemContact, DeleteEligibility.NotAContact, DeleteEligibility.NoServiceId -> {
         Log.w(TAG, "Contact can no longer be deleted: ${eligibility.javaClass.simpleName}")
         _state.update { it.copy(dialog = Dialog.None) }
         _actions.send(DeleteContactAction.NavigateBack)

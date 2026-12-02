@@ -1904,14 +1904,16 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
 
   /**
    * Delete all the stories received from the recipient in 1:1 stories
+   *
+   * @param maxMessageId Stories with a higher ID are left alone.
    */
-  fun deleteStoriesForRecipient(recipientId: RecipientId): Int {
+  fun deleteStoriesForRecipient(recipientId: RecipientId, maxMessageId: Long = Long.MAX_VALUE): Int {
     return writableDatabase.withinTransaction { db ->
       val threadId = threads.getThreadIdFor(recipientId) ?: return@withinTransaction 0
 
       val storyIds = db.select(ID)
         .from("$TABLE_NAME INDEXED BY $INDEX_STORY_TYPE")
-        .where("$IS_STORY_CLAUSE AND $THREAD_ID = ?", threadId)
+        .where("$IS_STORY_CLAUSE AND $THREAD_ID = ? AND $ID <= ?", threadId, maxMessageId)
         .run()
         .readToList { it.requireLong(ID) }
 
@@ -4490,6 +4492,10 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     return deleteMessagesInThread(listOf(threadId), extraWhere)
   }
 
+  fun deleteMessagesInThreadUpToId(threadId: Long, maxMessageId: Long): Int {
+    return deleteMessagesInThread(listOf(threadId), "AND ${TABLE_NAME}.$ID <= $maxMessageId")
+  }
+
   fun deleteMessagesInThread(threadIds: Collection<Long>, extraWhere: String = ""): Int {
     var totalDeletedCount = 0
 
@@ -4569,36 +4575,38 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
   }
 
   /**
-   * Deletes every message [recipientId] sent, across all chats.
+   * Deletes every message [recipientId] sent, across all chats, up to and including [maxMessageId].
    *
    * @return The threads that lost messages.
    */
-  fun deleteMessagesFromRecipient(recipientId: RecipientId): Set<Long> {
+  fun deleteMessagesFromRecipient(recipientId: RecipientId, maxMessageId: Long): Set<Long> {
     val threadIds: Set<Long> = readableDatabase
       .select("DISTINCT $THREAD_ID")
       .from(TABLE_NAME)
-      .where("$FROM_RECIPIENT_ID = ?", recipientId)
+      .where("$FROM_RECIPIENT_ID = ? AND $ID <= ?", recipientId, maxMessageId)
       .run()
       .readToSet { it.requireLong(THREAD_ID) }
 
-    deleteMessagesInThread(threadIds, "AND $FROM_RECIPIENT_ID = ${recipientId.toLong()}")
+    deleteMessagesInThread(threadIds, "AND $FROM_RECIPIENT_ID = ${recipientId.toLong()} AND ${TABLE_NAME}.$ID <= $maxMessageId")
 
     return threadIds
   }
 
   /**
    * Removes every trace of [identifiers] from data that messages hold in serialized form
+   *
+   * @param maxMessageId Messages with a higher ID are left alone.
    * @return The threads with messages that were deleted or rewritten.
    */
-  fun scrubSerializedReferences(identifiers: RecipientIdentifiers): Set<Long> {
+  fun scrubSerializedReferences(identifiers: RecipientIdentifiers, maxMessageId: Long = Long.MAX_VALUE): Set<Long> {
     if (identifiers.isEmpty) {
       return emptySet()
     }
 
-    return scrubEventsReferencing(identifiers) + scrubGroupCallParticipants(identifiers) + scrubQuoteMentions(identifiers)
+    return scrubEventsReferencing(identifiers, maxMessageId) + scrubGroupCallParticipants(identifiers, maxMessageId) + scrubQuoteMentions(identifiers, maxMessageId)
   }
 
-  private fun scrubEventsReferencing(identifiers: RecipientIdentifiers): Set<Long> {
+  private fun scrubEventsReferencing(identifiers: RecipientIdentifiers, maxMessageId: Long): Set<Long> {
     val byteForms = identifiers.byteForms
     val threadIds: MutableSet<Long> = mutableSetOf()
 
@@ -4606,7 +4614,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val extrasMatches: List<Triple<Long, Long, MessageExtras>> = readableDatabase
       .select(ID, THREAD_ID, MESSAGE_EXTRAS)
       .from(TABLE_NAME)
-      .where(extrasQuery.where, extrasQuery.whereArgs)
+      .where("$ID <= $maxMessageId AND ${extrasQuery.where}", extrasQuery.whereArgs)
       .run()
       .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), MessageExtras.ADAPTER.decode(cursor.requireNonNullBlob(MESSAGE_EXTRAS))) }
 
@@ -4632,7 +4640,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val bodyMatches: List<Triple<Long, Long, String>> = readableDatabase
       .select(ID, THREAD_ID, BODY)
       .from(TABLE_NAME)
-      .where("$TYPE & ${MessageTypes.GROUP_V2_BIT} != 0 AND $TYPE & ${MessageTypes.GROUP_UPDATE_BIT} != 0 AND ${bodyQuery.where}", bodyQuery.whereArgs)
+      .where("$ID <= $maxMessageId AND $TYPE & ${MessageTypes.GROUP_V2_BIT} != 0 AND $TYPE & ${MessageTypes.GROUP_UPDATE_BIT} != 0 AND ${bodyQuery.where}", bodyQuery.whereArgs)
       .run()
       .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), cursor.requireNonNullString(BODY)) }
 
@@ -4669,7 +4677,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     return patterns.any { bytes.indexOf(it) >= 0 }
   }
 
-  private fun scrubGroupCallParticipants(identifiers: RecipientIdentifiers): Set<Long> {
+  private fun scrubGroupCallParticipants(identifiers: RecipientIdentifiers, maxMessageId: Long): Set<Long> {
     val serviceIdStrings = identifiers.serviceIdStrings
     if (serviceIdStrings.isEmpty()) {
       return emptySet()
@@ -4679,7 +4687,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val calls: List<Triple<Long, Long, GroupCallUpdateDetails>> = readableDatabase
       .select(ID, THREAD_ID, BODY)
       .from(TABLE_NAME)
-      .where("$TYPE = ${MessageTypes.GROUP_CALL_TYPE} AND ${query.where}", query.whereArgs)
+      .where("$ID <= $maxMessageId AND $TYPE = ${MessageTypes.GROUP_CALL_TYPE} AND ${query.where}", query.whereArgs)
       .run()
       .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), GroupCallUpdateDetailsUtil.parse(cursor.requireString(BODY))) }
 
@@ -4708,7 +4716,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     return calls.map { it.second }.toSet()
   }
 
-  private fun scrubQuoteMentions(identifiers: RecipientIdentifiers): Set<Long> {
+  private fun scrubQuoteMentions(identifiers: RecipientIdentifiers, maxMessageId: Long): Set<Long> {
     val serviceIdStrings = identifiers.serviceIdStrings
     if (serviceIdStrings.isEmpty()) {
       return emptySet()
@@ -4718,7 +4726,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val quotes: List<Triple<Long, Long, BodyRangeList>> = readableDatabase
       .select(ID, THREAD_ID, QUOTE_BODY_RANGES)
       .from(TABLE_NAME)
-      .where(query.where, query.whereArgs)
+      .where("$ID <= $maxMessageId AND ${query.where}", query.whereArgs)
       .run()
       .readToList { cursor -> Triple(cursor.requireLong(ID), cursor.requireLong(THREAD_ID), BodyRangeList.ADAPTER.decode(cursor.requireNonNullBlob(QUOTE_BODY_RANGES))) }
 
@@ -6545,6 +6553,17 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
   /** To get here a thread already needs to be empty, so this is effectively a no-op */
   override fun onDeletedGroupThread(threadId: Long) {
     deleteMessagesInThread(listOf(threadId))
+  }
+
+  /**
+   * The highest message ID currently in the table, or 0 if there are no messages.
+   */
+  fun getMaxId(): Long {
+    return readableDatabase
+      .select("MAX($ID)")
+      .from(TABLE_NAME)
+      .run()
+      .readToSingleLong(0)
   }
 
   /**

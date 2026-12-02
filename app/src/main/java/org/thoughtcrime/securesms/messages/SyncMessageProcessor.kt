@@ -25,6 +25,7 @@ import org.signal.libsignal.protocol.ServiceId.Pni
 import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.state.KyberPreKeyRecord
 import org.signal.libsignal.protocol.state.SignedPreKeyRecord
+import org.signal.remoteconfig.RemoteConfig
 import org.signal.ringrtc.CallException
 import org.signal.ringrtc.CallId
 import org.signal.ringrtc.CallLinkRootKey
@@ -32,6 +33,8 @@ import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
 import org.thoughtcrime.securesms.attachments.TombstoneAttachment
 import org.thoughtcrime.securesms.components.settings.app.changenumber.ChangeNumberRepository
+import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository
+import org.thoughtcrime.securesms.contacts.management.ContactsManagementRepository.DeleteResult
 import org.thoughtcrime.securesms.contactshare.Contact
 import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.CallLinkTable
@@ -145,6 +148,7 @@ import org.whispersystems.signalservice.internal.push.SyncMessage.Blocked
 import org.whispersystems.signalservice.internal.push.SyncMessage.CallLinkUpdate
 import org.whispersystems.signalservice.internal.push.SyncMessage.CallLogEvent
 import org.whispersystems.signalservice.internal.push.SyncMessage.Configuration
+import org.whispersystems.signalservice.internal.push.SyncMessage.DeleteContact
 import org.whispersystems.signalservice.internal.push.SyncMessage.FetchLatest
 import org.whispersystems.signalservice.internal.push.SyncMessage.MessageRequestResponse
 import org.whispersystems.signalservice.internal.push.SyncMessage.Read
@@ -156,6 +160,7 @@ import org.whispersystems.signalservice.internal.push.Verified
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -199,6 +204,7 @@ object SyncMessageProcessor {
       syncMessage.attachmentBackfillRequest != null -> handleSynchronizeAttachmentBackfillRequest(syncMessage.attachmentBackfillRequest!!, envelope.clientTimestamp!!)
       syncMessage.attachmentBackfillResponse != null -> handleSynchronizeAttachmentBackfillResponse(syncMessage.attachmentBackfillResponse!!, envelope.clientTimestamp!!)
       syncMessage.usernameChange != null -> handleSynchronizeUsernameChange(envelope.clientTimestamp!!)
+      syncMessage.deleteContact != null -> handleSynchronizeDeleteContact(context, syncMessage.deleteContact!!, envelope.clientTimestamp!!)
       else -> warn(envelope.clientTimestamp!!, "Contains no known sync types...")
     }
   }
@@ -2209,6 +2215,32 @@ object SyncMessageProcessor {
     log(timestamp, "[handleSynchronizeUsernameChange] Synchronize username change. Resetting KT.")
 
     KeyTransparencyApi.reset(aci = SignalStore.account.requireAci().libSignalAci, field = KeyTransparency.AccountDataField.USERNAME_HASH, keyTransparencyStore = KeyTransparencyStore)
+  }
+
+  private fun handleSynchronizeDeleteContact(context: Context, deleteContact: DeleteContact, timestamp: Long) {
+    if (!RemoteConfig.contactDelete) {
+      warn(timestamp, "[handleSynchronizeDeleteContact] Contact delete is not enabled. Ignoring.")
+      return
+    }
+
+    val serviceId = ServiceId.parseOrNull(deleteContact.serviceId)
+    if (serviceId == null) {
+      warn(timestamp, "[handleSynchronizeDeleteContact] Missing or invalid service ID. Ignoring.")
+      return
+    }
+
+    val recipientId = SignalDatabase.recipients.getByServiceId(serviceId).getOrNull()
+    if (recipientId == null) {
+      log(timestamp, "[handleSynchronizeDeleteContact] No recipient for $serviceId. Nothing to delete.")
+      return
+    }
+
+    log(timestamp, "[handleSynchronizeDeleteContact] Deleting $recipientId")
+
+    val result = ContactsManagementRepository(context).beginContactDeleteFromSyncMessage(recipientId)
+    if (result is DeleteResult.NotEligible) {
+      warn(timestamp, "[handleSynchronizeDeleteContact] Could not delete $recipientId: ${result.reason.javaClass.simpleName}")
+    }
   }
 
   private fun ConversationIdentifier.toRecipientId(): RecipientId? {
