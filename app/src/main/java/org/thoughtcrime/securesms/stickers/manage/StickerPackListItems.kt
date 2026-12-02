@@ -39,7 +39,6 @@ import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.core.util.nullIfBlank
 import org.signal.glide.compose.GlideImage
 import org.signal.glide.decryptableuri.DecryptableUri
-import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.compose.RoundCheckbox
 import org.thoughtcrime.securesms.components.transfercontrols.TransferProgressIndicator
@@ -169,7 +168,7 @@ fun StickerPackRow(
         )
       }
 
-      if (!pack.isBlessed && pack.downloadStatus != DownloadStatus.InProgress && RemoteConfig.internalUser) {
+      if (!pack.isBlessed && pack.downloadStatus != DownloadStatus.InProgress) {
         MenuItem(
           icon = ImageVector.vectorResource(CoreUiR.drawable.symbol_visible_slash_24),
           text = stringResource(R.string.StickerManagement_menu_hide_pack),
