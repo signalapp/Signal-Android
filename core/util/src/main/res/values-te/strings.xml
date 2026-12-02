@@ -15,4 +15,7 @@
     <!-- Toast shown when Signal is unable to find an external app to share the Invite text string to -->
     <string name="Invite__no_app_to_share_to">మీరు పంచుకొనడానికి మీ దగ్గర వేరే యాప్స్ లేనట్టు కనబడుతుంది.</string>
 
+    <!-- Toast shown when trying to open the Play Store or APK download page in a web browser, but no browser app can be found. -->
+    <string name="PlayStoreUtil__no_web_browser_found">No web browser found.</string>
+
 </resources>

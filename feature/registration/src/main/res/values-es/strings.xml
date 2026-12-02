@@ -3,7 +3,7 @@
   <!-- Removed by excludeNonTranslatables <string name="terms_and_privacy_policy_url" translatable="false">https://signal.org/legal</string> -->
   <!-- Removed by excludeNonTranslatables <string name="AccountLockedScreen__learn_more_url" translatable="false">https://support.signal.org/hc/articles/360007059792</string> -->
 
-    <string name="RegistrationActivity_take_privacy_with_you_be_yourself_in_every_message">Lleva la privacidad contigo.\nSé tú en cada mensaje.</string>
+    <string name="RegistrationActivity_take_privacy_with_you_be_yourself_in_every_message">Lleva tu privacidad contigo.\nSé tú en cada mensaje.</string>
     <!-- Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
     <string name="RegistrationActivity_terms_and_privacy">Signal es una organización sin ánimo de lucro\nTérminos y Política de privacidad</string>
     <string name="RegistrationActivity_continue">Continuar</string>
@@ -605,7 +605,7 @@
     <!-- Selling point of the purchase option: a username is used to reach the user. -->
     <string name="SignalLoginPaymentScreen__username_for_messaging_and_calls">Usa un alias para mensajes y llamadas</string>
     <!-- Selling point of the purchase option: the purchase supports Signal. -->
-    <string name="SignalLoginPaymentScreen__signal_is_a_non_profit">Signal es una entidad sin ánimo de lucro: tu compra apoya nuestra misión</string>
+    <string name="SignalLoginPaymentScreen__signal_is_a_non_profit">Signal es una entidad sin ánimo de lucro: con tu compra apoyas nuestra misión</string>
     <!-- Title of the option for users who already bought a Signal Login. -->
     <string name="SignalLoginPaymentScreen__i_have_a_signal_login">Tengo un Signal Login</string>
     <!-- Subtitle of the existing-login option. -->
@@ -673,7 +673,7 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">Guardar en gestor de contraseñas</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">No tienes un gestor de contraseñas configurado.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">No tienes configurado un gestor de contraseñas.</string>
     <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
     <string name="SignalLoginInfoScreen__only_store_your_credentials">Guarda tus credenciales solo en un gestor de contraseñas que consideres seguro. Signal no puede recomendarte cuál elegir.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
