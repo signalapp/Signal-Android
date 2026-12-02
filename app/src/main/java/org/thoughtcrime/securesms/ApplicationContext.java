@@ -469,6 +469,7 @@ public class ApplicationContext extends Application implements AppForegroundObse
         Environment.IS_LINK_AND_SYNC_AVAILABLE,
         Environment.PHONENUMBERLESS_REGISTRATION,
         Environment.supportsGooglePlayBilling(),
+        Environment.isInternal(),
         BuildConfig.WEBAUTHN_RP_ID,
         null,
         context -> {

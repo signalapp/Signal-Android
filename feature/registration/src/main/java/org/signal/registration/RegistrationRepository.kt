@@ -119,6 +119,7 @@ class RegistrationRepository(
   val isLinkAndSyncAvailable: Boolean,
   val isPhoneNumberlessRegistrationAvailable: Boolean = false,
   private val isGooglePlayBillingAvailable: Boolean = false,
+  private val isAdminRemoveAndDeleteCapable: Boolean = false,
   private val signalLoginPurchaseApi: OneTimePurchaseApi,
   private val googlePlayServicesStatus: () -> PaymentAvailability = { PaymentAvailability.fromConnectionResult(GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)) }
 ) {
@@ -155,6 +156,7 @@ class RegistrationRepository(
         isLinkAndSyncAvailable = dependencies.isLinkAndSyncAvailable,
         isPhoneNumberlessRegistrationAvailable = dependencies.isPhoneNumberlessRegistrationAvailable,
         isGooglePlayBillingAvailable = dependencies.isGooglePlayBillingAvailable,
+        isAdminRemoveAndDeleteCapable = dependencies.isAdminRemoveAndDeleteCapable,
         signalLoginPurchaseApi = BillingFactory.createOneTimePurchaseApi(
           context = application,
           isAvailable = dependencies.isGooglePlayBillingAvailable
@@ -1741,7 +1743,7 @@ class RegistrationRepository(
       usernameChangeSyncMessage = true,
       optionalPhoneNumber = false,
       replyPrivately = true,
-      adminRemoveAndDelete = true
+      adminRemoveAndDelete = isAdminRemoveAndDeleteCapable
     )
   }
 
