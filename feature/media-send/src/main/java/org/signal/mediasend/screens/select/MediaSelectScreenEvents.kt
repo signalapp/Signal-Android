@@ -36,8 +36,11 @@ sealed interface MediaSelectScreenEvents {
   data object NavigateToCamera : MediaSelectScreenEvents
   data object NavigateBack : MediaSelectScreenEvents
 
-  /** Re-read the gallery and the current permission level, e.g. after coming back from app settings. */
-  data object Refresh : MediaSelectScreenEvents
+  /** The screen came back into view, e.g. from app settings or the system permission prompt. */
+  data object Resumed : MediaSelectScreenEvents
+
+  /** The screen left view. What it shows can be out of date by the time it comes back. */
+  data object Paused : MediaSelectScreenEvents
 
   /** The up-front "Allow access" ask, made when we cannot read anything at all. */
   data object RequestMediaPermissions : MediaSelectScreenEvents

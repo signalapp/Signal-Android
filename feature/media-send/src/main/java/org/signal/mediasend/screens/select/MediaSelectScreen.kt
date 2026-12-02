@@ -160,8 +160,8 @@ internal fun MediaSelectScreen(
   // The system prompt and the app settings round-trip both land us back here, and neither tells us what changed.
   val currentOnEvent by rememberUpdatedState(onEvent)
   LifecycleResumeEffect(Unit) {
-    currentOnEvent(MediaSelectScreenEvents.Refresh)
-    onPauseOrDispose { }
+    currentOnEvent(MediaSelectScreenEvents.Resumed)
+    onPauseOrDispose { currentOnEvent(MediaSelectScreenEvents.Paused) }
   }
 
   Scaffolds.Settings(

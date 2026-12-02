@@ -6,6 +6,7 @@
 package org.signal.mediasend.screens.select
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,6 +68,9 @@ internal class MediaSelectViewModel(
     }
   )
 
+  private var mayBeStale = false
+  private var refreshJob: Job? = null
+
   val state: StateFlow<MediaSelectState> = _state.asStateFlow()
 
   /** Hosted here, since this is the only screen that asks for the gallery's permissions. */
@@ -94,7 +98,12 @@ internal class MediaSelectViewModel(
       MediaSelectScreenEvents.NavigateToEdit -> parentEventEmitter(MediaSendFlowEvent.NavigateToEdit)
       MediaSelectScreenEvents.NavigateToCamera -> parentEventEmitter(MediaSendFlowEvent.NavigateToCamera)
       MediaSelectScreenEvents.NavigateBack -> parentEventEmitter(MediaSendFlowEvent.NavigateBackFromSelect)
-      MediaSelectScreenEvents.Refresh -> refresh()
+      MediaSelectScreenEvents.Paused -> mayBeStale = true
+      MediaSelectScreenEvents.Resumed -> {
+        if (mayBeStale) {
+          refresh()
+        }
+      }
       MediaSelectScreenEvents.RequestMediaPermissions -> requestReadMediaPermissions(reportDenial = true)
       MediaSelectScreenEvents.SelectMorePhotos -> requestReadMediaPermissions(reportDenial = false)
     }
@@ -114,7 +123,10 @@ internal class MediaSelectViewModel(
    * re-read even when it looks like nothing about the folder has changed.
    */
   private fun refresh() {
-    viewModelScope.launch {
+    mayBeStale = false
+
+    refreshJob?.cancel()
+    refreshJob = viewModelScope.launch {
       val mediaPermissions = MediaPermissions.current()
 
       val reloaded: MediaSelectState = when (val snapshot = _state.value) {
