@@ -42,6 +42,7 @@ import org.signal.core.util.ThreadUtil
 import org.signal.core.util.UnableToStartException
 import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.webrtc.v2.CallIntent
 import org.thoughtcrime.securesms.dependencies.AppDependencies
@@ -62,8 +63,8 @@ import kotlin.concurrent.withLock
 /**
  * Entry point for [SignalCallManager] and friends to interact with the Android system.
  *
- * This tries to limit the use of a foreground service until a call has been fully established
- * and the user has likely foregrounded us by accepting a call.
+ * The foreground service is required once a call is established. While an incoming call rings it is
+ * only attempted, since the system usually won't let us start it from the background.
  */
 class ActiveCallManager(
   private val application: Context
@@ -274,6 +275,12 @@ class ActiveCallManager(
             }
           }
       }
+
+      if (type == CallNotificationBuilder.TYPE_INCOMING_RINGING && RemoteConfig.startCallServiceWhileRinging) {
+        ActiveCallForegroundService.tryStartForRinging(application, recipientId, isVideoCall, usesTelecom)
+      } else if (type == CallNotificationBuilder.TYPE_INCOMING_CONNECTING) {
+        ActiveCallForegroundService.updateIfRequested(application, type, recipientId, isVideoCall, usesTelecom)
+      }
     } else {
       ActiveCallForegroundService.update(application, type, recipientId, isVideoCall, usesTelecom)
       ThreadUtil.runOnMain {
@@ -422,7 +429,7 @@ class ActiveCallManager(
     }
   }
 
-  /** Foreground service started only after a call is established */
+  /** Foreground service for an established call, and on a best effort basis for a ringing incoming call */
   class ActiveCallForegroundService : SafeForegroundService() {
     companion object {
       private const val TAG = "ActiveCallService"
@@ -432,6 +439,7 @@ class ActiveCallManager(
       private const val EXTRA_TYPE = "TYPE"
       private const val EXTRA_SCREEN_SHARING = "SCREEN_SHARING"
       private const val EXTRA_USES_TELECOM = "USES_TELECOM"
+      private const val EXTRA_RINGING = "RINGING"
 
       private val serviceLock = ReentrantLock()
 
@@ -449,33 +457,68 @@ class ActiveCallManager(
       @JvmOverloads
       fun update(context: Context, @CallNotificationBuilder.CallNotificationType type: Int, recipientId: RecipientId, isVideoCall: Boolean, usesTelecom: Boolean, isScreenSharing: Boolean? = null) {
         serviceLock.withLock {
-          val extras = bundleOf(
-            EXTRA_TYPE to type,
-            EXTRA_RECIPIENT_ID to recipientId,
-            EXTRA_IS_VIDEO_CALL to isVideoCall,
-            EXTRA_USES_TELECOM to usesTelecom,
-            EXTRA_SCREEN_SHARING to (isScreenSharing ?: lastExtras?.getBoolean(EXTRA_SCREEN_SHARING) ?: false)
-          )
-
-          lastExtras = extras
-          isServiceTypeDegraded = false
-
-          if (!SafeForegroundService.update(context, ActiveCallForegroundService::class.java, extras)) {
-            if (!SafeForegroundService.start(context, ActiveCallForegroundService::class.java, extras)) {
-              throw UnableToStartException(Exception())
-            }
+          val extras = buildExtras(type, recipientId, isVideoCall, usesTelecom, isScreenSharing ?: lastExtras?.getBoolean(EXTRA_SCREEN_SHARING) ?: false)
+          if (!startOrUpdate(context, extras, waitUntilCapable = true)) {
+            throw UnableToStartException(Exception())
           }
         }
       }
 
-      private fun updateIfActive(context: Context, type: Int, recipientId: RecipientId, isVideoCall: Boolean, usesTelecom: Boolean) {
+      /** Never waits for the system to allow a background start. On failure the already posted ringing notification stays as a plain notification. */
+      fun tryStartForRinging(context: Context, recipientId: RecipientId, isVideoCall: Boolean, usesTelecom: Boolean) {
+        serviceLock.withLock {
+          val extras = buildExtras(CallNotificationBuilder.TYPE_INCOMING_RINGING, recipientId, isVideoCall, usesTelecom, isScreenSharing = false, isRinging = true)
+          if (startOrUpdate(context, extras, waitUntilCapable = false)) {
+            Log.i(TAG, "Requested service start/update while ringing, foregrounded: ${AppForegroundObserver.isForegrounded()}")
+          } else {
+            lastExtras = null
+            Log.w(TAG, "Unable to start service while ringing, foregrounded: ${AppForegroundObserver.isForegrounded()}")
+          }
+        }
+      }
+
+      /** Never waits for the system to allow a background start. */
+      fun updateIfRequested(context: Context, @CallNotificationBuilder.CallNotificationType type: Int, recipientId: RecipientId, isVideoCall: Boolean, usesTelecom: Boolean) {
         serviceLock.withLock {
           if (!isServiceRequested) {
-            Log.i(TAG, "Async notification loaded after the service was stopped, ignoring")
             return
           }
-          update(context, type, recipientId, isVideoCall, usesTelecom)
+
+          val extras = buildExtras(type, recipientId, isVideoCall, usesTelecom, isScreenSharing = false, isRinging = true)
+          lastExtras = extras
+          if (!SafeForegroundService.update(context, ActiveCallForegroundService::class.java, extras, waitUntilCapable = false)) {
+            Log.w(TAG, "Unable to update service to type $type")
+          }
         }
+      }
+
+      private fun updateIfActive(context: Context) {
+        serviceLock.withLock {
+          val extras = lastExtras
+          if (extras == null) {
+            Log.i(TAG, "Service not requested, ignoring async notification")
+          } else if (!SafeForegroundService.update(context, ActiveCallForegroundService::class.java, extras, waitUntilCapable = false)) {
+            Log.w(TAG, "Unable to update service with async notification")
+          }
+        }
+      }
+
+      private fun buildExtras(type: Int, recipientId: RecipientId, isVideoCall: Boolean, usesTelecom: Boolean, isScreenSharing: Boolean, isRinging: Boolean = false): Bundle {
+        return bundleOf(
+          EXTRA_TYPE to type,
+          EXTRA_RECIPIENT_ID to recipientId,
+          EXTRA_IS_VIDEO_CALL to isVideoCall,
+          EXTRA_USES_TELECOM to usesTelecom,
+          EXTRA_SCREEN_SHARING to isScreenSharing,
+          EXTRA_RINGING to isRinging
+        )
+      }
+
+      private fun startOrUpdate(context: Context, extras: Bundle, waitUntilCapable: Boolean): Boolean {
+        lastExtras = extras
+        isServiceTypeDegraded = false
+        return SafeForegroundService.update(context, ActiveCallForegroundService::class.java, extras, waitUntilCapable) ||
+          SafeForegroundService.start(context, ActiveCallForegroundService::class.java, extras, waitUntilCapable)
       }
 
       fun refreshServiceType(context: Context, reason: String) {
@@ -509,8 +552,12 @@ class ActiveCallManager(
     override val tag: String
       get() = TAG
 
-    override val notificationId: Int
-      get() = CallNotificationBuilder.WEBRTC_NOTIFICATION
+    override fun notificationId(intent: Intent): Int {
+      if (SafeForegroundService.isStopping(intent) || !intent.hasExtra(EXTRA_TYPE)) {
+        return CallNotificationBuilder.WEBRTC_NOTIFICATION
+      }
+      return CallNotificationBuilder.getNotificationId(intent.getIntExtra(EXTRA_TYPE, 0), intent.getBooleanExtra(EXTRA_USES_TELECOM, false))
+    }
 
     private var notificationDisposable: Disposable = Disposable.disposed()
 
@@ -544,6 +591,12 @@ class ActiveCallManager(
       }
 
       var type = baseServiceType(intent)
+
+      if (intent.getBooleanExtra(EXTRA_RINGING, false)) {
+        Log.i(TAG, "serviceType: ${describeServiceType(type)} ringing")
+        lastServiceType = type
+        return type
+      }
 
       if (Permissions.hasAll(this, Manifest.permission.RECORD_AUDIO)) {
         type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
@@ -589,7 +642,7 @@ class ActiveCallManager(
 
       Log.w(TAG, "Call service type rejected by the system, falling back to $type. Microphone and camera may be blocked until the app is opened.")
       lastServiceType = type
-      isServiceTypeDegraded = !SafeForegroundService.isStopping(intent)
+      isServiceTypeDegraded = !SafeForegroundService.isStopping(intent) && !intent.getBooleanExtra(EXTRA_RINGING, false)
       if (isServiceTypeDegraded && isServiceRequested && !hasPromptedForDegradedService && Permissions.hasAll(this, Manifest.permission.RECORD_AUDIO)) {
         hasPromptedForDegradedService = true
         promptToOpenCallScreen(this, R.string.CallNotificationBuilder__the_other_person_cant_hear_you_until_you_open_signal)
@@ -628,7 +681,7 @@ class ActiveCallManager(
         .subscribeBy { notification ->
           lastAsyncServiceNotificationType = type
           asyncServiceNotification = notification
-          updateIfActive(this, type, recipient.id, isVideoCall, usesTelecom)
+          updateIfActive(this)
         }
 
       return createNotification(type, recipient, isVideoCall, usesTelecom, skipAvatarLoad = true)
@@ -644,7 +697,7 @@ class ActiveCallManager(
     }
 
     private fun createNotification(type: Int, recipient: Recipient, isVideoCall: Boolean, usesTelecom: Boolean, skipAvatarLoad: Boolean): Notification {
-      return CallNotificationBuilder.getCallInProgressNotification(
+      val notification = CallNotificationBuilder.getCallInProgressNotification(
         this,
         type,
         recipient,
@@ -652,6 +705,12 @@ class ActiveCallManager(
         usesTelecom,
         skipAvatarLoad
       )
+
+      if (type == CallNotificationBuilder.TYPE_INCOMING_RINGING) {
+        notification.flags = notification.flags or Notification.FLAG_ONLY_ALERT_ONCE
+      }
+
+      return notification
     }
   }
 

@@ -38,14 +38,17 @@ abstract class SafeForegroundService : Service() {
 
     private var states: MutableMap<Class<out SafeForegroundService>, State> = mutableMapOf()
     private val restartExtras: MutableMap<Class<out SafeForegroundService>, Bundle> = mutableMapOf()
+    private val restartWaitUntilCapable: MutableMap<Class<out SafeForegroundService>, Boolean> = mutableMapOf()
+    private val foregrounded: MutableSet<Class<out SafeForegroundService>> = mutableSetOf()
     private val stateLock = ReentrantLock()
 
     /**
      * Safely starts the target foreground service.
+     * @param waitUntilCapable If false, gives up immediately when the system won't let us start instead of blocking until it might.
      * @return False if we tried to start the service but failed, otherwise true.
      */
     @CheckReturnValue
-    fun start(context: Context, serviceClass: Class<out SafeForegroundService>, extras: Bundle = Bundle.EMPTY): Boolean {
+    fun start(context: Context, serviceClass: Class<out SafeForegroundService>, extras: Bundle = Bundle.EMPTY, waitUntilCapable: Boolean = true): Boolean {
       stateLock.withLock {
         val state = currentState(serviceClass)
 
@@ -61,12 +64,13 @@ abstract class SafeForegroundService : Service() {
             Log.d(TAG, "[start] Starting service.")
             states[serviceClass] = State.STARTING
             try {
-              ForegroundServiceUtil.startWhenCapable(
+              startService(
                 context = context,
                 intent = Intent(context, serviceClass).apply {
                   action = ACTION_START
                   putExtras(extras)
-                }
+                },
+                waitUntilCapable = waitUntilCapable
               )
               true
             } catch (e: UnableToStartException) {
@@ -79,6 +83,7 @@ abstract class SafeForegroundService : Service() {
             Log.d(TAG, "[start] Attempted to start while the service is stopping. Enqueueing a restart.")
             states[serviceClass] = State.NEEDS_RESTART
             restartExtras[serviceClass] = Bundle(extras)
+            restartWaitUntilCapable[serviceClass] = waitUntilCapable
             true
           }
         }
@@ -110,8 +115,13 @@ abstract class SafeForegroundService : Service() {
                 intent = Intent(context, serviceClass).apply { action = stopAction }
               )
             } catch (e: UnableToStartException) {
-              Log.w(TAG, "Failed to start service class $serviceClass", e)
               states[serviceClass] = State.STOPPED
+              if (serviceClass in foregrounded) {
+                val stopped = context.stopService(Intent(context, serviceClass))
+                Log.w(TAG, "Failed to start service class $serviceClass to stop it, stopped directly: $stopped", e)
+              } else {
+                Log.w(TAG, "Failed to start service class $serviceClass", e)
+              }
             }
             true
           }
@@ -126,6 +136,7 @@ abstract class SafeForegroundService : Service() {
             Log.i(TAG, "[stop] Clearing pending restart.")
             states[serviceClass] = State.STOPPING
             restartExtras.remove(serviceClass)
+            restartWaitUntilCapable.remove(serviceClass)
             false
           }
         }
@@ -138,7 +149,7 @@ abstract class SafeForegroundService : Service() {
      * @return True if we updated a started service, otherwise false.
      */
     @CheckReturnValue
-    fun update(context: Context, serviceClass: Class<out SafeForegroundService>, extras: Bundle = Bundle.EMPTY): Boolean {
+    fun update(context: Context, serviceClass: Class<out SafeForegroundService>, extras: Bundle = Bundle.EMPTY, waitUntilCapable: Boolean = true): Boolean {
       stateLock.withLock {
         val state = currentState(serviceClass)
 
@@ -148,12 +159,13 @@ abstract class SafeForegroundService : Service() {
           State.STARTING -> {
             Log.d(TAG, "[update] Updating service.")
             try {
-              ForegroundServiceUtil.startWhenCapable(
+              startService(
                 context = context,
                 intent = Intent(context, serviceClass).apply {
                   action = ACTION_UPDATE
                   putExtras(extras)
-                }
+                },
+                waitUntilCapable = waitUntilCapable
               )
               true
             } catch (e: UnableToStartException) {
@@ -172,6 +184,15 @@ abstract class SafeForegroundService : Service() {
 
     fun isStopping(intent: Intent): Boolean {
       return intent.action == ACTION_STOP
+    }
+
+    @Throws(UnableToStartException::class)
+    private fun startService(context: Context, intent: Intent, waitUntilCapable: Boolean) {
+      if (waitUntilCapable) {
+        ForegroundServiceUtil.startWhenCapable(context, intent)
+      } else {
+        ForegroundServiceUtil.start(context, intent)
+      }
     }
 
     private fun currentState(clazz: Class<out SafeForegroundService>): State {
@@ -196,6 +217,10 @@ abstract class SafeForegroundService : Service() {
       stateLock.withLock { states[javaClass] = State.STOPPED }
       stopSelf()
       return START_NOT_STICKY
+    }
+
+    if (intent.action != ACTION_TIMEOUT) {
+      stateLock.withLock { foregrounded += javaClass }
     }
 
     when (val action = intent.action) {
@@ -224,6 +249,7 @@ abstract class SafeForegroundService : Service() {
   @SuppressLint("WrongConstant")
   private fun postForegroundNotification(intent: Intent): Boolean {
     val type = if (Build.VERSION.SDK_INT >= 30) serviceType(intent) else 0
+    val notificationId = notificationId(intent)
     return try {
       if (Build.VERSION.SDK_INT >= 30 && type != 0) {
         startForeground(notificationId, getForegroundNotification(intent), type)
@@ -260,6 +286,7 @@ abstract class SafeForegroundService : Service() {
     super.onDestroy()
 
     stateLock.withLock {
+      foregrounded -= javaClass
       val state = currentState(javaClass)
 
       Log.d(tag, "[onDestroy] Current state: $state")
@@ -274,7 +301,8 @@ abstract class SafeForegroundService : Service() {
           Log.i(TAG, "[onDestroy] Restarting service!")
           states[javaClass] = State.STOPPED
           val extras = restartExtras.remove(javaClass) ?: Bundle.EMPTY
-          if (!start(this, javaClass, extras)) {
+          val waitUntilCapable = restartWaitUntilCapable.remove(javaClass) ?: true
+          if (!start(this, javaClass, extras, waitUntilCapable)) {
             Log.w(TAG, "[onDestroy] Failed to restart service.")
           }
         }
@@ -287,8 +315,8 @@ abstract class SafeForegroundService : Service() {
   /** Log tag for improved logging */
   abstract val tag: String
 
-  /** Notification ID to use when posting the foreground notification */
-  abstract val notificationId: Int
+  /** Notification ID to use when posting the foreground notification. Changing the id between commands makes the system cancel the previous foreground notification. */
+  abstract fun notificationId(intent: Intent): Int
 
   /** Special service type to use when calling start service if needed */
   @RequiresApi(30)

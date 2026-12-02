@@ -1569,6 +1569,14 @@ object RemoteConfig {
     hotSwappable = false
   )
 
+  @JvmStatic
+  @get:JvmName("startCallServiceWhileRinging")
+  val startCallServiceWhileRinging: Boolean by remoteBoolean(
+    key = "android.calling.startServiceWhileRinging",
+    defaultValue = false,
+    hotSwappable = true
+  )
+
   /** Whether to enable SVC in group calls. */
   @JvmStatic
   @get:JvmName("enableSvc")
