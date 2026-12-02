@@ -27,6 +27,7 @@ import org.signal.signallogin.RecoveryKeyGroups
 import org.signal.signallogin.fonts.MonoTypeface
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -227,24 +228,35 @@ object SignalLoginPdfRenderer {
     return top + height
   }
 
-  /** Draws the recovery key groups as evenly-spaced columns spanning the width of the block's content area. */
+  /**
+   * Draws the recovery key groups as evenly-spaced columns spanning the width of the block's content area.
+   *
+   * Each row is a single run of space-separated text, relying on the monospace font to line up the columns, so that
+   * viewers that infer reading order from position (e.g. macOS Preview) copy the key row by row.
+   */
   private fun drawRecoveryKeyGroups(canvas: Canvas, paint: TextPaint, rows: List<List<String>>, top: Float) {
-    val groupWidth = rows.flatten().maxOfOrNull { paint.measureText(it) } ?: 0f
-    val columnSpacing = (CONTENT_WIDTH - groupWidth) / (GROUPS_PER_ROW - 1)
+    val fullRow = rows.maxByOrNull { it.size } ?: return
+    val separator = if (fullRow.size < 2) {
+      " "
+    } else {
+      val distanceFromContentWidth = { separator: String -> abs(paint.measureText(fullRow.joinToString(separator)) - CONTENT_WIDTH) }
+      generateSequence(" ") { "$it " }.first { distanceFromContentWidth(it) <= distanceFromContentWidth("$it ") }
+    }
+    val rowWidth = paint.measureText(fullRow.joinToString(separator))
+    val left = CONTENT_LEFT + (CONTENT_WIDTH - rowWidth) / 2f
 
     rows.forEachIndexed { rowIndex, row ->
-      row.forEachIndexed { columnIndex, group ->
-        drawText(
-          canvas = canvas,
-          text = group,
-          paint = paint,
-          left = CONTENT_LEFT + columnIndex * columnSpacing,
-          top = top + rowIndex * RECOVERY_KEY_LINE_HEIGHT,
-          width = groupWidth,
-          lineHeight = RECOVERY_KEY_LINE_HEIGHT,
-          alignment = Layout.Alignment.ALIGN_NORMAL
-        )
-      }
+      val text = row.joinToString(separator)
+      drawText(
+        canvas = canvas,
+        text = text,
+        paint = paint,
+        left = left,
+        top = top + rowIndex * RECOVERY_KEY_LINE_HEIGHT,
+        width = maxOf(rowWidth, paint.measureText(text)),
+        lineHeight = RECOVERY_KEY_LINE_HEIGHT,
+        alignment = Layout.Alignment.ALIGN_NORMAL
+      )
     }
   }
 
