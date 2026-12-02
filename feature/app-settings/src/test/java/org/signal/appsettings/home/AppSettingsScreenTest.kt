@@ -168,6 +168,16 @@ class AppSettingsScreenTest {
   }
 
   @Test
+  fun `backups row stays clickable while unregistered when on-device backups are on`() {
+    setContent(createState(userUnregistered = true, onDeviceBackupsEnabled = true))
+
+    scrollTo(AppSettingsTestTags.ROW_BACKUPS)
+    composeTestRule.onNodeWithTag(AppSettingsTestTags.ROW_BACKUPS).performClick()
+
+    assertThat(interactionEvents).containsExactly(AppSettingsEvent.BackupsClicked)
+  }
+
+  @Test
   fun `linked devices and payments are hidden on a linked device`() {
     setContent(createState(isPrimaryDevice = false, showPayments = true))
 
@@ -278,6 +288,7 @@ class AppSettingsScreenTest {
     profile: AppSettingsState.Profile = profile(),
     isPrimaryDevice: Boolean = true,
     userUnregistered: Boolean = false,
+    onDeviceBackupsEnabled: Boolean = false,
     showAppUpdates: Boolean = false,
     showPayments: Boolean = false,
     showInternalPreferences: Boolean = false,
@@ -289,6 +300,7 @@ class AppSettingsScreenTest {
       profile = profile,
       isPrimaryDevice = isPrimaryDevice,
       userUnregistered = userUnregistered,
+      onDeviceBackupsEnabled = onDeviceBackupsEnabled,
       showAppUpdates = showAppUpdates,
       showPayments = showPayments,
       showInternalPreferences = showInternalPreferences,

@@ -6,6 +6,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 
 import org.signal.core.util.JavaTimeExtensionsKt;
+import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.jobs.LocalBackupJob;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 
@@ -14,6 +15,8 @@ import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
 public class LocalBackupListener extends PersistentAlarmManagerListener {
+
+  private static final String TAG = Log.tag(LocalBackupListener.class);
 
   private static final int BACKUP_JITTER_WINDOW_SECONDS = Math.toIntExact(TimeUnit.MINUTES.toSeconds(10));
 
@@ -29,6 +32,11 @@ public class LocalBackupListener extends PersistentAlarmManagerListener {
 
   @Override
   protected long onAlarm(Context context, long scheduledTime) {
+    if (!SignalStore.account().isRegistered() || SignalStore.account().isUnauthorizedReceived()) {
+      Log.w(TAG, "Skipping scheduled local backup, not registered.");
+      return setNextBackupTimeToIntervalFromNow(context);
+    }
+
     if (SignalStore.settings().isBackupEnabled()) {
       LocalBackupJob.enqueue(false);
     }

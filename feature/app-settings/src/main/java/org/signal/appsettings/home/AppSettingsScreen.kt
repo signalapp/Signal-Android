@@ -281,7 +281,7 @@ fun AppSettingsScreen(
             text = stringResource(R.string.AppSettingsScreen__backups),
             onClick = { onEvent(AppSettingsEvent.BackupsClicked) },
             onLongClick = { onEvent(AppSettingsEvent.BackupsLongClicked) },
-            enabled = state.isRegisteredAndUpToDate,
+            enabled = state.isBackupsRowEnabled,
             modifier = Modifier
               .selectionHighlight(selectedRoute is AppSettingsRoute.BackupsRoute)
               .testTag(AppSettingsTestTags.ROW_BACKUPS)
