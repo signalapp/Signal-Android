@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.conversation.colors
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -38,9 +39,43 @@ class RecyclerViewColorizer(private val recyclerView: RecyclerView) {
     recyclerView.invalidateItemDecorations()
   }
 
+  /**
+   * A pull at the end of the list doesn't trigger [scrollListener], but on API 31+ the stretch draws the list into a
+   * transparent layer, where the non-layer DST_OVER fill would cover everything. Switch to the layer path first.
+   */
+  private inner class LayerAwareEdgeEffect(context: Context) : EdgeEffect(context) {
+    override fun onPull(deltaDistance: Float) {
+      super.onPull(deltaDistance)
+      ensureLayer()
+    }
+
+    override fun onPull(deltaDistance: Float, displacement: Float) {
+      super.onPull(deltaDistance, displacement)
+      ensureLayer()
+    }
+
+    override fun onPullDistance(deltaDistance: Float, displacement: Float): Float {
+      val consumed = super.onPullDistance(deltaDistance, displacement)
+      ensureLayer()
+      return consumed
+    }
+
+    override fun onAbsorb(velocity: Int) {
+      super.onAbsorb(velocity)
+      ensureLayer()
+    }
+  }
+
+  private fun ensureLayer() {
+    if (!useLayer) {
+      useLayer = true
+      recyclerView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+    }
+  }
+
   private val edgeEffectFactory = object : RecyclerView.EdgeEffectFactory() {
     override fun createEdgeEffect(view: RecyclerView, direction: Int): EdgeEffect {
-      val edgeEffect = super.createEdgeEffect(view, direction)
+      val edgeEffect = LayerAwareEdgeEffect(view.context)
       when (direction) {
         DIRECTION_TOP -> topEdgeEffect = edgeEffect
         DIRECTION_BOTTOM -> bottomEdgeEffect = edgeEffect
