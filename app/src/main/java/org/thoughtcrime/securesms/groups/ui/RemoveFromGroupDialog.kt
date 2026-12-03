@@ -49,7 +49,7 @@ object RemoveFromGroupDialog {
           if (canDeleteData || RemoteConfig.groupDeleteDataSkipCapabilityCheck) {
             showDeleteConfirmation(context, lifecycle, memberName, groupTitle, onRemove)
           } else {
-            showDeleteNotAvailable(context, lifecycle, onRemove)
+            showDeleteNotAvailable(context, lifecycle)
           }
         }
         .setNeutralButton(android.R.string.cancel, null)
@@ -70,11 +70,10 @@ object RemoveFromGroupDialog {
       .dismissOnDestroy(lifecycle)
   }
 
-  private fun showDeleteNotAvailable(context: Context, lifecycle: Lifecycle, onRemove: (deleteData: Boolean) -> Unit) {
+  private fun showDeleteNotAvailable(context: Context, lifecycle: Lifecycle) {
     MaterialAlertDialogBuilder(context)
       .setMessage(R.string.RemoveFromGroupDialog__delete_messages_is_not_available)
-      .setPositiveButton(context.destructive(R.string.RemoveFromGroupDialog__remove_anyway)) { _, _ -> onRemove(false) }
-      .setNegativeButton(android.R.string.cancel, null)
+      .setPositiveButton(android.R.string.ok, null)
       .setNeutralButton(R.string.RemoveFromGroupDialog__learn_more) { _, _ ->
         CommunicationActions.openBrowserLink(context, "https://support.signal.org/hc/articles/360050427692#admin_remove")
       }

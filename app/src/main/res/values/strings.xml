@@ -4514,8 +4514,6 @@
     <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Delete messages is not available for this user.</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
     <string name="RemoveFromGroupDialog__learn_more">Learn more</string>
-    <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">Remove anyway</string>
 
     <string name="GroupRecipientListItem_admin">Admin</string>
     <!-- Button text to approve a user that has requested to join a group -->

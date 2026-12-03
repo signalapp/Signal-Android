@@ -25,6 +25,7 @@ import org.thoughtcrime.securesms.database.model.ThreadWithRecipient;
 import org.thoughtcrime.securesms.database.model.UpdateDescription;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.recipients.Recipient;
+import org.thoughtcrime.securesms.recipients.RecipientGroupExtensions;
 import org.thoughtcrime.securesms.recipients.RecipientIds;
 import org.thoughtcrime.securesms.util.SignalTrace;
 
@@ -92,10 +93,11 @@ abstract class ConversationListDataSource implements PagedDataSource<Long, Conve
           needsResolve.add(record.getRecipient().getId());
         } else if (MessageTypes.isGroupUpdate(record.getType())) {
           UpdateDescription description;
+          boolean           selfIsAdmin = RecipientGroupExtensions.isSelfGroupAdmin(record.getRecipient());
           if (record.getMessageExtras() != null) {
-            description = MessageRecord.getGv2ChangeDescription(AppDependencies.getApplication(), record.getMessageExtras(), null);
+            description = MessageRecord.getGv2ChangeDescription(AppDependencies.getApplication(), record.getMessageExtras(), () -> selfIsAdmin, null);
           } else {
-            description = MessageRecord.getGv2ChangeDescription(AppDependencies.getApplication(), record.getBody(), null);
+            description = MessageRecord.getGv2ChangeDescription(AppDependencies.getApplication(), record.getBody(), () -> selfIsAdmin, null);
           }
           needsResolve.addAll(description.getMentioned().stream().map(RecipientIds::from).collect(Collectors.toList()));
         }

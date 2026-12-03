@@ -29,7 +29,6 @@ import org.signal.storageservice.storage.protos.groups.AccessControl.AccessRequi
 import org.signal.storageservice.storage.protos.groups.AccessControl.AccessRequired.MEMBER
 import org.signal.storageservice.storage.protos.groups.AccessControl.AccessRequired.UNKNOWN
 import org.signal.storageservice.storage.protos.groups.AccessControl.AccessRequired.UNSATISFIABLE
-import org.signal.storageservice.storage.protos.groups.Member
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
 import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
@@ -51,7 +50,8 @@ class GroupsV2UpdateMessageProducerTest {
   private val alice = ACI.from(UUID.randomUUID())
   private val bob = ACI.from(UUID.randomUUID())
   private val selfIds = ServiceIds(you, PNI.from(UUID.randomUUID()))
-  private val producer = GroupsV2UpdateMessageProducer(ApplicationProvider.getApplicationContext(), selfIds, null)
+  private var selfIsAdmin = false
+  private val producer = GroupsV2UpdateMessageProducer(ApplicationProvider.getApplicationContext(), selfIds, { selfIsAdmin }, null)
 
   @Before
   fun setup() {
@@ -316,12 +316,14 @@ class GroupsV2UpdateMessageProducerTest {
       .deleteMembersDeleteData(listOf(bob.toByteString()))
       .build()
 
+    selfIsAdmin = false
+
     assertEquals(listOf("Alice removed Bob."), describeChange(change))
-    assertEquals(listOf("Alice removed Bob."), describeConvertedChange(null, change, groupState = groupWithSelfRole(Member.Role.DEFAULT)))
+    assertEquals(listOf("Alice removed Bob."), describeConvertedChange(null, change))
   }
 
   @Test
-  fun `member removed member and deleted their messages shows the delete to other admins`() {
+  fun `member removed member and deleted their messages shows the delete to admins`() {
     val change = ChangeBuilder.changeBy(alice)
       .deleteMember(bob)
       .build()
@@ -329,17 +331,22 @@ class GroupsV2UpdateMessageProducerTest {
       .deleteMembersDeleteData(listOf(bob.toByteString()))
       .build()
 
-    assertEquals(listOf("Alice removed Bob and deleted the group messages on their device."), describeConvertedChange(null, change, groupState = groupWithSelfRole(Member.Role.ADMINISTRATOR)))
+    selfIsAdmin = true
+
+    assertEquals(listOf("Alice removed Bob and deleted the group messages on their device."), describeChange(change))
+    assertEquals(listOf("Alice removed Bob and deleted the group messages on their device."), describeConvertedChange(null, change))
   }
 
-  private fun groupWithSelfRole(role: Member.Role): DecryptedGroup {
-    return DecryptedGroup(
-      members = listOf(
-        DecryptedMember(aciBytes = you.toByteString(), role = role),
-        DecryptedMember(aciBytes = alice.toByteString(), role = Member.Role.ADMINISTRATOR),
-        DecryptedMember(aciBytes = bob.toByteString(), role = Member.Role.DEFAULT)
-      )
-    )
+  @Test
+  fun `member removed member without deleting messages shows the plain removal to admins`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .deleteMember(bob)
+      .build()
+
+    selfIsAdmin = true
+
+    assertEquals(listOf("Alice removed Bob."), describeChange(change))
+    assertEquals(listOf("Alice removed Bob."), describeConvertedChange(null, change))
   }
 
   @Test
@@ -1549,13 +1556,12 @@ class GroupsV2UpdateMessageProducerTest {
     return producer.describeChanges(update.updates).single().spannable.toString()
   }
 
-  private fun describeConvertedChange(previousGroupState: DecryptedGroup?, change: DecryptedGroupChange, groupState: DecryptedGroup? = null): List<String> {
+  private fun describeConvertedChange(previousGroupState: DecryptedGroup?, change: DecryptedGroupChange): List<String> {
     val update = translateDecryptedChangeUpdate(
       selfIds,
       DecryptedGroupV2Context.Builder()
         .change(change)
         .previousGroupState(previousGroupState)
-        .groupState(groupState)
         .build()
     )
 

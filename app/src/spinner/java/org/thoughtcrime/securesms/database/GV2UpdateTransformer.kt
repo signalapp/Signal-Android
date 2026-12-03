@@ -11,6 +11,8 @@ import org.thoughtcrime.securesms.database.model.UpdateDescription
 import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2Context
 import org.thoughtcrime.securesms.database.model.databaseprotos.MessageExtras
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.recipients.isSelfGroupAdmin
+import java.util.function.BooleanSupplier
 
 object GV2UpdateTransformer : ColumnTransformer {
   override fun matches(tableName: String?, columnName: String): Boolean {
@@ -27,33 +29,39 @@ object GV2UpdateTransformer : ColumnTransformer {
     return when (columnName) {
       MessageTable.BODY -> {
         val body: String? = CursorUtil.requireString(cursor, MessageTable.BODY)
-        body?.let { bodyGroupUpdate(it) }
+        body?.let { bodyGroupUpdate(it, cursor.selfIsAdmin()) }
       }
 
       MessageTable.MESSAGE_EXTRAS -> {
         val messageExtras = CursorUtil.requireBlob(cursor, MessageTable.MESSAGE_EXTRAS)?.let { MessageExtras.ADAPTER.decode(it) }
-        messageExtras?.let { messageExtrasGroupUpdate(messageExtras) }
+        messageExtras?.let { messageExtrasGroupUpdate(messageExtras, cursor.selfIsAdmin()) }
       }
 
       else -> DefaultColumnTransformer.transform(tableName, columnName, cursor)
     }
   }
 
-  private fun bodyGroupUpdate(body: String): String {
+  private fun bodyGroupUpdate(body: String, selfIsAdmin: BooleanSupplier): String {
     val decoded = Base64.decode(body)
     val decryptedGroupV2Context = DecryptedGroupV2Context.ADAPTER.decode(decoded)
-    val gv2ChangeDescription: UpdateDescription = MessageRecord.getGv2ChangeDescription(AppDependencies.application, body, null)
+    val gv2ChangeDescription: UpdateDescription = MessageRecord.getGv2ChangeDescription(AppDependencies.application, body, selfIsAdmin, null)
 
     return "${gv2ChangeDescription.spannable}<br><br>${decryptedGroupV2Context.change}"
   }
 
-  private fun messageExtrasGroupUpdate(messageExtras: MessageExtras): String {
-    val gv2ChangeDescription: UpdateDescription = MessageRecord.getGv2ChangeDescription(AppDependencies.application, messageExtras, null)
+  private fun messageExtrasGroupUpdate(messageExtras: MessageExtras, selfIsAdmin: BooleanSupplier): String {
+    val gv2ChangeDescription: UpdateDescription = MessageRecord.getGv2ChangeDescription(AppDependencies.application, messageExtras, selfIsAdmin, null)
 
     val gv2ChangeProto: Any? = messageExtras.gv2UpdateDescription?.gv2ChangeDescription?.change ?: messageExtras.gv2UpdateDescription?.groupChangeUpdate
 
     return "${gv2ChangeDescription.spannable}<br><br>$gv2ChangeProto"
   }
+}
+
+private fun Cursor.selfIsAdmin(): BooleanSupplier {
+  val threadIndex = getColumnIndex(MessageTable.THREAD_ID)
+  val threadId = if (threadIndex >= 0) getLong(threadIndex) else -1L
+  return BooleanSupplier { SignalDatabase.threads.getRecipientForThreadId(threadId)?.isSelfGroupAdmin() == true }
 }
 
 private fun Cursor.getMessageType(): Long {

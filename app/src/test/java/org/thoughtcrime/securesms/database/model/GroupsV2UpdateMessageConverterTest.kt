@@ -7,10 +7,7 @@ import org.signal.archive.proto.GroupMemberRemovedUpdate
 import org.signal.archive.proto.GroupTerminateChangeUpdate
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
-import org.signal.storageservice.storage.protos.groups.Member
-import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
-import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
 import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.UUID
 
@@ -18,7 +15,6 @@ class GroupsV2UpdateMessageConverterTest {
 
   private val selfIds = ServiceIds(ACI.from(UUID.randomUUID()), PNI.from(UUID.randomUUID()))
   private val editor = ACI.from(UUID.randomUUID())
-  private val adminGroup = DecryptedGroup(members = listOf(DecryptedMember(aciBytes = selfIds.aci.toByteString(), role = Member.Role.ADMINISTRATOR)))
 
   @Test
   fun `member removals carry deleteData only for flagged members`() {
@@ -32,31 +28,13 @@ class GroupsV2UpdateMessageConverterTest {
     )
 
     val updates = mutableListOf<GroupChangeChatUpdate.Update>()
-    GroupsV2UpdateMessageConverter.translateMemberRemovals(selfIds, adminGroup, change, false, updates)
+    GroupsV2UpdateMessageConverter.translateMemberRemovals(selfIds, change, false, updates)
 
     assertEquals(
       listOf(
         GroupMemberRemovedUpdate(removerAci = editor.toByteString(), removedAci = removedWithData.toByteString(), deleteData = true),
         GroupMemberRemovedUpdate(removerAci = editor.toByteString(), removedAci = removedWithoutData.toByteString(), deleteData = false)
       ),
-      updates.map { it.groupMemberRemovedUpdate }
-    )
-  }
-
-  @Test
-  fun `member removals drop deleteData for non admin observers`() {
-    val removed = ACI.from(UUID.randomUUID())
-    val change = DecryptedGroupChange(
-      editorServiceIdBytes = editor.toByteString(),
-      deleteMembers = listOf(removed.toByteString()),
-      deleteMembersDeleteData = listOf(removed.toByteString())
-    )
-
-    val updates = mutableListOf<GroupChangeChatUpdate.Update>()
-    GroupsV2UpdateMessageConverter.translateMemberRemovals(selfIds, null, change, false, updates)
-
-    assertEquals(
-      listOf(GroupMemberRemovedUpdate(removerAci = editor.toByteString(), removedAci = removed.toByteString(), deleteData = false)),
       updates.map { it.groupMemberRemovedUpdate }
     )
   }

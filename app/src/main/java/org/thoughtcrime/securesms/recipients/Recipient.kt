@@ -127,7 +127,7 @@ class Recipient(
   val isDeletedContact: Boolean = false,
   val needsPniSignature: Boolean = false,
   private val callLinkRoomId: CallLinkRoomId? = null,
-  private val groupRecord: Optional<GroupRecord> = Optional.empty(),
+  val groupRecord: Optional<GroupRecord> = Optional.empty(),
   val phoneNumberSharing: PhoneNumberSharingState = PhoneNumberSharingState.UNKNOWN,
   val nickname: ProfileName = ProfileName.EMPTY,
   val note: String? = null,

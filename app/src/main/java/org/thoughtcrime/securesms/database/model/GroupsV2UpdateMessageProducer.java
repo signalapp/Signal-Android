@@ -84,6 +84,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -93,11 +94,13 @@ final class GroupsV2UpdateMessageProducer {
 
   @NonNull private final  Context               context;
   @NonNull private final  ServiceIds            selfIds;
+  @NonNull private final  BooleanSupplier       selfIsAdmin;
   @Nullable private final Consumer<RecipientId> recipientClickHandler;
 
-  GroupsV2UpdateMessageProducer(@NonNull Context context, @NonNull ServiceIds selfIds, @Nullable Consumer<RecipientId> recipientClickHandler) {
+  GroupsV2UpdateMessageProducer(@NonNull Context context, @NonNull ServiceIds selfIds, @NonNull BooleanSupplier selfIsAdmin, @Nullable Consumer<RecipientId> recipientClickHandler) {
     this.context               = context;
     this.selfIds               = selfIds;
+    this.selfIsAdmin           = selfIsAdmin;
     this.recipientClickHandler = recipientClickHandler;
   }
 
@@ -713,7 +716,7 @@ final class GroupsV2UpdateMessageProducer {
           if (update.removerAci.equals(update.removedAci)) {
             updates.add(updateDescription(R.string.MessageRecord_s_left_the_group, update.removedAci, Glyph.LEAVE));
           } else {
-            int stringRes = update.deleteData ? R.string.MessageRecord_s_removed_s_and_deleted_their_messages : R.string.MessageRecord_s_removed_s;
+            int stringRes = update.deleteData && selfIsAdmin.getAsBoolean() ? R.string.MessageRecord_s_removed_s_and_deleted_their_messages : R.string.MessageRecord_s_removed_s;
             updates.add(updateDescription(stringRes, update.removerAci, update.removedAci, Glyph.PERSON_MINUS));
           }
         }
@@ -885,7 +888,8 @@ final class GroupsV2UpdateMessageProducer {
           if (member.equals(change.editorServiceIdBytes)) {
             updates.add(updateDescription(R.string.MessageRecord_s_left_the_group, member, Glyph.LEAVE));
           } else {
-            updates.add(updateDescription(R.string.MessageRecord_s_removed_s, change.editorServiceIdBytes, member, Glyph.PERSON_MINUS));
+            int stringRes = change.deleteMembersDeleteData.contains(member) && selfIsAdmin.getAsBoolean() ? R.string.MessageRecord_s_removed_s_and_deleted_their_messages : R.string.MessageRecord_s_removed_s;
+            updates.add(updateDescription(stringRes, change.editorServiceIdBytes, member, Glyph.PERSON_MINUS));
           }
         }
       }

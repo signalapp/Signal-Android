@@ -79,6 +79,7 @@ import org.thoughtcrime.securesms.database.model.UpdateDescription;
 import org.thoughtcrime.securesms.glide.targets.GlideLiveDataTarget;
 import org.thoughtcrime.securesms.recipients.LiveRecipient;
 import org.thoughtcrime.securesms.recipients.Recipient;
+import org.thoughtcrime.securesms.recipients.RecipientGroupExtensions;
 import org.thoughtcrime.securesms.search.MessageResult;
 import org.thoughtcrime.securesms.util.DateUtils;
 import org.signal.core.ui.util.ExpirationUtil;
@@ -617,9 +618,9 @@ public final class ConversationListItem extends ConstraintLayout implements Bind
     } else if (MessageTypes.isGroupUpdate(thread.getType())) {
       if (thread.getRecipient().isPushV2Group()) {
         if (thread.getMessageExtras() != null) {
-          return emphasisAdded(context, MessageRecord.getGv2ChangeDescription(context, thread.getMessageExtras(), null), defaultTint);
+          return emphasisAdded(context, MessageRecord.getGv2ChangeDescription(context, thread.getMessageExtras(), () -> RecipientGroupExtensions.isSelfGroupAdmin(thread.getRecipient()), null), defaultTint);
         } else {
-          return emphasisAdded(context, MessageRecord.getGv2ChangeDescription(context, thread.getBody(), null), defaultTint);
+          return emphasisAdded(context, MessageRecord.getGv2ChangeDescription(context, thread.getBody(), () -> RecipientGroupExtensions.isSelfGroupAdmin(thread.getRecipient()), null), defaultTint);
         }
       } else {
         return emphasisAdded(context, context.getString(R.string.ThreadRecord_group_updated), Glyph.GROUP, defaultTint);

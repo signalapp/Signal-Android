@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -248,7 +249,7 @@ public class MmsMessageRecord extends MessageRecord {
   }
 
   @Override
-  public @Nullable UpdateDescription getUpdateDisplayBody(@NonNull Context context, @Nullable Consumer<RecipientId> recipientClickHandler) {
+  public @Nullable UpdateDescription getUpdateDisplayBody(@NonNull Context context, @Nullable Consumer<RecipientId> recipientClickHandler, @NonNull BooleanSupplier selfIsAdmin) {
     if (isCallLog() && call != null && !(call.getType() == CallTable.Type.GROUP_CALL)) {
       boolean accepted       = call.getEvent() == CallTable.Event.ACCEPTED;
       String  callDateString = getCallDateString(context);
@@ -294,7 +295,7 @@ public class MmsMessageRecord extends MessageRecord {
         }
       }
     }
-    return super.getUpdateDisplayBody(context, recipientClickHandler);
+    return super.getUpdateDisplayBody(context, recipientClickHandler, selfIsAdmin);
   }
 
   @Override

@@ -7,7 +7,6 @@ package org.thoughtcrime.securesms.groups.v2
 
 import org.signal.core.models.ServiceId
 import org.signal.core.util.logging.Log
-import org.signal.storageservice.storage.protos.groups.Member
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
 import org.thoughtcrime.securesms.util.Environment
@@ -71,14 +70,6 @@ object GroupChangeDeleteData {
     val selfStillMember = updatedGroupState.members.any { serviceIds.matches(it.aciBytes) }
 
     return selfRemovedWithDeleteData && !selfStillMember
-  }
-
-  /**
-   * True when self is an admin in [groupState].
-   */
-  @JvmStatic
-  fun isSelfAdmin(groupState: DecryptedGroup?, serviceIds: ServiceIds): Boolean {
-    return groupState?.members?.any { it.role == Member.Role.ADMINISTRATOR && serviceIds.matches(it.aciBytes) } == true
   }
 
   /**
