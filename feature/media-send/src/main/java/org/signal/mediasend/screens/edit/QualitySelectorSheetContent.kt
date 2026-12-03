@@ -30,6 +30,7 @@ import org.signal.core.ui.compose.BottomSheets
 import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.Previews
 import org.signal.core.ui.compose.dismissWithAnimation
+import org.signal.core.ui.compose.horizontalGutters
 import org.signal.mediasend.R
 
 /**
@@ -81,6 +82,7 @@ fun QualitySelectorSheetContent(
       horizontalArrangement = Arrangement.SpaceEvenly,
       modifier = Modifier
         .fillMaxWidth()
+        .horizontalGutters()
         .padding(bottom = 20.dp)
     ) {
       val standardQuality = quality == SentMediaQuality.STANDARD
