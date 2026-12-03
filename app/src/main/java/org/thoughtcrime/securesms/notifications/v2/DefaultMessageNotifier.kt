@@ -84,7 +84,7 @@ class DefaultMessageNotifier(context: Application) : MessageNotifier {
   }
 
   override fun clearVisibleThread(conversationId: ConversationId) {
-    visibleThread.compareAndSet(conversationId, null)
+    visibleThread.updateAndGet { if (it == conversationId) null else it }
   }
 
   override fun setVisibleBubbleThread(conversationId: ConversationId?) {
