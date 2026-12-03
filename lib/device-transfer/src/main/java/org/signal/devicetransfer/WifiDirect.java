@@ -135,7 +135,7 @@ public final class WifiDirect {
       throw new WifiDirectUnavailableException(Reason.WIFI_P2P_MANAGER);
     }
 
-    wifiDirectCallbacks = new WifiDirectCallbacks(connectionListener, () -> SignalExecutors.BOUNDED.execute(this::rediscoverServices));
+    wifiDirectCallbacks = new WifiDirectCallbacks(connectionListener, () -> SignalExecutors.BOUNDED.execute(() -> rediscoverServices("New service capable peer")));
     channel             = manager.initialize(context, wifiDirectCallbacksHandler.getLooper(), wifiDirectCallbacks);
     if (channel == null) {
       Log.i(TAG, "Unable to initialize channel");
@@ -274,16 +274,26 @@ public final class WifiDirect {
       serviceRequest = null;
       throw new WifiDirectUnavailableException(Reason.SERVICE_DISCOVERY_START);
     }
+
+    notifyServicesRequested();
   }
 
   @SuppressLint("MissingPermission")
-  private synchronized void rediscoverServices() {
+  synchronized void rediscoverServices(@NonNull String reason) {
     if (isNotInitialized() || serviceRequest == null) {
       return;
     }
 
-    Log.i(TAG, "New service capable peer, requesting services again");
+    Log.i(TAG, reason + ", requesting services again");
     manager.discoverServices(channel, LoggingActionListener.message("rediscover services"));
+    notifyServicesRequested();
+  }
+
+  private void notifyServicesRequested() {
+    WifiDirectConnectionListener listener = connectionListener;
+    if (listener != null) {
+      listener.onServicesRequested();
+    }
   }
 
   /**
@@ -574,5 +584,7 @@ public final class WifiDirect {
     void onNetworkFailure();
 
     void onConnectionChanged(@NonNull NetworkInfo networkInfo);
+
+    default void onServicesRequested() {}
   }
 }
