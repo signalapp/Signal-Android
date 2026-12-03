@@ -63,4 +63,6 @@
     <string name="SignalLoginPdf__account_id">Account ID</string>
     <!-- Section header above the recovery key in the PDF. -->
     <string name="SignalLoginPdf__recovery_key">Recovery Key</string>
+    <!-- Footer at the bottom of the PDF that holds the user\'s Signal Login. Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
+    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">Signal is a 501c3 nonprofit</string>
 </resources>

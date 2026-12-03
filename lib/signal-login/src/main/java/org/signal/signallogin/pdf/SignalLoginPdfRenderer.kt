@@ -27,7 +27,6 @@ import org.signal.signallogin.RecoveryKeyGroups
 import org.signal.signallogin.fonts.MonoTypeface
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -69,17 +68,22 @@ object SignalLoginPdfRenderer {
   private const val HEADER_LETTER_SPACING_EM = -0.006f
   private const val HEADER_BOTTOM_SPACING = 12f
 
-  private const val BLOCK_WIDTH = 380f
+  private const val BLOCK_WIDTH = 390f
   private const val BLOCK_CORNER_RADIUS = 18f
   private const val BLOCK_HORIZONTAL_PADDING = 24f
   private const val BLOCK_VERTICAL_PADDING = 16f
 
   private const val KEY_TEXT_SIZE = 14f
-  private const val KEY_LETTER_SPACING_EM = 0.07f
+  private const val KEY_LETTER_SPACING_EM = 0.08f
   private const val ACCOUNT_KEY_LINE_HEIGHT = 20f
-  private const val RECOVERY_KEY_LINE_HEIGHT = 24f
+  private const val RECOVERY_KEY_LINE_HEIGHT = 40f
+  private const val RECOVERY_KEY_ROW_WIDTH = 308f
 
   private const val GROUPS_PER_ROW = 4
+
+  private const val FOOTER_TOP = 690.5f
+  private const val FOOTER_TEXT_SIZE = 11f
+  private const val FOOTER_LINE_HEIGHT = 16f
 
   private const val BLOCK_LEFT = (PAGE_WIDTH - BLOCK_WIDTH) / 2f
   private const val CONTENT_LEFT = BLOCK_LEFT + BLOCK_HORIZONTAL_PADDING
@@ -89,6 +93,7 @@ object SignalLoginPdfRenderer {
   private const val BLOCK_COLOR = 0xFFF4F4F5.toInt()
   private const val TEXT_COLOR = 0xFF000000.toInt()
   private const val BODY_TEXT_COLOR = 0xFF4D4D4D.toInt()
+  private const val FOOTER_TEXT_COLOR = 0x99000000.toInt()
 
   /**
    * Renders the given credentials to a PDF and writes it to [uri].
@@ -184,6 +189,17 @@ object SignalLoginPdfRenderer {
     drawKeyBlock(canvas, top = y, rowCount = rows.size, lineHeight = RECOVERY_KEY_LINE_HEIGHT) { contentTop ->
       drawRecoveryKeyGroups(canvas, keyPaint, rows, contentTop)
     }
+
+    drawText(
+      canvas = canvas,
+      text = context.getString(R.string.SignalLoginPdf__signal_is_a_501c3_nonprofit),
+      paint = textPaint(FOOTER_TEXT_SIZE, 0f, FOOTER_TEXT_COLOR, semiBold = false),
+      left = (PAGE_WIDTH - BODY_WIDTH) / 2f,
+      top = FOOTER_TOP,
+      width = BODY_WIDTH,
+      lineHeight = FOOTER_LINE_HEIGHT,
+      alignment = Layout.Alignment.ALIGN_CENTER
+    )
   }
 
   /** Draws the miniature credential card artwork centered at the top of the page, returning the y position of its bottom edge. */
@@ -228,35 +244,25 @@ object SignalLoginPdfRenderer {
     return top + height
   }
 
-  /**
-   * Draws the recovery key groups as evenly-spaced columns spanning the width of the block's content area.
-   *
-   * Each row is a single run of space-separated text, relying on the monospace font to line up the columns, so that
-   * viewers that infer reading order from position (e.g. macOS Preview) copy the key row by row.
-   */
+  /** Draws the recovery key groups as evenly-spaced columns, each group as its own run of text. */
   private fun drawRecoveryKeyGroups(canvas: Canvas, paint: TextPaint, rows: List<List<String>>, top: Float) {
-    val fullRow = rows.maxByOrNull { it.size } ?: return
-    val separator = if (fullRow.size < 2) {
-      " "
-    } else {
-      val distanceFromContentWidth = { separator: String -> abs(paint.measureText(fullRow.joinToString(separator)) - CONTENT_WIDTH) }
-      generateSequence(" ") { "$it " }.first { distanceFromContentWidth(it) <= distanceFromContentWidth("$it ") }
-    }
-    val rowWidth = paint.measureText(fullRow.joinToString(separator))
-    val left = CONTENT_LEFT + (CONTENT_WIDTH - rowWidth) / 2f
+    val groupWidth = rows.flatten().maxOfOrNull { paint.measureText(it) } ?: return
+    val columnSpacing = (RECOVERY_KEY_ROW_WIDTH - groupWidth) / (GROUPS_PER_ROW - 1)
+    val rowLeft = BLOCK_LEFT + (BLOCK_WIDTH - RECOVERY_KEY_ROW_WIDTH) / 2f
 
     rows.forEachIndexed { rowIndex, row ->
-      val text = row.joinToString(separator)
-      drawText(
-        canvas = canvas,
-        text = text,
-        paint = paint,
-        left = left,
-        top = top + rowIndex * RECOVERY_KEY_LINE_HEIGHT,
-        width = maxOf(rowWidth, paint.measureText(text)),
-        lineHeight = RECOVERY_KEY_LINE_HEIGHT,
-        alignment = Layout.Alignment.ALIGN_NORMAL
-      )
+      row.forEachIndexed { columnIndex, group ->
+        drawText(
+          canvas = canvas,
+          text = group,
+          paint = paint,
+          left = rowLeft + columnIndex * columnSpacing,
+          top = top + rowIndex * RECOVERY_KEY_LINE_HEIGHT,
+          width = groupWidth,
+          lineHeight = RECOVERY_KEY_LINE_HEIGHT,
+          alignment = Layout.Alignment.ALIGN_NORMAL
+        )
+      }
     }
   }
 
