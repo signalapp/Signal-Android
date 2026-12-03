@@ -713,7 +713,8 @@ final class GroupsV2UpdateMessageProducer {
           if (update.removerAci.equals(update.removedAci)) {
             updates.add(updateDescription(R.string.MessageRecord_s_left_the_group, update.removedAci, Glyph.LEAVE));
           } else {
-            updates.add(updateDescription(R.string.MessageRecord_s_removed_s, update.removerAci, update.removedAci, Glyph.PERSON_MINUS));
+            int stringRes = update.deleteData ? R.string.MessageRecord_s_removed_s_and_deleted_their_messages : R.string.MessageRecord_s_removed_s;
+            updates.add(updateDescription(stringRes, update.removerAci, update.removedAci, Glyph.PERSON_MINUS));
           }
         }
       }

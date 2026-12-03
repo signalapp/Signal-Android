@@ -53,6 +53,7 @@ import org.signal.storageservice.storage.protos.groups.local.DecryptedPendingMem
 import org.signal.storageservice.storage.protos.groups.local.DecryptedRequestingMember
 import org.signal.storageservice.storage.protos.groups.local.EnabledState
 import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2Context
+import org.thoughtcrime.securesms.groups.v2.GroupChangeDeleteData
 import org.whispersystems.signalservice.api.groupsv2.DecryptedGroupUtil
 import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.LinkedList
@@ -160,7 +161,7 @@ object GroupsV2UpdateMessageConverter {
     translateRequestingMemberDeletes(selfIds, change, editorUnknown, updates)
     translateAnnouncementGroupChange(change, editorUnknown, updates)
     translatePromotePendingPniAci(selfIds, change, editorUnknown, updates)
-    translateMemberRemovals(selfIds, change, editorUnknown, updates)
+    translateMemberRemovals(selfIds, groupContext.groupState, change, editorUnknown, updates)
     translateTerminateGroup(change, editorUnknown, updates)
     if (updates.isEmpty()) {
       translateUnknownChange(change, editorUnknown, updates)
@@ -668,8 +669,9 @@ object GroupsV2UpdateMessageConverter {
   }
 
   @JvmStatic
-  fun translateMemberRemovals(selfIds: ServiceIds, change: DecryptedGroupChange, editorUnknown: Boolean, updates: MutableList<GroupChangeChatUpdate.Update>) {
+  fun translateMemberRemovals(selfIds: ServiceIds, groupState: DecryptedGroup?, change: DecryptedGroupChange, editorUnknown: Boolean, updates: MutableList<GroupChangeChatUpdate.Update>) {
     val editorIsYou: Boolean = selfIds.matches(change.editorServiceIdBytes)
+    val selfIsAdmin: Boolean = GroupChangeDeleteData.isSelfAdmin(groupState, selfIds)
     for (member in change.deleteMembers) {
       val removedMemberIsYou: Boolean = selfIds.matches(member)
       if ((editorIsYou && removedMemberIsYou) || member == change.editorServiceIdBytes) {
@@ -684,7 +686,7 @@ object GroupsV2UpdateMessageConverter {
             groupMemberRemovedUpdate = GroupMemberRemovedUpdate(
               removerAci = if (editorUnknown) null else change.editorServiceIdBytes,
               removedAci = member,
-              deleteData = change.deleteMembersDeleteData.contains(member)
+              deleteData = change.deleteMembersDeleteData.contains(member) && (editorIsYou || removedMemberIsYou || selfIsAdmin)
             )
           )
         )

@@ -1716,6 +1716,8 @@
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s removed you from the group.</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">You removed %1$s and deleted the group messages on their device.</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s removed you and deleted the group messages on your device.</string>
     <string name="MessageRecord_you_left_the_group">You left the group.</string>

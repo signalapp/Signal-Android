@@ -7,13 +7,16 @@ package org.thoughtcrime.securesms.groups.ui
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.signal.core.ui.util.SpanUtil
+import org.signal.core.ui.view.dismissOnDestroy
 import org.signal.core.util.groups.GroupChangeBusyException
 import org.signal.core.util.groups.GroupChangeException
 import org.signal.core.util.logging.Log
@@ -34,28 +37,30 @@ object EndGroupDialog {
   private val TAG = Log.tag(EndGroupDialog::class.java)
 
   @JvmStatic
-  fun show(activity: FragmentActivity, groupId: GroupId.V2, groupName: String) {
+  fun show(fragment: Fragment, groupId: GroupId.V2, groupName: String) {
+    val activity = fragment.requireActivity()
     val builder = MaterialAlertDialogBuilder(activity)
       .setTitle(activity.getString(R.string.EndGroupDialog__end_s, groupName))
       .setMessage(R.string.EndGroupDialog__members_will_no_longer_be_able_to_send_or_call)
       .setPositiveButton(activity.destructive(R.string.EndGroupDialog__end_group)) { _, _ ->
-        showFinalConfirmation(activity, groupId)
+        showFinalConfirmation(fragment, groupId)
       }
 
     if (RemoteConfig.groupDeleteDataSend) {
       builder
         .setNegativeButton(activity.destructive(R.string.EndGroupDialog__end_group_and_delete_messages)) { _, _ ->
-          showDeleteConfirmation(activity, groupId, groupName)
+          showDeleteConfirmation(fragment, groupId, groupName)
         }
         .setNeutralButton(android.R.string.cancel, null)
     } else {
       builder.setNegativeButton(android.R.string.cancel, null)
     }
 
-    builder.show()
+    builder.show().dismissOnDestroy(fragment.viewLifecycle)
   }
 
-  private fun showFinalConfirmation(activity: FragmentActivity, groupId: GroupId.V2) {
+  private fun showFinalConfirmation(fragment: Fragment, groupId: GroupId.V2) {
+    val activity = fragment.requireActivity()
     MaterialAlertDialogBuilder(activity)
       .setMessage(R.string.EndGroupDialog__this_will_end_the_group_permanently)
       .setNegativeButton(android.R.string.cancel, null)
@@ -63,30 +68,33 @@ object EndGroupDialog {
         performEndGroup(activity, groupId, deleteData = false)
       }
       .show()
+      .dismissOnDestroy(fragment.viewLifecycle)
   }
 
-  private fun checkDeleteCapability(activity: FragmentActivity, groupId: GroupId.V2) {
-    activity.lifecycleScope.launch {
+  private fun checkDeleteCapability(fragment: Fragment, groupId: GroupId.V2) {
+    fragment.viewLifecycleOwner.lifecycleScope.launch {
       val unsupportedMembers = withContext(Dispatchers.IO) { DeleteGroupDataRepository.getMembersUnableToDeleteData(groupId) }
 
       if (unsupportedMembers.isEmpty()) {
-        performEndGroup(activity, groupId, deleteData = true)
+        performEndGroup(fragment.requireActivity(), groupId, deleteData = true)
       } else {
         Log.i(TAG, "${unsupportedMembers.size} members cannot delete group data")
-        EndGroupDeleteUnavailableDialog.show(activity.supportFragmentManager, groupId, unsupportedMembers)
+        EndGroupDeleteUnavailableDialog.show(fragment.childFragmentManager, groupId, unsupportedMembers)
       }
     }
   }
 
-  private fun showDeleteConfirmation(activity: FragmentActivity, groupId: GroupId.V2, groupName: String) {
+  private fun showDeleteConfirmation(fragment: Fragment, groupId: GroupId.V2, groupName: String) {
+    val activity = fragment.requireActivity()
     MaterialAlertDialogBuilder(activity)
       .setTitle(activity.getString(R.string.EndGroupDialog__end_s_and_delete_messages_for_everybody, groupName))
       .setMessage(R.string.EndGroupDialog__this_will_delete_the_groups_messages)
       .setPositiveButton(activity.destructive(R.string.EndGroupDialog__end_group_and_delete_messages)) { _, _ ->
-        checkDeleteCapability(activity, groupId)
+        checkDeleteCapability(fragment, groupId)
       }
       .setNegativeButton(android.R.string.cancel, null)
       .show()
+      .dismissOnDestroy(fragment.viewLifecycle)
   }
 
   fun performEndGroup(activity: FragmentActivity, groupId: GroupId.V2, deleteData: Boolean) {
@@ -128,6 +136,9 @@ object EndGroupDialog {
       }
       .show()
   }
+
+  private val Fragment.viewLifecycle: Lifecycle
+    get() = viewLifecycleOwner.lifecycle
 
   private fun Context.destructive(stringRes: Int): CharSequence {
     return SpanUtil.color(ContextCompat.getColor(this, CoreUiR.color.signal_colorError), getString(stringRes))

@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -292,10 +293,11 @@ final class RecipientDialogViewModel extends ViewModel {
     });
   }
 
-  void onRemoveFromGroupClicked(@NonNull Activity activity, @NonNull AdminActionStatus adminStatus, @NonNull Runnable onSuccess) {
+  void onRemoveFromGroupClicked(@NonNull Activity activity, @NonNull Lifecycle lifecycle, @NonNull AdminActionStatus adminStatus, @NonNull Runnable onSuccess) {
     Recipient member = Objects.requireNonNull(recipient.getValue());
 
     RemoveFromGroupDialog.show(activity,
+                               lifecycle,
                                member.getDisplayName(context),
                                adminStatus.getGroupTitle(),
                                adminStatus.isLinkActive(),

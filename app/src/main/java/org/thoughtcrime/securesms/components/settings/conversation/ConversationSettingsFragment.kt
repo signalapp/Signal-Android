@@ -494,7 +494,7 @@ class ConversationSettingsFragment : ComposeFragment() {
         LeaveGroupDialog.handleLeavePushGroup(requireActivity(), action.groupId.requirePush(), null)
       }
       is ConversationSettingsAction.ShowEndGroupDialog -> {
-        EndGroupDialog.show(requireActivity(), action.groupId, action.groupTitle)
+        EndGroupDialog.show(this, action.groupId, action.groupTitle)
       }
       is ConversationSettingsAction.ShowBlockDialog -> {
         BlockUnblockDialog.showBlockFor(requireContext(), action.recipient) {

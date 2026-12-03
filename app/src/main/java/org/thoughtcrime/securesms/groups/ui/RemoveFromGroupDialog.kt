@@ -7,8 +7,10 @@ package org.thoughtcrime.securesms.groups.ui
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.signal.core.ui.util.SpanUtil
+import org.signal.core.ui.view.dismissOnDestroy
 import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.util.CommunicationActions
@@ -23,6 +25,7 @@ object RemoveFromGroupDialog {
   @JvmStatic
   fun show(
     context: Context,
+    lifecycle: Lifecycle,
     memberName: String,
     groupTitle: String,
     isLinkActive: Boolean,
@@ -44,9 +47,9 @@ object RemoveFromGroupDialog {
       builder
         .setNegativeButton(context.destructive(R.string.RemoveFromGroupDialog__remove_and_delete_messages)) { _, _ ->
           if (canDeleteData || RemoteConfig.groupDeleteDataSkipCapabilityCheck) {
-            showDeleteConfirmation(context, memberName, groupTitle, onRemove)
+            showDeleteConfirmation(context, lifecycle, memberName, groupTitle, onRemove)
           } else {
-            showDeleteNotAvailable(context, onRemove)
+            showDeleteNotAvailable(context, lifecycle, onRemove)
           }
         }
         .setNeutralButton(android.R.string.cancel, null)
@@ -54,19 +57,20 @@ object RemoveFromGroupDialog {
       builder.setNegativeButton(android.R.string.cancel, null)
     }
 
-    builder.show()
+    builder.show().dismissOnDestroy(lifecycle)
   }
 
-  private fun showDeleteConfirmation(context: Context, memberName: String, groupTitle: String, onRemove: (deleteData: Boolean) -> Unit) {
+  private fun showDeleteConfirmation(context: Context, lifecycle: Lifecycle, memberName: String, groupTitle: String, onRemove: (deleteData: Boolean) -> Unit) {
     MaterialAlertDialogBuilder(context)
       .setTitle(context.getString(R.string.RemoveFromGroupDialog__remove_s_and_delete_group_messages, memberName))
       .setMessage(context.getString(R.string.RemoveFromGroupDialog__this_will_delete_all_messages, groupTitle))
       .setPositiveButton(context.destructive(R.string.RemoveFromGroupDialog__remove_and_delete_messages)) { _, _ -> onRemove(true) }
       .setNegativeButton(android.R.string.cancel, null)
       .show()
+      .dismissOnDestroy(lifecycle)
   }
 
-  private fun showDeleteNotAvailable(context: Context, onRemove: (deleteData: Boolean) -> Unit) {
+  private fun showDeleteNotAvailable(context: Context, lifecycle: Lifecycle, onRemove: (deleteData: Boolean) -> Unit) {
     MaterialAlertDialogBuilder(context)
       .setMessage(R.string.RemoveFromGroupDialog__delete_messages_is_not_available)
       .setPositiveButton(context.destructive(R.string.RemoveFromGroupDialog__remove_anyway)) { _, _ -> onRemove(false) }
@@ -75,6 +79,7 @@ object RemoveFromGroupDialog {
         CommunicationActions.openBrowserLink(context, "https://support.signal.org/hc/articles/360050427692#admin_remove")
       }
       .show()
+      .dismissOnDestroy(lifecycle)
   }
 
   private fun Context.destructive(stringRes: Int): CharSequence {
