@@ -302,6 +302,11 @@ class AttachmentDownloadJob private constructor(
   override fun onFailure() {
     Log.w(TAG, format(this, "onFailure() messageId: $messageId  attachmentId: $attachmentId  manual: $forceDownload"))
 
+    if (SignalDatabase.attachments.getAttachment(attachmentId)?.transferState == AttachmentTable.TRANSFER_PROGRESS_DONE) {
+      Log.w(TAG, format(this, "Attachment already downloaded, not marking as failed. attachmentId: $attachmentId"))
+      return
+    }
+
     markFailed(messageId, attachmentId)
   }
 

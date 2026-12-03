@@ -1501,7 +1501,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
       );
       documentViewStub.get().setDocumentClickListener(new ThumbnailClickListener());
       documentViewStub.get().setCancelTransferClickListener(attachmentCancelClickListener);
-      documentViewStub.get().setResendTransferClickListener(new ResendClickListener(messageRecord));
+      documentViewStub.get().setResendTransferClickListener(messageRecord.isOutgoing() ? new ResendClickListener(messageRecord) : downloadClickListener);
       documentViewStub.get().setDownloadClickListener(singleDownloadClickListener);
       documentViewStub.get().setOnLongClickListener(passthroughClickListener);
 

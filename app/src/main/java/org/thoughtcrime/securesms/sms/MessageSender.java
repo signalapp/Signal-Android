@@ -556,6 +556,11 @@ public class MessageSender {
 
   @WorkerThread
   public static void resend(Context context, MessageRecord messageRecord) {
+    if (!messageRecord.isOutgoing()) {
+      Log.w(TAG, "Refusing to resend incoming message " + messageRecord.getId());
+      return;
+    }
+
     long       messageId   = messageRecord.getId();
     boolean    forceSms    = messageRecord.isForcedSms();
     Recipient  recipient   = messageRecord.getToRecipient();
