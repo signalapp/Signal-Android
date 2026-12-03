@@ -117,6 +117,15 @@ sealed class SignalWebSocket(
     }
   }
 
+  @Synchronized
+  @Throws(IOException::class)
+  fun sendKeepAlive() {
+    if (canConnect.canConnect()) {
+      Log.v(TAG, "$connectionName keepAliveTokens: $keepAliveTokens")
+      getWebSocket().sendKeepAlive()
+    }
+  }
+
   fun hasKeepAliveTokens(): Boolean {
     return keepAliveTokens.isNotEmpty()
   }

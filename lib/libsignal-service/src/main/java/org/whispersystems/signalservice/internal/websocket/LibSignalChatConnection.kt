@@ -37,6 +37,7 @@ import org.whispersystems.signalservice.internal.util.awaitRequest
 import org.whispersystems.signalservice.internal.util.whenComplete
 import java.io.IOException
 import java.net.SocketException
+import java.time.Instant
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -118,6 +119,14 @@ class LibSignalChatConnection(
     const val SIGNAL_SERVICE_ENVELOPE_TIMESTAMP_HEADER_KEY = "X-Signal-Timestamp"
 
     private val TAG = Log.tag(LibSignalChatConnection::class.java)
+
+    private val KEEP_ALIVE_REQUEST = LibSignalRequest(
+      "GET",
+      "/v1/keepalive",
+      emptyMap(),
+      ByteArray(0),
+      WebSocketConnection.DEFAULT_SEND_TIMEOUT.inWholeMilliseconds.toInt()
+    )
 
     private fun WebSocketRequestMessage.toLibSignalRequest(timeout: Duration = WebSocketConnection.DEFAULT_SEND_TIMEOUT): LibSignalRequest {
       return LibSignalRequest(
@@ -435,6 +444,54 @@ class LibSignalChatConnection(
       healthMonitor.onMessageError(status = response.status, isIdentifiedWebSocket = !isUnidentified)
     }
     return response.toWebsocketResponse(isUnidentified = isUnidentified)
+  }
+
+  override fun sendKeepAlive() {
+    CHAT_SERVICE_LOCK.withLock {
+      if (isDead()) {
+        return
+      }
+
+      if (state.value == WebSocketConnectionState.CONNECTING) {
+        Log.i(TAG, "$name Buffering keep alive to send after connection establishment")
+        chatConnectionFuture!!.whenComplete(
+          onSuccess = {
+            Log.i(TAG, "$name Sending buffered keep alive")
+            sendKeepAlive()
+          },
+          onFailure = {}
+        )
+        return
+      }
+
+      Log.i(TAG, "$name Sending keep alive...")
+      chatConnection!!.send(KEEP_ALIVE_REQUEST)
+        .whenComplete(
+          onSuccess = { response ->
+            Log.d(TAG, "$name [sendKeepAlive] Success")
+            when (response!!.status) {
+              in 200..299 -> {
+                healthMonitor.onKeepAliveResponse(
+                  sentTimestamp = Instant.now().toEpochMilli(),
+                  isIdentifiedWebSocket = chatConnection is AuthenticatedChatConnection
+                )
+              }
+
+              in 400..599 -> {
+                healthMonitor.onMessageError(response.status, (chatConnection is AuthenticatedChatConnection))
+              }
+
+              else -> {
+                Log.w(TAG, "$name [sendKeepAlive] Unsupported keep alive response status: ${response.status}")
+              }
+            }
+          },
+          onFailure = { throwable ->
+            Log.w(TAG, "$name [sendKeepAlive] Failure:", throwable)
+            disconnect()
+          }
+        )
+    }
   }
 
   override fun readRequestIfAvailable(): Optional<WebSocketRequestMessage> {

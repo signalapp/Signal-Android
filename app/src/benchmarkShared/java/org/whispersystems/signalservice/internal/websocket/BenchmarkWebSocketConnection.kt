@@ -174,6 +174,8 @@ class BenchmarkWebSocketConnection : WebSocketConnection {
     throw IOException("fake timeout")
   }
 
+  override fun sendKeepAlive() = Unit
+
   fun addQueueEmptyMessage() {
     addPendingMessages(
       listOf(
