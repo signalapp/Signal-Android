@@ -42,6 +42,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -233,8 +234,10 @@ object Pickers {
     modifier: Modifier = Modifier
   ) {
     val unit = units[unitIndex]
-    val values = (unit.minValue..unit.maxValue).toList()
-    val labels = units.map { stringResource(it.label) }
+    val resources = LocalResources.current
+    val values = remember(unit) { (unit.minValue..unit.maxValue).toList() }
+    val valueLabels = remember(values) { values.map(Int::toString) }
+    val labels = remember(units, resources) { units.map { resources.getString(it.label) } }
     val labelWidth = widestWheelItem(labels)
 
     BoxWithConstraints(
@@ -252,7 +255,7 @@ object Pickers {
         modifier = Modifier.fillMaxWidth()
       ) {
         Wheel(
-          items = values.map { it.toString() },
+          items = valueLabels,
           selectedIndex = values.indexOf(value),
           onSelectedIndexChange = { onValueChange(values[it]) },
           modifier = Modifier
