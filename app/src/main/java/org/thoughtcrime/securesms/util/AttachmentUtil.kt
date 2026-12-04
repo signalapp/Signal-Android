@@ -21,13 +21,14 @@ import org.thoughtcrime.securesms.jobmanager.impl.NotInCallConstraint
 import org.thoughtcrime.securesms.jobs.MultiDeviceDeleteSyncJob.Companion.enqueueAttachmentDelete
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.util.AttachmentUtil.deleteAttachment
 import org.whispersystems.signalservice.api.crypto.AttachmentCipherStreamUtil
 import org.whispersystems.signalservice.internal.crypto.PaddingInputStream
 
 object AttachmentUtil {
   private val TAG = Log.tag(AttachmentUtil::class.java)
 
-  private val MAX_AUTO_DOWNLOAD_SIZE: ByteSize = 200.mebiBytes
+  val MAX_AUTO_DOWNLOAD_SIZE: ByteSize = 200.mebiBytes
   val SMALL_ATTACHMENT_SIZE: ByteSize = 100.kibiBytes
 
   @JvmStatic
@@ -65,11 +66,33 @@ object AttachmentUtil {
 
     val ciphertextSize: ByteSize = AttachmentCipherStreamUtil.getCiphertextLength(PaddingInputStream.getPaddedSize(attachment.size)).bytes
 
-    if (ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE) {
-      Log.w(TAG, "Not auto downloading. Attachment ciphertext size $ciphertextSize exceeds max auto download size $MAX_AUTO_DOWNLOAD_SIZE")
+    if (ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE && !(SignalStore.settings.autoDownloadLargeFiles && isDocument(attachment))) {
+      Log.w(TAG, "Not auto downloading. Attachment ciphertext size $ciphertextSize exceeds max auto download size $MAX_AUTO_DOWNLOAD_SIZE and it is not a document allowed by the autodownload large file setting.")
       return false
     }
 
+    return isAllowedByMediaSettings(context, attachment, ciphertextSize)
+  }
+
+  /**
+   * Returns true if this document was blocked from being downloaded only because of its size
+   */
+  @JvmStatic
+  @MainThread
+  fun isDocumentAutoDownloadBlockedBySize(context: Context, attachment: DatabaseAttachment, message: MessageRecord, threadRecipient: Recipient): Boolean {
+    if (SignalStore.settings.autoDownloadLargeFiles || !isDocument(attachment)) {
+      return false
+    }
+
+    if (!isTrustedConversation(message.fromRecipient, threadRecipient, message)) {
+      return false
+    }
+
+    val ciphertextSize: ByteSize = AttachmentCipherStreamUtil.getCiphertextLength(PaddingInputStream.getPaddedSize(attachment.size)).bytes
+    return ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE && isAllowedByMediaSettings(context, attachment, ciphertextSize)
+  }
+
+  private fun isAllowedByMediaSettings(context: Context, attachment: Attachment, ciphertextSize: ByteSize): Boolean {
     val allowedTypes = getAllowedAutoDownloadTypes(context)
     val contentType = attachment.contentType
 
@@ -81,6 +104,15 @@ object AttachmentUtil {
       contentType != null && isNonDocumentType(contentType) -> allowedForType(allowedTypes, MediaUtil.getDiscreteMimeType(contentType), contentType)
       else -> allowedForType(allowedTypes, "documents", "document")
     }
+  }
+
+  private fun isDocument(attachment: Attachment): Boolean {
+    val contentType = attachment.contentType
+    return !MediaUtil.isLongTextType(contentType) &&
+      !attachment.isSticker &&
+      !attachment.voiceNote &&
+      !attachment.videoGif &&
+      (contentType == null || !isNonDocumentType(contentType))
   }
 
   /**
@@ -182,14 +214,18 @@ object AttachmentUtil {
       val fromRecipient = message.fromRecipient
       val toRecipient = threads.getRecipientForThreadId(message.threadId)
 
-      if (toRecipient != null && toRecipient.isGroup) {
-        toRecipient.isProfileSharing || isTrustedIndividual(fromRecipient, message)
-      } else {
-        isTrustedIndividual(fromRecipient, message)
-      }
+      isTrustedConversation(fromRecipient, toRecipient, message)
     } catch (e: NoSuchMessageException) {
       Log.w(TAG, "Message could not be found! Assuming not a trusted contact.")
       false
+    }
+  }
+
+  private fun isTrustedConversation(fromRecipient: Recipient, threadRecipient: Recipient?, message: MessageRecord): Boolean {
+    return if (threadRecipient != null && threadRecipient.isGroup) {
+      threadRecipient.isProfileSharing || isTrustedIndividual(fromRecipient, message)
+    } else {
+      isTrustedIndividual(fromRecipient, message)
     }
   }
 

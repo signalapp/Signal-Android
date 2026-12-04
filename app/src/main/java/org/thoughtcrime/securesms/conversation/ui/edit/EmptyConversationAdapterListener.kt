@@ -98,4 +98,5 @@ object EmptyConversationAdapterListener : ConversationAdapter.ItemClickListener 
   override fun onViewPinnedMessage(messageId: Long) = Unit
   override fun onExpandEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
   override fun onCollapseEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
+  override fun onFirstLargeAttachmentDownloadStarted() = Unit
 }

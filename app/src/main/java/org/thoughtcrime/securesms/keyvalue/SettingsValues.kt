@@ -109,6 +109,7 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
     const val SHOW_UNIDENTIFIED_DELIVERY_INDICATORS = "settings.show.unidentified.delivery.indicators"
     const val UNIVERSAL_UNIDENTIFIED_ACCESS = "settings.universal.unidentified.access"
     const val ALWAYS_RELAY_CALLS = "settings.always.relay.calls"
+    const val AUTODOWNLOAD_LARGE_FILES = "settings.autodownload.large.files"
 
     const val BACKUP_DEFAULT_HOUR = 2
     const val BACKUP_DEFAULT_MINUTE = 0
@@ -452,6 +453,8 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
   var isUniversalUnidentifiedAccess: Boolean by booleanValue(UNIVERSAL_UNIDENTIFIED_ACCESS, false)
 
   var isTurnOnly: Boolean by booleanValue(ALWAYS_RELAY_CALLS, false)
+
+  var autoDownloadLargeFiles: Boolean by booleanValue(AUTODOWNLOAD_LARGE_FILES, false)
 
   var automaticVerificationEnabled: Boolean
     get() = getBoolean(AUTOMATIC_VERIFICATION_ENABLED, true)

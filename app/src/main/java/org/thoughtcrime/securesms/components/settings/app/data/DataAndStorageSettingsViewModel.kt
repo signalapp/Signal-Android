@@ -82,6 +82,11 @@ class DataAndStorageSettingsViewModel(
         }
       }
 
+      is DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled -> {
+        DataAndStorageSettingsRepository.setAutoDownloadLargeFiles(event.enabled)
+        refresh()
+      }
+
       DataAndStorageSettingsEvent.StayConnectedInBackgroundConfirmed -> {
         if (_state.value.dialog != DataAndStorageSettingsState.Dialog.ConfirmStayConnectedInBackground) return
         _state.update { it.copy(dialog = DataAndStorageSettingsState.Dialog.None) }
@@ -107,6 +112,8 @@ class DataAndStorageSettingsViewModel(
       it.copy(
         autoDownload = AutoDownloadNetwork.entries.associateWith { network -> DataAndStorageSettingsRepository.getAutoDownload(network) },
         alwaysAutoDownloadedBytes = DataAndStorageSettingsRepository.getAlwaysAutoDownloadedBytes(),
+        autoDownloadLargeFiles = DataAndStorageSettingsRepository.isAutoDownloadLargeFilesEnabled(),
+        autoDownloadLargeFilesBytes = DataAndStorageSettingsRepository.getAutoDownloadLargeFilesBytes(),
         sentMediaQuality = DataAndStorageSettingsRepository.getSentMediaQuality(),
         callDataMode = DataAndStorageSettingsRepository.getCallDataMode(),
         stayConnectedInBackground = DataAndStorageSettingsRepository.isStayConnectedInBackgroundEnabled(),

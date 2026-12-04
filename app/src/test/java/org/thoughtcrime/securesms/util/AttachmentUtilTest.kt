@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.signal.core.models.database.AttachmentId
+import org.signal.core.util.mebiBytes
 import org.thoughtcrime.securesms.attachments.Cdn
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
 import org.thoughtcrime.securesms.database.AttachmentTable
@@ -61,6 +62,7 @@ class AttachmentUtilTest {
     every { SignalStore.settings.wifiMediaDownloadAllowed } returns emptySet()
     every { SignalStore.settings.roamingMediaDownloadAllowed } returns emptySet()
     every { SignalStore.settings.mobileMediaDownloadAllowed } returns emptySet()
+    every { SignalStore.settings.autoDownloadLargeFiles } returns false
 
     every { messageTable.getMessageRecord(any()) } returns messageRecord
     every { messageRecord.fromRecipient } returns fromRecipient
@@ -206,6 +208,24 @@ class AttachmentUtilTest {
   fun `ciphertext over 200MB rejects`() {
     val huge = attachment(size = 250L * 1024 * 1024, contentType = "image/jpeg")
     every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("image")
+
+    assertFalse(AttachmentUtil.isAutoDownloadPermitted(context, huge))
+  }
+
+  @Test
+  fun `document over 200MB permitted when large file auto-download enabled`() {
+    val huge = attachment(size = 250L * 1024 * 1024, contentType = "application/pdf")
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { SignalStore.settings.autoDownloadLargeFiles } returns true
+
+    assertTrue(AttachmentUtil.isAutoDownloadPermitted(context, huge))
+  }
+
+  @Test
+  fun `image over 200MB rejects even when large file auto-download enabled`() {
+    val huge = attachment(size = 250L * 1024 * 1024, contentType = "image/jpeg")
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("image")
+    every { SignalStore.settings.autoDownloadLargeFiles } returns true
 
     assertFalse(AttachmentUtil.isAutoDownloadPermitted(context, huge))
   }
@@ -387,6 +407,59 @@ class AttachmentUtilTest {
     assertFalse(AttachmentUtil.isAutoDownloadPermitted(context, attachment(contentType = "image/jpeg")))
   }
 
+  @Test
+  fun `blocked only by size when over cap, trusted, and type allowed`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+
+    assertTrue(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `not blocked only by size when under cap`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+
+    assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, attachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `not blocked only by size when large file auto-download enabled`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { SignalStore.settings.autoDownloadLargeFiles } returns true
+
+    assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `not blocked only by size when type not allowed`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns emptySet()
+
+    assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `not blocked only by size in untrusted conversation`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { fromRecipient.isSystemContact } returns false
+    every { fromRecipient.isProfileSharing } returns false
+    every { fromRecipient.isSelf } returns false
+    every { fromRecipient.isReleaseNotes } returns false
+
+    assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `blocked only by size in profile-sharing group from untrusted sender`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { toRecipient.isGroup } returns true
+    every { toRecipient.isProfileSharing } returns true
+    every { fromRecipient.isSystemContact } returns false
+    every { fromRecipient.isProfileSharing } returns false
+    every { fromRecipient.isSelf } returns false
+    every { fromRecipient.isReleaseNotes } returns false
+
+    assertTrue(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
   // --- deleteAttachment ---
 
   @Test
@@ -450,6 +523,8 @@ class AttachmentUtilTest {
     every { SignalStore.settings.wifiMediaDownloadAllowed } returns emptySet()
     assertFalse(AttachmentUtil.isRestoreOnOpenPermitted(context, attachment(contentType = "image/jpeg")))
   }
+
+  private fun hugeAttachment(): DatabaseAttachment = attachment(size = 250.mebiBytes.inWholeBytes, contentType = "application/pdf")
 
   private fun attachment(
     size: Long = 1_000L,

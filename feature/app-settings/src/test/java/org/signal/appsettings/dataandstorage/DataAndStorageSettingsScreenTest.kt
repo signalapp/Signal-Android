@@ -8,6 +8,7 @@ package org.signal.appsettings.dataandstorage
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.performScrollToNode
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,6 +86,56 @@ class DataAndStorageSettingsScreenTest {
     assertThat(interactionEvents).containsExactly(
       DataAndStorageSettingsEvent.AutoDownloadChanged(AutoDownloadNetwork.WIFI, setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO))
     )
+  }
+
+  @Test
+  fun `toggling auto download large files emits AutoDownloadLargeFilesToggled`() {
+    setContent(
+      DataAndStorageSettingsState(
+        autoDownload = mapOf(AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.DOCUMENTS)),
+        autoDownloadLargeFiles = false
+      )
+    )
+
+    scrollTo(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+    composeTestRule.onNodeWithTag(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+      .assertIsEnabled()
+      .performClick()
+
+    assertThat(interactionEvents).containsExactly(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(true))
+  }
+
+  @Test
+  fun `turning off auto download large files emits AutoDownloadLargeFilesToggled`() {
+    setContent(
+      DataAndStorageSettingsState(
+        autoDownload = mapOf(AutoDownloadNetwork.MOBILE to setOf(AutoDownloadMediaType.DOCUMENTS)),
+        autoDownloadLargeFiles = true
+      )
+    )
+
+    scrollTo(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+    composeTestRule.onNodeWithTag(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+      .assertIsEnabled()
+      .performClick()
+
+    assertThat(interactionEvents).containsExactly(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(false))
+  }
+
+  @Test
+  fun `auto download large files is disabled when no network auto downloads files`() {
+    setContent(
+      DataAndStorageSettingsState(
+        autoDownload = mapOf(AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO))
+      )
+    )
+
+    scrollTo(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+    composeTestRule.onNodeWithTag(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+      .assertIsNotEnabled()
+      .performClick()
+
+    assertThat(interactionEvents).isEmpty()
   }
 
   @Test

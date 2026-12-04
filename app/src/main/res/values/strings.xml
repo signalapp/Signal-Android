@@ -4103,6 +4103,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">Got it</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">New group</string>
     <string name="text_secure_normal__menu_settings">Settings</string>

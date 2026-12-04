@@ -52,6 +52,14 @@ object DataAndStorageSettingsRepository {
 
   fun getAlwaysAutoDownloadedBytes(): Long = AttachmentUtil.SMALL_ATTACHMENT_SIZE.inWholeBytes
 
+  fun isAutoDownloadLargeFilesEnabled(): Boolean = SignalStore.settings.autoDownloadLargeFiles
+
+  fun setAutoDownloadLargeFiles(enabled: Boolean) {
+    SignalStore.settings.autoDownloadLargeFiles = enabled
+  }
+
+  fun getAutoDownloadLargeFilesBytes(): Long = AttachmentUtil.MAX_AUTO_DOWNLOAD_SIZE.inWholeBytes
+
   fun getSentMediaQuality(): SentMediaQuality = SignalStore.settings.sentMediaQuality
 
   fun setSentMediaQuality(quality: SentMediaQuality) {

@@ -4238,6 +4238,11 @@ class ConversationFragment :
       LongMessageFragment.create(messageId, isMms).show(childFragmentManager, null)
     }
 
+    override fun onFirstLargeAttachmentDownloadStarted() {
+      context ?: return
+      AutoDownloadLargeFileBottomSheet.show(childFragmentManager)
+    }
+
     override fun onStickerClicked(stickerSlide: StickerSlide) {
       context ?: return
       val stickerLocator = stickerSlide.asAttachment().stickerLocator ?: return

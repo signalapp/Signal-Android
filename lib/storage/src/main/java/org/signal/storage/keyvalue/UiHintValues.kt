@@ -42,6 +42,7 @@ class UiHintValues(store: KeyValueStore, context: Context) : SignalStoreValues(s
     private const val SIGNAL_LOGIN_LAST_VERIFIED_TIME = "uihints.signal_login_last_verified_time"
     private const val HAS_VERIFIED_SIGNAL_LOGIN_BEFORE = "uihints.has_verified_signal_login_before"
     private const val HAS_SNOOZED_SIGNAL_LOGIN_REMINDER = "uihints.has_snoozed_signal_login_reminder"
+    private const val HAS_SEEN_AUTODOWNLOAD_LARGE_FILE_SHEET = "uihints.has_seen_autodownload_large_file_sheet"
   }
 
   init {
@@ -186,6 +187,8 @@ class UiHintValues(store: KeyValueStore, context: Context) : SignalStoreValues(s
   val hasEverEnabledRemoteBackups: Boolean by booleanValue(HAS_EVER_ENABLED_REMOTE_BACKUPS, false)
 
   var hasSeenChatFoldersEducationSheet: Boolean by booleanValue(HAS_SEEN_CHAT_FOLDERS_EDUCATION_SHEET, false)
+
+  var hasSeenAutoDownloadLargeFileSheet: Boolean by booleanValue(HAS_SEEN_AUTODOWNLOAD_LARGE_FILE_SHEET, false)
 
   fun markHasSeenLinkDeviceQrEducationSheet() {
     putBoolean(HAS_SEEN_LINK_DEVICE_QR_EDUCATION_SHEET, true)

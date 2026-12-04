@@ -55,6 +55,7 @@ class DataAndStorageSettingsViewModelTest {
   private var callDataMode = CallDataMode.HIGH_ALWAYS
   private var stayConnected = false
   private var pushAvailable = true
+  private var autoDownloadLargeFiles = false
 
   @Before
   fun setUp() {
@@ -66,6 +67,7 @@ class DataAndStorageSettingsViewModelTest {
     every { DataAndStorageSettingsRepository.getAutoDownload(any()) } answers { autoDownload[firstArg()].orEmpty() }
     every { DataAndStorageSettingsRepository.setAutoDownload(any(), any()) } answers { autoDownload[firstArg()] = secondArg() }
     every { DataAndStorageSettingsRepository.getAlwaysAutoDownloadedBytes() } returns 102_400
+    every { DataAndStorageSettingsRepository.getAutoDownloadLargeFilesBytes() } returns 209_715_200
     every { DataAndStorageSettingsRepository.getSentMediaQuality() } answers { sentMediaQuality }
     every { DataAndStorageSettingsRepository.setSentMediaQuality(any()) } answers { sentMediaQuality = firstArg() }
     every { DataAndStorageSettingsRepository.getCallDataMode() } answers { callDataMode }
@@ -74,6 +76,8 @@ class DataAndStorageSettingsViewModelTest {
     coEvery { DataAndStorageSettingsRepository.setStayConnectedInBackgroundEnabled(any()) } answers { stayConnected = firstArg() }
     every { DataAndStorageSettingsRepository.isPushAvailable() } answers { pushAvailable }
     every { DataAndStorageSettingsRepository.isProxyEnabled() } returns false
+    every { DataAndStorageSettingsRepository.isAutoDownloadLargeFilesEnabled() } answers { autoDownloadLargeFiles }
+    every { DataAndStorageSettingsRepository.setAutoDownloadLargeFiles(any()) } answers { autoDownloadLargeFiles = firstArg() }
   }
 
   @After
@@ -88,6 +92,7 @@ class DataAndStorageSettingsViewModelTest {
     sentMediaQuality = SentMediaQuality.HIGH
     callDataMode = CallDataMode.LOW_ALWAYS
     stayConnected = true
+    autoDownloadLargeFiles = true
     every { DataAndStorageSettingsRepository.isProxyEnabled() } returns true
 
     val viewModel = DataAndStorageSettingsViewModel(parentEventEmitter = { navigationEvents += it })
@@ -99,6 +104,8 @@ class DataAndStorageSettingsViewModelTest {
           AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO),
           AutoDownloadNetwork.ROAMING to emptySet()
         ),
+        autoDownloadLargeFiles = true,
+        autoDownloadLargeFilesBytes = 209_715_200,
         alwaysAutoDownloadedBytes = 102_400,
         sentMediaQuality = SentMediaQuality.HIGH,
         callDataMode = CallDataMode.LOW_ALWAYS,
@@ -152,6 +159,27 @@ class DataAndStorageSettingsViewModelTest {
     verify { DataAndStorageSettingsRepository.setAutoDownload(AutoDownloadNetwork.ROAMING, setOf(AutoDownloadMediaType.AUDIO)) }
     assertThat(viewModel.state.value.autoDownloadFor(AutoDownloadNetwork.ROAMING)).isEqualTo(setOf(AutoDownloadMediaType.AUDIO))
     assertThat(viewModel.state.value.autoDownloadFor(AutoDownloadNetwork.WIFI)).isEqualTo(emptySet())
+  }
+
+  @Test
+  fun `turning on auto download large files stores the setting`() = runTest(testDispatcher) {
+    val viewModel = DataAndStorageSettingsViewModel(parentEventEmitter = { navigationEvents += it })
+
+    viewModel.onEvent(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(true))
+
+    verify { DataAndStorageSettingsRepository.setAutoDownloadLargeFiles(true) }
+    assertThat(viewModel.state.value.autoDownloadLargeFiles).isTrue()
+  }
+
+  @Test
+  fun `turning off auto download large files stores the setting`() = runTest(testDispatcher) {
+    autoDownloadLargeFiles = true
+    val viewModel = DataAndStorageSettingsViewModel(parentEventEmitter = { navigationEvents += it })
+
+    viewModel.onEvent(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(false))
+
+    verify { DataAndStorageSettingsRepository.setAutoDownloadLargeFiles(false) }
+    assertThat(viewModel.state.value.autoDownloadLargeFiles).isFalse()
   }
 
   @Test
