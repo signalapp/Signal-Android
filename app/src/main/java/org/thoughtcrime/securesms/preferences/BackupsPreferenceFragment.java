@@ -20,6 +20,7 @@ import androidx.annotation.RequiresApi;
 import androidx.appcompat.widget.Toolbar;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.core.text.HtmlCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -40,6 +41,7 @@ import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.backup.BackupDialog;
 import org.thoughtcrime.securesms.backup.BackupEvent;
+import org.thoughtcrime.securesms.components.settings.HostInsets;
 import org.thoughtcrime.securesms.components.settings.app.AppSettingsRouterDelegateKt;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.jobs.LocalBackupJob;
@@ -49,6 +51,7 @@ import org.thoughtcrime.securesms.service.LocalBackupListener;
 import org.thoughtcrime.securesms.util.BackupUtil;
 import org.thoughtcrime.securesms.util.Environment;
 import org.thoughtcrime.securesms.util.LocalTimeExtensionsKt;
+import org.thoughtcrime.securesms.util.SystemWindowInsetsSetter;
 
 import java.text.NumberFormat;
 import java.time.LocalTime;
@@ -109,6 +112,11 @@ public class BackupsPreferenceFragment extends Fragment {
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     Toolbar toolbar = view.findViewById(R.id.toolbar);
     toolbar.setNavigationOnClickListener(v -> navigateBack());
+
+    if (!HostInsets.isInsetByHost(this)) {
+      HostInsets.insetToolbarForStatusBar(toolbar, getViewLifecycleOwner());
+      SystemWindowInsetsSetter.attach(view.findViewById(R.id.scroll_view), getViewLifecycleOwner(), WindowInsetsCompat.Type.navigationBars());
+    }
 
     create          = view.findViewById(R.id.fragment_backup_create);
     folder          = view.findViewById(R.id.fragment_backup_folder);
