@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -58,7 +57,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -77,6 +75,7 @@ import org.signal.emoji.Emojifier
 import org.signal.glide.decryptableuri.DecryptableUri
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.avatar.AvatarImage
+import org.thoughtcrime.securesms.avatar.storyRing
 import org.thoughtcrime.securesms.components.settings.app.subscription.BadgeImageMedium
 import org.thoughtcrime.securesms.database.model.StoryViewState
 import org.thoughtcrime.securesms.stories.landing.StoriesLandingState.StoryRow
@@ -340,26 +339,12 @@ private fun StoryAvatar(
         }
       )
   ) {
-    val ring: Pair<Dp, Color>? = when (row.viewState) {
-      StoryViewState.NONE -> null
-      StoryViewState.UNVIEWED -> 2.5.dp to MaterialTheme.colorScheme.primary
-      StoryViewState.VIEWED -> 1.5.dp to colorResource(R.color.signal_inverse_transparent_25)
-    }
-
     AvatarImage(
       recipientId = row.avatarRecipientId,
       modifier = Modifier
         .fillMaxSize()
-        .then(if (ring != null) Modifier.scale(0.8f) else Modifier)
+        .storyRing(row.viewState)
     )
-
-    if (ring != null) {
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .border(width = ring.first, color = ring.second, shape = CircleShape)
-      )
-    }
 
     if (isMyStory) {
       AddStoryBadge()

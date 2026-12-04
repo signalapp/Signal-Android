@@ -53,6 +53,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * {@code AvatarImage} in {@code org.thoughtcrime.securesms.avatar} is the Compose counterpart of this view. Changes to
+ * how an avatar is chosen or drawn must be made to both. Deliberate differences are listed in its documentation.
+ */
 public final class AvatarImageView extends AppCompatImageView {
   private static final int SIZE_LARGE = 1;
 

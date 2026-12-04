@@ -13,12 +13,17 @@ object AvatarGradientColors {
 
   @JvmStatic
   fun getGradientDrawable(recipient: Recipient): GradientDrawable {
+    return forRecipient(recipient).getDrawable()
+  }
+
+  @JvmStatic
+  fun forRecipient(recipient: Recipient): AvatarGradientColor {
     return if (recipient.serviceId.getOrNull() != null) {
-      forId(recipient.requireServiceId().toByteArray()).getDrawable()
+      forId(recipient.requireServiceId().toByteArray())
     } else if (recipient.groupId.getOrNull() != null) {
-      forId(recipient.requireGroupId().decodedId).getDrawable()
+      forId(recipient.requireGroupId().decodedId)
     } else {
-      gradients[0].getDrawable()
+      gradients[0]
     }
   }
 

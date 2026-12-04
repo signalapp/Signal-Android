@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import org.signal.camera.demo.Screen
@@ -72,6 +73,7 @@ fun ImageViewerScreen(
     ) {
       GlideImage(
         model = imageFile,
+        imageSize = DpSize.Unspecified,
         scaleType = GlideImageScaleType.FIT_CENTER,
         modifier = Modifier
           .fillMaxSize()

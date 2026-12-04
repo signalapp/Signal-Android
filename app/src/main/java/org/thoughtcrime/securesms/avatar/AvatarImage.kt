@@ -5,28 +5,39 @@
 
 package org.thoughtcrime.securesms.avatar
 
-import android.view.ViewGroup
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.compose.DayNightPreviews
-import org.signal.core.ui.compose.Previews
-import org.thoughtcrime.securesms.R
-import org.thoughtcrime.securesms.components.AvatarImageView
+import org.signal.core.ui.compose.SignalPreviewWrapper
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
-import org.thoughtcrime.securesms.database.model.ProfileAvatarFileDetails
+import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.rememberRecipientField
 
+/**
+ * Compose counterpart of [org.thoughtcrime.securesms.components.AvatarImageView]. Changes to how an avatar is chosen
+ * or drawn must be made to both. Deliberate differences from the view:
+ *
+ * - Drawn in the first frame rather than starting out transparent.
+ * - A change of avatar color or fallback kind always redraws.
+ * - The disk check for the avatar file runs off the main thread, and only when the recipient doesn't already report
+ *   the file. A photo that fails to load falls back.
+ * - Unblurring fades the photo in over the gradient, and only if the avatar was blurred.
+ * - Emoji initials redraw if they finish loading after the first draw.
+ * - A change of chat color alone doesn't reload.
+ *
+ * @param useProfile Whether self is drawn with their profile avatar rather than as Note to Self.
+ */
 @Composable
 fun AvatarImage(
   recipient: Recipient,
@@ -36,6 +47,7 @@ fun AvatarImage(
 ) {
   AvatarImage(
     recipientId = recipient.id,
+    recipient = recipient,
     modifier = modifier,
     useProfile = useProfile,
     contentDescription = contentDescription
@@ -49,54 +61,73 @@ fun AvatarImage(
   useProfile: Boolean = true,
   contentDescription: String? = null
 ) {
-  if (LocalInspectionMode.current) {
-    Image(
-      painter = painterResource(R.drawable.ic_avatar_abstract_02),
-      contentDescription = null,
-      modifier = modifier
-        .background(color = Color(AvatarColor.random().colorInt()), CircleShape)
-    )
-  } else {
-    val context = LocalContext.current
-    val avatarImageState by rememberRecipientField(recipientId) {
-      AvatarImageState(
-        getDisplayName(context),
-        this,
-        profileAvatarFileDetails
-      )
-    }
+  AvatarImage(
+    recipientId = recipientId,
+    recipient = null,
+    modifier = modifier,
+    useProfile = useProfile,
+    contentDescription = contentDescription
+  )
+}
 
-    AndroidView(
-      factory = {
-        AvatarImageView(context).apply {
-          layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-          initialize(context, null)
-          this.contentDescription = contentDescription
-        }
-      },
-      modifier = modifier.background(color = Color.Transparent, shape = CircleShape)
-    ) {
-      if (useProfile) {
-        it.setAvatarUsingProfile(avatarImageState.self)
-      } else {
-        it.setAvatar(avatarImageState.self)
-      }
+@Composable
+internal fun AvatarImage(
+  recipientId: RecipientId,
+  recipient: Recipient?,
+  modifier: Modifier = Modifier,
+  useProfile: Boolean = true,
+  contentDescription: String? = null
+) {
+  val element = AvatarImageElement(
+    recipientId = recipientId,
+    recipient = recipient,
+    useProfile = useProfile,
+    inspection = LocalInspectionMode.current
+  )
+
+  val semantics = if (contentDescription != null) {
+    Modifier.semantics {
+      this.contentDescription = contentDescription
+      role = Role.Image
     }
+  } else {
+    Modifier
   }
+
+  Layout(
+    modifier = modifier.then(element).then(semantics),
+    measurePolicy = FillMeasurePolicy
+  )
+}
+
+private val FillMeasurePolicy = MeasurePolicy { _, constraints ->
+  layout(
+    width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth,
+    height = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+  ) {}
 }
 
 @DayNightPreviews
+@PreviewWrapper(SignalPreviewWrapper::class)
 @Composable
 private fun AvatarImagePreview() {
-  Previews.Preview {
-    AvatarImage(
-      recipientId = RecipientId.from(1)
-    )
-  }
+  AvatarImage(
+    recipient = Recipient(
+      id = RecipientId.from(1),
+      isResolving = false,
+      profileName = ProfileName.fromParts("Peter", "Parker"),
+      avatarColor = AvatarColor.A120
+    ),
+    modifier = Modifier.size(48.dp)
+  )
 }
 
-private data class AvatarImageState(
-  val displayName: String?,
-  val self: Recipient,
-  val avatarFileDetails: ProfileAvatarFileDetails
-)
+@DayNightPreviews
+@PreviewWrapper(SignalPreviewWrapper::class)
+@Composable
+private fun AvatarImageByIdPreview() {
+  AvatarImage(
+    recipientId = RecipientId.from(1),
+    modifier = Modifier.size(48.dp)
+  )
+}

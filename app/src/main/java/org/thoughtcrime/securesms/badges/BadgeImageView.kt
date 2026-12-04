@@ -18,6 +18,10 @@ import org.thoughtcrime.securesms.components.settings.app.subscription.BadgeImag
 import org.thoughtcrime.securesms.database.model.databaseprotos.GiftBadge
 import org.thoughtcrime.securesms.recipients.Recipient
 
+/**
+ * The BadgeImage composables in [org.thoughtcrime.securesms.components.settings.app.subscription] are the Compose
+ * counterpart of this view. Changes to how a badge is loaded must be made to both.
+ */
 class BadgeImageView @JvmOverloads constructor(
   context: Context,
   attrs: AttributeSet? = null
