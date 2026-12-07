@@ -46,6 +46,7 @@ import org.signal.libsignal.zkgroup.ServerSecretParams
 import org.signal.libsignal.zkgroup.VerificationFailedException
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialRequestContext
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialResponse
+import org.signal.libsignal.zkgroup.backups.BackupCredentialType
 import org.signal.libsignal.zkgroup.receipts.ClientZkReceiptOperations
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredential
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
@@ -1422,6 +1423,7 @@ class DemoNetworkController(
     val backupAuthCredential = backupRequestContext.receiveResponse(
       backupAuthCredentialResponse,
       Instant.ofEpochSecond(credential.redemptionTime),
+      BackupCredentialType.MESSAGES,
       backupServerPublicParams
     )
 
