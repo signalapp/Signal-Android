@@ -5253,6 +5253,16 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       .run()
   }
 
+  /**
+   * Whether the message has been posted in a notification that hasn't been dismissed or read yet.
+   */
+  fun isInActiveNotification(messageId: Long): Boolean {
+    return readableDatabase
+      .exists(TABLE_NAME)
+      .where("$ID = ? AND $NOTIFIED = 0 AND $NOTIFIED_TIMESTAMP > 0", messageId)
+      .run()
+  }
+
   fun addMismatchedIdentity(messageId: Long, recipientId: RecipientId, identityKey: IdentityKey?) {
     try {
       addToDocument(

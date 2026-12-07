@@ -188,6 +188,40 @@ class MessageTableTest_markNotified {
     assertThat(isNotified(reply)).isFalse()
   }
 
+  @Test
+  fun `isInActiveNotification is false for a message that was never posted`() {
+    val sender = recipients.createRecipient("Mallory Unposted")
+    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+
+    assertThat(messages.isInActiveNotification(message)).isFalse()
+  }
+
+  @Test
+  fun `isInActiveNotification is true for a posted message that is not yet notified`() {
+    val sender = recipients.createRecipient("Niaj Posted")
+    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+
+    messages.setNotifiedTimestamp(2000, listOf(message))
+
+    assertThat(messages.isInActiveNotification(message)).isTrue()
+  }
+
+  @Test
+  fun `isInActiveNotification is false once a posted message is marked notified`() {
+    val sender = recipients.createRecipient("Olivia Dismissed")
+    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+
+    messages.setNotifiedTimestamp(2000, listOf(message))
+    messages.markAsNotified(listOf(message))
+
+    assertThat(messages.isInActiveNotification(message)).isFalse()
+  }
+
+  @Test
+  fun `isInActiveNotification is false for a missing message`() {
+    assertThat(messages.isInActiveNotification(12345)).isFalse()
+  }
+
   private fun threadFor(recipientId: RecipientId): Long {
     return SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(recipientId))
   }
