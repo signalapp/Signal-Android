@@ -398,6 +398,7 @@ class BackupPlugin : Plugin {
         <tr><td><strong>Username</strong></td><td>${account.username ?: "N/A"}</td></tr>
         <tr><td><strong>Profile Key</strong></td><td>${formatBytes(account.profileKey)}</td></tr>
         <tr><td><strong>Avatar URL Path</strong></td><td>${account.avatarUrlPath.ifEmpty { "N/A" }}</td></tr>
+        <tr><td><strong>Avatar URL</strong></td><td>${account.avatarUrl.ifEmpty { "N/A" }}</td></tr>
         <tr><td><strong>Bio Text</strong></td><td>${account.bioText.ifEmpty { "N/A" }}</td></tr>
         <tr><td><strong>Bio Emoji</strong></td><td>${account.bioEmoji.ifEmpty { "N/A" }}</td></tr>
       </table>

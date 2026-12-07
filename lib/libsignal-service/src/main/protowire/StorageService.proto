@@ -273,6 +273,7 @@ message AccountRecord {
            string                            givenName                                  = 2;
            string                            familyName                                 = 3;
            string                            avatarUrlPath                              = 4;
+           string                            avatarUrl                                  = 61;
            bool                              noteToSelfArchived                         = 5;
            bool                              readReceipts                               = 6;
            bool                              sealedSenderIndicators                     = 7;

@@ -194,6 +194,7 @@ message AccountData {
   string givenName = 4;
   string familyName = 5;
   string avatarUrlPath = 6;
+  string avatarUrl = 17;
   SubscriberData donationSubscriberData = 7;
   reserved /*backupsSubscriberData*/ 8; // A deprecated format
   AccountSettings accountSettings = 9;

@@ -40,6 +40,7 @@ import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.net.SignalNetwork
 import org.thoughtcrime.securesms.notifications.v2.ConversationId.Companion.forConversation
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientCreator
@@ -244,7 +245,7 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
 
   @Throws(InvalidCiphertextException::class, IOException::class)
   private fun isUpdated(localRecipientRecord: RecipientRecord, remoteProfile: SignalServiceProfile, remoteExpiringProfileKeyCredential: ExpiringProfileKeyCredential?): Boolean {
-    if (localRecipientRecord.signalProfileAvatar != remoteProfile.avatar) {
+    if (localRecipientRecord.signalProfileAvatar != ProfileAvatarUrl.fromPath(remoteProfile.avatar)) {
       return true
     }
 
@@ -346,8 +347,9 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
       SignalDatabase.recipients.applyProfileUpdate(recipient.id, update)
     }
 
-    if (recipient.profileKey != null && profile.avatar != recipient.profileAvatar) {
-      avatarJobs += RetrieveProfileAvatarJob(recipient, profile.avatar)
+    val avatarUrl = ProfileAvatarUrl.fromPath(profile.avatar)
+    if (recipient.profileKey != null && avatarUrl != recipient.profileAvatar) {
+      avatarJobs += RetrieveProfileAvatarJob(recipient, avatarUrl)
     }
   }
 

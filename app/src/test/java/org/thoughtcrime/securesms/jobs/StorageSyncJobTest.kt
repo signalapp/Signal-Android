@@ -51,6 +51,7 @@ import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobs.StorageSyncJobTest.Companion.BASE_MANIFEST_VERSION
 import org.thoughtcrime.securesms.keyvalue.manifest
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
@@ -683,10 +684,10 @@ class StorageSyncJobTest {
 
   @Test
   fun `given I just rotated my profile key, when their account record has an avatar path, then I do not fetch it`() {
-    SignalDatabase.recipients.setProfileAvatar(recipients.self, "avatar-path-for-the-old-key")
+    SignalDatabase.recipients.setProfileAvatar(recipients.self, ProfileAvatarUrl.fromPath("profiles/old-key"))
     Recipient.self().live().refresh()
     check(runJob(StorageSyncJob.forLocalChange()).isSuccess)
-    check(remoteStorage.records.mapNotNull { it.proto.account }.single().avatarUrlPath == "avatar-path-for-the-old-key")
+    check(remoteAccountRecord().avatarUrlPath == "profiles/old-key")
 
     SignalDatabase.recipients.setProfileAvatar(recipients.self, null)
     rotateSelfProfileKey()
@@ -697,6 +698,37 @@ class StorageSyncJobTest {
 
     assertTrue(runJob(StorageSyncJob.forRemoteChange()).isSuccess)
     verify(exactly = 0) { jobManager.add(ofType(RetrieveProfileAvatarJob::class)) }
+  }
+
+  @Test
+  fun `given a local avatar, when I write our account record, then I include both the url and the legacy path`() {
+    SignalDatabase.recipients.setProfileAvatar(recipients.self, ProfileAvatarUrl.fromPath("profiles/abc"))
+    markSelfNeedsSync()
+
+    assertTrue(runJob(StorageSyncJob.forLocalChange()).isSuccess)
+    assertEquals(ProfileAvatarUrl.fromPath("profiles/abc"), remoteAccountRecord().avatarUrl)
+    assertEquals("profiles/abc", remoteAccountRecord().avatarUrlPath)
+  }
+
+  @Test
+  fun `given a remote record with only a legacy path, when I run, then I fetch the derived url`() {
+    remoteStorage.setRemoteState(listOf(accountRecordWithAvatar(url = "", path = "profiles/legacy")), version = BASE_MANIFEST_VERSION + 1)
+
+    val jobManager = AppDependencies.jobManager
+
+    assertTrue(runJob(StorageSyncJob.forRemoteChange()).isSuccess)
+    verify { jobManager.add(match<RetrieveProfileAvatarJob> { it.profileAvatar == ProfileAvatarUrl.fromPath("profiles/legacy") }) }
+  }
+
+  @Test
+  fun `given a remote record whose legacy path changed but url did not, when I run, then the path wins`() {
+    val staleUrl = ProfileAvatarUrl.fromPath("profiles/old")!!
+    remoteStorage.setRemoteState(listOf(accountRecordWithAvatar(url = staleUrl, path = "profiles/new")), version = BASE_MANIFEST_VERSION + 1)
+
+    val jobManager = AppDependencies.jobManager
+
+    assertTrue(runJob(StorageSyncJob.forRemoteChange()).isSuccess)
+    verify { jobManager.add(match<RetrieveProfileAvatarJob> { it.profileAvatar == ProfileAvatarUrl.fromPath("profiles/new") }) }
   }
 
   /**
@@ -864,6 +896,16 @@ class StorageSyncJobTest {
     every { recipients.signalStore.account.isLinkedDevice } returns true
     every { recipients.signalStore.account.isPrimaryDevice } returns false
     every { recipients.signalStore.account.restoredAccountEntropyPoolFromPrimary } returns true
+  }
+
+  /** Our account record as another device would have rewritten it, with the given avatar fields, under a fresh storage id. */
+  private fun accountRecordWithAvatar(url: String, path: String): SignalStorageRecord {
+    val record = StorageSyncHelper.buildAccountRecord(Recipient.self())
+
+    return record.copy(
+      id = StorageId.forAccount(StorageSyncHelper.generateKey()),
+      proto = record.proto.copy(account = record.proto.account!!.copy(avatarUrl = url, avatarUrlPath = path))
+    )
   }
 
   /** Our account record as another device would have rewritten it: same contents, [backupTier] swapped in, under a fresh storage id so that we see it as remote-only. */

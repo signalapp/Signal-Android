@@ -11,6 +11,7 @@ import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.keyvalue.manifest
 import org.thoughtcrime.securesms.net.SignalNetwork
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.profiles.manage.UsernameRepository.reclaimUsernameIfNecessary
 import org.thoughtcrime.securesms.recipients.Recipient.Companion.self
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
@@ -129,9 +130,10 @@ class StorageAccountRestoreJob private constructor(parameters: Parameters) : Bas
       Log.i(TAG, "No username to reclaim.")
     }
 
-    if (accountRecord.proto.avatarUrlPath.isNotEmpty()) {
+    val avatarUrl = ProfileAvatarUrl.resolve(accountRecord.proto.avatarUrl, accountRecord.proto.avatarUrlPath)
+    if (avatarUrl.isNotEmpty()) {
       Log.i(TAG, "Fetching avatar...")
-      val state = AppDependencies.jobManager.runSynchronously(RetrieveProfileAvatarJob.forAccountRestore(self(), accountRecord.proto.avatarUrlPath, true), LIFESPAN / 2)
+      val state = AppDependencies.jobManager.runSynchronously(RetrieveProfileAvatarJob.forAccountRestore(self(), avatarUrl, true), LIFESPAN / 2)
 
       if (state.isPresent) {
         Log.i(TAG, "Avatar retrieved successfully. ${state.get()}")

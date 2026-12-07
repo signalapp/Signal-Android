@@ -41,6 +41,7 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobs.RetrieveProfileAvatarJob
 import org.thoughtcrime.securesms.keyvalue.SettingsValues
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.util.Environment
 import org.thoughtcrime.securesms.util.ProfileUtil
@@ -89,7 +90,8 @@ object AccountDataArchiveProcessor {
           profileKey = selfRecord.profileKey?.toByteString() ?: EMPTY,
           givenName = selfRecord.signalProfileName.givenName,
           familyName = selfRecord.signalProfileName.familyName,
-          avatarUrlPath = selfRecord.signalProfileAvatar ?: "",
+          avatarUrlPath = ProfileAvatarUrl.toLegacyPath(selfRecord.signalProfileAvatar),
+          avatarUrl = selfRecord.signalProfileAvatar ?: "",
           svrPin = SignalStore.svr.pin ?: "",
           username = username,
           usernameLink = if (username != null && signalStore.accountValues.usernameLink != null) {
@@ -238,8 +240,9 @@ object AccountDataArchiveProcessor {
       InAppPaymentsRepository.setSubscriber(subscriber)
     }
 
-    if (accountData.avatarUrlPath.isNotEmpty()) {
-      AppDependencies.jobManager.add(RetrieveProfileAvatarJob.forBackupRestore(Recipient.self().fresh(), accountData.avatarUrlPath))
+    val avatarUrl = ProfileAvatarUrl.resolve(accountData.avatarUrl, accountData.avatarUrlPath)
+    if (avatarUrl.isNotEmpty()) {
+      AppDependencies.jobManager.add(RetrieveProfileAvatarJob.forBackupRestore(Recipient.self().fresh(), avatarUrl))
     }
 
     val usernameLink = accountData.usernameLink

@@ -26,6 +26,7 @@ import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.net.SignalNetwork
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.profiles.manage.UsernameRepository
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -126,7 +127,7 @@ class RefreshOwnProfileJob private constructor(parameters: Parameters) : BaseJob
 
     setProfileName(profile.name)
     setProfileAbout(profile.about, profile.aboutEmoji)
-    setProfileAvatar(profile.avatar)
+    setProfileAvatar(ProfileAvatarUrl.fromPath(profile.avatar))
     setProfileCapabilities(profile.capabilities)
     setProfileBadges(profile.badges)
     ensureUnidentifiedAccessCorrect(profile.unidentifiedAccess, profile.unrestrictedUnidentifiedAccess)

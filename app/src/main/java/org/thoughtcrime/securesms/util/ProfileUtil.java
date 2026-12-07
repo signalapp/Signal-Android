@@ -34,6 +34,7 @@ import org.thoughtcrime.securesms.payments.MobileCoinPublicAddress;
 import org.thoughtcrime.securesms.payments.MobileCoinPublicAddressProfileUtil;
 import org.thoughtcrime.securesms.payments.PaymentsAddressException;
 import org.thoughtcrime.securesms.profiles.AvatarHelper;
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl;
 import org.thoughtcrime.securesms.profiles.ProfileName;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.recipients.RecipientUtil;
@@ -416,7 +417,7 @@ public final class ProfileUtil {
 
     SignalStore.registration().setHasUploadedProfile(true);
     if (!avatar.keepTheSame) {
-      SignalDatabase.recipients().setProfileAvatar(Recipient.self().getId(), avatarPath, false);
+      SignalDatabase.recipients().setProfileAvatar(Recipient.self().getId(), ProfileAvatarUrl.fromPath(avatarPath), false);
     }
     AppDependencies.getJobManager().add(new RefreshOwnProfileJob());
   }

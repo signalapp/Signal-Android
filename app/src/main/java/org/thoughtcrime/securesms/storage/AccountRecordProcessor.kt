@@ -5,6 +5,7 @@ import org.signal.core.util.isNotEmpty
 import org.signal.core.util.logging.Log
 import org.signal.core.util.nullIfEmpty
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.storage.StorageSyncHelper.applyAccountStorageSyncUpdates
 import org.whispersystems.signalservice.api.storage.IAPSubscriptionId
@@ -103,10 +104,18 @@ class AccountRecordProcessor(
     val unpublishedRotation = SignalStore.account.notSyncedRotatedSelfProfileKey
     val keepLocalProfileKey = unpublishedRotation != null && local.proto.profileKey.toByteArray().contentEquals(unpublishedRotation)
 
+    val remoteAvatarUrl = ProfileAvatarUrl.resolve(remote.proto.avatarUrl, remote.proto.avatarUrlPath)
+    val mergedAvatarUrl = if (keepLocalProfileKey) {
+      local.proto.avatarUrl
+    } else {
+      remoteAvatarUrl.nullIfEmpty() ?: local.proto.avatarUrl
+    }
+
     val merged = SignalAccountRecord.newBuilder(unknownFields).apply {
       givenName = mergedGivenName
       familyName = mergedFamilyName
-      avatarUrlPath = if (keepLocalProfileKey) local.proto.avatarUrlPath else remote.proto.avatarUrlPath.nullIfEmpty() ?: local.proto.avatarUrlPath
+      avatarUrl = mergedAvatarUrl
+      avatarUrlPath = ProfileAvatarUrl.toLegacyPath(mergedAvatarUrl)
       profileKey = if (keepLocalProfileKey) local.proto.profileKey else remote.proto.profileKey.nullIfEmpty() ?: local.proto.profileKey
       noteToSelfArchived = remote.proto.noteToSelfArchived
       noteToSelfMarkedUnread = remote.proto.noteToSelfMarkedUnread
