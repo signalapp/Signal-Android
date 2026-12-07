@@ -5,8 +5,15 @@
 
 package org.thoughtcrime.securesms.mediasend.v3
 
+import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
+import android.database.ContentObserver
+import android.database.Cursor
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -14,16 +21,22 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.rx3.asFlow
 import kotlinx.coroutines.withContext
+import org.signal.core.database.SqlUtil
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.models.media.Media
 import org.signal.core.models.media.MediaFolder
 import org.signal.core.models.media.SentMediaQuality
+import org.signal.core.models.media.TransformProperties
 import org.signal.core.models.recipients.RecipientId
+import org.signal.core.ui.util.StorageUtil
 import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.logging.Log
 import org.signal.core.util.optionalLong
 import org.signal.core.util.optionalString
 import org.signal.core.util.orNull
+import org.signal.core.util.requireInt
+import org.signal.core.util.requireLong
+import org.signal.core.util.requireString
 import org.signal.imageeditor.core.model.EditorModel
 import org.signal.mediasend.DocumentInfo
 import org.signal.mediasend.EditorState
@@ -80,6 +93,22 @@ object MediaSendV3Repository : MediaSendRepository {
   private val legacyRepository = MediaSelectionRepository(appContext)
   private val mediaRepository = MediaRepository()
 
+  private val MEDIA_STORE_COLLECTION = MediaStore.Files.getContentUri("external")
+
+  private val MEDIA_STORE_PROJECTION = arrayOf(
+    MediaStore.Files.FileColumns._ID,
+    MediaStore.Files.FileColumns.MEDIA_TYPE,
+    MediaStore.MediaColumns.MIME_TYPE,
+    MediaStore.MediaColumns.DATE_MODIFIED,
+    MediaStore.MediaColumns.WIDTH,
+    MediaStore.MediaColumns.HEIGHT,
+    MediaStore.MediaColumns.SIZE,
+    MediaStore.Images.ImageColumns.ORIENTATION,
+    MediaStore.Video.VideoColumns.DURATION
+  )
+
+  private const val MEDIA_STORE_SORT_ORDER = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC, ${MediaStore.Files.FileColumns._ID} DESC"
+
   override var isCameraFacingFront: Boolean
     get() = SignalStore.misc.isCameraFacingFront
     set(value) {
@@ -96,8 +125,104 @@ object MediaSendV3Repository : MediaSendRepository {
     mediaRepository.getFoldersSync(appContext)
   }
 
-  override suspend fun getMedia(bucketId: String): List<Media> = withContext(SignalDispatchers.IO) {
-    mediaRepository.getMediaInBucketSync(appContext, bucketId)
+  override suspend fun getMediaCount(bucketId: String): Int = withContext(SignalDispatchers.IO) {
+    // Older versions of Android throw rather than return nothing without permission.
+    if (!StorageUtil.canReadAnyFromMediaStore()) {
+      Log.w(TAG, "No storage permissions!")
+      return@withContext 0
+    }
+
+    val query = mediaStoreQuery(bucketId)
+    appContext.contentResolver.query(MEDIA_STORE_COLLECTION, arrayOf(MediaStore.Files.FileColumns._ID), query.where, query.whereArgs, null)?.use { it.count } ?: 0
+  }
+
+  override suspend fun getMediaPage(bucketId: String, offset: Int, limit: Int): List<Media> = withContext(SignalDispatchers.IO) {
+    if (!StorageUtil.canReadAnyFromMediaStore()) {
+      Log.w(TAG, "No storage permissions!")
+      return@withContext emptyList()
+    }
+
+    val query = mediaStoreQuery(bucketId)
+    val transformProperties = TransformProperties.forSentMediaQuality(SignalStore.settings.sentMediaQuality.code)
+
+    queryMediaStorePage(query, offset, limit)?.use { cursor ->
+      val media = ArrayList<Media>(cursor.count)
+      while (cursor.moveToNext()) {
+        media += MediaRepository.fixMimeType(appContext, cursor.toMedia(bucketId, transformProperties))
+      }
+      media
+    } ?: emptyList()
+  }
+
+  /** A change to any image or video is also reported under its own collection, which leaves out audio and documents. */
+  override fun observeMediaChanges(onChange: () -> Unit): () -> Unit {
+    val observer = object : ContentObserver(null) {
+      override fun onChange(selfChange: Boolean) {
+        onChange.invoke()
+      }
+    }
+
+    val contentResolver = appContext.contentResolver
+    contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
+    contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer)
+
+    return { contentResolver.unregisterContentObserver(observer) }
+  }
+
+  private fun mediaStoreQuery(bucketId: String): SqlUtil.Query {
+    val query = SqlUtil.buildQuery(
+      """
+      ${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO}) AND
+      ${if (Build.VERSION.SDK_INT <= 28) "${MediaStore.MediaColumns.DATA} NOT NULL" else "${MediaStore.MediaColumns.IS_PENDING} != 1"} AND
+      ${MediaStore.MediaColumns.MIME_TYPE} NOT LIKE ?
+      """,
+      "%image/svg%"
+    )
+
+    return if (bucketId == Media.ALL_MEDIA_BUCKET_ID) {
+      query
+    } else {
+      query and SqlUtil.buildQuery("${MediaStore.MediaColumns.BUCKET_ID} = ?", bucketId)
+    }
+  }
+
+  private fun queryMediaStorePage(query: SqlUtil.Query, offset: Int, limit: Int): Cursor? {
+    return if (Build.VERSION.SDK_INT >= 30) {
+      val queryArgs = Bundle().apply {
+        putString(ContentResolver.QUERY_ARG_SQL_SELECTION, query.where)
+        putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, query.whereArgs)
+        putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MEDIA_STORE_SORT_ORDER)
+        putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+        putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+      }
+      appContext.contentResolver.query(MEDIA_STORE_COLLECTION, MEDIA_STORE_PROJECTION, queryArgs, null)
+    } else {
+      appContext.contentResolver.query(MEDIA_STORE_COLLECTION, MEDIA_STORE_PROJECTION, query.where, query.whereArgs, "$MEDIA_STORE_SORT_ORDER LIMIT $limit OFFSET $offset")
+    }
+  }
+
+  private fun Cursor.toMedia(bucketId: String, transformProperties: TransformProperties): Media {
+    val isImage = requireInt(MediaStore.Files.FileColumns.MEDIA_TYPE) == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
+    val contentUri = if (isImage) MediaStore.Images.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    val isRotated = requireInt(MediaStore.Images.ImageColumns.ORIENTATION).let { it == 90 || it == 270 }
+    val width = requireInt(MediaStore.MediaColumns.WIDTH)
+    val height = requireInt(MediaStore.MediaColumns.HEIGHT)
+
+    return Media(
+      uri = ContentUris.withAppendedId(contentUri, requireLong(MediaStore.Files.FileColumns._ID)),
+      contentType = requireString(MediaStore.MediaColumns.MIME_TYPE),
+      date = requireLong(MediaStore.MediaColumns.DATE_MODIFIED),
+      width = if (isRotated) height else width,
+      height = if (isRotated) width else height,
+      size = requireLong(MediaStore.MediaColumns.SIZE),
+      duration = if (isImage) 0 else requireLong(MediaStore.Video.VideoColumns.DURATION),
+      isBorderless = false,
+      isVideoGif = false,
+      bucketId = bucketId,
+      caption = null,
+      transformProperties = transformProperties,
+      fileName = null
+    )
   }
 
   override suspend fun validateAndFilterMedia(

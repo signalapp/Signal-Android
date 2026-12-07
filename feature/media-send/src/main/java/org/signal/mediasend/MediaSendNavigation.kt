@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -134,12 +136,14 @@ internal fun MediaSendNavigation(
             )
           }
           val state by selectViewModel.state.collectAsStateWithLifecycle()
+          val mediaItems = selectViewModel.media.collectAsLazyPagingItems()
 
           selectViewModel.readMediaPermission.Content()
 
           MediaSelectScreen(
             state = state,
             onEvent = selectViewModel::onEvent,
+            mediaItems = mediaItems,
             selectionAdditions = selectViewModel.selectionAdditions,
             thumbnailOverride = viewModel.imageControllers::thumbnailOverride
           )
@@ -299,6 +303,8 @@ private fun BoxScope.Snackbar(
 
   Snackbars.Host(
     snackbarHostState,
-    modifier = Modifier.align(Alignment.BottomCenter)
+    modifier = Modifier
+      .align(Alignment.BottomCenter)
+      .navigationBarsPadding()
   )
 }

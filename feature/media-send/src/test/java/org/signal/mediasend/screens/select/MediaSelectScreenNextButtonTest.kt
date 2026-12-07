@@ -8,6 +8,7 @@ package org.signal.mediasend.screens.select
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -16,9 +17,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.contains
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,9 +87,9 @@ class MediaSelectScreenNextButtonTest {
           MediaSelectScreen(
             state = MediaSelectState.Files(
               selectedMediaFolder = FOLDER,
-              selectedMediaFolderItems = MEDIA,
               selectedMedia = selectedMedia
             ),
+            mediaItems = remember { MutableStateFlow(PagingData.from(MEDIA)) }.collectAsLazyPagingItems(),
             onEvent = { events += it }
           )
         }

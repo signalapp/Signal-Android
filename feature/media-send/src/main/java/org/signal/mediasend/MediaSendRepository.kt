@@ -33,9 +33,20 @@ interface MediaSendRepository {
   suspend fun getFolders(): List<MediaFolder>
 
   /**
-   * Retrieves media for a given bucketId (folder)
+   * Counts the media in a given bucketId (folder)
    */
-  suspend fun getMedia(bucketId: String): List<Media>
+  suspend fun getMediaCount(bucketId: String): Int
+
+  /**
+   * Retrieves up to [limit] media for a given bucketId (folder), newest first, starting at [offset]
+   */
+  suspend fun getMediaPage(bucketId: String, offset: Int, limit: Int): List<Media>
+
+  /**
+   * Calls [onChange] whenever images or videos are added, changed or removed, until the returned function is called.
+   * Doesn't include permissions changes.
+   */
+  fun observeMediaChanges(onChange: () -> Unit): () -> Unit
 
   /**
    * Validates and filters media against constraints.

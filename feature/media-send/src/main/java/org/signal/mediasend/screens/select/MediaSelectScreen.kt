@@ -9,8 +9,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -18,7 +16,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -35,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -59,8 +55,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -77,11 +71,18 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import org.signal.core.models.media.Media
@@ -93,31 +94,35 @@ import org.signal.core.ui.compose.DropdownMenus
 import org.signal.core.ui.compose.Previews
 import org.signal.core.ui.compose.Scaffolds
 import org.signal.core.ui.compose.SignalIcons
-import org.signal.core.ui.compose.ensureWidthIsAtLeastHeight
-import org.signal.core.ui.compose.list.DragSelectEvent
-import org.signal.core.ui.compose.list.DragToSelectState
 import org.signal.core.ui.compose.list.ReorderableItem
-import org.signal.core.ui.compose.list.dragToSelect
-import org.signal.core.ui.compose.list.rememberDragToSelectState
 import org.signal.core.ui.compose.list.rememberReorderBuffer
 import org.signal.core.ui.compose.list.rememberReorderableListState
 import org.signal.core.ui.compose.list.reorderableList
-import org.signal.core.ui.compose.theme.SignalTheme
-import org.signal.core.util.ContentTypeUtil
 import org.signal.glide.compose.GlideImage
 import org.signal.mediasend.R
+import org.signal.mediasend.gallery.MediaTilePlaceholder
+import org.signal.mediasend.gallery.PagedMediaGrid
+import org.signal.mediasend.gallery.rememberDragToSelectMediaState
 import org.signal.mediasend.screens.MediaSendMetrics
 import org.signal.mediasend.screens.edit.rememberPreviewMedia
 import org.signal.mediasend.screens.shared.NextButton
 import org.signal.mediasend.screens.shared.SelectedMediaThumbnailImage
 import org.signal.mediasend.screens.shared.chatColorFor
 import org.signal.mediasend.test.TestTags
-import org.signal.mediasend.util.formatAsClock
-import kotlin.time.Duration.Companion.milliseconds
 import org.signal.core.ui.permissions.Permissions as PermissionsUtil
 
 /** How many empty tiles stand in for the gallery we are not allowed to show. Matches the v2 gallery. */
 private const val PLACEHOLDER_COUNT = 100
+
+private val NO_MEDIA: StateFlow<PagingData<Media>> = MutableStateFlow(
+  PagingData.empty(
+    sourceLoadStates = LoadStates(
+      refresh = LoadState.NotLoading(endOfPaginationReached = true),
+      prepend = LoadState.NotLoading(endOfPaginationReached = true),
+      append = LoadState.NotLoading(endOfPaginationReached = true)
+    )
+  )
+)
 
 /**
  * Allows user to select one or more pieces of content to add to the
@@ -127,20 +132,38 @@ private const val PLACEHOLDER_COUNT = 100
 internal fun MediaSelectScreen(
   state: MediaSelectState,
   onEvent: (MediaSelectScreenEvents) -> Unit,
+  mediaItems: LazyPagingItems<Media> = NO_MEDIA.collectAsLazyPagingItems(),
   selectionAdditions: Flow<Media> = emptyFlow(),
   thumbnailOverride: (Uri) -> ImageBitmap? = { null }
 ) {
+  var hasLoadedMedia by remember(mediaItems) { mutableStateOf(false) }
+  LaunchedEffect(mediaItems) {
+    snapshotFlow { mediaItems.loadState.refresh is LoadState.NotLoading }.first { it }
+    hasLoadedMedia = true
+  }
+
+  val hasContent = when (state) {
+    is MediaSelectState.Folders -> state.mediaFolders.isNotEmpty()
+    is MediaSelectState.Files -> mediaItems.itemCount > 0 || (!hasLoadedMedia && mediaItems.loadState.refresh !is LoadState.NotLoading)
+  }
+
   // Without read access there is nothing to browse, and with selected-photos access and nothing selected there is
   // nothing yet. Both show the placeholder grid behind a call to action, so both use the denser file grid.
   val showPlaceholders = state.mediaPermissions == MediaPermissions.NONE ||
-    (state.mediaPermissions == MediaPermissions.PARTIAL && !state.hasContent)
+    (state.mediaPermissions == MediaPermissions.PARTIAL && !hasContent)
 
   val gridConfiguration = rememberGridConfiguration(state is MediaSelectState.Folders && !showPlaceholders)
   val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
   val recipientChatColor: Color? = chatColorFor(state.recipientId)
 
   val gridState = rememberLazyGridState()
-  val dragToSelectState = rememberDragToSelectMediaState(state, onEvent, gridState)
+  val dragToSelectState = rememberDragToSelectMediaState(
+    gridState = gridState,
+    mediaItems = mediaItems,
+    selectedMedia = state.selectedMedia,
+    onSelect = { onEvent(MediaSelectScreenEvents.MediaSelected(it)) },
+    onUnselect = { onEvent(MediaSelectScreenEvents.MediaUnselected(it)) }
+  )
 
   // Only an empty selection can leave an editor with nothing to edit behind us. Every other back press is left to the
   // navigation default, which keeps its predictive-back gesture.
@@ -186,61 +209,65 @@ internal fun MediaSelectScreen(
     ) {
       // Selected-photos access that has something to show gets a persistent reminder rather than an interstitial,
       // so the user can keep browsing what they already shared while still having a way to share more.
-      if (state.mediaPermissions == MediaPermissions.PARTIAL && state.hasContent) {
+      if (state.mediaPermissions == MediaPermissions.PARTIAL && hasContent) {
         LimitedAccessBar(onEvent)
       }
 
       Box(modifier = Modifier.weight(1f)) {
-        LazyVerticalGrid(
-          state = gridState,
-          columns = gridConfiguration.gridCells,
-          horizontalArrangement = spacedBy(gridConfiguration.horizontalSpacing),
-          verticalArrangement = spacedBy(gridConfiguration.verticalSpacing),
-          userScrollEnabled = !showPlaceholders && !dragToSelectState.isActive,
-          modifier = Modifier
-            .padding(horizontal = gridConfiguration.horizontalMargin)
-            .fillMaxSize()
-            .testTag(TestTags.MEDIA_SELECT_GRID)
-            .then(
-              if (state is MediaSelectState.Files && !showPlaceholders) {
-                Modifier.dragToSelect(dragToSelectState)
-              } else {
-                Modifier
-              }
-            )
-        ) {
-          if (showPlaceholders) {
-            items(PLACEHOLDER_COUNT) {
-              MediaTilePlaceholder()
-            }
-          } else {
-            when (state) {
-              is MediaSelectState.Folders -> {
-                items(state.mediaFolders, key = { it.bucketId }) {
-                  MediaFolderTile(it, onEvent)
-                }
-              }
+        val gridModifier = Modifier
+          .padding(horizontal = gridConfiguration.horizontalMargin)
+          .fillMaxSize()
+          .testTag(TestTags.MEDIA_SELECT_GRID)
 
-              is MediaSelectState.Files -> {
-                items(state.selectedMediaFolderItems, key = { it.uri }) { media ->
-                  MediaTile(
-                    media = media,
-                    selectionIndex = state.selectedMedia.indexOfFirst { it.uri == media.uri },
-                    recipientChatColor = recipientChatColor,
-                    onEvent = onEvent
-                  )
-                }
+        when {
+          showPlaceholders -> {
+            LazyVerticalGrid(
+              state = gridState,
+              columns = gridConfiguration.gridCells,
+              horizontalArrangement = spacedBy(gridConfiguration.horizontalSpacing),
+              verticalArrangement = spacedBy(gridConfiguration.verticalSpacing),
+              userScrollEnabled = false,
+              modifier = gridModifier
+            ) {
+              items(PLACEHOLDER_COUNT) {
+                MediaTilePlaceholder()
+              }
+            }
+
+            MediaAccessCallToAction(
+              mediaPermissions = state.mediaPermissions,
+              onEvent = onEvent,
+              modifier = Modifier.align(Alignment.Center)
+            )
+          }
+
+          state is MediaSelectState.Folders -> {
+            LazyVerticalGrid(
+              state = gridState,
+              columns = gridConfiguration.gridCells,
+              horizontalArrangement = spacedBy(gridConfiguration.horizontalSpacing),
+              verticalArrangement = spacedBy(gridConfiguration.verticalSpacing),
+              modifier = gridModifier
+            ) {
+              items(state.mediaFolders, key = { it.bucketId }) {
+                MediaFolderTile(it, onEvent)
               }
             }
           }
-        }
 
-        if (showPlaceholders) {
-          MediaAccessCallToAction(
-            mediaPermissions = state.mediaPermissions,
-            onEvent = onEvent,
-            modifier = Modifier.align(Alignment.Center)
-          )
+          state is MediaSelectState.Files -> {
+            PagedMediaGrid(
+              mediaItems = mediaItems,
+              selectedMedia = state.selectedMedia,
+              onMediaClick = { onEvent(MediaSelectScreenEvents.MediaClick(it)) },
+              columns = gridConfiguration.gridCells,
+              spacing = gridConfiguration.horizontalSpacing,
+              recipientChatColor = recipientChatColor,
+              gridState = gridState,
+              dragToSelectState = dragToSelectState,
+              modifier = gridModifier
+            )
+          }
         }
       }
 
@@ -277,48 +304,6 @@ internal fun MediaSelectScreen(
             onClick = { onEvent(MediaSelectScreenEvents.NavigateToEdit) },
             recipientChatColor = recipientChatColor
           )
-        }
-      }
-    }
-  }
-}
-
-/**
- * Turns the covered index ranges reported by the gesture into batched selection events for the media those indices
- * stand for. Only the file grid is homogeneous enough for this: one tile per item, so a grid index is an index into
- * [MediaSelectState.Files.selectedMediaFolderItems].
- */
-@Composable
-private fun rememberDragToSelectMediaState(
-  state: MediaSelectState,
-  onEvent: (MediaSelectScreenEvents) -> Unit,
-  gridState: LazyGridState
-): DragToSelectState {
-  return rememberDragToSelectState(gridState) { event ->
-    val items = (state as? MediaSelectState.Files)?.selectedMediaFolderItems ?: return@rememberDragToSelectState
-
-    when (event) {
-      is DragSelectEvent.Started -> {
-        // A range only ever grows out from an unselected tile. Long pressing one that is already selected unselects it
-        // and stops there, which is how the v2 gallery behaved.
-        val media = items.getOrNull(event.index)
-        if (media != null && state.selectedMedia.any { it.uri == media.uri }) {
-          onEvent(MediaSelectScreenEvents.MediaUnselected(setOf(media)))
-          cancel()
-        }
-      }
-
-      is DragSelectEvent.RangeSelected -> {
-        val media = event.indices.mapNotNullTo(mutableSetOf(), items::getOrNull)
-        if (media.isNotEmpty()) {
-          onEvent(MediaSelectScreenEvents.MediaSelected(media))
-        }
-      }
-
-      is DragSelectEvent.RangeUnselected -> {
-        val media = event.indices.mapNotNullTo(mutableSetOf(), items::getOrNull)
-        if (media.isNotEmpty()) {
-          onEvent(MediaSelectScreenEvents.MediaUnselected(media))
         }
       }
     }
@@ -514,20 +499,6 @@ private fun ManageAccessMenu(
   }
 }
 
-/**
- * Empty tile standing in for media we are not allowed to see, so the call to action reads as a gallery we could
- * be looking at rather than a blank screen.
- */
-@Composable
-private fun MediaTilePlaceholder() {
-  Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .aspectRatio(1f)
-      .background(color = MaterialTheme.colorScheme.surfaceVariant)
-  )
-}
-
 @Composable
 private fun MediaFolderTile(
   mediaFolder: MediaFolder,
@@ -570,121 +541,6 @@ private fun MediaFolderTile(
     }
 
     Text(text = mediaFolder.title, modifier = Modifier.padding(top = 12.dp))
-  }
-}
-
-/**
- * @param recipientChatColor The chat color of the single recipient this media is headed to, or null when the
- *   destination is still to be chosen and the selection badge falls back to the theme.
- */
-@Composable
-private fun MediaTile(
-  media: Media,
-  selectionIndex: Int,
-  onEvent: (MediaSelectScreenEvents) -> Unit,
-  recipientChatColor: Color? = null
-) {
-  val scale by animateFloatAsState(
-    targetValue = if (selectionIndex >= 0) {
-      0.8f
-    } else {
-      1f
-    }
-  )
-
-  val outerCornerClip by animateDpAsState(
-    if (selectionIndex >= 0) 0.dp else 2.dp
-  )
-
-  val cornerClip by animateDpAsState(
-    if (selectionIndex >= 0) 12.dp else 2.dp
-  )
-
-  // Square regardless of what is in it. The thumbnail emits nothing until it has loaded, so a tile sized by its content
-  // is zero-height until then: the row collapses, and the tile cannot be hit by a gesture that goes by item geometry.
-  BoxWithConstraints(
-    modifier = Modifier
-      .fillMaxWidth()
-      .aspectRatio(1f)
-      .background(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(outerCornerClip))
-      .clickable(
-        onClick = { onEvent(MediaSelectScreenEvents.MediaClick(media)) },
-        onClickLabel = media.fileName,
-        role = Role.Button
-      )
-  ) {
-    val width = maxWidth
-    val height = maxHeight
-
-    Box(
-      modifier = Modifier
-        .aspectRatio(1f)
-        .scale(scale)
-        .clip(RoundedCornerShape(cornerClip))
-    ) {
-      if (LocalInspectionMode.current) {
-        Box(
-          modifier = Modifier
-            .size(width = width, height = height)
-            .background(color = Previews.rememberRandomColor(seed = media.uri))
-        )
-      } else {
-        GlideImage(
-          model = media.uri,
-          imageSize = DpSize(width, height),
-          modifier = Modifier.aspectRatio(1f)
-        )
-      }
-
-      MediaTileVideoOverlay(media)
-    }
-  }
-
-  if (selectionIndex >= 0) {
-    Box(
-      modifier = Modifier.padding(3.dp)
-    ) {
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-          .border(width = 3.dp, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(percent = 50))
-          .padding(1.dp)
-          .background(color = recipientChatColor ?: MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(percent = 50))
-          .ensureWidthIsAtLeastHeight()
-          .padding(horizontal = 5.5.dp, vertical = 2.dp)
-      ) {
-        Text(
-          text = "${selectionIndex + 1}",
-          color = if (recipientChatColor != null) SignalTheme.colors.colorOnCustom else MaterialTheme.colorScheme.onPrimary
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun MediaTileVideoOverlay(
-  media: Media
-) {
-  if (ContentTypeUtil.isVideo(media.contentType) && !media.isVideoGif) {
-    Box(
-      contentAlignment = Alignment.TopEnd,
-      modifier = Modifier
-        .fillMaxWidth()
-        .background(
-          brush = Brush.verticalGradient(
-            0f to Color.Black.copy(alpha = 0.4f),
-            1f to Color.Transparent
-          )
-        )
-        .padding(top = 8.dp, end = 8.dp, bottom = 26.dp)
-    ) {
-      Text(
-        text = remember(media.duration) { media.duration.milliseconds.formatAsClock() },
-        style = MaterialTheme.typography.labelLarge,
-        color = SignalTheme.colors.colorOnCustom
-      )
-    }
   }
 }
 
@@ -801,9 +657,9 @@ private fun MediaSelectScreenMediaPreview() {
     MediaSelectScreen(
       state = MediaSelectState.Files(
         selectedMediaFolder = folders.first(),
-        selectedMediaFolderItems = media,
         selectedMedia = selectedMedia
       ),
+      mediaItems = remember(media) { MutableStateFlow(PagingData.from(media)) }.collectAsLazyPagingItems(),
       onEvent = {
         if (it is MediaSelectScreenEvents.MediaClick) {
           if (it.media in selectedMedia) {
@@ -872,49 +728,6 @@ private fun MediaFolderTilePreview() {
         onEvent = {}
       )
     }
-  }
-}
-
-@DayNightPreviews
-@Composable
-private fun MediaTilePreview() {
-  Previews.Preview {
-    MediaTile(
-      media = rememberPreviewMedia(1).first(),
-      selectionIndex = -1,
-      onEvent = {}
-    )
-  }
-}
-
-@DayNightPreviews
-@Composable
-private fun MediaTileSelectedPreview() {
-  var isSelected by remember { mutableStateOf(true) }
-
-  Previews.Preview {
-    MediaTile(
-      media = rememberPreviewMedia(1).first(),
-      selectionIndex = if (isSelected) 0 else -1,
-      onEvent = {
-        if (it is MediaSelectScreenEvents.MediaClick) {
-          isSelected = !isSelected
-        }
-      }
-    )
-  }
-}
-
-@DayNightPreviews
-@Composable
-private fun MediaTileSelectedChatColorPreview() {
-  Previews.Preview {
-    MediaTile(
-      media = rememberPreviewMedia(1).first(),
-      selectionIndex = 0,
-      onEvent = {},
-      recipientChatColor = Color(0xFF3B7845)
-    )
   }
 }
 

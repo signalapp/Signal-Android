@@ -98,7 +98,7 @@ public class MediaRepository {
   }
 
   @WorkerThread
-  public @NonNull List<Media> getMediaInBucketSync(@NonNull Context context, @NonNull String bucketId) {
+  private @NonNull List<Media> getMediaInBucketSync(@NonNull Context context, @NonNull String bucketId) {
     if (!StorageUtil.canReadAnyFromMediaStore()) {
       Log.w(TAG, "No storage permissions!", new Throwable());
       return Collections.emptyList();

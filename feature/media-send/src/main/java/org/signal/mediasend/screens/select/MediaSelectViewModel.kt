@@ -6,12 +6,19 @@
 package org.signal.mediasend.screens.select
 
 import androidx.lifecycle.viewModelScope
+import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -27,6 +34,7 @@ import org.signal.mediasend.MediaSendFlowState
 import org.signal.mediasend.MediaSendRepository
 import org.signal.mediasend.R
 import org.signal.mediasend.SnackbarEvent
+import org.signal.mediasend.gallery.GridMedia
 
 /**
  * Drives the select screen, for one appearance of it: either the list of folders, or the contents of a single folder.
@@ -41,7 +49,7 @@ import org.signal.mediasend.SnackbarEvent
 internal class MediaSelectViewModel(
   private val parentState: StateFlow<MediaSendFlowState>,
   private val parentEventEmitter: (MediaSendFlowEvent) -> Unit,
-  mediaFolder: MediaFolder?,
+  private val mediaFolder: MediaFolder?,
   /** Passed straight through: the rail follows it, and nothing about it is this screen's to decide. */
   val selectionAdditions: Flow<Media>,
   private val repository: MediaSendRepository = MediaSendDependencies.mediaSendRepository
@@ -49,13 +57,16 @@ internal class MediaSelectViewModel(
 
   companion object {
     private val TAG = Log.tag(MediaSelectViewModel::class)
+
+    private const val PAGE_SIZE = 60
+    private const val INITIAL_LOAD_SIZE = PAGE_SIZE * 2
+    private const val MAX_LOADED_ITEMS = 600
   }
 
   private val _state: MutableStateFlow<MediaSelectState> = MutableStateFlow(
     if (mediaFolder != null) {
       MediaSelectState.Files(
         selectedMediaFolder = mediaFolder,
-        selectedMediaFolderItems = emptyList(),
         selectedMedia = emptyList(),
         recipientId = parentState.value.recipientId
       )
@@ -68,10 +79,17 @@ internal class MediaSelectViewModel(
     }
   )
 
+  private val mediaSourceFactory: InvalidatingPagingSourceFactory<Int, Media>? = mediaFolder?.let { folder ->
+    InvalidatingPagingSourceFactory { MediaSelectPagingSource(repository, folder.bucketId) }
+  }
+
   private var mayBeStale = false
   private var refreshJob: Job? = null
 
   val state: StateFlow<MediaSelectState> = _state.asStateFlow()
+
+  /** Selected folder's paged data, or nothing when showing the list of folders. */
+  val media: Flow<PagingData<Media>> = if (mediaSourceFactory != null) pagedMedia(mediaSourceFactory) else emptyFlow()
 
   /** Hosted here, since this is the only screen that asks for the gallery's permissions. */
   val readMediaPermission = MediaPermissionController()
@@ -91,8 +109,18 @@ internal class MediaSelectViewModel(
       MediaSelectScreenEvents.SelectionRejectionShown -> parentEventEmitter(MediaSendFlowEvent.SelectionRejectionShown)
       is MediaSelectScreenEvents.FolderClick -> event.mediaFolder?.let { parentEventEmitter(MediaSendFlowEvent.NavigateToFiles(it)) }
       is MediaSelectScreenEvents.MediaClick -> applyMediaClickEvent(event.media)
-      is MediaSelectScreenEvents.MediaSelected -> parentEventEmitter(MediaSendFlowEvent.AddMedia(event.media))
-      is MediaSelectScreenEvents.MediaUnselected -> parentEventEmitter(MediaSendFlowEvent.RemoveMedia(event.media))
+      is MediaSelectScreenEvents.MediaSelected -> {
+        val media = fillInUnloadedTiles(event.media)
+        if (media.isNotEmpty()) {
+          parentEventEmitter(MediaSendFlowEvent.AddMedia(media))
+        }
+      }
+      is MediaSelectScreenEvents.MediaUnselected -> {
+        val media = fillInUnloadedTiles(event.media)
+        if (media.isNotEmpty()) {
+          parentEventEmitter(MediaSendFlowEvent.RemoveMedia(media))
+        }
+      }
       is MediaSelectScreenEvents.SetFocusedMedia -> parentEventEmitter(MediaSendFlowEvent.SetFocusedMedia(event.media))
       is MediaSelectScreenEvents.ReorderSelectedMedia -> parentEventEmitter(MediaSendFlowEvent.ReorderSelectedMedia(event.fromIndex, event.toIndex))
       MediaSelectScreenEvents.NavigateToEdit -> parentEventEmitter(MediaSendFlowEvent.NavigateToEdit)
@@ -109,12 +137,48 @@ internal class MediaSelectViewModel(
     }
   }
 
+  override fun onCleared() {
+    mediaSourceFactory?.invalidate()
+  }
+
+  private fun pagedMedia(sourceFactory: InvalidatingPagingSourceFactory<Int, Media>): Flow<PagingData<Media>> {
+    return Pager(
+      config = PagingConfig(
+        pageSize = PAGE_SIZE,
+        initialLoadSize = INITIAL_LOAD_SIZE,
+        maxSize = MAX_LOADED_ITEMS,
+        enablePlaceholders = true,
+        jumpThreshold = PAGE_SIZE * 3
+      ),
+      pagingSourceFactory = sourceFactory
+    ).flow.cachedIn(viewModelScope)
+  }
+
   private fun applyMediaClickEvent(media: Media) {
     if (_state.value.selectedMedia.any { it.uri == media.uri }) {
       parentEventEmitter(MediaSendFlowEvent.RemoveMedia(setOf(media)))
     } else {
       parentEventEmitter(MediaSendFlowEvent.AddMedia(setOf(media)))
     }
+  }
+
+  private suspend fun fillInUnloadedTiles(tiles: GridMedia): Set<Media> {
+    val unloaded = tiles.filterValues { it == null }.keys
+    if (unloaded.isEmpty() || mediaFolder == null) {
+      return tiles.values.filterNotNullTo(LinkedHashSet())
+    }
+
+    val start = unloaded.min()
+    val page = try {
+      repository.getMediaPage(mediaFolder.bucketId, start, unloaded.max() - start + 1)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to load the unloaded tiles of a drag, using only the loaded ones.", e)
+      emptyList()
+    }
+
+    return tiles.mapNotNullTo(LinkedHashSet()) { (position, media) -> media ?: page.getOrNull(position - start) }
   }
 
   /**
@@ -131,7 +195,13 @@ internal class MediaSelectViewModel(
 
       val reloaded: MediaSelectState = when (val snapshot = _state.value) {
         is MediaSelectState.Folders -> snapshot.copy(mediaFolders = repository.getFolders())
-        is MediaSelectState.Files -> snapshot.copy(selectedMediaFolderItems = repository.getMedia(snapshot.selectedMediaFolder.bucketId))
+        is MediaSelectState.Files -> {
+          // The paging source follows changes to the media itself, but not permissions changes.
+          if (snapshot.mediaPermissions != MediaPermissions.FULL || mediaPermissions != MediaPermissions.FULL) {
+            mediaSourceFactory?.invalidate()
+          }
+          snapshot
+        }
       }
 
       // Only what the parent reports can have changed while we were reading, and that is not ours to overwrite.
