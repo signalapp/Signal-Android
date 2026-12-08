@@ -90,9 +90,13 @@ public class Camera implements CameraControl, CameraVideoCapturer.CameraSwitchHa
   public void initCapturer(@NonNull CapturerObserver observer) {
     if (capturer != null) {
       eglBase.performWithValidEglBase(base -> {
-        capturer.initialize(SurfaceTextureHelper.create("WebRTC-SurfaceTextureHelper", base.getEglBaseContext()),
-                            context,
-                            new CameraCapturerWrapper(observer));
+        SurfaceTextureHelper surfaceTextureHelper = SurfaceTextureHelper.create("WebRTC-SurfaceTextureHelper", base.getEglBaseContext());
+        if (surfaceTextureHelper == null) {
+          Log.w(TAG, "Failed to create SurfaceTextureHelper, camera will be unavailable.");
+          return;
+        }
+
+        capturer.initialize(surfaceTextureHelper, context, new CameraCapturerWrapper(observer));
         capturer.setOrientation(orientation);
         isInitialized = true;
         setEnabled(enabled);
@@ -109,6 +113,11 @@ public class Camera implements CameraControl, CameraVideoCapturer.CameraSwitchHa
   public void flip() {
     if (capturer == null || cameraCount < 2) {
       throw new AssertionError("Tried to flip the camera, but we only have " + cameraCount + " of them.");
+    }
+
+    if (!isInitialized) {
+      Log.w(TAG, "Tried to flip the camera before it was initialized.");
+      return;
     }
     activeDirection = PENDING;
     capturer.switchCamera(this);
