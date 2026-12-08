@@ -71,14 +71,7 @@ object SignalStoreArchiveCacheStore : ArchiveCacheStore {
 
     Log.w(TAG, "Received status 403. The user is not in the media tier. Updating local state.")
 
-    if (SignalStore.backup.backupTier == MessageBackupTier.PAID) {
-      Log.w(TAG, "Local device thought it was on PAID tier. Downgrading to FREE tier.")
-      SignalStore.backup.backupTier = MessageBackupTier.FREE
-      SignalStore.backup.backupExpiredAndDowngraded = true
-      BackupRepository.scheduleSyncForAccountChange()
-    }
-
-    SignalStore.uiHints.markHasEverEnabledRemoteBackups()
+    BackupRepository.downgradeExpiredPaidTier()
   }
 
   private class CredentialCache(private val store: BackupValues.CredentialStore) : ArchiveCacheStore.CredentialCache {

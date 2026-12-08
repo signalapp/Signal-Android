@@ -280,9 +280,24 @@ object BackupRepository {
   fun resetInitializedStateAndAuthCredentials() {
     SignalStore.backup.messageBackupInitialized = false
     SignalStore.backup.mediaBackupInitialized = false
+    clearAuthCredentials()
+    SignalStore.backup.cachedMediaCdnPath = null
+  }
+
+  fun clearAuthCredentials() {
     SignalStore.backup.messageCredentials.clearAll()
     SignalStore.backup.mediaCredentials.clearAll()
-    SignalStore.backup.cachedMediaCdnPath = null
+  }
+
+  fun downgradeExpiredPaidTier() {
+    if (SignalStore.backup.backupTier == MessageBackupTier.PAID) {
+      Log.w(TAG, "Local device thought it was on PAID tier. Downgrading to FREE tier.", true)
+      SignalStore.backup.backupTier = MessageBackupTier.FREE
+      SignalStore.backup.backupExpiredAndDowngraded = true
+      scheduleSyncForAccountChange()
+    }
+
+    SignalStore.uiHints.markHasEverEnabledRemoteBackups()
   }
 
   private suspend fun haltAllJobs() {
