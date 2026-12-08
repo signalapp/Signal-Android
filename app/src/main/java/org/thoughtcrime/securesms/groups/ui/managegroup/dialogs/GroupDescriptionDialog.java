@@ -66,6 +66,7 @@ public final class GroupDescriptionDialog extends DialogFragment {
     LiveGroup liveGroup           = argumentGroupId != null ? new LiveGroup(argumentGroupId) : null;
 
     descriptionText = dialogView.findViewById(R.id.group_description_dialog_text);
+    descriptionText.setTextIsSelectable(true);
     descriptionText.setMovementMethod(LongClickMovementMethod.getInstance(requireContext()));
 
     MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_Signal_MaterialAlertDialog);
