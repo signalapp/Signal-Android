@@ -132,6 +132,10 @@ fun StickerPageScreen(
   if (state.confirmRemoveFavorite != null) {
     ConfirmRemoveFavoriteDialog(onEvent = onEvent)
   }
+
+  if (state.confirmClearRecents) {
+    ConfirmClearRecentsDialog(onEvent = onEvent)
+  }
 }
 
 @Composable
@@ -162,6 +166,28 @@ private fun ConfirmRemoveFavoriteDialog(onEvent: (StickerPageScreenEvents) -> Un
     onConfirm = { onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesConfirmed) },
     onDeny = { onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesCanceled) },
     onDismissRequest = { onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesCanceled) }
+  )
+}
+
+@Composable
+private fun ConfirmClearRecentsDialog(onEvent: (StickerPageScreenEvents) -> Unit) {
+  val host = LocalKeyboardSheetController.current
+
+  // A window of our own in front of the sheet, so the sheet stays put rather than giving way to it.
+  DisposableEffect(host) {
+    host?.onHostWindowShown()
+    onDispose { host?.onHostWindowHidden() }
+  }
+
+  Dialogs.SimpleAlertDialog(
+    title = stringResource(R.string.MediaKeyboard__clear_recents_question),
+    body = stringResource(R.string.MediaKeyboard__this_will_clear_your_recently_used_stickers),
+    confirm = stringResource(R.string.MediaKeyboard__clear),
+    dismiss = stringResource(android.R.string.cancel),
+    confirmColor = MaterialTheme.colorScheme.error,
+    onConfirm = { onEvent(StickerPageScreenEvents.ClearRecentStickersConfirmed) },
+    onDeny = { onEvent(StickerPageScreenEvents.ClearRecentStickersCanceled) },
+    onDismissRequest = { onEvent(StickerPageScreenEvents.ClearRecentStickersCanceled) }
   )
 }
 

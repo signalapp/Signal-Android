@@ -16,6 +16,7 @@ data class StickerPageState(
   val moveToTopEnabled: Boolean = true,
   val confirmRemovePack: ConfirmRemovePack? = null,
   val confirmRemoveFavorite: KeyboardSticker? = null,
+  val confirmClearRecents: Boolean = false,
   val showSearchField: Boolean = true,
   val searchQuery: String = ""
 ) {

@@ -241,6 +241,38 @@ class StickerPageViewModelTest {
   }
 
   @Test
+  fun `clear recents clicked - prompts instead of clearing`() {
+    val viewModel = createViewModel()
+    viewModel.onEvent(StickerPageScreenEvents.ClearRecentStickersClicked)
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.confirmClearRecents).isTrue()
+    verify(exactly = 0) { repository.clearRecentStickers() }
+  }
+
+  @Test
+  fun `clear recents confirmed - dismisses the prompt and clears the recents`() {
+    val viewModel = createViewModel()
+    viewModel.onEvent(StickerPageScreenEvents.ClearRecentStickersClicked)
+    viewModel.onEvent(StickerPageScreenEvents.ClearRecentStickersConfirmed)
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.confirmClearRecents).isFalse()
+    verify(exactly = 1) { repository.clearRecentStickers() }
+  }
+
+  @Test
+  fun `clear recents canceled - dismisses the prompt without clearing`() {
+    val viewModel = createViewModel()
+    viewModel.onEvent(StickerPageScreenEvents.ClearRecentStickersClicked)
+    viewModel.onEvent(StickerPageScreenEvents.ClearRecentStickersCanceled)
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.confirmClearRecents).isFalse()
+    verify(exactly = 0) { repository.clearRecentStickers() }
+  }
+
+  @Test
   fun `add to favorites clicked - hands the sticker to the host`() {
     val viewModel = createViewModel()
     viewModel.onEvent(StickerPageScreenEvents.AddStickerToFavoritesClicked(sticker))
