@@ -8,6 +8,7 @@ package org.signal.core.ui.compose.keyboard
 import android.os.Build
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -78,7 +79,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
@@ -384,7 +387,9 @@ fun KeyboardSheetScaffold(
   }
 
   // The one place the sheet is driven from. Keyed on the target, so every change comes through here
-  // in order and a new one cancels its own predecessor rather than queueing behind it.
+  // in order and a new one cancels its own predecessor rather than queueing behind it. A drag can
+  // also take the sheet over mid-settle; that is not this effect's cancellation, so the arrival is
+  // still seen through to the end.
   LaunchedEffect(sheetTarget, activeKey) {
     val key = activeKey
 
@@ -421,11 +426,15 @@ fun KeyboardSheetScaffold(
     }
 
     if (sheetTarget == SheetAnchor.Expanded && sheetState.anchors.hasPositionFor(SheetAnchor.Expanded)) {
-      sheetState.animateTo(SheetAnchor.Expanded, SHEET_MOTION)
+      sheetState.settleUnlessDragged(SheetAnchor.Expanded, SHEET_MOTION)
     } else {
-      sheetState.animateTo(SheetAnchor.PartiallyExpanded, SHEET_MOTION)
+      sheetState.settleUnlessDragged(SheetAnchor.PartiallyExpanded, SHEET_MOTION)
     }
 
+    // Reached whether the settle ran its course or a drag cut it short. Skipping this on a drag
+    // would hold the space flat at keyboard height for as long as the keyboard stayed up, so a sheet
+    // dragged up from under a closing system keyboard would grow over the content instead of
+    // pushing it up, and the host would never hear that its keyboard was shown.
     if (arriving) {
       handingOverFromSystemKeyboard = false
       currentOnAction(KeyboardSheetAction.KeyboardShown(key))
@@ -686,6 +695,22 @@ fun KeyboardSheetScaffold(
         }
       }
     }
+  }
+}
+
+/**
+ * Animates to [anchor], returning normally if a drag takes the sheet over part way there.
+ *
+ * A drag and an animation share the sheet's drag mutex at the same priority, so the drag cancels the
+ * animation with a [CancellationException] that would otherwise unwind the caller too, leaving
+ * whatever bookkeeping follows the settle undone. Only that interruption is absorbed: if the calling
+ * coroutine itself has been cancelled, the exception is rethrown.
+ */
+private suspend fun AnchoredDraggableState<SheetAnchor>.settleUnlessDragged(anchor: SheetAnchor, motion: AnimationSpec<Float>) {
+  try {
+    animateTo(anchor, motion)
+  } catch (cancelled: CancellationException) {
+    currentCoroutineContext().ensureActive()
   }
 }
 
