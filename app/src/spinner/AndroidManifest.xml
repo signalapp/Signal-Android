@@ -4,6 +4,15 @@
 
     <application
         android:name=".SpinnerApplicationContext"
-        tools:replace="android:name" />
+        tools:replace="android:name">
+
+        <activity
+            android:name=".SpinnerNavActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+    </application>
 
 </manifest>

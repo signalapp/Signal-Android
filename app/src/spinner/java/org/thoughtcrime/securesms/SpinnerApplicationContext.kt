@@ -40,6 +40,8 @@ class SpinnerApplicationContext : ApplicationContext() {
   override fun onCreate() {
     super.onCreate()
 
+    SpinnerActivityTracker.install(this)
+
     try {
       Class.forName("dalvik.system.CloseGuard")
         .getMethod("setEnabled", Boolean::class.javaPrimitiveType)

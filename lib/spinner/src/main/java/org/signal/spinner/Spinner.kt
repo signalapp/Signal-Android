@@ -4,8 +4,10 @@ import android.app.Application
 import android.content.ContentValues
 import android.database.sqlite.SQLiteQueryBuilder
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import java.io.IOException
+import java.net.BindException
 
 /**
  * A class to help initialize Spinner, our database debugging interface.
@@ -19,11 +21,34 @@ object Spinner {
   private lateinit var server: SpinnerServer
 
   fun init(application: Application, deviceInfo: Map<String, () -> String>, databases: Map<String, DatabaseConfig>, plugins: Map<String, Plugin>) {
+    server = SpinnerServer(application, deviceInfo, databases, plugins)
+
     try {
-      server = SpinnerServer(application, deviceInfo, databases, plugins)
       server.start()
+    } catch (e: BindException) {
+      Log.w(TAG, "Spinner port is in use, likely by another spinner build. Retrying in the background until it frees up.", e)
+      server.stop()
+      SignalExecutors.UNBOUNDED.execute(::retryStart)
     } catch (e: IOException) {
       Log.w(TAG, "Spinner server hit IO exception!", e)
+    }
+  }
+
+  private fun retryStart() {
+    var delayMs = 1_000L
+    while (true) {
+      Thread.sleep(delayMs)
+      try {
+        server.start()
+        Log.i(TAG, "Spinner server bound after retrying.")
+        return
+      } catch (e: BindException) {
+        server.stop()
+        delayMs = (delayMs * 2).coerceAtMost(10_000L)
+      } catch (e: IOException) {
+        Log.w(TAG, "Spinner server hit IO exception while retrying!", e)
+        return
+      }
     }
   }
 

@@ -138,7 +138,7 @@ class ApiPlugin : Plugin {
         Param("validForArchive", "true", placeholder = "true = fill remote_key + data_hash_end so it exports to backup")
       )
     )
-  )
+  ) + NavigationApis.apis + ScreenApis.apis + StateApis.apis + JobApis.apis + AlarmApis.apis + GroupApis.apis + ContactApis.apis
 
   override fun get(parameters: Map<String, List<String>>): PluginResult {
     val api = parameters["api"]?.firstOrNull()
@@ -392,10 +392,10 @@ class ApiPlugin : Plugin {
     val note = parameters["note"]?.firstOrNull()
     val systemContactName = parameters["systemContactName"]?.firstOrNull()
     val username = parameters["username"]?.firstOrNull()
-    val profileSharing = parameters.boolOrDefault("profileSharing", true)
-    val blocked = parameters.boolOrDefault("blocked", false)
-    val hidden = parameters.boolOrDefault("hidden", false)
-    val registered = parameters.boolOrDefault("registered", true)
+    val profileSharing = parameters.bool("profileSharing", true)
+    val blocked = parameters.bool("blocked", false)
+    val hidden = parameters.bool("hidden", false)
+    val registered = parameters.bool("registered", true)
 
     return try {
       val aci = ServiceId.ACI.parseOrThrow(aciStr)
@@ -453,8 +453,8 @@ class ApiPlugin : Plugin {
     val description = parameters["description"]?.firstOrNull()
     val memberAcis = parameters["memberAcis"]?.firstOrNull()?.split(",")?.map { it.trim() } ?: emptyList()
     val pendingAcis = parameters["pendingAcis"]?.firstOrNull()?.split(",")?.map { it.trim() } ?: emptyList()
-    val blocked = parameters.boolOrDefault("blocked", false)
-    val profileSharing = parameters.boolOrDefault("profileSharing", false)
+    val blocked = parameters.bool("blocked", false)
+    val profileSharing = parameters.bool("profileSharing", false)
 
     return try {
       val masterKeyBytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
@@ -557,7 +557,7 @@ class ApiPlugin : Plugin {
     val toRecipientId = parameters["toRecipientId"]?.firstOrNull()?.toLongOrNull()
       ?: return PluginResult.ErrorResult(message = "Missing or invalid 'toRecipientId' parameter")
     val body = parameters["body"]?.firstOrNull() ?: ""
-    val outgoing = parameters.boolOrDefault("outgoing", false)
+    val outgoing = parameters.bool("outgoing", false)
     val timestamp = parameters["timestamp"]?.firstOrNull()?.takeIf { it.isNotBlank() }?.toLongOrNull() ?: System.currentTimeMillis()
 
     val typeParam = parameters["type"]?.firstOrNull()?.takeIf { it.isNotBlank() }
@@ -638,7 +638,7 @@ class ApiPlugin : Plugin {
     val quoteMessageId = parameters["quoteMessageId"]?.firstOrNull()?.takeIf { it.isNotBlank() }
     val quoteAuthorId = parameters["quoteAuthorId"]?.firstOrNull()?.takeIf { it.isNotBlank() }
     val quoteBody = parameters["quoteBody"]?.firstOrNull()?.takeIf { it.isNotBlank() }
-    val quoteMissing = parameters.boolOrDefault("quoteMissing", false)
+    val quoteMissing = parameters.bool("quoteMissing", false)
     val quoteTypeParam = parameters["quoteType"]?.firstOrNull()?.takeIf { it.isNotBlank() }
 
     if (quoteMessageId == null && quoteAuthorId == null) {
@@ -713,10 +713,10 @@ class ApiPlugin : Plugin {
 
     val contentType = parameters["contentType"]?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "image/jpeg"
     val fileName = parameters["fileName"]?.firstOrNull()?.takeIf { it.isNotBlank() }
-    val voiceNote = parameters.boolOrDefault("voiceNote", false)
+    val voiceNote = parameters.bool("voiceNote", false)
     val width = parameters["width"]?.firstOrNull()?.toIntOrNull() ?: 0
     val height = parameters["height"]?.firstOrNull()?.toIntOrNull() ?: 0
-    val validForArchive = parameters.boolOrDefault("validForArchive", true)
+    val validForArchive = parameters.bool("validForArchive", true)
 
     val bytes = try {
       parameters["data"]?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { Base64.decode(it) }
@@ -772,17 +772,6 @@ class ApiPlugin : Plugin {
       PluginResult.ErrorResult(message = "Failed: ${e.message}")
     }
   }
-
-  private data class ApiSpec(
-    val handler: (Map<String, List<String>>) -> PluginResult,
-    val params: List<Param>
-  )
-
-  private data class Param(
-    val name: String,
-    val default: String,
-    val placeholder: String? = null
-  )
 
   data class CreateRecipientResponse @JsonCreator constructor(
     @field:JsonProperty val recipientId: Long,
@@ -862,12 +851,4 @@ class ApiPlugin : Plugin {
     @field:JsonProperty val isOutgoing: Boolean,
     @field:JsonProperty val type: String
   )
-
-  fun Any.toJsonResult(): PluginResult.JsonResult {
-    return PluginResult.JsonResult(JsonUtil.toJson(this))
-  }
-
-  private fun Map<String, List<String>>.boolOrDefault(key: String, default: Boolean): Boolean {
-    return this[key]?.firstOrNull()?.toBooleanStrictOrNull() ?: default
-  }
 }
