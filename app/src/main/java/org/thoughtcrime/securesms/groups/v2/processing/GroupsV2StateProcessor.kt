@@ -1122,9 +1122,14 @@ class GroupsV2StateProcessor private constructor(
             .mapNotNull { it.groupMemberAddedUpdate }
             .any { serviceIds.matches(it.newMemberAci) }
 
+          val isSelfRemoved = updates
+            .asSequence()
+            .mapNotNull { it.groupMemberRemovedUpdate }
+            .any { serviceIds.matches(it.removedAci) }
+
           val isGroupTerminate = updates.any { it.groupTerminateChangeUpdate != null }
 
-          val isNotifiable = isGroupAdd || isGroupTerminate
+          val isNotifiable = isGroupAdd || isSelfRemoved || isGroupTerminate
 
           val groupMessage = IncomingMessage.groupUpdate(RecipientIds.from(editor.get()), timestamp, groupId, updateDescription, isNotifiable, serverGuid, receivedTime)
           val insertResult = SignalDatabase.runInTransaction {
