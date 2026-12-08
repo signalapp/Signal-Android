@@ -9,7 +9,6 @@ import org.signal.core.models.ServiceId
 import org.signal.core.util.logging.Log
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
-import org.thoughtcrime.securesms.util.Environment
 import org.whispersystems.signalservice.api.push.ServiceIds
 import org.whispersystems.signalservice.internal.push.GroupContextV2
 
@@ -24,17 +23,7 @@ object GroupChangeDeleteData {
    * Applies [deleteData] received alongside a peer's group change. Drops it unless [sender] is the editor of [change].
    */
   @JvmStatic
-  fun applyFromPeer(
-    change: DecryptedGroupChange,
-    sender: ServiceId?,
-    deleteData: GroupContextV2.DeleteData?,
-    isCapable: Boolean = Environment.isInternal()
-  ): DecryptedGroupChange {
-    if (deleteData != null && !isCapable) {
-      Log.w(TAG, "Ignoring delete data, not capable")
-      return apply(change, null)
-    }
-
+  fun applyFromPeer(change: DecryptedGroupChange, sender: ServiceId?, deleteData: GroupContextV2.DeleteData?): DecryptedGroupChange {
     if (deleteData != null && (sender == null || ServiceId.parseOrNull(change.editorServiceIdBytes) != sender)) {
       Log.w(TAG, "Ignoring delete data from a sender that is not the editor of the change")
       return apply(change, null)

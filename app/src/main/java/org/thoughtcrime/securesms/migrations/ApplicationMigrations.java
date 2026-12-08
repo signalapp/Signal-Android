@@ -225,9 +225,10 @@ public class ApplicationMigrations {
     static final int REMOVE_DELETE_CAPABILITY      = 180;
     static final int THREAD_MEDIA_INDEX            = 181;
     static final int AVATAR_URL_STORAGE_SYNC       = 182;
+    static final int REMOVE_DELETE_CAPABILITY_2    = 183;
   }
 
-  public static final int CURRENT_VERSION = 182;
+  public static final int CURRENT_VERSION = 183;
 
   /**
    * This *must* be called after the {@link JobManager} has been instantiated, but *before* the call
@@ -1052,6 +1053,10 @@ public class ApplicationMigrations {
 
     if (lastSeenVersion < Version.AVATAR_URL_STORAGE_SYNC) {
       jobs.put(Version.AVATAR_URL_STORAGE_SYNC, new StorageServiceMigrationJob());
+    }
+
+    if (lastSeenVersion < Version.REMOVE_DELETE_CAPABILITY_2) {
+      jobs.put(Version.REMOVE_DELETE_CAPABILITY_2, new AttributesMigrationJob());
     }
 
     return jobs;

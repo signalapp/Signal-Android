@@ -32,7 +32,6 @@ class RegistrationDependencies(
   val isLinkAndSyncAvailable: Boolean,
   val isPhoneNumberlessRegistrationAvailable: Boolean,
   val isGooglePlayBillingAvailable: Boolean,
-  val isAdminRemoveAndDeleteCapable: Boolean,
   val webAuthnRelyingPartyId: String,
   val sensitiveLogger: Log.Logger?,
   val debugLogCallback: ((Context) -> Unit)?,
