@@ -94,6 +94,7 @@ import org.signal.core.util.EncryptedProxyFileDescriptor
 import org.signal.core.util.SeekableFileDescriptor
 import org.signal.core.util.asListContains
 import org.signal.core.util.closeQuietly
+import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import org.signal.mediasend.MediaConstraints
 import org.signal.mediasend.MediaSendDependencies
@@ -384,6 +385,10 @@ class VideoFileDescriptor(val context: Context) {
 
   private var videoFileDescriptor: SeekableFileDescriptor? = null
   private var usingEncryptedDisk: Boolean = false
+  private var isRecording: Boolean = false
+
+  var isDestroyed: Boolean = false
+    private set
 
   /**
    * Creates the descriptor to record into, reporting the cap that goes with whichever descriptor was actually
@@ -395,7 +400,7 @@ class VideoFileDescriptor(val context: Context) {
       throw IllegalStateException("Video capture requires API 26 or higher")
     }
 
-    destroy()
+    release()
 
     if (config.useEncryptedDisk) {
       val encrypted = CameraXUtil.createEncryptedDiskVideoFileDescriptor(context)
@@ -434,15 +439,20 @@ class VideoFileDescriptor(val context: Context) {
   /**
    * The recording never produced a file. A disk-backed descriptor that fails this late fails the same way on
    * every retry, so retire it for the rest of the process and let the next recording take the RAM-backed one
-   * and its shorter cap.
+   * and its shorter cap. A recording cut short by the screen closing fails because the camera went away, which says
+   * nothing about the descriptor.
    */
   fun onRecordingFailed() {
-    if (usingEncryptedDisk && Build.VERSION.SDK_INT >= 26) {
+    if (usingEncryptedDisk && !isDestroyed && Build.VERSION.SDK_INT >= 26) {
       Log.w(TAG, "Recording failed on an encrypted disk descriptor. Falling back to memory from here on.")
       EncryptedProxyFileDescriptor.markUnsupported()
     }
 
-    destroy()
+    release()
+  }
+
+  fun onRecordingStarted() {
+    isRecording = true
   }
 
   /**
@@ -450,24 +460,55 @@ class VideoFileDescriptor(val context: Context) {
    * consuming side runs asynchronously and can outlive this screen, so ownership has to travel with it.
    */
   fun releaseForReading(): SeekableFileDescriptor? {
+    if (isDestroyed) {
+      release()
+      return null
+    }
+
     val descriptor = videoFileDescriptor ?: return null
     videoFileDescriptor = null
     usingEncryptedDisk = false
+    isRecording = false
 
     return try {
       Os.lseek(descriptor.fileDescriptor, 0, OsConstants.SEEK_SET)
       descriptor
     } catch (e: ErrnoException) {
       Log.w(TAG, "Failed to seek video file descriptor", e)
-      descriptor.closeQuietly()
+      close(descriptor)
       null
     }
   }
 
+  /**
+   * Called as the screen goes away. A descriptor the recorder is still writing into is left for the recording's
+   * finalization to release, so that it is neither closed under the recorder nor its failure lost.
+   */
   fun destroy() {
-    videoFileDescriptor?.closeQuietly()
+    isDestroyed = true
+
+    if (!isRecording) {
+      release()
+    }
+  }
+
+  private fun release() {
+    videoFileDescriptor?.let { close(it) }
     videoFileDescriptor = null
     usingEncryptedDisk = false
+    isRecording = false
+  }
+
+  /**
+   * Closing a disk-backed descriptor is a round trip through FUSE, which can block for seconds. A RAM-backed one closes
+   * in place, so that the memory it reserved is released before the next recording asks for its own.
+   */
+  private fun close(descriptor: SeekableFileDescriptor) {
+    if (descriptor is EncryptedProxyFileDescriptor) {
+      SignalExecutors.UNBOUNDED.execute { descriptor.closeQuietly() }
+    } else {
+      descriptor.closeQuietly()
+    }
   }
 }
 
@@ -508,7 +549,10 @@ fun CameraXScreen(
   var activeRecordingMaxDurationMs by remember { mutableLongStateOf(0L) }
 
   DisposableEffect(Unit) {
-    onDispose { videoFileDescriptor.destroy() }
+    onDispose {
+      cameraViewModel.stopRecording()
+      videoFileDescriptor.destroy()
+    }
   }
 
   LaunchedEffect(cameraViewModel) {
@@ -638,8 +682,7 @@ fun CameraXScreen(
                     activeRecordingMaxDurationMs = it.maxDurationSeconds * 1000L
                   }
                 },
-                releaseVideoFileDescriptor = { videoFileDescriptor.releaseForReading() },
-                onVideoCaptureFailed = { videoFileDescriptor.onRecordingFailed() }
+                videoFileDescriptor = videoFileDescriptor
               )
             },
             stringResources = StringResources(
@@ -739,8 +782,7 @@ private fun handleHudEvent(
   isVideoEnabled: Boolean,
   onRequestMicPermission: () -> Unit,
   createVideoFileDescriptor: () -> ActiveRecording?,
-  releaseVideoFileDescriptor: () -> SeekableFileDescriptor?,
-  onVideoCaptureFailed: () -> Unit
+  videoFileDescriptor: VideoFileDescriptor
 ) {
   when (event) {
     is StandardCameraHudEvents.PhotoCaptureTriggered -> {
@@ -766,9 +808,13 @@ private fun handleHudEvent(
           output = VideoOutput.FileDescriptorOutput(recording.parcelFd),
           isRecordingLocked = event.isLocked,
           onVideoCaptured = { result ->
-            handleVideoCaptured(result, releaseVideoFileDescriptor, onVideoCaptureFailed, onEvent)
+            handleVideoCaptured(result, videoFileDescriptor, onEvent)
           }
         )
+
+        if (cameraViewModel.hasActiveRecording) {
+          videoFileDescriptor.onRecordingStarted()
+        }
       } else {
         Toast.makeText(context, R.string.CameraFragment__video_recording_is_not_supported_on_your_device, Toast.LENGTH_SHORT)
           .show()
@@ -837,24 +883,25 @@ private suspend fun handlePhotoCaptured(bitmap: Bitmap, onEvent: (CameraXScreenE
 
 private fun handleVideoCaptured(
   result: VideoCaptureResult,
-  releaseVideoFileDescriptor: () -> SeekableFileDescriptor?,
-  onVideoCaptureFailed: () -> Unit,
+  videoFileDescriptor: VideoFileDescriptor,
   onEvent: (CameraXScreenEvents) -> Unit
 ) {
   when (result) {
     is VideoCaptureResult.Success -> {
-      val descriptor = releaseVideoFileDescriptor()
-      if (descriptor != null) {
-        onEvent(CameraXScreenEvents.VideoCaptured(descriptor, result.durationMs))
-      } else {
-        onEvent(CameraXScreenEvents.VideoCaptureError)
+      val descriptor = videoFileDescriptor.releaseForReading()
+      when {
+        videoFileDescriptor.isDestroyed -> Log.i(TAG, "Discarding a recording that finished after the screen closed")
+        descriptor != null -> onEvent(CameraXScreenEvents.VideoCaptured(descriptor, result.durationMs))
+        else -> onEvent(CameraXScreenEvents.VideoCaptureError)
       }
     }
 
     is VideoCaptureResult.Error -> {
       Log.w(TAG, "Video capture failed: ${result.message}", result.throwable)
-      onVideoCaptureFailed()
-      onEvent(CameraXScreenEvents.VideoCaptureError)
+      videoFileDescriptor.onRecordingFailed()
+      if (!videoFileDescriptor.isDestroyed) {
+        onEvent(CameraXScreenEvents.VideoCaptureError)
+      }
     }
   }
 }
