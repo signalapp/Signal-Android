@@ -9,6 +9,7 @@ class LabsValues(store: KeyValueStore, private val isInternalUser: () -> Boolean
     const val STARRED_MESSAGES: String = "labs.starred_messages"
     const val MUTE_BREAKTHROUGH_NOTIFICATIONS: String = "labs.mute_breakthrough_notifications"
     const val IMPROVED_MESSAGE_DELETION: String = "labs.improved_message_deletion"
+    const val COMPOSE_CHAT_LIST: String = "labs.compose_chat_list"
   }
 
   public override fun onFirstEverAppLaunch() = Unit
@@ -27,6 +28,8 @@ class LabsValues(store: KeyValueStore, private val isInternalUser: () -> Boolean
   var starredMessages by booleanValue(STARRED_MESSAGES, true).falseForExternalUsers()
 
   var improvedMessageDeletion by booleanValue(IMPROVED_MESSAGE_DELETION, true).falseForExternalUsers()
+
+  var composeChatList by booleanValue(COMPOSE_CHAT_LIST, false).falseForExternalUsers()
 
   private fun SignalStoreValueDelegate<Boolean>.falseForExternalUsers(): SignalStoreValueDelegate<Boolean> {
     return this.map { actualValue -> isInternalUser() && actualValue }

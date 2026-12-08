@@ -6,6 +6,7 @@
 package org.signal.uicomponents.styledtext
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -38,7 +39,10 @@ import org.signal.uicomponents.spoiler.SpoilerText
 /**
  * Renders a [StyledString] with Signal emoji, text styles, tappable links, and spoilers that stay hidden until tapped.
  *
+ * @param prefix Prepended to the text, outside of any of its ranges. May hold placeholders for [inlineContent].
  * @param suffix Appended after the text, outside of any of its ranges.
+ * @param inlineContent Content for the placeholders in [prefix] and [suffix].
+ * @param revealSpoilersOnTap False to leave spoilers hidden and let taps on them through to whatever is behind the text.
  * @param onTextLayout Receives the layout along with a way to map its offsets back to indices in [StyledString.text].
  */
 @Composable
@@ -48,9 +52,13 @@ fun StyledText(
   spoilerState: SpoilerState = remember(text) { SpoilerState() },
   style: TextStyle = LocalTextStyle.current,
   color: Color = Color.Unspecified,
+  minLines: Int = 1,
   maxLines: Int = Int.MAX_VALUE,
   overflow: TextOverflow = TextOverflow.Clip,
+  prefix: AnnotatedString? = null,
   suffix: AnnotatedString? = null,
+  inlineContent: Map<String, InlineTextContent> = emptyMap(),
+  revealSpoilersOnTap: Boolean = true,
   onTextLayout: (StyledTextLayout) -> Unit = {}
 ) {
   val spoilers = remember(text.styles) { text.styles.filter { it.style == StyleRange.Style.SPOILER } }
@@ -66,18 +74,20 @@ fun StyledText(
     }
   }
 
-  Emojifier(text = visibleText, useSystemEmoji = useSystemEmoji) { emojified, inlineContent ->
+  Emojifier(text = visibleText, useSystemEmoji = useSystemEmoji) { emojified, emojiInlineContent ->
     SpoilerText(
-      text = remember(emojified, text, hiddenSpoilers, suffix) {
-        buildStyledAnnotatedString(emojified, text, spoilers, hiddenSpoilers, emojis, suffix)
+      text = remember(emojified, text, hiddenSpoilers, prefix, suffix) {
+        buildStyledAnnotatedString(emojified, text, spoilers, hiddenSpoilers, emojis, prefix, suffix)
       },
       spoilerState = spoilerState,
-      inlineContent = inlineContent,
+      inlineContent = if (inlineContent.isEmpty()) emojiInlineContent else emojiInlineContent + inlineContent,
       style = style,
       color = color,
+      minLines = minLines,
       maxLines = maxLines,
       overflow = overflow,
-      onTextLayout = { onTextLayout(StyledTextLayout(it, emojis)) },
+      revealOnTap = revealSpoilersOnTap,
+      onTextLayout = { onTextLayout(StyledTextLayout(it, emojis, prefix?.length ?: 0)) },
       modifier = modifier
     )
   }
@@ -89,9 +99,10 @@ fun StyledText(
  */
 class StyledTextLayout internal constructor(
   val textLayoutResult: TextLayoutResult,
-  private val emojis: List<IntRange>
+  private val emojis: List<IntRange>,
+  private val prefixLength: Int
 ) {
-  fun toTextIndex(layoutOffset: Int): Int = emojifiedIndexToRaw(layoutOffset, emojis)
+  fun toTextIndex(layoutOffset: Int): Int = emojifiedIndexToRaw((layoutOffset - prefixLength).coerceAtLeast(0), emojis)
 }
 
 private fun buildStyledAnnotatedString(
@@ -100,23 +111,30 @@ private fun buildStyledAnnotatedString(
   spoilers: List<StyleRange>,
   hiddenSpoilers: List<StyleRange>,
   emojis: List<IntRange>,
+  prefix: AnnotatedString?,
   suffix: AnnotatedString?
 ): AnnotatedString {
   return buildAnnotatedString {
+    if (prefix != null) {
+      append(prefix)
+    }
+
+    val offset = length
     append(emojified)
+    val textEnd = length
 
     for (range in text.styles) {
       val spanStyle = range.style.toSpanStyle() ?: continue
-      val start = rawIndexToEmojified(range.start, emojis)
-      val end = rawIndexToEmojified(range.end, emojis).coerceAtMost(length)
+      val start = offset + rawIndexToEmojified(range.start, emojis)
+      val end = (offset + rawIndexToEmojified(range.end, emojis)).coerceAtMost(textEnd)
       if (start < end) {
         addStyle(spanStyle, start, end)
       }
     }
 
     for (spoiler in spoilers) {
-      val start = rawIndexToEmojified(spoiler.start, emojis)
-      val end = rawIndexToEmojified(spoiler.end, emojis).coerceAtMost(length)
+      val start = offset + rawIndexToEmojified(spoiler.start, emojis)
+      val end = (offset + rawIndexToEmojified(spoiler.end, emojis)).coerceAtMost(textEnd)
       if (start < end) {
         addStringAnnotation(SPOILER_ANNOTATION_TAG, spoiler.spoilerId, start, end)
       }
@@ -126,9 +144,9 @@ private fun buildStyledAnnotatedString(
       if (hiddenSpoilers.any { link.start < it.end && it.start < link.end }) {
         continue
       }
-      val start = rawIndexToEmojified(link.start, emojis)
-      val end = rawIndexToEmojified(link.end, emojis)
-      if (start < length && end <= length) {
+      val start = offset + rawIndexToEmojified(link.start, emojis)
+      val end = offset + rawIndexToEmojified(link.end, emojis)
+      if (start < textEnd && end <= textEnd) {
         addLink(
           LinkAnnotation.Url(
             url = link.url,

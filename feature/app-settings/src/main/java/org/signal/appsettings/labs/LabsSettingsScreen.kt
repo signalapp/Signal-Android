@@ -40,6 +40,7 @@ object LabsSettingsTestTags {
   const val ROW_BETTER_SEARCH = "row-better-search"
   const val ROW_STARRED_MESSAGES = "row-starred-messages"
   const val ROW_IMPROVED_MESSAGE_DELETION = "row-improved-message-deletion"
+  const val ROW_COMPOSE_CHAT_LIST = "row-compose-chat-list"
 }
 
 /**
@@ -124,6 +125,16 @@ fun LabsSettingsScreen(
           label = "After deleting a message for yourself, show a snackbar that lets you also delete it for everyone.",
           onCheckChanged = { onEvent(LabsSettingsEvent.ImprovedMessageDeletionToggled(it)) },
           modifier = Modifier.testTag(LabsSettingsTestTags.ROW_IMPROVED_MESSAGE_DELETION)
+        )
+      }
+
+      item {
+        Rows.ToggleRow(
+          checked = state.composeChatList,
+          text = "Compose chat list",
+          label = "Replaces the chat list and archive with the in-progress Compose rewrite. Takes effect the next time the chat list is opened.",
+          onCheckChanged = { onEvent(LabsSettingsEvent.ComposeChatListToggled(it)) },
+          modifier = Modifier.testTag(LabsSettingsTestTags.ROW_COMPOSE_CHAT_LIST)
         )
       }
     }

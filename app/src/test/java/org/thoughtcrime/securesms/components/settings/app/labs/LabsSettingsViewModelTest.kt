@@ -55,6 +55,7 @@ class LabsSettingsViewModelTest {
     every { LabsSettingsRepository.setBetterSearch(any()) } just Runs
     every { LabsSettingsRepository.setStarredMessages(any()) } just Runs
     every { LabsSettingsRepository.setImprovedMessageDeletion(any()) } just Runs
+    every { LabsSettingsRepository.setComposeChatList(any()) } just Runs
   }
 
   @After
@@ -128,6 +129,16 @@ class LabsSettingsViewModelTest {
 
     verify { LabsSettingsRepository.setImprovedMessageDeletion(true) }
     assertThat(viewModel.state.value).isEqualTo(INITIAL_STATE.copy(improvedMessageDeletion = true))
+  }
+
+  @Test
+  fun `ComposeChatListToggled persists and updates state`() = runTest(testDispatcher) {
+    val viewModel = LabsSettingsViewModel(parentEventEmitter = { navigationEvents += it })
+
+    viewModel.onEvent(LabsSettingsEvent.ComposeChatListToggled(true))
+
+    verify { LabsSettingsRepository.setComposeChatList(true) }
+    assertThat(viewModel.state.value).isEqualTo(INITIAL_STATE.copy(composeChatList = true))
   }
 
   @Test

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.TextUnit
  * @param onTextLayout Callback for text layout results
  * @param style Text style to apply
  * @param inlineContent Map of inline content for the text
+ * @param revealOnTap Whether tapping a hidden spoiler reveals it. When false, taps pass through to parent click handlers.
  */
 @Composable
 fun SpoilerText(
@@ -78,7 +79,8 @@ fun SpoilerText(
   minLines: Int = 1,
   onTextLayout: (TextLayoutResult) -> Unit = {},
   style: TextStyle = LocalTextStyle.current,
-  inlineContent: Map<String, InlineTextContent> = mapOf()
+  inlineContent: Map<String, InlineTextContent> = mapOf(),
+  revealOnTap: Boolean = true
 ) {
   var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
   var frameTime by remember { mutableLongStateOf(0L) }
@@ -136,22 +138,28 @@ fun SpoilerText(
         textLayoutResult = textLayoutResult,
         textColor = originalTextColor
       )
-      .pointerInput(text, spoilerState) {
-        // Only taps on a hidden spoiler are consumed, so other taps still reach parent click handlers.
-        awaitEachGesture {
-          val down = awaitFirstDown()
-          val layout = textLayoutResult ?: return@awaitEachGesture
-          val spoiler = text.findSpoilerAt(layout.getOffsetForPosition(down.position))
-          if (spoiler == null || spoilerState.isRevealed(spoiler.item)) {
-            return@awaitEachGesture
-          }
+      .then(
+        if (revealOnTap) {
+          Modifier.pointerInput(text, spoilerState) {
+            // Only taps on a hidden spoiler are consumed, so other taps still reach parent click handlers.
+            awaitEachGesture {
+              val down = awaitFirstDown()
+              val layout = textLayoutResult ?: return@awaitEachGesture
+              val spoiler = text.findSpoilerAt(layout.getOffsetForPosition(down.position))
+              if (spoiler == null || spoilerState.isRevealed(spoiler.item)) {
+                return@awaitEachGesture
+              }
 
-          down.consume()
-          val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-          up.consume()
-          spoilerState.reveal(spoiler.item)
+              down.consume()
+              val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+              up.consume()
+              spoilerState.reveal(spoiler.item)
+            }
+          }
+        } else {
+          Modifier
         }
-      },
+      ),
     color = color,
     fontSize = fontSize,
     textAlign = textAlign,

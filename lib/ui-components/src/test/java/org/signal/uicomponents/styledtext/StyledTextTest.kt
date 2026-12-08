@@ -54,6 +54,36 @@ class StyledTextTest {
   }
 
   @Test
+  fun `the prefix is prepended before the text`() {
+    setContent(StyledString("caption"), prefix = AnnotatedString("Gwen: "))
+
+    composeTestRule.onNodeWithTag(TAG).assertTextEquals("Gwen: caption")
+  }
+
+  @Test
+  fun `the layout reports offsets in raw text indices past a prefix`() {
+    var lineEnd = -1
+    setContent(StyledString("caption"), prefix = AnnotatedString("Gwen: ")) { layout ->
+      lineEnd = layout.toTextIndex(layout.textLayoutResult.getLineEnd(0))
+    }
+    composeTestRule.waitForIdle()
+
+    assertThat(lineEnd).isEqualTo(7)
+  }
+
+  @Test
+  fun `a spoiler stays hidden when tapped if taps do not reveal`() {
+    composeTestRule.mainClock.autoAdvance = false
+    setContent(StyledString("secret", styles = listOf(StyleRange(0, 6, StyleRange.Style.SPOILER))), revealSpoilersOnTap = false)
+    composeTestRule.mainClock.advanceTimeByFrame()
+
+    composeTestRule.onNodeWithTag(TAG).performTouchInput { click(Offset(0.5f, centerY)) }
+    composeTestRule.mainClock.advanceTimeByFrame()
+
+    composeTestRule.onNodeWithText("secret").assertDoesNotExist()
+  }
+
+  @Test
   fun `a hidden spoiler is masked until tapped`() {
     composeTestRule.mainClock.autoAdvance = false
     setContent(StyledString("secret", styles = listOf(StyleRange(0, 6, StyleRange.Style.SPOILER))))
@@ -80,13 +110,17 @@ class StyledTextTest {
 
   private fun setContent(
     text: StyledString,
+    prefix: AnnotatedString? = null,
     suffix: AnnotatedString? = null,
+    revealSpoilersOnTap: Boolean = true,
     onTextLayout: (StyledTextLayout) -> Unit = {}
   ) {
     composeTestRule.setContent {
       StyledText(
         text = text,
+        prefix = prefix,
         suffix = suffix,
+        revealSpoilersOnTap = revealSpoilersOnTap,
         onTextLayout = onTextLayout,
         modifier = Modifier.testTag(TAG)
       )

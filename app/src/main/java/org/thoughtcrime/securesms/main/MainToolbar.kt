@@ -165,6 +165,7 @@ enum class MainToolbarMode(val crossFadeKey: CrossFadeKey) {
 
 data class MainToolbarState(
   val toolbarColor: Color? = null,
+  val scrollTint: ScrollTint? = null,
   val self: Recipient = Recipient.UNKNOWN,
   val mode: MainToolbarMode = MainToolbarMode.FULL,
   val destination: MainListRoute = MainListRoute.Chats,
@@ -182,6 +183,10 @@ data class MainToolbarState(
   val hasActiveSearchFilter: Boolean = false,
   val actionModeCount: Int = 0
 ) {
+  /** The toolbar's colour: the scroll tint's while a list pane is sharing one, which keeps the two in step. */
+  val barColor: Color?
+    get() = scrollTint?.barColor ?: toolbarColor
+
   enum class ProxyState(@DrawableRes val icon: Int) {
     NONE(-1),
     CONNECTING(R.drawable.ic_proxy_connecting_24),
@@ -252,7 +257,7 @@ private fun ActionModeToolbar(
   ActionModeTopBar(
     title = pluralStringResource(R.plurals.ConversationListFragment_s_selected, state.actionModeCount, state.actionModeCount),
     onCloseClick = callback::onCloseActionModeClick,
-    toolbarColor = state.toolbarColor
+    toolbarColor = state.barColor
   )
 }
 
@@ -332,7 +337,7 @@ private fun SearchToolbar(
         Text(text = stringResource(state.searchHint))
       },
       modifier = modifier
-        .background(color = state.toolbarColor ?: MaterialTheme.colorScheme.surface)
+        .background(color = state.barColor ?: MaterialTheme.colorScheme.surface)
         .height(dimensionResource(R.dimen.signal_m3_toolbar_height))
         .padding(horizontal = 16.dp, vertical = 10.dp)
         .fillMaxWidth()
@@ -357,7 +362,7 @@ private fun ArchiveToolbar(
 ) {
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = state.toolbarColor ?: MaterialTheme.colorScheme.surface
+      containerColor = state.barColor ?: MaterialTheme.colorScheme.surface
     ),
     navigationIcon = {
       IconButtons.IconButton(onClick = {
@@ -385,7 +390,7 @@ private fun PrimaryToolbar(
 ) {
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = state.toolbarColor ?: MaterialTheme.colorScheme.surface
+      containerColor = state.barColor ?: MaterialTheme.colorScheme.surface
     ),
     navigationIcon = {
       val contentDescription = stringResource(R.string.conversation_list_settings_shortcut)

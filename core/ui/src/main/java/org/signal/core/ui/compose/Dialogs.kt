@@ -378,6 +378,30 @@ object Dialogs {
   }
 
   /**
+   * Progress spinner beside [message], under [title]. Non-cancellable; use for an action whose length isn't known and
+   * that the user should be told the name of.
+   */
+  @Composable
+  fun IndeterminateProgressDialog(title: String, message: String, modifier: Modifier = Modifier) {
+    AlertDialog(
+      onDismissRequest = {},
+      confirmButton = {},
+      title = { Text(text = title) },
+      text = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          CircularProgressIndicator(modifier = Modifier.size(32.dp))
+          Text(
+            text = message,
+            modifier = Modifier.padding(start = 16.dp)
+          )
+        }
+      },
+      properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+      modifier = modifier
+    )
+  }
+
+  /**
    * Progress spinner that shows [message] below a determinate circular progress indicator
    * driven by [progress]. Non-cancellable; use for short actions where the total work is known.
    */

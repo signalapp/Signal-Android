@@ -30,4 +30,7 @@ sealed interface LabsSettingsEvent {
 
   /** The user flipped the improved message deletion toggle. */
   data class ImprovedMessageDeletionToggled(val enabled: Boolean) : LabsSettingsEvent
+
+  /** The user flipped the compose chat list toggle. */
+  data class ComposeChatListToggled(val enabled: Boolean) : LabsSettingsEvent
 }

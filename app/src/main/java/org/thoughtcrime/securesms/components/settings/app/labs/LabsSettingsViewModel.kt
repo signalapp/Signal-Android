@@ -59,6 +59,10 @@ class LabsSettingsViewModel(
         LabsSettingsRepository.setImprovedMessageDeletion(event.enabled)
         _state.update { it.copy(improvedMessageDeletion = event.enabled) }
       }
+      is LabsSettingsEvent.ComposeChatListToggled -> {
+        LabsSettingsRepository.setComposeChatList(event.enabled)
+        _state.update { it.copy(composeChatList = event.enabled) }
+      }
     }
   }
 }

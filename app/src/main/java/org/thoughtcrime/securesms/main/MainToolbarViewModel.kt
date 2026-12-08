@@ -58,6 +58,23 @@ class MainToolbarViewModel : ViewModel() {
     }
   }
 
+  /**
+   * Has the toolbar take its colour straight from [tint], so that it changes in the same frame as everything else
+   * reading it.
+   */
+  fun setScrollTint(tint: ScrollTint) {
+    internalStateFlow.update { it.copy(scrollTint = tint) }
+  }
+
+  /**
+   * Stops following [tint], unless another pane has shared its own since. The toolbar keeps the colour it had.
+   */
+  fun clearScrollTint(tint: ScrollTint) {
+    internalStateFlow.update {
+      if (it.scrollTint === tint) it.copy(scrollTint = null, toolbarColor = tint.barColor) else it
+    }
+  }
+
   fun setToolbarColor(@ColorInt color: Int) {
     internalStateFlow.update {
       it.copy(toolbarColor = Color(color))
@@ -238,6 +255,8 @@ class MainToolbarViewModel : ViewModel() {
       data object ApplyFilter : Chats
       data object ClearFilter : Chats
       data object CloseArchive : Chats
+      data object CloseActionMode : Chats
+      data object ShowSearchFilter : Chats
     }
 
     sealed interface CallLog : Event {
