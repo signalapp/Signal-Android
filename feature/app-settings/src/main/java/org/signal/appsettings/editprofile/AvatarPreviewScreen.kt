@@ -66,6 +66,7 @@ private val ToolbarScrim = Color(0x90010101)
 
 @VisibleForTesting
 object AvatarPreviewTestTags {
+  const val GESTURE_AREA = "gesture-area"
   const val AVATAR = "avatar"
   const val TITLE = "title"
   const val BUTTON_BACK = "button-back"
@@ -111,6 +112,14 @@ fun AvatarPreviewScreen(
           canDismissToSharedElement = { true },
           onDismissed = { currentOnEvent(AvatarPreviewEvent.AvatarDraggedAway) }
         )
+        .pointerInput(Unit) {
+          detectTapGestures(
+            onTap = { currentOnEvent(AvatarPreviewEvent.AvatarClicked) },
+            onDoubleTap = { tap -> zoom.toggle(scope, tap, size) }
+          )
+        }
+        .pointerInput(Unit) { detectPinchAndPan(zoom, scope) }
+        .testTag(AvatarPreviewTestTags.GESTURE_AREA)
     ) {
       Box(
         modifier = Modifier
@@ -121,13 +130,6 @@ fun AvatarPreviewScreen(
             scaleX = dismissState.scale
             scaleY = dismissState.scale
           }
-          .pointerInput(Unit) {
-            detectTapGestures(
-              onTap = { currentOnEvent(AvatarPreviewEvent.AvatarClicked) },
-              onDoubleTap = { tap -> zoom.toggle(scope, tap, size) }
-            )
-          }
-          .pointerInput(Unit) { detectPinchAndPan(zoom, scope) }
           .testTag(AvatarPreviewTestTags.AVATAR)
       ) {
         Box(
@@ -202,39 +204,44 @@ private suspend fun PointerInputScope.detectPinchAndPan(zoom: ZoomState, scope: 
 @Composable
 private fun rememberZoomState(): ZoomState = remember { ZoomState() }
 
-/** How far the avatar is zoomed, and where to. The offset is from the avatar's resting place, in pixels. */
+/**
+ * How far the avatar is zoomed, and where to. The offset is from the avatar's resting place, in pixels.
+ *
+ * Gesture positions are within the area the gestures are detected over, which the avatar rests in the center of as a
+ * square of its shorter side.
+ */
 private class ZoomState {
   val scale = Animatable(1f)
   val offset = Animatable(Offset.Zero, Offset.VectorConverter)
 
   /** Zooms in on [tap] when the avatar is at rest, or back out when it isn't. */
-  fun toggle(scope: CoroutineScope, tap: Offset, size: IntSize) {
+  fun toggle(scope: CoroutineScope, tap: Offset, area: IntSize) {
     val targetScale = if (scale.value > 1f) 1f else DOUBLE_TAP_SCALE
-    val targetOffset = clamp((center(size) - tap) * (targetScale - 1f), targetScale, size)
+    val targetOffset = clamp((center(area) - tap) * (targetScale - 1f), targetScale, area)
 
     scope.launch { scale.animateTo(targetScale) }
     scope.launch { offset.animateTo(targetOffset) }
   }
 
   /** Applies a pinch, keeping the point under [centroid] where it is. */
-  fun transform(scope: CoroutineScope, centroid: Offset, pan: Offset, gestureZoom: Float, size: IntSize) {
+  fun transform(scope: CoroutineScope, centroid: Offset, pan: Offset, gestureZoom: Float, area: IntSize) {
     val newScale = (scale.value * gestureZoom).coerceIn(1f, MAX_SCALE)
-    val fromCenter = centroid - center(size)
+    val fromCenter = centroid - center(area)
     val newOffset = fromCenter - (fromCenter - offset.value) * (newScale / scale.value) + pan
 
     scope.launch {
       scale.snapTo(newScale)
-      offset.snapTo(clamp(newOffset, newScale, size))
+      offset.snapTo(clamp(newOffset, newScale, area))
     }
   }
 
-  private fun center(size: IntSize): Offset = Offset(size.width / 2f, size.height / 2f)
+  private fun center(area: IntSize): Offset = Offset(area.width / 2f, area.height / 2f)
 
   /** Stops the avatar being dragged so far that its edge comes away from the edge of where it rests. */
-  private fun clamp(offset: Offset, scale: Float, size: IntSize): Offset {
-    val maxX = size.width * (scale - 1f) / 2f
-    val maxY = size.height * (scale - 1f) / 2f
-    return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
+  private fun clamp(offset: Offset, scale: Float, area: IntSize): Offset {
+    val avatarSize = minOf(area.width, area.height)
+    val max = avatarSize * (scale - 1f) / 2f
+    return Offset(offset.x.coerceIn(-max, max), offset.y.coerceIn(-max, max))
   }
 }
 
