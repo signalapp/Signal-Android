@@ -44,20 +44,9 @@ class RecyclerViewColorizer(private val recyclerView: RecyclerView) {
    * transparent layer, where the non-layer DST_OVER fill would cover everything. Switch to the layer path first.
    */
   private inner class LayerAwareEdgeEffect(context: Context) : EdgeEffect(context) {
-    override fun onPull(deltaDistance: Float) {
-      super.onPull(deltaDistance)
-      ensureLayer()
-    }
-
     override fun onPull(deltaDistance: Float, displacement: Float) {
       super.onPull(deltaDistance, displacement)
       ensureLayer()
-    }
-
-    override fun onPullDistance(deltaDistance: Float, displacement: Float): Float {
-      val consumed = super.onPullDistance(deltaDistance, displacement)
-      ensureLayer()
-      return consumed
     }
 
     override fun onAbsorb(velocity: Int) {
@@ -98,8 +87,7 @@ class RecyclerViewColorizer(private val recyclerView: RecyclerView) {
       val lastVisible = lastItemPos == itemCount - 1 && itemCount >= 1
 
       if (firstVisible || lastVisible || isOverscrolled()) {
-        useLayer = true
-        recyclerView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        ensureLayer()
       } else {
         useLayer = false
         recyclerView.setLayerType(View.LAYER_TYPE_NONE, null)
