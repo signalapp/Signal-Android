@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -294,6 +295,50 @@ fun InstalledStickerPackRow(
 }
 
 @Composable
+fun HiddenStickerPackRow(
+  pack: StickerPack,
+  menuController: DropdownMenus.MenuController,
+  onUnhideClick: (StickerPack) -> Unit = {},
+  modifier: Modifier = Modifier
+) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = modifier
+      .padding(horizontal = 16.dp)
+      .background(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(18.dp)
+      )
+      .padding(vertical = 10.dp)
+      .alpha(0.5f)
+  ) {
+    StickerPackInfo(
+      coverImageUri = DecryptableUri(pack.record.cover.uri),
+      title = pack.record.title,
+      author = pack.record.author.nullIfBlank(),
+      showOfficialBadge = false,
+      modifier = Modifier.weight(1f)
+    )
+
+    DropdownMenus.Menu(
+      controller = menuController,
+      offsetX = 0.dp,
+      offsetY = 12.dp,
+      modifier = Modifier.background(SignalTheme.colors.colorSurface2)
+    ) {
+      MenuItem(
+        icon = SignalIcons.Visible.imageVector,
+        text = stringResource(R.string.StickerManagement_menu_unhide_pack),
+        onClick = {
+          onUnhideClick(pack)
+          menuController.hide()
+        }
+      )
+    }
+  }
+}
+
+@Composable
 private fun StickerPackInfo(
   coverImageUri: DecryptableUri,
   title: String,
@@ -402,6 +447,18 @@ private fun StickerPackRowPreviewDownloaded() = Previews.Preview {
       author = "Agnes Lee",
       isBlessed = false,
       downloadStatus = DownloadStatus.Downloaded
+    ),
+    menuController = DropdownMenus.MenuController()
+  )
+}
+
+@DayNightPreviews
+@Composable
+private fun HiddenStickerPackRowPreview() = Previews.Preview {
+  HiddenStickerPackRow(
+    pack = StickerPreviewDataFactory.stickerPack(
+      title = "Bandit the Cat",
+      author = "Agnes Lee"
     ),
     menuController = DropdownMenus.MenuController()
   )

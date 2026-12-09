@@ -135,7 +135,7 @@ public class StickerPackDownloadJob extends BaseJob {
         return;
       }
     } else {
-      if (isReferencePack && !SignalDatabase.attachments().containsStickerPackId(packId) && !BlessedPacks.contains(packId)) {
+      if (isReferencePack && !SignalDatabase.attachments().containsStickerPackId(packId) && !BlessedPacks.contains(packId) && !SignalDatabase.stickers().isPackHidden(packId)) {
         Log.w(TAG, "There are no attachments with the requested packId present for this reference pack. Skipping.");
         return;
       }

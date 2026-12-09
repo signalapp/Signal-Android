@@ -69,6 +69,7 @@ class StickerManagementActivity : PassphraseRequiredActivity() {
               override fun onHideClick(pack: StickerPack) = viewModel.onHideStickerPackRequested(pack)
               override fun onHideStickerPackConfirmed(pack: StickerPack) = viewModel.onHideStickerPackConfirmed(pack)
               override fun onHideStickerPackCanceled() = viewModel.onHideStickerPackCanceled()
+              override fun onUnhideClick(pack: StickerPack) = viewModel.unhideStickerPack(pack.id)
               override fun onRemoveClick(packIds: Set<StickerPackId>) = viewModel.onUninstallStickerPacksRequested(packIds)
               override fun onRemoveStickerPacksConfirmed(packIds: Set<StickerPackId>) = viewModel.onUninstallStickerPacksConfirmed(packIds)
               override fun onRemoveStickerPacksCanceled() = viewModel.onUninstallStickerPacksCanceled()

@@ -63,13 +63,15 @@ object StickerManagementRepository {
       val installedPacks = mutableListOf<StickerPackRecord>()
       val availablePacks = mutableListOf<StickerPackRecord>()
       val blessedPacks = mutableListOf<StickerPackRecord>()
+      val hiddenPacks = mutableListOf<StickerPackRecord>()
       val sortOrderById = mutableMapOf<StickerPackId, Int>()
 
       reader.asSequence().forEachIndexed { index, record ->
         when {
           BlessedPacks.contains(record.packId) -> blessedPacks.add(record)
           record.isInstalled -> installedPacks.add(record)
-          !record.isHidden -> availablePacks.add(record)
+          record.isHidden -> hiddenPacks.add(record)
+          else -> availablePacks.add(record)
         }
         sortOrderById[StickerPackId(record.packId)] = index
       }
@@ -78,6 +80,7 @@ object StickerManagementRepository {
         installedPacks = installedPacks,
         availablePacks = availablePacks,
         blessedPacks = blessedPacks,
+        hiddenPacks = hiddenPacks,
         sortOrderByPackId = sortOrderById
       )
     }
@@ -158,5 +161,6 @@ data class StickerPacksResult(
   val installedPacks: List<StickerPackRecord>,
   val availablePacks: List<StickerPackRecord>,
   val blessedPacks: List<StickerPackRecord>,
+  val hiddenPacks: List<StickerPackRecord>,
   val sortOrderByPackId: Map<StickerPackId, Int>
 )

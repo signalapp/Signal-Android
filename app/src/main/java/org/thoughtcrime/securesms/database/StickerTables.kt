@@ -323,8 +323,9 @@ class StickerTables(
   }
 
   /**
-   * Adds a hidden pack, used when restoring from an archive. Hidden packs do not
-   * need a cover, if a pack is ever unhidden, a cover can be downloaded then.
+   * Adds a hidden pack, used when restoring from an archive.
+   * Hidden packs are installed as references later so that they can
+   * be displayed in the sticker management screen.
    */
   fun insertHiddenPack(packId: String, packKey: String) {
     writableDatabase.withinTransaction { db ->
@@ -554,6 +555,13 @@ class StickerTables(
 
   fun isPackInstalled(packId: String): Boolean {
     return getStickerPack(packId)?.isInstalled ?: false
+  }
+
+  fun isPackHidden(packId: String): Boolean {
+    return readableDatabase
+      .exists(Pack.TABLE_NAME)
+      .where("${Pack.PACK_ID} = ? AND ${Pack.HIDDEN} = 1", packId)
+      .run()
   }
 
   fun isPackAvailableAsReference(packId: String): Boolean {
@@ -1198,6 +1206,14 @@ class StickerTables(
           .insertInto(Pack.TABLE_NAME)
           .values(values)
           .run(SQLiteDatabase.CONFLICT_IGNORE)
+      }
+
+      val needsDownload = hidden && packKey.isNotEmpty() && !isPackAvailableAsReference(packId)
+      if (needsDownload) {
+        Log.i(TAG, "Missing hidden sticker pack as reference, enqueuing job.")
+        db.runPostSuccessfulTransaction {
+          AppDependencies.jobManager.add(StickerPackDownloadJob.forReference(packId, packKey))
+        }
       }
     }
 

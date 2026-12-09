@@ -149,6 +149,7 @@ interface StickerManagementContentCallbacks {
   fun onHideClick(pack: StickerPack)
   fun onHideStickerPackConfirmed(pack: StickerPack)
   fun onHideStickerPackCanceled()
+  fun onUnhideClick(pack: StickerPack)
   fun onRemoveClick(packIds: Set<StickerPackId>)
   fun onRemoveStickerPacksConfirmed(packIds: Set<StickerPackId>)
   fun onRemoveStickerPacksCanceled()
@@ -164,6 +165,7 @@ interface StickerManagementContentCallbacks {
     override fun onHideClick(pack: StickerPack) = Unit
     override fun onHideStickerPackConfirmed(pack: StickerPack) = Unit
     override fun onHideStickerPackCanceled() = Unit
+    override fun onUnhideClick(pack: StickerPack) = Unit
     override fun onRemoveClick(packIds: Set<StickerPackId>) = Unit
     override fun onRemoveStickerPacksConfirmed(packIds: Set<StickerPackId>) = Unit
     override fun onRemoveStickerPacksCanceled() = Unit
@@ -204,6 +206,7 @@ fun StickerManagementScreen(
         AllStickersContent(
           blessedPacks = uiState.filteredBlessedPacks,
           notBlessedPacks = uiState.filteredNotBlessedPacks,
+          hiddenPacks = uiState.filteredHiddenPacks,
           searchQuery = if (uiState.searchActive) uiState.searchQuery else null,
           callbacks = callbacks
         )
@@ -450,13 +453,15 @@ private fun SearchTopAppBar(
 private fun AllStickersContent(
   blessedPacks: List<StickerPack>,
   notBlessedPacks: List<StickerPack>,
+  hiddenPacks: List<StickerPack>,
   searchQuery: String? = null,
   callbacks: StickerManagementContentCallbacks = StickerManagementContentCallbacks.Empty,
   modifier: Modifier = Modifier
 ) {
   var expand by remember { mutableStateOf(false) }
+  var hiddenExpanded by remember { mutableStateOf(false) }
 
-  if (blessedPacks.isEmpty() && notBlessedPacks.isEmpty()) {
+  if (blessedPacks.isEmpty() && notBlessedPacks.isEmpty() && hiddenPacks.isEmpty()) {
     EmptyView(
       text = if (searchQuery != null) {
         stringResource(R.string.StickerManagement_search_no_results_s, searchQuery)
@@ -569,6 +574,71 @@ private fun AllStickersContent(
                 }
               )
           )
+        }
+      }
+
+      if (hiddenPacks.isNotEmpty()) {
+        if (blessedPacks.isNotEmpty() || notBlessedPacks.isNotEmpty()) {
+          item(key = "hidden_section_divider") {
+            Dividers.Default()
+          }
+        }
+
+        item(key = "hidden_section_header") {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+              .animateItem()
+              .fillMaxWidth()
+              .clickable(
+                onClickLabel = if (hiddenExpanded) {
+                  stringResource(R.string.StickerManagement_accessibility_collapse_section)
+                } else {
+                  stringResource(R.string.StickerManagement_accessibility_expand_section)
+                },
+                onClick = { hiddenExpanded = !hiddenExpanded }
+              )
+          ) {
+            StickerPackSectionHeader(
+              text = stringResource(R.string.StickerManagement_hidden_header),
+              modifier = Modifier.weight(1f)
+            )
+            Icon(
+              imageVector = ImageVector.vectorResource(if (hiddenExpanded) R.drawable.symbol_chevron_up_24 else R.drawable.symbol_chevron_down_24),
+              contentDescription = null,
+              modifier = Modifier.padding(end = 28.dp)
+            )
+          }
+        }
+
+        if (hiddenExpanded) {
+          items(
+            items = hiddenPacks,
+            key = { it.id.value }
+          ) { pack ->
+            val menuController = remember { DropdownMenus.MenuController() }
+            HiddenStickerPackRow(
+              pack = pack,
+              menuController = menuController,
+              onUnhideClick = callbacks::onUnhideClick,
+              modifier = Modifier
+                .animateItem()
+                .combinedClickable(
+                  interactionSource = null,
+                  indication = null,
+                  onClick = {},
+                  onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuController.show()
+                  },
+                  onLongClickLabel = stringResource(R.string.StickerManagement_accessibility_open_context_menu)
+                )
+            )
+          }
+        }
+
+        item {
+          Spacer(modifier = Modifier.height(24.dp))
         }
       }
     }
@@ -811,6 +881,13 @@ private fun AllStickersContentPreview() {
           author = "Miguel Ángel Camprubí",
           isBlessed = false,
           downloadStatus = DownloadStatus.Downloaded
+        )
+      ),
+      hiddenPacks = listOf(
+        StickerPreviewDataFactory.stickerPack(
+          title = "Hidden Pack",
+          author = "Someone",
+          isBlessed = false
         )
       )
     )

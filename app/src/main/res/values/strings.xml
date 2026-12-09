@@ -2644,6 +2644,12 @@
     <string name="StickerManagement_when_you_receive">When you receive a sticker from someone, the sticker pack will appear here.</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal artist series</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Forward to</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2681,9 +2687,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">Hide sticker pack?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs. You can\'t add it again without a link or sticker message.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs. You can\'t add it again without a link or sticker message.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">Sticker pack hidden</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2699,6 +2705,8 @@
     <string name="StickerManagement_menu_remove_pack">Remove</string>
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Hide</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Select sticker packs</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->

@@ -76,12 +76,16 @@ class StickerManagementViewModel : ViewModel() {
 
         val (blessedPacks, notBlessedPacks) = allPacks.partition { it.isBlessed }
         val installedPacks = allPacks.filter { it.isInstalled }
+        val hiddenPacks = stickerPacksResult.hiddenPacks
+          .map { record -> StickerPack(record = record, isBlessed = false, downloadStatus = DownloadStatus.NotDownloaded) }
+          .sortedBy { stickerPacksResult.sortOrderByPackId.getValue(it.id) }
 
         internalUiState.update {
           it.copy(
             blessedPacks = blessedPacks,
             notBlessedPacks = notBlessedPacks,
             installedPacks = installedPacks,
+            hiddenPacks = hiddenPacks,
             multiSelectEnabled = if (installedPacks.isEmpty()) false else it.multiSelectEnabled
           )
         }
@@ -260,6 +264,7 @@ data class StickerManagementUiState(
   val blessedPacks: List<StickerPack> = emptyList(),
   val notBlessedPacks: List<StickerPack> = emptyList(),
   val installedPacks: List<StickerPack> = emptyList(),
+  val hiddenPacks: List<StickerPack> = emptyList(),
   val multiSelectEnabled: Boolean = false,
   val selectedPackIds: Set<StickerPackId> = emptySet(),
   val userPrompt: StickerManagementPrompt? = null,
@@ -271,6 +276,7 @@ data class StickerManagementUiState(
   val filteredBlessedPacks: List<StickerPack> = blessedPacks.filter { it.record.title.contains(searchQuery.trim(), ignoreCase = true) }
   val filteredNotBlessedPacks: List<StickerPack> = notBlessedPacks.filter { it.record.title.contains(searchQuery.trim(), ignoreCase = true) }
   val filteredInstalledPacks: List<StickerPack> = installedPacks.filter { it.record.title.contains(searchQuery.trim(), ignoreCase = true) }
+  val filteredHiddenPacks: List<StickerPack> = hiddenPacks.filter { it.record.title.contains(searchQuery.trim(), ignoreCase = true) }
 }
 
 sealed interface StickerManagementPrompt {

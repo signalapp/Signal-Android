@@ -65,6 +65,7 @@ import org.signal.core.util.eventbus.EventBus
 import org.signal.core.util.logging.Log
 import org.signal.core.util.logging.logW
 import org.signal.core.util.money.FiatMoney
+import org.signal.core.util.readToList
 import org.signal.core.util.requireBoolean
 import org.signal.core.util.requireIntOrNull
 import org.signal.core.util.requireNonNullString
@@ -1490,10 +1491,19 @@ object BackupRepository {
         }
     }
 
+    val hiddenStickerJobs = SignalDatabase.stickers.getAllHiddenStickerPacks().use { cursor ->
+      cursor.readToList {
+        StickerPackDownloadJob.forReference(
+          it.requireNonNullString(StickerTables.Pack.PACK_ID),
+          it.requireNonNullString(StickerTables.Pack.PACK_KEY)
+        )
+      }
+    }
+
     val favoriteStickerJobs = SignalDatabase.stickers.getFavoritesFromUninstalledPacks().use { cursor ->
       StickerTables.StickerRecordReader(cursor).map { StickerPackDownloadJob.forFavoriteSticker(it.packId, it.packKey, it.stickerId) }
     }
-    AppDependencies.jobManager.addAll(installedStickerJobs + favoriteStickerJobs)
+    AppDependencies.jobManager.addAll(installedStickerJobs + hiddenStickerJobs + favoriteStickerJobs)
 
     stopwatch.split("sticker-jobs")
 
