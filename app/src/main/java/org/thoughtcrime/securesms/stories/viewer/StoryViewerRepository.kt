@@ -38,6 +38,10 @@ open class StoryViewerRepository {
     }
   }
 
+  fun isArchivedStory(storyId: Long): Single<Boolean> {
+    return Single.fromCallable { SignalDatabase.messages.isArchivedStory(storyId) }.subscribeOn(Schedulers.io())
+  }
+
   fun getStories(hiddenStories: Boolean, isOutgoingOnly: Boolean): Single<List<RecipientId>> {
     return Single.create { emitter ->
       val myStoriesId = SignalDatabase.recipients.getOrInsertFromDistributionListId(DistributionListId.MY_STORY)

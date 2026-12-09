@@ -153,16 +153,18 @@ open class StoryViewerPageRepository(context: Context, private val storyViewStat
   }
 
   fun getStoryPostsFor(recipientId: RecipientId, isOutgoingOnly: Boolean, isFromArchive: Boolean = false, initialStoryId: Long = -1L): Observable<List<StoryPost>> {
-    val records = if (isFromArchive && initialStoryId > 0) {
-      Observable.fromCallable {
-        try {
-          listOf(SignalDatabase.messages.getMessageRecord(initialStoryId).withAttachments())
-        } catch (e: NoSuchMessageException) {
-          emptyList()
+    val records = Observable.defer {
+      if (initialStoryId > 0 && (isFromArchive || SignalDatabase.messages.isArchivedStory(initialStoryId))) {
+        Observable.fromCallable {
+          try {
+            listOf(SignalDatabase.messages.getMessageRecord(initialStoryId).withAttachments())
+          } catch (e: NoSuchMessageException) {
+            emptyList()
+          }
         }
+      } else {
+        getStoryRecords(recipientId, isOutgoingOnly)
       }
-    } else {
-      getStoryRecords(recipientId, isOutgoingOnly)
     }
 
     return records

@@ -132,7 +132,21 @@ class StoryViewerViewModel(
   private fun getStories(): Single<List<RecipientId>> {
     return if (storyViewerArgs.isFromArchive) {
       Single.just(listOf(storyViewerArgs.recipientId))
-    } else if (storyViewerArgs.recipientIds.isNotEmpty()) {
+    } else if (storyViewerArgs.storyId > 0) {
+      repository.isArchivedStory(storyViewerArgs.storyId).flatMap { isArchived ->
+        if (isArchived) {
+          Single.just(listOf(storyViewerArgs.recipientId))
+        } else {
+          getActiveStories()
+        }
+      }
+    } else {
+      getActiveStories()
+    }
+  }
+
+  private fun getActiveStories(): Single<List<RecipientId>> {
+    return if (storyViewerArgs.recipientIds.isNotEmpty()) {
       Single.just(storyViewerArgs.recipientIds - hidden)
     } else {
       repository.getStories(

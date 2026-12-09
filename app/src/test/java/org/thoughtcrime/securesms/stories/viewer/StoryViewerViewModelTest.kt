@@ -213,4 +213,52 @@ class StoryViewerViewModelTest {
 
     assertEquals(expectedIndex, actualIndex)
   }
+
+  @Test
+  fun `Given an archived story id, when I initialize, then I expect a single page for the given recipient`() {
+    // GIVEN
+    val recipientId = RecipientId.from(9L)
+    every { repository.isArchivedStory(42L) } returns Single.just(true)
+
+    // WHEN
+    val testSubject = StoryViewerViewModel(
+      StoryViewerArgs(
+        recipientId = recipientId,
+        isInHiddenStoryMode = false,
+        storyId = 42L,
+        isFromQuote = true
+      ),
+      repository
+    )
+    testSubject.refresh()
+    testScheduler.triggerActions()
+
+    // THEN
+    verify(exactly = 0) { repository.getStories(any(), any()) }
+    assertEquals(listOf(recipientId), testSubject.stateSnapshot.pages)
+  }
+
+  @Test
+  fun `Given an active story id, when I initialize, then I expect the active stories`() {
+    // GIVEN
+    val stories: List<RecipientId> = (1L..5L).map(RecipientId::from)
+    every { repository.isArchivedStory(42L) } returns Single.just(false)
+    every { repository.getStories(any(), any()) } returns Single.just(stories)
+
+    // WHEN
+    val testSubject = StoryViewerViewModel(
+      StoryViewerArgs(
+        recipientId = stories[1],
+        isInHiddenStoryMode = false,
+        storyId = 42L
+      ),
+      repository
+    )
+    testSubject.refresh()
+    testScheduler.triggerActions()
+
+    // THEN
+    assertEquals(stories, testSubject.stateSnapshot.pages)
+    assertEquals(1, testSubject.stateSnapshot.page)
+  }
 }
