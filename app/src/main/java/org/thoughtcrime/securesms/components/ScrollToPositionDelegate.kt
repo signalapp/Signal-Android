@@ -14,6 +14,7 @@ import io.reactivex.rxjava3.kotlin.subscribeBy
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.util.doAfterNextLayout
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -35,12 +36,17 @@ class ScrollToPositionDelegate private constructor(
     const val NO_POSITION = -1
     private const val SMOOTH_SCROLL_THRESHOLD = 25
     private const val SCROLL_ANIMATION_THRESHOLD = 50
+    private const val NO_REQUEST_ID = -1L
     private val EMPTY = ScrollToPositionRequest(
+      id = NO_REQUEST_ID,
       position = NO_POSITION,
       smooth = true,
       scrollStrategy = DefaultScrollStrategy
     )
   }
+
+  private val nextRequestId = AtomicLong(0)
+  private var scheduledRequestId = NO_REQUEST_ID
 
   private val listCommitted = BehaviorSubject.create<Long>()
   private val scrollPositionRequested = BehaviorSubject.createDefault(EMPTY)
@@ -57,11 +63,12 @@ class ScrollToPositionDelegate private constructor(
   init {
     disposables += scrollPositionRequests
       .observeOn(AndroidSchedulers.mainThread())
-      .filter { it.position >= 0 && canJumpToPosition(it.position) }
+      .filter { it.position >= 0 && it.id != scheduledRequestId && canJumpToPosition(it.position) }
       .map { it.copy(position = mapToTruePosition(it.position)) }
-      .subscribeBy(onNext = { position ->
+      .subscribeBy(onNext = { request ->
+        scheduledRequestId = request.id
         recyclerView.doAfterNextLayout {
-          handleScrollPositionRequest(position, recyclerView)
+          handleScrollPositionRequest(request, recyclerView)
         }
 
         if (!(recyclerView.isLayoutRequested || recyclerView.isInLayout)) {
@@ -83,7 +90,7 @@ class ScrollToPositionDelegate private constructor(
     smooth: Boolean = true,
     scrollStrategy: ScrollStrategy = DefaultScrollStrategy
   ) {
-    scrollPositionRequested.onNext(ScrollToPositionRequest(position, smooth, scrollStrategy))
+    scrollPositionRequested.onNext(ScrollToPositionRequest(nextRequestId.getAndIncrement(), position, smooth, scrollStrategy))
   }
 
   /**
@@ -152,6 +159,7 @@ class ScrollToPositionDelegate private constructor(
   }
 
   private data class ScrollToPositionRequest(
+    val id: Long,
     val position: Int,
     val smooth: Boolean,
     val scrollStrategy: ScrollStrategy

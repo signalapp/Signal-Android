@@ -2027,16 +2027,28 @@ class ConversationFragment :
   }
 
   private fun presentTypingIndicator() {
+    var jumpToTypingIndicator = false
+
     typingIndicatorAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
       override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
         if (positionStart == 0 && itemCount == 1 && layoutManager.findFirstCompletelyVisibleItemPosition() == 0) {
-          scrollToPositionDelegate.resetScrollPosition()
+          if (jumpToTypingIndicator) {
+            scrollToBottom()
+          } else {
+            scrollToPositionDelegate.resetScrollPosition()
+          }
         }
       }
     })
 
-    AppDependencies.typingStatusRepository.getTypists(args.threadId).observe(viewLifecycleOwner) {
+    val typists = AppDependencies.typingStatusRepository.getTypists(args.threadId)
+    var isInitialState = typists.value != null
+
+    typists.observe(viewLifecycleOwner) {
       val recipient = viewModel.recipientSnapshot ?: return@observe
+
+      jumpToTypingIndicator = isInitialState
+      isInitialState = false
 
       typingIndicatorAdapter.setState(
         ConversationTypingIndicatorAdapter.State(
@@ -2046,6 +2058,8 @@ class ConversationFragment :
           isReplacedByIncomingMessage = it.isReplacedByIncomingMessage
         )
       )
+
+      jumpToTypingIndicator = false
     }
   }
 
