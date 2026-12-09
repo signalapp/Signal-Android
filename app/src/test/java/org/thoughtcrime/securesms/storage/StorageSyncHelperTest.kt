@@ -9,6 +9,7 @@ import org.junit.Test
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.ACI.Companion.parseOrThrow
 import org.thoughtcrime.securesms.storage.StorageSyncHelper.findIdDifference
+import org.thoughtcrime.securesms.storage.StorageSyncHelper.profileFieldsChanged
 import org.thoughtcrime.securesms.storage.StorageSyncHelper.profileKeyChanged
 import org.thoughtcrime.securesms.testutil.TestHelpers
 import org.whispersystems.signalservice.api.storage.SignalContactRecord
@@ -122,6 +123,38 @@ class StorageSyncHelperTest {
     assertTrue(profileKeyChanged(update(signalContactA, signalContactB)))
   }
 
+  @Test
+  fun `profile fields are unchanged when only unrelated fields differ`() {
+    val old = contactRecord(contactBuilder(ACI_A, E164_A, "a").familyName("b"))
+    val new = contactRecord(contactBuilder(ACI_A, E164_A, "a").familyName("b").blocked(true).systemGivenName("c"))
+
+    assertFalse(profileFieldsChanged(update(old, new)))
+  }
+
+  @Test
+  fun `profile fields are changed when the given name differs`() {
+    val old = contactRecord(contactBuilder(ACI_A, E164_A, "a"))
+    val new = contactRecord(contactBuilder(ACI_A, E164_A, "b"))
+
+    assertTrue(profileFieldsChanged(update(old, new)))
+  }
+
+  @Test
+  fun `profile fields are changed when the family name differs`() {
+    val old = contactRecord(contactBuilder(ACI_A, E164_A, "a").familyName("b"))
+    val new = contactRecord(contactBuilder(ACI_A, E164_A, "a").familyName("c"))
+
+    assertTrue(profileFieldsChanged(update(old, new)))
+  }
+
+  @Test
+  fun `profile fields are changed when the profile key differs`() {
+    val old = contactRecord(contactBuilder(ACI_A, E164_A, "a").profileKey(ByteString.of(*ByteArray(32))))
+    val new = contactRecord(contactBuilder(ACI_A, E164_A, "a").profileKey(ByteString.of(*ByteArray(32) { 1 })))
+
+    assertTrue(profileFieldsChanged(update(old, new)))
+  }
+
   companion object {
     private val ACI_A = parseOrThrow("ebef429e-695e-4f51-bcc4-526a60ac68c7")
 
@@ -134,6 +167,10 @@ class StorageSyncHelperTest {
         .aciBinary(aci.toByteString())
         .e164(e164)
         .givenName(profileName)
+    }
+
+    private fun contactRecord(builder: ContactRecord.Builder): SignalContactRecord {
+      return SignalContactRecord(StorageId.forContact(TestHelpers.byteArray(1)), builder.build())
     }
 
     private fun <E : SignalRecord<*>> update(oldRecord: E, newRecord: E): StorageRecordUpdate<E> {

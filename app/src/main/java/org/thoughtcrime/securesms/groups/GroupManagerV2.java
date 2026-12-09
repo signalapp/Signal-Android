@@ -569,7 +569,7 @@ final class GroupManagerV2 {
 
         if (!selfGroupCandidate.hasValidProfileKeyCredential()) {
           Log.w(TAG, "[updateSelfProfileKeyInGroup] Still unable to get credential");
-          AppDependencies.getJobManager().add(new ProfileUploadJob());
+          AppDependencies.getJobManager().add(ProfileUploadJob.create());
           throw new GroupChangeFailedException("No profile credential for self, unable to update profile key in group");
         }
       }
@@ -601,7 +601,7 @@ final class GroupManagerV2 {
 
         if (!selfGroupCandidate.hasValidProfileKeyCredential()) {
           Log.w(TAG, "[acceptInvite] Still unable to get credential");
-          AppDependencies.getJobManager().add(new ProfileUploadJob());
+          AppDependencies.getJobManager().add(ProfileUploadJob.create());
           throw new GroupChangeFailedException("No profile credential for self, unable to accept invite");
         }
       }
@@ -985,7 +985,7 @@ final class GroupManagerV2 {
 
       if (!self.hasValidProfileKeyCredential()) {
         Log.w(TAG, "[createGroupOnServer] Still unable to get credential");
-        AppDependencies.getJobManager().add(new ProfileUploadJob());
+        AppDependencies.getJobManager().add(ProfileUploadJob.create());
         throw new MembershipNotSuitableForV2Exception("Cannot create a V2 group as self does not have a versioned profile");
       }
     }
@@ -1240,7 +1240,7 @@ final class GroupManagerV2 {
 
         if (!self.hasValidProfileKeyCredential()) {
           Log.w(TAG, "[joinGroupOnServer] Still unable to get credential");
-          AppDependencies.getJobManager().add(new ProfileUploadJob());
+          AppDependencies.getJobManager().add(ProfileUploadJob.create());
           throw new MembershipNotSuitableForV2Exception("Unable to join group, no profile key credential for self");
         }
       }

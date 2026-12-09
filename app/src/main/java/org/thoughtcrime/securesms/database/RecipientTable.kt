@@ -45,6 +45,7 @@ import org.signal.core.util.readToSingleObject
 import org.signal.core.util.requireBlob
 import org.signal.core.util.requireInt
 import org.signal.core.util.requireLong
+import org.signal.core.util.requireNonNullBlob
 import org.signal.core.util.requireNonNullString
 import org.signal.core.util.requireString
 import org.signal.core.util.toInt
@@ -153,6 +154,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     const val BLOCKED_AT = "blocked_at"
     const val HIDDEN = "hidden"
     const val HIDDEN_AT = "hidden_at"
+    const val PROFILE_ETAG = "profile_etag"
     const val PROFILE_KEY = "profile_key"
     const val EXPIRING_PROFILE_KEY_CREDENTIAL = "profile_key_credential"
     const val PROFILE_SHARING = "profile_sharing"
@@ -290,7 +292,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
         $UNREAD_REMINDER INTEGER DEFAULT ${NotificationSetting.SYSTEM_DEFAULT.id},
         $SHARED_GIVEN_NAME TEXT DEFAULT NULL,
         $SHARED_FAMILY_NAME TEXT DEFAULT NULL,
-        $HIDDEN_AT INTEGER DEFAULT 0
+        $HIDDEN_AT INTEGER DEFAULT 0,
+        $PROFILE_ETAG BLOB DEFAULT NULL
       )
       """
 
@@ -972,6 +975,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       recipientId = getAndPossiblyMerge(aci = ACI.parseOrNull(insert.proto.aci, insert.proto.aciBinary), pni = PNI.parseOrNull(insert.proto.pni, insert.proto.pniBinary), e164 = insert.proto.e164.nullIfBlank(), pniVerified = insert.proto.pniSignatureVerified)
       resolvePotentialUsernameConflicts(values.getAsString(USERNAME), recipientId)
 
+      values.putNull(PROFILE_ETAG)
       db.update(TABLE_NAME, values, ID_WHERE, SqlUtil.buildArgs(recipientId))
     } else {
       recipientId = RecipientId.from(id)
@@ -1006,6 +1010,9 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     val db = writableDatabase
     val identityStore = AppDependencies.protocolStore.aci().identities()
     val values = getValuesForStorageContact(update.new, false)
+    if (StorageSyncHelper.profileFieldsChanged(update)) {
+      values.putNull(PROFILE_ETAG)
+    }
 
     try {
       val updateCount = db.update(TABLE_NAME, values, "$STORAGE_SERVICE_ID = ?", arrayOf(Base64.encodeWithPadding(update.old.id.raw)))
@@ -1695,11 +1702,20 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     }
   }
 
+  /**
+   * Moving to [SealedSenderAccessMode.DISABLED] also clears the profile etag, so the next profile fetch gets the full profile and re-derives the mode.
+   */
   fun setSealedSenderAccessMode(id: RecipientId, sealedSenderAccessMode: SealedSenderAccessMode) {
-    val values = ContentValues(1).apply {
-      put(SEALED_SENDER_MODE, sealedSenderAccessMode.mode)
+    val updated = if (sealedSenderAccessMode == SealedSenderAccessMode.DISABLED) {
+      writableDatabase
+        .update(TABLE_NAME)
+        .values(SEALED_SENDER_MODE to sealedSenderAccessMode.mode, PROFILE_ETAG to null)
+        .where("$ID = ? AND $SEALED_SENDER_MODE IS NOT ?", id, sealedSenderAccessMode.mode)
+        .run() > 0
+    } else {
+      update(id, contentValuesOf(SEALED_SENDER_MODE to sealedSenderAccessMode.mode))
     }
-    if (update(id, values)) {
+    if (updated) {
       AppDependencies.databaseObserver.notifyRecipientChanged(id)
     }
   }
@@ -1885,6 +1901,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       putNull(EXPIRING_PROFILE_KEY_CREDENTIAL)
       put(SEALED_SENDER_MODE, SealedSenderAccessMode.UNKNOWN.mode)
       put(LAST_PROFILE_FETCH, 0)
+      putNull(PROFILE_ETAG)
     }
 
     val updateQuery = SqlUtil.buildTrueUpdateQuery(selection, args, valuesToCompare)
@@ -1921,7 +1938,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       PROFILE_KEY to null,
       EXPIRING_PROFILE_KEY_CREDENTIAL to null,
       SEALED_SENDER_MODE to SealedSenderAccessMode.UNKNOWN.mode,
-      LAST_PROFILE_FETCH to 0
+      LAST_PROFILE_FETCH to 0,
+      PROFILE_ETAG to null
     )
 
     val updateQuery = SqlUtil.buildTrueUpdateQuery(selection, args, valuesToCompare)
@@ -1947,6 +1965,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       putNull(EXPIRING_PROFILE_KEY_CREDENTIAL)
       put(SEALED_SENDER_MODE, SealedSenderAccessMode.UNKNOWN.mode)
       put(LAST_PROFILE_FETCH, 0)
+      putNull(PROFILE_ETAG)
     }
 
     if (writableDatabase.update(TABLE_NAME, valuesToSet, selection, args) > 0) {
@@ -2288,6 +2307,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
 
     if (clearProfileKey) {
       contentValues.putNull(PROFILE_KEY)
+      contentValues.putNull(PROFILE_ETAG)
     }
 
     val updated = writableDatabase.update(TABLE_NAME, contentValues, "$ID_WHERE AND $TYPE = ?", SqlUtil.buildArgs(id, RecipientType.INDIVIDUAL.id)) > 0
@@ -4197,6 +4217,34 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       .readToList { RecipientId.from(it.requireLong(ID)) }
   }
 
+  /**
+   * The etags of the profiles we last fetched for the given recipients. Recipients without a stored etag are omitted.
+   */
+  fun getProfileEtags(ids: Collection<RecipientId>): Map<RecipientId, ByteArray> {
+    return SqlUtil.buildCollectionQuery(ID, ids, "$PROFILE_ETAG NOT NULL AND")
+      .map { query ->
+        readableDatabase
+          .select(ID, PROFILE_ETAG)
+          .from(TABLE_NAME)
+          .where(query.where, query.whereArgs)
+          .run()
+          .readToMap { RecipientId.from(it.requireLong(ID)) to it.requireNonNullBlob(PROFILE_ETAG) }
+      }
+      .flatMap { it.entries }
+      .associate { it.key to it.value }
+  }
+
+  /**
+   * Stores the etag of the profile we just fetched, as long as the profile key it was fetched with is still current.
+   */
+  fun setProfileEtag(id: RecipientId, profileKey: ProfileKey, etag: ByteArray?) {
+    writableDatabase
+      .update(TABLE_NAME)
+      .values(PROFILE_ETAG to etag)
+      .where("$ID = ? AND $PROFILE_KEY = ?", id.serialize(), Base64.encodeWithPadding(profileKey.serialize()))
+      .run()
+  }
+
   fun markProfilesFetched(ids: Collection<RecipientId>, time: Long) {
     writableDatabase.withinTransaction { db ->
       val values = contentValuesOf(LAST_PROFILE_FETCH to time)
@@ -4999,6 +5047,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       PROFILE_JOINED_NAME to null,
       PROFILE_AVATAR to null,
       LAST_PROFILE_FETCH to 0,
+      PROFILE_ETAG to null,
       SYSTEM_GIVEN_NAME to null,
       SYSTEM_FAMILY_NAME to null,
       SYSTEM_JOINED_NAME to null,
@@ -5109,6 +5158,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
         PROFILE_FAMILY_NAME to null,
         PROFILE_JOINED_NAME to null,
         LAST_PROFILE_FETCH to 0,
+        PROFILE_ETAG to null,
         PROFILE_AVATAR to null,
         PROFILE_SHARING to 0
       )
@@ -5168,6 +5218,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     values.apply {
       put(PROFILE_KEY, if (record.profileKey != null) Base64.encodeWithPadding(record.profileKey) else null)
       putNull(EXPIRING_PROFILE_KEY_CREDENTIAL)
+      putNull(PROFILE_ETAG)
       put(PROFILE_AVATAR, record.signalProfileAvatar)
       put(PROFILE_GIVEN_NAME, record.signalProfileName.givenName)
       put(PROFILE_FAMILY_NAME, record.signalProfileName.familyName)

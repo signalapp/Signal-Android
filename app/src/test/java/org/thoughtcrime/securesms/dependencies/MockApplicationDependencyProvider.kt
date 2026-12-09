@@ -23,6 +23,7 @@ import org.signal.network.api.LinkDeviceApi
 import org.signal.network.api.MessageApiV2
 import org.signal.network.api.PaymentsApi
 import org.signal.network.api.ProfileApi
+import org.signal.network.api.ProfileApiV2
 import org.signal.network.api.ProvisioningApi
 import org.signal.network.api.RateLimitChallengeApi
 import org.signal.network.api.RegistrationApiV2
@@ -34,6 +35,7 @@ import org.signal.network.config.SignalServiceConfiguration
 import org.signal.network.rest.SignalRestClient
 import org.signal.network.service.CdnService
 import org.signal.network.service.MessageService
+import org.signal.network.service.ProfileServiceV2
 import org.signal.network.service.StorageServiceService
 import org.signal.network.service.TwoFactorMethodService
 import org.signal.network.service.UsernameService
@@ -361,6 +363,14 @@ class MockApplicationDependencyProvider : AppDependencies.Provider {
   }
 
   override fun provideUsernameService(accountApi: AccountApiV2): UsernameService {
+    return mockk(relaxed = true)
+  }
+
+  override fun provideProfileApiV2(authWebSocket: SignalWebSocket.AuthenticatedWebSocket, unauthWebSocket: SignalWebSocket.UnauthenticatedWebSocket, signalServiceConfiguration: SignalServiceConfiguration): ProfileApiV2 {
+    return mockk(relaxed = true)
+  }
+
+  override fun provideProfileServiceV2(profileApi: ProfileApiV2, cdnApi: CdnApi): ProfileServiceV2 {
     return mockk(relaxed = true)
   }
 

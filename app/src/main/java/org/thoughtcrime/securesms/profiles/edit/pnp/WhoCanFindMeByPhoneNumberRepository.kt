@@ -35,7 +35,7 @@ class WhoCanFindMeByPhoneNumberRepository {
 
       AppDependencies.jobManager.add(RefreshAttributesJob())
       StorageSyncHelper.scheduleSyncForDataChange()
-      AppDependencies.jobManager.add(ProfileUploadJob())
+      AppDependencies.jobManager.add(ProfileUploadJob.create())
     }
   }
 }

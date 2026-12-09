@@ -485,7 +485,7 @@ class AppRegistrationNetworkController(
     }
 
     AppDependencies.jobManager
-      .startChain(ProfileUploadJob())
+      .startChain(ProfileUploadJob.create())
       .then(listOf(MultiDeviceProfileKeyUpdateJob(), MultiDeviceProfileContentUpdateJob()))
       .enqueue()
 

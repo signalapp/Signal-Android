@@ -321,3 +321,23 @@ message ContactDeleteJobData {
   optional string e164 = 4;
   uint64 maxMessageId = 5;
 }
+
+message RetrieveProfileJobV2Data {
+  enum Mode {
+    DEBOUNCED = 0;
+    SKIP_DEBOUNCE = 1;
+    FORCE_FULL_REFRESH = 2;
+  }
+
+  repeated uint64 recipientIds = 1;
+  Mode mode = 2;
+}
+
+message RetrieveCapabilitiesJobData {
+  repeated uint64 recipientIds = 1;
+}
+
+message IdentityCheckJobData {
+  repeated uint64 recipientIds = 1;
+  bool syncConfirmedIdentityKey = 2;
+}

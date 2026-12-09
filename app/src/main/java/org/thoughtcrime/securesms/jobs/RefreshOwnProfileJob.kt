@@ -117,7 +117,7 @@ class RefreshOwnProfileJob private constructor(parameters: Parameters) : BaseJob
 
       if (!self.profileName.isEmpty()) {
         Log.w(TAG, "We have a name locally. Scheduling a profile upload.")
-        AppDependencies.jobManager.add(ProfileUploadJob())
+        AppDependencies.jobManager.add(ProfileUploadJob.create())
       } else {
         Log.w(TAG, "We don't have a name locally, either!")
       }
@@ -270,7 +270,7 @@ class RefreshOwnProfileJob private constructor(parameters: Parameters) : BaseJob
   private fun syncWithStorageServiceThenUploadProfile() {
     AppDependencies.jobManager
       .startChain(StorageSyncJob.forRemoteChange())
-      .then(ProfileUploadJob())
+      .then(ProfileUploadJob.create())
       .enqueue()
   }
 

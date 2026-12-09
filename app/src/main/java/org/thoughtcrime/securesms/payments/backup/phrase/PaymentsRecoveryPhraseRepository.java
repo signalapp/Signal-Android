@@ -48,7 +48,7 @@ class PaymentsRecoveryPhraseRepository {
 
   private void updateProfileAndFetchLedger() {
     AppDependencies.getJobManager()
-                   .startChain(new ProfileUploadJob())
+                   .startChain(ProfileUploadJob.create())
                    .then(PaymentLedgerUpdateJob.updateLedger())
                    .enqueue();
   }

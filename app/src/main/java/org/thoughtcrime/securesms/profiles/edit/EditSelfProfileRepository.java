@@ -141,7 +141,7 @@ public class EditSelfProfileRepository implements EditProfileRepository {
       }
 
       AppDependencies.getJobManager()
-                     .startChain(new ProfileUploadJob())
+                     .startChain(ProfileUploadJob.create())
                      .then(Arrays.asList(new MultiDeviceProfileKeyUpdateJob(), new MultiDeviceProfileContentUpdateJob()))
                      .enqueue();
 

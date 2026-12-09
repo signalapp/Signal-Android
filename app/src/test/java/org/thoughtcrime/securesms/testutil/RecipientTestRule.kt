@@ -63,6 +63,7 @@ class RecipientTestRule : TestRule {
       every { AppDependencies.recipientCache } returns LiveRecipientCache(Runnable::run)
 
       mockkObject(RemoteConfig)
+      every { RemoteConfig.profilesV2 } returns false
 
       every { signalStore.account.aci } returns selfAci
       every { signalStore.account.requireAci() } returns selfAci

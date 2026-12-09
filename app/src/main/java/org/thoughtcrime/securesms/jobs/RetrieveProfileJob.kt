@@ -21,6 +21,7 @@ import org.signal.network.api.ProfileRepository.IdProfilePair
 import org.signal.network.api.ProfileRepository.ProfileFetchRequest
 import org.signal.network.api.ProfileRepository.ProfileFetchResult
 import org.signal.network.api.ProfileRepository.SignalServiceProfileWithCredential
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.badges.Badges
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
 import org.thoughtcrime.securesms.crypto.SealedSenderAccessUtil
@@ -67,7 +68,7 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
       .addConstraint(DataRestoreConstraint.KEY)
       .apply {
         if (recipientIds.size < 5) {
-          setQueue(recipientIds.map { it.toLong() }.sorted().joinToString(separator = "_", prefix = QUEUE_PREFIX))
+          setQueue(buildQueueName(recipientIds))
           setMaxInstancesForQueue(2)
         }
       }
@@ -579,8 +580,24 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
     private const val KEY_SYNC_CONFIRMED_IDENTITY_KEY = "sync_confirmed_identity_key"
     private const val QUEUE_PREFIX = "RetrieveProfileJob_"
 
-    private val PROFILE_FETCH_DEBOUNCE_TIME = 5.minutes
-    private val UNREGISTERED_PROFILE_FETCH_DEBOUNCE_TIME = 6.hours
+    internal val PROFILE_FETCH_DEBOUNCE_TIME = 5.minutes
+    internal val UNREGISTERED_PROFILE_FETCH_DEBOUNCE_TIME = 6.hours
+
+    internal fun buildQueueName(recipientIds: Set<RecipientId>): String {
+      return recipientIds.map { it.toLong() }.sorted().joinToString(separator = "_", prefix = QUEUE_PREFIX)
+    }
+
+    private fun create(recipientIds: Set<RecipientId>, mode: RetrieveProfileJobV2.Mode): Job {
+      return if (RemoteConfig.profilesV2) {
+        RetrieveProfileJobV2(recipientIds, mode)
+      } else {
+        RetrieveProfileJob(
+          recipientIds = recipientIds,
+          skipDebounce = mode != RetrieveProfileJobV2.Mode.DEBOUNCED,
+          syncConfirmedIdentityKey = mode == RetrieveProfileJobV2.Mode.FORCE_FULL_REFRESH
+        )
+      }
+    }
 
     /**
      * Submits the necessary job to refresh the profile of the requested recipient. Works for any
@@ -635,7 +652,7 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
           add(RefreshOwnProfileJob())
         }
         if (combined.isNotEmpty()) {
-          add(RetrieveProfileJob(combined, skipDebounce))
+          add(create(combined, if (skipDebounce) RetrieveProfileJobV2.Mode.SKIP_DEBOUNCE else RetrieveProfileJobV2.Mode.DEBOUNCED))
         }
       }
     }
@@ -646,7 +663,7 @@ class RetrieveProfileJob private constructor(parameters: Parameters, private val
      */
     @WorkerThread
     fun enqueueToResolveIdentityKeyConflict(recipientId: RecipientId) {
-      AppDependencies.jobManager.add(RetrieveProfileJob(setOf(recipientId), skipDebounce = true, syncConfirmedIdentityKey = true))
+      AppDependencies.jobManager.add(create(setOf(recipientId), RetrieveProfileJobV2.Mode.FORCE_FULL_REFRESH))
     }
 
     /**

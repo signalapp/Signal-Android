@@ -231,7 +231,7 @@ public class PinRestoreEntryFragment extends LoggingFragment {
       startActivity(profile);
     } else {
       RegistrationUtil.maybeMarkRegistrationComplete();
-      AppDependencies.getJobManager().add(new ProfileUploadJob());
+      AppDependencies.getJobManager().add(ProfileUploadJob.create());
       startActivity(MainActivity.clearTop(activity));
     }
 

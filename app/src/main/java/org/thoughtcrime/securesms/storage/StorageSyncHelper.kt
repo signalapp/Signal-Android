@@ -118,6 +118,16 @@ object StorageSyncHelper {
   }
 
   /**
+   * Whether any field that a profile fetch is the source of truth for differs between the two records.
+   */
+  @JvmStatic
+  fun profileFieldsChanged(update: StorageRecordUpdate<SignalContactRecord>): Boolean {
+    return profileKeyChanged(update) ||
+      update.old.proto.givenName != update.new.proto.givenName ||
+      update.old.proto.familyName != update.new.proto.familyName
+  }
+
+  /**
    * Iff successfully written records carried the expected rotation, clears the content.
    */
   @JvmStatic

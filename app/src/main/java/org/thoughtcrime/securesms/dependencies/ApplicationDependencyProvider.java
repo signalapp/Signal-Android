@@ -42,6 +42,7 @@ import org.signal.network.api.LinkDeviceApi;
 import org.signal.network.api.MessageApiV2;
 import org.signal.network.api.PaymentsApi;
 import org.signal.network.api.ProfileApi;
+import org.signal.network.api.ProfileApiV2;
 import org.signal.network.api.ProvisioningApi;
 import org.signal.network.api.RateLimitChallengeApi;
 import org.signal.network.api.RegistrationApiV2;
@@ -59,6 +60,7 @@ import org.signal.network.service.CdnService;
 import org.signal.network.service.GroupMessageService;
 import org.signal.network.service.IndividualMessageService;
 import org.signal.network.service.MessageService;
+import org.signal.network.service.ProfileServiceV2;
 import org.signal.network.service.StorageServiceService;
 import org.signal.network.service.TwoFactorMethodService;
 import org.signal.network.service.UsernameService;
@@ -111,6 +113,7 @@ import org.thoughtcrime.securesms.notifications.MessageNotifier;
 import org.thoughtcrime.securesms.notifications.OptimizedMessageNotifier;
 import org.thoughtcrime.securesms.payments.MobileCoinConfig;
 import org.thoughtcrime.securesms.payments.Payments;
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl;
 import org.thoughtcrime.securesms.push.SecurityEventListener;
 import org.thoughtcrime.securesms.push.SignalServiceNetworkAccess;
 import org.thoughtcrime.securesms.recipients.LiveRecipientCache;
@@ -165,6 +168,7 @@ import org.whispersystems.signalservice.internal.websocket.LibSignalChatConnecti
 
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -702,6 +706,20 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   @Override
   public @NonNull UsernameService provideUsernameService(@NonNull AccountApiV2 accountApi) {
     return new UsernameService(accountApi);
+  }
+
+  @Override
+  public @NonNull ProfileApiV2 provideProfileApiV2(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket, @NonNull SignalServiceConfiguration signalServiceConfiguration) {
+    try {
+      return new ProfileApiV2(authWebSocket, unauthWebSocket, new ServerPublicParams(signalServiceConfiguration.getZkGroupServerPublicParams()), Collections.singletonList(ProfileAvatarUrl.CDN0_BASE_URL));
+    } catch (InvalidInputException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  @Override
+  public @NonNull ProfileServiceV2 provideProfileServiceV2(@NonNull ProfileApiV2 profileApi, @NonNull CdnApi cdnApi) {
+    return new ProfileServiceV2(profileApi, cdnApi, ProfileAvatarUrl.CDN0_BASE_URL);
   }
 
   @Override

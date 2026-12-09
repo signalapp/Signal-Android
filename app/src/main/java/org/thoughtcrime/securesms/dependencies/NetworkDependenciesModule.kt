@@ -25,6 +25,7 @@ import org.signal.network.api.LinkDeviceApi
 import org.signal.network.api.MessageApiV2
 import org.signal.network.api.PaymentsApi
 import org.signal.network.api.ProfileApi
+import org.signal.network.api.ProfileApiV2
 import org.signal.network.api.ProvisioningApi
 import org.signal.network.api.RateLimitChallengeApi
 import org.signal.network.api.RegistrationApiV2
@@ -37,6 +38,7 @@ import org.signal.network.rest.SignalRestClient
 import org.signal.network.service.ArchiveService
 import org.signal.network.service.CdnService
 import org.signal.network.service.MessageService
+import org.signal.network.service.ProfileServiceV2
 import org.signal.network.service.StorageServiceService
 import org.signal.network.service.TwoFactorMethodService
 import org.signal.network.service.UsernameService
@@ -207,6 +209,10 @@ class NetworkDependenciesModule(
   }
 
   val usernameService: UsernameService by lazy { provider.provideUsernameService(accountApiV2) }
+
+  val profileApiV2: ProfileApiV2 by lazy { provider.provideProfileApiV2(authWebSocket, unauthWebSocket, signalServiceNetworkAccess.getConfiguration()) }
+
+  val profileServiceV2: ProfileServiceV2 by lazy { provider.provideProfileServiceV2(profileApiV2, cdnApi) }
 
   val twoFactorMethodService: TwoFactorMethodService by lazy { provider.provideTwoFactorMethodService(accountApiV2) }
 

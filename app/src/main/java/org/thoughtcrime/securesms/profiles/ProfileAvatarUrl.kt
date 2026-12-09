@@ -13,7 +13,7 @@ import org.thoughtcrime.securesms.BuildConfig
  */
 object ProfileAvatarUrl {
 
-  private const val CDN0_BASE_URL = "${BuildConfig.SIGNAL_CDN_URL}/"
+  const val CDN0_BASE_URL = "${BuildConfig.SIGNAL_CDN_URL}/"
 
   /** Converts a CDN0-relative [path] into a full URL. Values that are already URLs are returned unchanged. */
   @JvmStatic

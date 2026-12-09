@@ -35,6 +35,7 @@ import org.signal.network.api.LinkDeviceApi
 import org.signal.network.api.MessageApiV2
 import org.signal.network.api.PaymentsApi
 import org.signal.network.api.ProfileApi
+import org.signal.network.api.ProfileApiV2
 import org.signal.network.api.ProvisioningApi
 import org.signal.network.api.RateLimitChallengeApi
 import org.signal.network.api.RegistrationApiV2
@@ -47,6 +48,7 @@ import org.signal.network.rest.SignalRestClient
 import org.signal.network.service.ArchiveService
 import org.signal.network.service.CdnService
 import org.signal.network.service.MessageService
+import org.signal.network.service.ProfileServiceV2
 import org.signal.network.service.StorageServiceService
 import org.signal.network.service.TwoFactorMethodService
 import org.signal.network.service.UsernameService
@@ -445,6 +447,12 @@ object AppDependencies {
   val usernameService: UsernameService
     get() = networkModule.usernameService
 
+  val profileApiV2: ProfileApiV2
+    get() = networkModule.profileApiV2
+
+  val profileServiceV2: ProfileServiceV2
+    get() = networkModule.profileServiceV2
+
   val twoFactorMethodService: TwoFactorMethodService
     get() = networkModule.twoFactorMethodService
 
@@ -586,6 +594,8 @@ object AppDependencies {
     fun provideAccountApi(authWebSocket: SignalWebSocket.AuthenticatedWebSocket): AccountApi
     fun provideAccountApiV2(authWebSocket: SignalWebSocket.AuthenticatedWebSocket): AccountApiV2
     fun provideUsernameService(accountApi: AccountApiV2): UsernameService
+    fun provideProfileApiV2(authWebSocket: SignalWebSocket.AuthenticatedWebSocket, unauthWebSocket: SignalWebSocket.UnauthenticatedWebSocket, signalServiceConfiguration: SignalServiceConfiguration): ProfileApiV2
+    fun provideProfileServiceV2(profileApi: ProfileApiV2, cdnApi: CdnApi): ProfileServiceV2
 
     fun provideTwoFactorMethodService(accountApi: AccountApiV2): TwoFactorMethodService
     fun provideUsernameApi(unauthWebSocket: SignalWebSocket.UnauthenticatedWebSocket): UsernameApi

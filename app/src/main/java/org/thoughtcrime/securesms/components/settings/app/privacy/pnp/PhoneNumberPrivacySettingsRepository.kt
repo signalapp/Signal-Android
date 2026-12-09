@@ -32,7 +32,7 @@ object PhoneNumberPrivacySettingsRepository {
     withContext(Dispatchers.Default) {
       SignalStore.phoneNumberPrivacy.phoneNumberSharingMode = if (enabled) PhoneNumberSharingMode.EVERYBODY else PhoneNumberSharingMode.NOBODY
       markSelfNeedsSync()
-      AppDependencies.jobManager.add(ProfileUploadJob())
+      AppDependencies.jobManager.add(ProfileUploadJob.create())
     }
   }
 

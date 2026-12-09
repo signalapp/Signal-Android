@@ -1692,5 +1692,14 @@ object RemoteConfig {
     defaultValue = false,
     hotSwappable = true
   )
+
+  /** Whether to fetch and upload profiles with the libsignal profiles v2 endpoints. */
+  @JvmStatic
+  @get:JvmName("profilesV2")
+  val profilesV2: Boolean by remoteBoolean(
+    key = "android.profilesV2",
+    defaultValue = false,
+    hotSwappable = true
+  )
   // endregion
 }

@@ -50,7 +50,7 @@ object JobApis {
     "storageSync" to Trigger.Create { StorageSyncJob.forRemoteChange() },
     "storageForcePush" to Trigger.Create { StorageForcePushJob() },
     "refreshOwnProfile" to Trigger.Create { RefreshOwnProfileJob() },
-    "profileUpload" to Trigger.Create { ProfileUploadJob() },
+    "profileUpload" to Trigger.Create { ProfileUploadJob.create() },
     "rotateProfileKey" to Trigger.Create { RotateProfileKeyJob() },
     "refreshAttributes" to Trigger.Create { RefreshAttributesJob(true) },
     "remoteConfigRefresh" to Trigger.Create { RemoteConfigRefreshJob() },

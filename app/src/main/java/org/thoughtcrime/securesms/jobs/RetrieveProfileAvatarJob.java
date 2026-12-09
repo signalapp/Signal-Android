@@ -85,7 +85,7 @@ public class RetrieveProfileAvatarJob extends BaseJob {
   }
 
   private RetrieveProfileAvatarJob(Recipient recipient, String profileAvatar, boolean forceUpdate, boolean forUnblurred, @Parameters.Priority int priority) {
-    this(recipient, profileAvatar, forceUpdate, forUnblurred, priority, "RetrieveProfileAvatarJob::" + recipient.getId().toQueueKey(), 1);
+    this(recipient, profileAvatar, forceUpdate, forUnblurred, priority, "RetrieveProfileAvatarJob::" + recipient.getId().toQueueKey(), Parameters.UNLIMITED);
   }
 
   private RetrieveProfileAvatarJob(Recipient recipient, String profileAvatar, boolean forceUpdate, boolean forUnblurred, @Parameters.Priority int priority, @NonNull String queue, int maxAttempts) {
@@ -94,7 +94,7 @@ public class RetrieveProfileAvatarJob extends BaseJob {
                                      .setMaxAttempts(maxAttempts)
                                      .addConstraint(NetworkConstraint.KEY)
                                      .addConstraint(DataRestoreConstraint.KEY)
-                                     .setLifespan(TimeUnit.HOURS.toMillis(1))
+                                     .setLifespan(TimeUnit.DAYS.toMillis(1))
                                      .build(),
          recipient,
          profileAvatar,
