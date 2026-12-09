@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Oculto</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Os contactos ocultos não aparecerão na sua lista de contactos ou pesquisa. Receberá um pedido de mensagem de contactos ocultos se eles lhe enviarem mensagem.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Adicionar um contacto</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">Não há contactos ocultos</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Selecionar contacto</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Procurar</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">Ocultar %1$s?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Esta pessoa não aparecerá na sua lista de contactos e pesquisa. Se lhe enviar mensagem no futuro, receberá um pedido de mensagem. Pode gerir as pessoas que ocultou nas definições.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Ocultar</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">O contacto %1$s foi ocultado</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">Revelar %1$s?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Esta pessoa não aparecerá na sua lista de contactos e pesquisa.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Desocultar</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">O contacto %1$s foi desocultado</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->

@@ -123,9 +123,9 @@
     <!-- Body of the dialog shown when the account already has as many authenticator apps as it\'s allowed -->
     <string name="AccountSettingsFragment__you_cant_add_more_than_d">Vous ne pouvez pas ajouter plus de %1$d applis d\'authentification. Supprimez-en une, puis réessayez.</string>
     <!-- Body of the dialog shown when the account has room for another authenticator app but already has as many two-factor methods of all kinds as it\'s allowed -->
-    <string name="AccountSettingsFragment__you_cant_add_more_than_d_two_factor_methods">Vous ne pouvez pas ajouter plus de %1$d applis d\'authentification à deux facteurs. Supprimez-en une, puis réessayez.</string>
+    <string name="AccountSettingsFragment__you_cant_add_more_than_d_two_factor_methods">Vous ne pouvez pas ajouter plus de %1$d méthodes d\'authentification à deux facteurs. Supprimez-en une, puis réessayez.</string>
     <!-- Shown in place of the list when we couldn\'t work out which second factors are on the account -->
-    <string name="AccountSettingsFragment__couldnt_load_your_two_factor_methods">Impossible de charger vos applis d\'authentification à deux facteurs. Veuillez vérifier votre connexion et réessayer.</string>
+    <string name="AccountSettingsFragment__couldnt_load_your_two_factor_methods">Impossible de charger vos méthodes d\'authentification à deux facteurs. Veuillez vérifier votre connexion et réessayer.</string>
     <!-- Toast shown after an authenticator app has been removed -->
     <string name="AccountSettingsFragment__authenticator_app_removed">Appli d\'authentification supprimée</string>
     <!-- Toast shown when an authenticator app couldn\'t be removed -->
@@ -231,7 +231,7 @@
     <!-- Title of the dialog shown when the account already has as many two-factor methods as it\'s allowed -->
     <string name="PasskeySetupScreen__cant_add_passkey">Impossible d\'ajouter la clé d\'accès</string>
     <!-- Body of the dialog shown when the account already has as many two-factor methods as it\'s allowed. %1$d is the limit. -->
-    <string name="PasskeySetupScreen__you_cant_add_more_than_d_two_factor_methods">Vous ne pouvez pas ajouter plus de %1$d applis d\'authentification à deux facteurs. Supprimez-en une, puis réessayez.</string>
+    <string name="PasskeySetupScreen__you_cant_add_more_than_d_two_factor_methods">Vous ne pouvez pas ajouter plus de %1$d méthodes d\'authentification à deux facteurs. Supprimez-en une, puis réessayez.</string>
 
     <!-- TotpCodeEntryScreen -->
     <!-- Title of the screen where the user enters the code from their authenticator app -->
@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Contacts masqués</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Les contacts masqués n\'apparaîtront pas dans votre liste de contacts ni dans vos résultats de recherche. S\'ils vous envoient un message, vous recevrez une invitation.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Ajouter un contact</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">Aucun contact masqué</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Sélectionner un contact</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Rechercher</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">Masquer %1$s ?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Cette personne n\'apparaîtra plus dans votre liste de contacts ni dans vos résultats de recherche. Si elle vous envoie un message, vous recevrez une invitation. Pour gérer les contacts masqués, accédez aux paramètres.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Masquer</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">Vous avez masqué %1$s</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">Afficher %1$s ?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Cette personne apparaîtra dans votre liste de contacts et dans vos résultats de recherche.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Afficher</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">Vous avez affiché %1$s</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->

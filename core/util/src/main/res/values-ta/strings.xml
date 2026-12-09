@@ -16,6 +16,6 @@
     <string name="Invite__no_app_to_share_to">உங்களிடம் பகிர எந்த பயன்பாடுகளும் இல்லை என்று தெரிகிறது.</string>
 
     <!-- Toast shown when trying to open the Play Store or APK download page in a web browser, but no browser app can be found. -->
-    <string name="PlayStoreUtil__no_web_browser_found">No web browser found.</string>
+    <string name="PlayStoreUtil__no_web_browser_found">இணைய உலாவி இல்லை.</string>
 
 </resources>

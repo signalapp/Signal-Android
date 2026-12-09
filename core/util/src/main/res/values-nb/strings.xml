@@ -16,6 +16,6 @@
     <string name="Invite__no_app_to_share_to">Det ser ut som at du ikke har noen programmer å dele denne informasjonen med.</string>
 
     <!-- Toast shown when trying to open the Play Store or APK download page in a web browser, but no browser app can be found. -->
-    <string name="PlayStoreUtil__no_web_browser_found">No web browser found.</string>
+    <string name="PlayStoreUtil__no_web_browser_found">Fant ingen nettleser.</string>
 
 </resources>

@@ -16,6 +16,6 @@
     <string name="Invite__no_app_to_share_to">നിങ്ങൾക്ക് പങ്കിടാൻ ആപ്പുകളൊന്നും ഇല്ലെന്ന് തോന്നുന്നു.</string>
 
     <!-- Toast shown when trying to open the Play Store or APK download page in a web browser, but no browser app can be found. -->
-    <string name="PlayStoreUtil__no_web_browser_found">No web browser found.</string>
+    <string name="PlayStoreUtil__no_web_browser_found">വെബ്‌ ബ്രൗസറൊന്നും കണ്ടെത്തിയില്ല.</string>
 
 </resources>

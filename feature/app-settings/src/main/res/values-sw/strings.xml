@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Imefichwa</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Anwani zilizofichwa hazitaonekana kwenye orodha yako ya anwani au huduma ya tafuta. Utapokea ombi la ujumbe kutoka kwenye anwani zilizofichwa kama wakikutumia ujumbe.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Ongeza anwani</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">Hakuna anwani zilizofichwa</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Chagua mtu wa kuwasiliana naye</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Tafuta</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">Ficha %1$s?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Mtu huyu hayupo katika orodha yako ya anwani nao na kwenye huduma ya tafuta. Akikutumia ujumbe siku zijazo, utapokea ombi la ujumbe. Unaweza kudhibiti watu uliowaficha kupitia mipangilio.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Ficha</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s amefichwa</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">Fichua %1$s?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Mtu huyu hayupo katika orodha yako ya anwani na kwenye huduma ya tafuta.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Fichua</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s imefichwa</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->

@@ -16,6 +16,6 @@
     <string name="Invite__no_app_to_share_to">Inaonekana huna programu yoyote ya kushiriki</string>
 
     <!-- Toast shown when trying to open the Play Store or APK download page in a web browser, but no browser app can be found. -->
-    <string name="PlayStoreUtil__no_web_browser_found">No web browser found.</string>
+    <string name="PlayStoreUtil__no_web_browser_found">Hakuna kivinjari kilichopatikana.</string>
 
 </resources>

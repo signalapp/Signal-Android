@@ -529,7 +529,7 @@
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">此訊息將從聊天內所有人的裝置上刪除。他們將會看見你刪除了一則訊息。</string>
     <string name="ConversationFragment_quoted_message_not_found">無法找到原始訊息</string>
     <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
-    <string name="ConversationFragment_quoted_message_and_group_not_found">Original message and group not found</string>
+    <string name="ConversationFragment_quoted_message_and_group_not_found">找不到原始訊息和群組</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">原始訊息已不存在</string>
     <string name="ConversationFragment_failed_to_open_message">開啟訊息失敗</string>
     <string name="ConversationFragment_you_can_swipe_to_the_right_reply">你可以在任何訊息上向右滑動以快速回覆</string>
@@ -1588,9 +1588,9 @@
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">你已解散群組</string>
     <!-- Update message shown when you ended a group and deleted the group messages for all members -->
-    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">You ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">你已解散群組並刪除了群組訊息。</string>
     <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
-    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s已解散群組並刪除了群組訊息。</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">撥打語音通話</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1659,9 +1659,9 @@
     <string name="MessageRecord_s_removed_s">%1$s 已移除 %2$s。</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s從此群組將你移除了。</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
-    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">You removed %1$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">你已移除%1$s，並刪除了其裝置上的群組訊息。</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
-    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s removed you and deleted the group messages on your device.</string>
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s已將你移除，並刪除了你裝置上的群組訊息。</string>
     <string name="MessageRecord_you_left_the_group">你已離開群組。</string>
     <string name="MessageRecord_s_left_the_group">%1$s離開了群組。</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">你已不在這個群組中。</string>
@@ -3292,9 +3292,9 @@
     <string name="QuoteView_you">你</string>
     <string name="QuoteView_original_missing">無法找到原始訊息</string>
     <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
-    <string name="QuoteView_original_and_group_missing">Original message and group not found</string>
+    <string name="QuoteView_original_and_group_missing">找不到原始訊息和群組</string>
     <!-- Shown after the author\'s name in a quote of a group message (a direct reply) when the group is not found. -->
-    <string name="QuoteView_unknown_group">Unknown group</string>
+    <string name="QuoteView_unknown_group">未知的群組</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · 限時動態</string>
     <!-- Label indicating that a quote is for a reply to a story you created -->
@@ -3880,9 +3880,9 @@
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">回覆</string>
     <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
-    <string name="conversation_selection__menu_reply_directly">Reply directly</string>
+    <string name="conversation_selection__menu_reply_directly">直接回覆</string>
     <!-- Toast shown after tapping "Reply directly" on a group message whose author can\'t receive direct replies -->
-    <string name="ConversationFragment_reply_directly_not_supported">This person is on a version of Signal that does not support direct replies</string>
+    <string name="ConversationFragment_reply_directly_not_supported">此人使用的 Signal 版本不支援直接回覆</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">編輯</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->
@@ -4208,7 +4208,7 @@
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">刪除帳戶</string>
     <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
-    <string name="Recipient_deleted_contact">Deleted contact</string>
+    <string name="Recipient_deleted_contact">刪除聯絡人</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">刪除資料失敗</string>
@@ -4370,25 +4370,25 @@
 
     <!-- RemoveFromGroupDialog -->
     <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Remove \"%1$s\" from the group?</string>
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">從群組中刪除“%1$s”？</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified">They will be notified that you removed them from the group.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified">他們會收到你將他們從群組中移除的通知。</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">They will be notified that you removed them from the group. They will not be able to rejoin via the group link.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">他們會收到你將他們從群組中移除的通知。對方將無法透過群組連結重新加入。</string>
     <!-- Dialog button to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__remove">Remove</string>
+    <string name="RemoveFromGroupDialog__remove">移除</string>
     <!-- Dialog button to remove a member from a group and delete the group\'s messages from their devices -->
-    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Remove and delete messages</string>
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">移除並刪除訊息</string>
     <!-- Title of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Remove \"%1$s\" and delete group messages from their device?</string>
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">要移除「%1$s」並從其裝置中刪除群組訊息嗎？</string>
     <!-- Body of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the group name -->
-    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">This will delete all messages, call logs, stories, and the member list from \"%1$s\" on their device. The group name and who removed them will remain.</string>
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">這將從其裝置上刪除「%1$s」的所有訊息、通話紀錄、限時動態，以及成員名單。群組名稱和誰將其移除的資料會保留下來。</string>
     <!-- Dialog message shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Delete messages is not available for this user.</string>
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">未能為此用戶刪除訊息。</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
-    <string name="RemoveFromGroupDialog__learn_more">Learn more</string>
+    <string name="RemoveFromGroupDialog__learn_more">了解更多</string>
     <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">Remove anyway</string>
+    <string name="RemoveFromGroupDialog__remove_anyway">仍要移除</string>
 
     <string name="GroupRecipientListItem_admin">管理員</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5001,7 +5001,7 @@
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">此群組已解散。</string>
     <!-- Label under the group name in group settings after you were removed and the group\'s data was deleted from your device -->
-    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">You\'re no longer a member of this group</string>
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">你不再是這群組的成員</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -5066,13 +5066,13 @@
     <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
     <string name="NewConversationActivity__s_has_been_hidden">%1$s 已被隱藏</string>
     <!-- Context menu item that permanently deletes a contact and everything associated with them -->
-    <string name="NewConversationActivity__delete">Delete</string>
+    <string name="NewConversationActivity__delete">刪除</string>
     <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__cant_delete_s">Can\'t delete %1$s</string>
+    <string name="NewConversationActivity__cant_delete_s">無法刪除%1$s</string>
     <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
-    <string name="NewConversationActivity__remove_from_system_contacts_first">This person is saved in your phone\'s contacts. Remove them from your phone\'s contacts first, then try again.</string>
+    <string name="NewConversationActivity__remove_from_system_contacts_first">此人已儲存在你手機的通訊錄中。請先將他們從手機通訊錄中移除，然後再試一次。</string>
     <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__s_was_deleted">%1$s was deleted</string>
+    <string name="NewConversationActivity__s_was_deleted">%1$s已被刪除</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">%1$s 已被封鎖</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
@@ -5663,39 +5663,39 @@
     <!-- Section header for hidden stories -->
     <string name="StoriesLandingFragment__hidden_stories">已隱藏的限時動態</string>
     <!-- Title for the user\'s own story row on the Stories landing page -->
-    <string name="StoriesLandingScreen__my_stories">My Stories</string>
+    <string name="StoriesLandingScreen__my_stories">我的限時動態</string>
     <!-- Status label on the Stories landing page when a story is pending sending -->
-    <string name="StoriesLandingScreen__sending">Sending…</string>
+    <string name="StoriesLandingScreen__sending">傳送中…</string>
     <!-- Status label on the Stories landing page when a story fails to send due to networking -->
-    <string name="StoriesLandingScreen__send_failed">Send failed</string>
+    <string name="StoriesLandingScreen__send_failed">傳送失敗</string>
     <!-- Status label on the Stories landing page when a story fails to send due to identity mismatch -->
-    <string name="StoriesLandingScreen__partially_sent">Partially sent</string>
+    <string name="StoriesLandingScreen__partially_sent">未完全送出</string>
     <!-- Context menu option on the Stories landing page to hide a story -->
-    <string name="StoriesLandingScreen__hide_story">Hide story</string>
+    <string name="StoriesLandingScreen__hide_story">隱藏限時動態</string>
     <!-- Context menu option on the Stories landing page to unhide a story -->
-    <string name="StoriesLandingScreen__unhide_story">Unhide story</string>
+    <string name="StoriesLandingScreen__unhide_story">取消隱藏限時動態</string>
     <!-- Context menu option on the Stories landing page to forward a story -->
-    <string name="StoriesLandingScreen__forward">Forward</string>
+    <string name="StoriesLandingScreen__forward">轉寄</string>
     <!-- Context menu option on the Stories landing page to share a story -->
-    <string name="StoriesLandingScreen__share">Share…</string>
+    <string name="StoriesLandingScreen__share">分享…</string>
     <!-- Context menu option on the Stories landing page to delete a story -->
-    <string name="StoriesLandingScreen__delete">Delete</string>
+    <string name="StoriesLandingScreen__delete">刪除</string>
     <!-- Context menu option on the Stories landing page to save a story to the device -->
-    <string name="StoriesLandingScreen__save">Save</string>
+    <string name="StoriesLandingScreen__save">儲存</string>
     <!-- Context menu option on the Stories landing page to go to the story\'s chat -->
-    <string name="StoriesLandingScreen__go_to_chat">Go to chat</string>
+    <string name="StoriesLandingScreen__go_to_chat">到聊天</string>
     <!-- Context menu option on the Stories landing page to open a story\'s info -->
-    <string name="StoriesLandingScreen__info">Info</string>
+    <string name="StoriesLandingScreen__info">資訊</string>
     <!-- Title of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide_story_title">Hide story?</string>
+    <string name="StoriesLandingScreen__hide_story_title">要隱藏限時動態嗎？</string>
     <!-- Message of the dialog on the Stories landing page confirming the decision to hide a story. %1$s is the name of the person or group. -->
-    <string name="StoriesLandingScreen__hide_story_message">New story updates from %1$s won\'t appear at the top of the stories list anymore.</string>
+    <string name="StoriesLandingScreen__hide_story_message">來自 %1$s 新的限時動態更新將不再出現於限時動態清單之頂。</string>
     <!-- Positive action of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide">Hide</string>
+    <string name="StoriesLandingScreen__hide">隱藏</string>
     <!-- Message of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__story_could_not_be_sent">Story could not be sent. Check your connection and try again.</string>
+    <string name="StoriesLandingScreen__story_could_not_be_sent">限時動態無法傳送。 檢查你的連接，然後重試。</string>
     <!-- Positive action of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__send">Send</string>
+    <string name="StoriesLandingScreen__send">傳送</string>
     <!-- Displayed on each sent story under My Stories -->
     <plurals name="MyStories__d_views">
         <item quantity="other">%1$d次觀看</item>
@@ -7240,19 +7240,19 @@
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">要解散「%1$s」嗎？</string>
     <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Members will no longer be able to send messages or start calls in the group. They will be notified that you ended the group.</string>
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">成員將無法在此群組中傳送訊息或發起通話。他們會收到你已解散群組的通知。</string>
     <!-- Dialog button to end a group and delete the group\'s messages for every member -->
-    <string name="EndGroupDialog__end_group_and_delete_messages">End group and delete messages</string>
+    <string name="EndGroupDialog__end_group_and_delete_messages">解散群組並刪除訊息</string>
     <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
-    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">End \"%1$s\" and delete the group messages for everybody?</string>
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">要解散「%1$s」，並為所有人刪除群組訊息嗎？</string>
     <!-- Title of dialog shown when some group members\' Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__some_members_cannot_delete_messages">Some members cannot delete messages</string>
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">部分成員無法刪除訊息</string>
     <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Delete messages is not available for some group members. Delete messages for everybody else?</string>
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">未能為部分群組成員刪除訊息。要為其他人刪除訊息嗎？</string>
     <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
-    <string name="EndGroupDialog__delete_messages_anyway">Delete messages anyway</string>
+    <string name="EndGroupDialog__delete_messages_anyway">仍要刪除訊息</string>
     <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
-    <string name="EndGroupDialog__this_will_delete_the_groups_messages">This will delete the group\'s messages, call logs, stories, and member list for all members. The group name and who ended the group will remain.</string>
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">這將刪除所有成員的群組訊息、通話紀錄、限時動態，以及成員名單。群組名稱和誰解散群組的資料會保留下來。</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">這將永久解散此群組。你確定要繼續嗎？</string>
     <!-- Progress message shown while ending a group -->
@@ -8269,7 +8269,7 @@
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">搜尋</string>
     <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
-    <string name="SelectContactScreen__section_other">Other</string>
+    <string name="SelectContactScreen__section_other">其他</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">清除搜尋</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

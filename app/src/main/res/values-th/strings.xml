@@ -529,7 +529,7 @@
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">ข้อความนี้จะถูกลบสำหรับทุกคนในแชท และสมาชิกจะเห็นว่าคุณลบข้อความ</string>
     <string name="ConversationFragment_quoted_message_not_found">ไม่พบข้อความเดิม</string>
     <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
-    <string name="ConversationFragment_quoted_message_and_group_not_found">Original message and group not found</string>
+    <string name="ConversationFragment_quoted_message_and_group_not_found">ไม่พบกลุ่มและข้อความต้นฉบับ</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">เข้าถึงข้อความเดิมไม่ได้แล้ว</string>
     <string name="ConversationFragment_failed_to_open_message">การเปิดข้อความล้มเหลว</string>
     <string name="ConversationFragment_you_can_swipe_to_the_right_reply">คุณสามารถปัดด้านขวาเพื่อตอบข้อความอย่างรวดเร็ว</string>
@@ -1588,9 +1588,9 @@
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">คุณปิดกลุ่มนี้</string>
     <!-- Update message shown when you ended a group and deleted the group messages for all members -->
-    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">You ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">คุณปิดกลุ่มนี้และลบข้อความในกลุ่ม</string>
     <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
-    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s ปิดกลุ่มนี้และลบข้อความในกลุ่ม</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">การโทรด้วยเสียงขาออก</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1659,9 +1659,9 @@
     <string name="MessageRecord_s_removed_s">%1$s ลบ %2$s ออก</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s ลบคุณออกจากกลุ่ม</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
-    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">You removed %1$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">คุณลบ %1$s ออกจากกลุ่มและลบข้อความในกลุ่มบนอุปกรณ์ของผู้ใช้</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
-    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s removed you and deleted the group messages on your device.</string>
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s ลบคุณออกจากกลุ่มและลบข้อความในกลุ่มออกจากอุปกรณ์คุณ</string>
     <string name="MessageRecord_you_left_the_group">คุณได้ออกจากกลุ่ม</string>
     <string name="MessageRecord_s_left_the_group">%1$s ออกจากกลุ่ม</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">คุณไม่ได้อยู่ในกลุ่มอีกต่อไปแล้ว</string>
@@ -3292,9 +3292,9 @@
     <string name="QuoteView_you">คุณ</string>
     <string name="QuoteView_original_missing">ไม่พบข้อความเดิม</string>
     <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
-    <string name="QuoteView_original_and_group_missing">Original message and group not found</string>
+    <string name="QuoteView_original_and_group_missing">ไม่พบกลุ่มและข้อความต้นฉบับ</string>
     <!-- Shown after the author\'s name in a quote of a group message (a direct reply) when the group is not found. -->
-    <string name="QuoteView_unknown_group">Unknown group</string>
+    <string name="QuoteView_unknown_group">กลุ่มที่ไม่รู้จัก</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · สตอรี่</string>
     <!-- Label indicating that a quote is for a reply to a story you created -->
@@ -3880,9 +3880,9 @@
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">ตอบกลับ</string>
     <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
-    <string name="conversation_selection__menu_reply_directly">Reply directly</string>
+    <string name="conversation_selection__menu_reply_directly">ตอบกลับเป็นการส่วนตัว</string>
     <!-- Toast shown after tapping "Reply directly" on a group message whose author can\'t receive direct replies -->
-    <string name="ConversationFragment_reply_directly_not_supported">This person is on a version of Signal that does not support direct replies</string>
+    <string name="ConversationFragment_reply_directly_not_supported">เวอร์ชัน Signal ของผู้ใช้คนนี้ไม่รองรับการตอบกลับเป็นการส่วนตัว</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">แก้ไข</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->
@@ -4208,7 +4208,7 @@
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">บัญชีที่ถูกลบ</string>
     <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
-    <string name="Recipient_deleted_contact">Deleted contact</string>
+    <string name="Recipient_deleted_contact">ผู้ติดต่อที่ถูกลบ</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">ลบข้อมูลไม่สำเร็จ</string>
@@ -4370,25 +4370,25 @@
 
     <!-- RemoveFromGroupDialog -->
     <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Remove \"%1$s\" from the group?</string>
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">ลบ \"%1$s\" ออกจากกลุ่มหรือไม่</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified">They will be notified that you removed them from the group.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified">ผู้ใช้จะได้รับการแจ้งเตือนว่าถูกคุณลบออกจากกลุ่ม</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">They will be notified that you removed them from the group. They will not be able to rejoin via the group link.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">ผู้ใช้จะได้รับการแจ้งเตือนว่าถูกคุณลบออกจากกลุ่ม และจะไม่สามารถกลับเข้ากลุ่มผ่านลิงก์กลุ่มนี้ได้อีก</string>
     <!-- Dialog button to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__remove">Remove</string>
+    <string name="RemoveFromGroupDialog__remove">ลบ</string>
     <!-- Dialog button to remove a member from a group and delete the group\'s messages from their devices -->
-    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Remove and delete messages</string>
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">ลบออกจากกลุ่มและลบข้อความ</string>
     <!-- Title of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Remove \"%1$s\" and delete group messages from their device?</string>
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">ลบ \"%1$s\" ออกจากกลุ่มและลบข้อความในกลุ่มออกจากอุปกรณ์ของผู้ใช้คนนี้ใช่หรือไม่</string>
     <!-- Body of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the group name -->
-    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">This will delete all messages, call logs, stories, and the member list from \"%1$s\" on their device. The group name and who removed them will remain.</string>
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">ระบบจะลบข้อความทั้งหมด รวมถึงบันทึกการโทร สตอรี่ และรายชื่อสมาชิกใน \"%1$s\" ออกจากอุปกรณ์ของผู้ใช้ โดยจะยังคงเหลือชื่อกลุ่มและข้อมูลของผู้ลบเอาไว้</string>
     <!-- Dialog message shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Delete messages is not available for this user.</string>
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">ไม่สามารถลบข้อความออกจากอุปกรณ์ของผู้ใช้คนนี้ได้</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
-    <string name="RemoveFromGroupDialog__learn_more">Learn more</string>
+    <string name="RemoveFromGroupDialog__learn_more">เรียนรู้เพิ่มเติม</string>
     <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">Remove anyway</string>
+    <string name="RemoveFromGroupDialog__remove_anyway">ลบออกจากกลุ่มเท่านั้น</string>
 
     <string name="GroupRecipientListItem_admin">ผู้ดูแล</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5001,7 +5001,7 @@
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">กลุ่มนี้ถูกปิดแล้ว</string>
     <!-- Label under the group name in group settings after you were removed and the group\'s data was deleted from your device -->
-    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">You\'re no longer a member of this group</string>
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">คุณไม่ได้เป็นสมาชิกในกลุ่มนี้แล้ว</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -5066,13 +5066,13 @@
     <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
     <string name="NewConversationActivity__s_has_been_hidden">ซ่อน %1$s แล้ว</string>
     <!-- Context menu item that permanently deletes a contact and everything associated with them -->
-    <string name="NewConversationActivity__delete">Delete</string>
+    <string name="NewConversationActivity__delete">ลบ</string>
     <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__cant_delete_s">Can\'t delete %1$s</string>
+    <string name="NewConversationActivity__cant_delete_s">ไม่สามารถลบ %1$s</string>
     <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
-    <string name="NewConversationActivity__remove_from_system_contacts_first">This person is saved in your phone\'s contacts. Remove them from your phone\'s contacts first, then try again.</string>
+    <string name="NewConversationActivity__remove_from_system_contacts_first">ผู้ติดต่อคนนี้อยู่ในรายชื่อผู้ติดต่อที่บันทึกไว้ในโทรศัพท์คุณ โปรดลบผู้ติดต่อออกจากรายชื่อดังกล่าวก่อน แล้วจึงลองอีกครั้ง</string>
     <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__s_was_deleted">%1$s was deleted</string>
+    <string name="NewConversationActivity__s_was_deleted">ลบ %1$s แล้ว</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">บล็อก %1$s แล้ว</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
@@ -5663,39 +5663,39 @@
     <!-- Section header for hidden stories -->
     <string name="StoriesLandingFragment__hidden_stories">สตอรี่ที่ซ่อนไว้</string>
     <!-- Title for the user\'s own story row on the Stories landing page -->
-    <string name="StoriesLandingScreen__my_stories">My Stories</string>
+    <string name="StoriesLandingScreen__my_stories">สตอรี่ของฉัน</string>
     <!-- Status label on the Stories landing page when a story is pending sending -->
-    <string name="StoriesLandingScreen__sending">Sending…</string>
+    <string name="StoriesLandingScreen__sending">กำลังส่ง…</string>
     <!-- Status label on the Stories landing page when a story fails to send due to networking -->
-    <string name="StoriesLandingScreen__send_failed">Send failed</string>
+    <string name="StoriesLandingScreen__send_failed">การส่งล้มเหลว</string>
     <!-- Status label on the Stories landing page when a story fails to send due to identity mismatch -->
-    <string name="StoriesLandingScreen__partially_sent">Partially sent</string>
+    <string name="StoriesLandingScreen__partially_sent">ส่งแล้วบางส่วน</string>
     <!-- Context menu option on the Stories landing page to hide a story -->
-    <string name="StoriesLandingScreen__hide_story">Hide story</string>
+    <string name="StoriesLandingScreen__hide_story">ซ่อนสตอรี่</string>
     <!-- Context menu option on the Stories landing page to unhide a story -->
-    <string name="StoriesLandingScreen__unhide_story">Unhide story</string>
+    <string name="StoriesLandingScreen__unhide_story">ยกเลิกการซ่อนสตอรี่</string>
     <!-- Context menu option on the Stories landing page to forward a story -->
-    <string name="StoriesLandingScreen__forward">Forward</string>
+    <string name="StoriesLandingScreen__forward">ส่งต่อ</string>
     <!-- Context menu option on the Stories landing page to share a story -->
-    <string name="StoriesLandingScreen__share">Share…</string>
+    <string name="StoriesLandingScreen__share">แชร์…</string>
     <!-- Context menu option on the Stories landing page to delete a story -->
-    <string name="StoriesLandingScreen__delete">Delete</string>
+    <string name="StoriesLandingScreen__delete">ลบ</string>
     <!-- Context menu option on the Stories landing page to save a story to the device -->
-    <string name="StoriesLandingScreen__save">Save</string>
+    <string name="StoriesLandingScreen__save">บันทึก</string>
     <!-- Context menu option on the Stories landing page to go to the story\'s chat -->
-    <string name="StoriesLandingScreen__go_to_chat">Go to chat</string>
+    <string name="StoriesLandingScreen__go_to_chat">ไปที่แชท</string>
     <!-- Context menu option on the Stories landing page to open a story\'s info -->
-    <string name="StoriesLandingScreen__info">Info</string>
+    <string name="StoriesLandingScreen__info">ข้อมูล</string>
     <!-- Title of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide_story_title">Hide story?</string>
+    <string name="StoriesLandingScreen__hide_story_title">ซ่อนสตอรี่ใช่หรือไม่</string>
     <!-- Message of the dialog on the Stories landing page confirming the decision to hide a story. %1$s is the name of the person or group. -->
-    <string name="StoriesLandingScreen__hide_story_message">New story updates from %1$s won\'t appear at the top of the stories list anymore.</string>
+    <string name="StoriesLandingScreen__hide_story_message">สตอรี่อัปเดตใหม่จาก %1$s จะไม่ปรากฏที่ด้านบนของรายการสตอรี่อีกต่อไป</string>
     <!-- Positive action of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide">Hide</string>
+    <string name="StoriesLandingScreen__hide">ซ่อน</string>
     <!-- Message of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__story_could_not_be_sent">Story could not be sent. Check your connection and try again.</string>
+    <string name="StoriesLandingScreen__story_could_not_be_sent">ไม่สามารถส่งสตอรี่ได้ ตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง</string>
     <!-- Positive action of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__send">Send</string>
+    <string name="StoriesLandingScreen__send">ส่ง</string>
     <!-- Displayed on each sent story under My Stories -->
     <plurals name="MyStories__d_views">
         <item quantity="other">รับชม %1$d</item>
@@ -7240,19 +7240,19 @@
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">ปิด \"%1$s\" ใช่หรือไม่</string>
     <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Members will no longer be able to send messages or start calls in the group. They will be notified that you ended the group.</string>
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">สมาชิกจะไม่สามารถส่งข้อความหรือเริ่มการโทรในกลุ่มนี้ได้อีกต่อไป โดยสมาชิกจะได้รับการแจ้งเตือนว่าคุณปิดกลุ่ม</string>
     <!-- Dialog button to end a group and delete the group\'s messages for every member -->
-    <string name="EndGroupDialog__end_group_and_delete_messages">End group and delete messages</string>
+    <string name="EndGroupDialog__end_group_and_delete_messages">ปิดกลุ่มและลบข้อความ</string>
     <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
-    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">End \"%1$s\" and delete the group messages for everybody?</string>
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">ปิด \"%1$s\" และลบข้อความในกลุ่มของทุกคนใช่หรือไม่</string>
     <!-- Title of dialog shown when some group members\' Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__some_members_cannot_delete_messages">Some members cannot delete messages</string>
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">ไม่สามารถลบข้อความบนอุปกรณ์ของสมาชิกบางคน</string>
     <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Delete messages is not available for some group members. Delete messages for everybody else?</string>
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">ไม่สามารถลบข้อความออกจากอุปกรณ์ของสมาชิกกลุ่มบางคนได้ คุณต้องการลบข้อความออกจากอุปกรณ์ของสมาชิกคนอื่นๆ หรือไม่</string>
     <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
-    <string name="EndGroupDialog__delete_messages_anyway">Delete messages anyway</string>
+    <string name="EndGroupDialog__delete_messages_anyway">ลบข้อความของคนอื่นๆ</string>
     <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
-    <string name="EndGroupDialog__this_will_delete_the_groups_messages">This will delete the group\'s messages, call logs, stories, and member list for all members. The group name and who ended the group will remain.</string>
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">ระบบจะลบข้อความในกลุ่ม รวมถึงบันทึกการโทร สตอรี่ และรายชื่อสมาชิกออกจากอุปกรณ์ของทุกคนในกลุ่ม โดยจะยังคงเหลือชื่อกลุ่มและข้อมูลของผู้ปิดกลุ่มเอาไว้</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">กลุ่มนี้จะถูกปิดอย่างถาวร คุณแน่ใจใช่ไหมว่าต้องการดำเนินการต่อ</string>
     <!-- Progress message shown while ending a group -->
@@ -8269,7 +8269,7 @@
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">ค้นหา</string>
     <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
-    <string name="SelectContactScreen__section_other">Other</string>
+    <string name="SelectContactScreen__section_other">อื่นๆ</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">ล้างการค้นหา</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

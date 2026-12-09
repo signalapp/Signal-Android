@@ -64,5 +64,5 @@
     <!-- Section header above the recovery key in the PDF. -->
     <string name="SignalLoginPdf__recovery_key">กุญแจกู้คืน</string>
     <!-- Footer at the bottom of the PDF that holds the user\'s Signal Login. Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
-    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">Signal is a 501c3 nonprofit</string>
+    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">Signal เป็นแอปไม่แสวงหาผลกำไร</string>
 </resources>

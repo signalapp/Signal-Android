@@ -539,7 +539,7 @@
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">این پیام برای همه افراد حاضر در گفتگو حذف خواهد شد. آن‌ها می‌توانند ببینند که پیامی را حذف کرده‌اید.</string>
     <string name="ConversationFragment_quoted_message_not_found">پیام اصلی یافت نشد</string>
     <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
-    <string name="ConversationFragment_quoted_message_and_group_not_found">Original message and group not found</string>
+    <string name="ConversationFragment_quoted_message_and_group_not_found">پیام اصلی و گروه یافت نشد</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">پیام اصلی دیگر در دسترس نیست</string>
     <string name="ConversationFragment_failed_to_open_message">باز کردن پیام ناموفق بود</string>
     <string name="ConversationFragment_you_can_swipe_to_the_right_reply">برای پاسخ‌دهی سریع روی هر پیام به سمت راست بکشید</string>
@@ -1640,9 +1640,9 @@
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">به گروه پایان دادید</string>
     <!-- Update message shown when you ended a group and deleted the group messages for all members -->
-    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">You ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">به گروه پایان دادید و پیام‌های گروه را حذف کردید.</string>
     <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
-    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s ended the group and deleted the group messages.</string>
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">‏%1$s به گروه پایان داد و پیام‌های گروه را حذف کرد.</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">تماس صوتی خروجی</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1713,9 +1713,9 @@
     <string name="MessageRecord_s_removed_s">%1$s %2$s را حذف کرد.</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s شما را از گروه حذف کرد.</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
-    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">You removed %1$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">شما %1$s را حذف و پیام‌های گروه را از دستگاه او پاک کردید.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
-    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s removed you and deleted the group messages on your device.</string>
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">‏%1$s شما را حذف و پیام‌های گروه را از دستگاهتان حذف کرد.</string>
     <string name="MessageRecord_you_left_the_group">شما گروه را ترک کردید</string>
     <string name="MessageRecord_s_left_the_group">%1$s گروه را ترک کرد.</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">شما دیگر در گروه نیستید.</string>
@@ -3401,9 +3401,9 @@
     <string name="QuoteView_you">شما</string>
     <string name="QuoteView_original_missing">پیام اصلی یافت نشد</string>
     <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
-    <string name="QuoteView_original_and_group_missing">Original message and group not found</string>
+    <string name="QuoteView_original_and_group_missing">پیام اصلی و گروه یافت نشد</string>
     <!-- Shown after the author\'s name in a quote of a group message (a direct reply) when the group is not found. -->
-    <string name="QuoteView_unknown_group">Unknown group</string>
+    <string name="QuoteView_unknown_group">گروه ناشناخته</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · استوری</string>
     <!-- Label indicating that a quote is for a reply to a story you created -->
@@ -3994,9 +3994,9 @@
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">پاسخ</string>
     <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
-    <string name="conversation_selection__menu_reply_directly">Reply directly</string>
+    <string name="conversation_selection__menu_reply_directly">پاسخ مستقیم</string>
     <!-- Toast shown after tapping "Reply directly" on a group message whose author can\'t receive direct replies -->
-    <string name="ConversationFragment_reply_directly_not_supported">This person is on a version of Signal that does not support direct replies</string>
+    <string name="ConversationFragment_reply_directly_not_supported">این شخص از نسخه‌ای از سیگنال استفاده می‌کند که از قابلیت پاسخ مستقیم پشتیبانی نمی‌کند</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">ویرایش</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->
@@ -4330,7 +4330,7 @@
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">حساب پاک‌شده</string>
     <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
-    <string name="Recipient_deleted_contact">Deleted contact</string>
+    <string name="Recipient_deleted_contact">مخاطب حذف‌شده</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">اطلاعات پاک نشد</string>
@@ -4492,25 +4492,25 @@
 
     <!-- RemoveFromGroupDialog -->
     <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Remove \"%1$s\" from the group?</string>
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">حذف «%1$s» از گروه؟</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified">They will be notified that you removed them from the group.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified">به او اطلاع داده خواهد شد که او را از گروه حذف کرده‌اید.</string>
     <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
-    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">They will be notified that you removed them from the group. They will not be able to rejoin via the group link.</string>
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">به او اطلاع داده خواهد شد که او را از گروه حذف کرده‌اید. دیگر نمی‌تواند از طریق پیوند گروه دوباره به آن بپیوندد.</string>
     <!-- Dialog button to remove a member from a group -->
-    <string name="RemoveFromGroupDialog__remove">Remove</string>
+    <string name="RemoveFromGroupDialog__remove">حذف</string>
     <!-- Dialog button to remove a member from a group and delete the group\'s messages from their devices -->
-    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Remove and delete messages</string>
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">حذف عضو و پیام‌ها</string>
     <!-- Title of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the member\'s name -->
-    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Remove \"%1$s\" and delete group messages from their device?</string>
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">«‏%1$s» حذف و پیام‌های گروه از دستگاه او حذف شود؟</string>
     <!-- Body of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the group name -->
-    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">This will delete all messages, call logs, stories, and the member list from \"%1$s\" on their device. The group name and who removed them will remain.</string>
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">با این کار، همه پیام‌ها، سوابق تماس، استوری‌ها و فهرست اعضای گروه «%1$s» از دستگاه او حذف خواهد شد. نام گروه و فردی که او را حذف کرده، باقی خواهد ماند.</string>
     <!-- Dialog message shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Delete messages is not available for this user.</string>
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">امکان حذف پیام‌ها برای این کاربر وجود ندارد.</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
-    <string name="RemoveFromGroupDialog__learn_more">Learn more</string>
+    <string name="RemoveFromGroupDialog__learn_more">اطلاعات بیشتر</string>
     <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">Remove anyway</string>
+    <string name="RemoveFromGroupDialog__remove_anyway">در هر حال حذف شود</string>
 
     <string name="GroupRecipientListItem_admin">مدیر</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5140,7 +5140,7 @@
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">این گروه پایان یافته است.</string>
     <!-- Label under the group name in group settings after you were removed and the group\'s data was deleted from your device -->
-    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">You\'re no longer a member of this group</string>
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">شما دیگر عضو این گروه نیستید</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -5206,13 +5206,13 @@
     <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
     <string name="NewConversationActivity__s_has_been_hidden">‏%1$s پنهان شده است</string>
     <!-- Context menu item that permanently deletes a contact and everything associated with them -->
-    <string name="NewConversationActivity__delete">Delete</string>
+    <string name="NewConversationActivity__delete">پاک کردن</string>
     <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__cant_delete_s">Can\'t delete %1$s</string>
+    <string name="NewConversationActivity__cant_delete_s">نمی‌توان ‏%1$s را حذف کرد</string>
     <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
-    <string name="NewConversationActivity__remove_from_system_contacts_first">This person is saved in your phone\'s contacts. Remove them from your phone\'s contacts first, then try again.</string>
+    <string name="NewConversationActivity__remove_from_system_contacts_first">این فرد در مخاطبان تلفن شما ذخیره شده است. ابتدا او را از مخاطبان تلفن خود حذف کنید، سپس دوباره امتحان کنید.</string>
     <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
-    <string name="NewConversationActivity__s_was_deleted">%1$s was deleted</string>
+    <string name="NewConversationActivity__s_was_deleted">‏%1$s حذف شد</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">%1$s مسدود شده است</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
@@ -5808,39 +5808,39 @@
     <!-- Section header for hidden stories -->
     <string name="StoriesLandingFragment__hidden_stories">استوری‌های پنهان</string>
     <!-- Title for the user\'s own story row on the Stories landing page -->
-    <string name="StoriesLandingScreen__my_stories">My Stories</string>
+    <string name="StoriesLandingScreen__my_stories">استوری‌های من</string>
     <!-- Status label on the Stories landing page when a story is pending sending -->
-    <string name="StoriesLandingScreen__sending">Sending…</string>
+    <string name="StoriesLandingScreen__sending">در حال ارسال…</string>
     <!-- Status label on the Stories landing page when a story fails to send due to networking -->
-    <string name="StoriesLandingScreen__send_failed">Send failed</string>
+    <string name="StoriesLandingScreen__send_failed">ارسال ناموفق بود</string>
     <!-- Status label on the Stories landing page when a story fails to send due to identity mismatch -->
-    <string name="StoriesLandingScreen__partially_sent">Partially sent</string>
+    <string name="StoriesLandingScreen__partially_sent">بخشی از آن ارسال شد</string>
     <!-- Context menu option on the Stories landing page to hide a story -->
-    <string name="StoriesLandingScreen__hide_story">Hide story</string>
+    <string name="StoriesLandingScreen__hide_story">پنهان کردن استوری</string>
     <!-- Context menu option on the Stories landing page to unhide a story -->
-    <string name="StoriesLandingScreen__unhide_story">Unhide story</string>
+    <string name="StoriesLandingScreen__unhide_story">نمایان کردن استوری</string>
     <!-- Context menu option on the Stories landing page to forward a story -->
-    <string name="StoriesLandingScreen__forward">Forward</string>
+    <string name="StoriesLandingScreen__forward">بازارسال</string>
     <!-- Context menu option on the Stories landing page to share a story -->
-    <string name="StoriesLandingScreen__share">Share…</string>
+    <string name="StoriesLandingScreen__share">اشتراک‌گذاری…</string>
     <!-- Context menu option on the Stories landing page to delete a story -->
-    <string name="StoriesLandingScreen__delete">Delete</string>
+    <string name="StoriesLandingScreen__delete">پاک کردن</string>
     <!-- Context menu option on the Stories landing page to save a story to the device -->
-    <string name="StoriesLandingScreen__save">Save</string>
+    <string name="StoriesLandingScreen__save">ذخیره</string>
     <!-- Context menu option on the Stories landing page to go to the story\'s chat -->
-    <string name="StoriesLandingScreen__go_to_chat">Go to chat</string>
+    <string name="StoriesLandingScreen__go_to_chat">به گفتگو بروید</string>
     <!-- Context menu option on the Stories landing page to open a story\'s info -->
-    <string name="StoriesLandingScreen__info">Info</string>
+    <string name="StoriesLandingScreen__info">اطلاعات</string>
     <!-- Title of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide_story_title">Hide story?</string>
+    <string name="StoriesLandingScreen__hide_story_title">استوری پنهان شود؟</string>
     <!-- Message of the dialog on the Stories landing page confirming the decision to hide a story. %1$s is the name of the person or group. -->
-    <string name="StoriesLandingScreen__hide_story_message">New story updates from %1$s won\'t appear at the top of the stories list anymore.</string>
+    <string name="StoriesLandingScreen__hide_story_message">به‌روزرسانی استوری‌های جدید %1$s دیگر در بالای فهرست استوری‌ها ظاهر نمی‌شود.</string>
     <!-- Positive action of the dialog on the Stories landing page confirming the decision to hide a story -->
-    <string name="StoriesLandingScreen__hide">Hide</string>
+    <string name="StoriesLandingScreen__hide">مخفی‌سازی</string>
     <!-- Message of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__story_could_not_be_sent">Story could not be sent. Check your connection and try again.</string>
+    <string name="StoriesLandingScreen__story_could_not_be_sent">استوری فرستاده نمی‌شود. اتصال خود را بررسی نموده و دوباره سعی کنید.</string>
     <!-- Positive action of the dialog on the Stories landing page offering to resend a story that failed to send -->
-    <string name="StoriesLandingScreen__send">Send</string>
+    <string name="StoriesLandingScreen__send">ارسال</string>
     <!-- Displayed on each sent story under My Stories -->
     <plurals name="MyStories__d_views">
         <item quantity="one">%1$d بازدید</item>
@@ -7417,19 +7417,19 @@
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">‏«%1$s» پایان یابد؟</string>
     <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Members will no longer be able to send messages or start calls in the group. They will be notified that you ended the group.</string>
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">اعضا دیگر نمی‌توانند در گروه پیام ارسال کنند یا تماس برقرار کنند. به آن‌ها اطلاع داده خواهد شد که گروه را به پایان رسانده‌اید.</string>
     <!-- Dialog button to end a group and delete the group\'s messages for every member -->
-    <string name="EndGroupDialog__end_group_and_delete_messages">End group and delete messages</string>
+    <string name="EndGroupDialog__end_group_and_delete_messages">پایان دادن به گروه و حذف پیام‌ها</string>
     <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
-    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">End \"%1$s\" and delete the group messages for everybody?</string>
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">به «%1$s» پایان داده و پیام‌های گروه برای همه حذف شود؟</string>
     <!-- Title of dialog shown when some group members\' Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__some_members_cannot_delete_messages">Some members cannot delete messages</string>
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">برخی از اعضا نمی‌توانند پیام‌ها را حذف کنند</string>
     <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
-    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Delete messages is not available for some group members. Delete messages for everybody else?</string>
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">امکان حذف پیام‌ها برای برخی از اعضای گروه وجود ندارد. پیام‌ها برای سایر اعضا حذف شوند؟</string>
     <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
-    <string name="EndGroupDialog__delete_messages_anyway">Delete messages anyway</string>
+    <string name="EndGroupDialog__delete_messages_anyway">در هر حال پیام‌ها حذف شود</string>
     <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
-    <string name="EndGroupDialog__this_will_delete_the_groups_messages">This will delete the group\'s messages, call logs, stories, and member list for all members. The group name and who ended the group will remain.</string>
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">با این کار، پیام‌ها، سوابق تماس، استوری‌ها و فهرست اعضای گروه برای همه اعضا حذف خواهد شد. نام گروه و فردی که به گروه پایان داده است، باقی خواهد ماند.</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">این کار گروه را به‌طور دائمی پایان می‌دهد. مطمئن هستید که می‌خواهید ادامه دهید؟</string>
     <!-- Progress message shown while ending a group -->
@@ -8461,7 +8461,7 @@
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">جستجو</string>
     <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
-    <string name="SelectContactScreen__section_other">Other</string>
+    <string name="SelectContactScreen__section_other">سایر</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">پاک کردن جستجو</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

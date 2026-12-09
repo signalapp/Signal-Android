@@ -205,7 +205,7 @@
     <!-- Dialog message shown when the account already has as many authenticator apps as it\'s allowed -->
     <string name="TotpSetupScreen__you_cant_add_more_than_d">No puedes añadir más de %1$d aplicaciones de autenticación. Prueba a eliminar una primero.</string>
     <!-- Dialog message shown when we couldn\'t reach the service to start setting up an authenticator app -->
-    <string name="TotpSetupScreen__couldnt_reach_signal">No se ha podido conectar con Signal. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="TotpSetupScreen__couldnt_reach_signal">No se ha podido establecer la conexión con Signal. Comprueba tu red e inténtalo de nuevo.</string>
     <!-- Header of the third step of authenticator app setup -->
     <string name="TotpSetupScreen__step_3">Paso 3</string>
     <!-- Body of the third step of authenticator app setup -->
@@ -243,7 +243,7 @@
     <!-- Error shown under the code field when the code the user entered was rejected -->
     <string name="TotpCodeEntryScreen__incorrect_code">Código incorrecto. Introduce ahora el código de tu aplicación de autenticación.</string>
     <!-- Error shown under the code field when we couldn\'t reach the service to check the code -->
-    <string name="TotpCodeEntryScreen__couldnt_reach_signal">No se ha podido conectar con Signal. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="TotpCodeEntryScreen__couldnt_reach_signal">No se ha podido establecer la conexión con Signal. Comprueba tu red e inténtalo de nuevo.</string>
 
     <!-- Default name given to an authenticator app the moment it\'s set up, before the user chooses their own name for it -->
     <string name="TotpRepository__authenticator">App de autenticación</string>
@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Ocultos</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Los contactos ocultos no aparecerán en tu lista de contactos ni en tus búsquedas. Si un contacto oculto te envía un mensaje, recibirás una solicitud de mensaje.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Añadir un contacto</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">No hay contactos ocultos</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Seleccionar contacto</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Buscar</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">¿Ocultar a %1$s?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Esta persona no aparecerá en tu lista de contactos ni en tus búsquedas. Si te envía un mensaje en el futuro, recibirás una solicitud de mensaje. Puedes gestionar los usuarios que has ocultado en Ajustes.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Ocultar</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">Se ha ocultado a %1$s</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">¿Dejar de ocultar a %1$s?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Esta persona aparecerá en tu lista de contactos y en tus búsquedas.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Desocultar</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s ha vuelto a ser visible</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->
@@ -813,7 +813,7 @@
     <!-- Error shown under the code field when the service rejected the code -->
     <string name="TwoFactorVerifyScreen__incorrect_code">Código incorrecto. Introduce ahora el código de tu aplicación de autenticación.</string>
     <!-- Error shown when the service could not be reached -->
-    <string name="TwoFactorVerifyScreen__couldnt_reach_signal">No se ha podido conectar con Signal. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="TwoFactorVerifyScreen__couldnt_reach_signal">No se ha podido establecer la conexión con Signal. Comprueba tu red e inténtalo de nuevo.</string>
     <!-- Dialog shown when verifying with a passkey failed -->
     <string name="TwoFactorVerifyScreen__something_went_wrong_with_your_passkey">Se ha producido un error con tu clave de acceso. Inténtalo de nuevo o elige otro método.</string>
 

@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Скрити</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Скритите контакти няма да се появяват във вашия списък с контакти или при търсене. Ще получите заявка за съобщение от скритите контакти, ако те ви изпратят съобщение.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Добавяне на контакт</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">Няма скрити контакти</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Избиране на контакт</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Търсене</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">Скриване на %1$s?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Този човек няма да се появява във вашия списък с контакти и при търсене. Ако ви изпрати съобщение в бъдеще, ще получите заявка за съобщение. Можете да управлявате кои хора сте скрили от настройките.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Скриване</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s е скрит/а</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">Разкриване на %1$s?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Този човек ще се появява във вашия списък с контакти и при търсене.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Разкриване</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s вече не е скрит/а</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->

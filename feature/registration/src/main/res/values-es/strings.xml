@@ -108,7 +108,7 @@
     <!-- Toast shown when the user enters an incorrect verification code -->
     <string name="VerificationCodeScreen__incorrect_code">Clave incorrecta</string>
     <!-- Snackbar shown when there is a network error -->
-    <string name="VerificationCodeScreen__network_error">No se ha podido conectar con el servicio. Comprueba la conexión de red e inténtalo de nuevo.</string>
+    <string name="VerificationCodeScreen__network_error">No se ha podido establecer la conexión. Comprueba tu red e inténtalo de nuevo.</string>
     <!-- Snackbar shown when rate limited. Placeholder is the retry duration -->
     <string name="VerificationCodeScreen__too_many_attempts_try_again_in_s">Demasiados intentos. Vuelve a intentarlo en %1$s.</string>
     <!-- Snackbar shown when rate limited without a specific retry duration -->
@@ -556,7 +556,7 @@
     <string name="DeviceTransferSetup__turn_on_wifi">Activar Wi-Fi</string>
     <string name="DeviceTransferSetup__wifi_direct_unavailable">¡Vaya! Parece que tu dispositivo no es compatible con Wi-Fi Direct.</string>
     <string name="DeviceTransferSetup__restore_a_backup">Restaurar copia de seguridad</string>
-    <string name="DeviceTransferSetup__unexpected_error_connecting">No se ha podido conectar con tu dispositivo anterior.</string>
+    <string name="DeviceTransferSetup__unexpected_error_connecting">No se ha podido establecer la conexión con tu dispositivo anterior.</string>
     <string name="DeviceTransferSetup__retry">Reintentar</string>
     <string name="DeviceTransferSetup__unable_to_discover_old_device">No se puede encontrar tu dispositivo anterior</string>
     <string name="DeviceTransferSetup__troubleshooting_tips">• Asegúrate de haber concedido los permisos de ubicación.\n• Comprueba que el Wi-Fi está activado y que no hay grupos de Wi-Fi Direct guardados.\n• Desactiva y vuelve a activar la conexión Wi-Fi en ambos dispositivos.\n• Asegúrate de que ambos dispositivos estén en modo de transferencia.</string>

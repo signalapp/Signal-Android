@@ -121,9 +121,9 @@
     <!-- Title of the dialog shown when the account already has as many authenticator apps as it\'s allowed -->
     <string name="AccountSettingsFragment__cant_add_authenticator_app">Authenticatie-app kan niet worden toegevoegd</string>
     <!-- Body of the dialog shown when the account already has as many authenticator apps as it\'s allowed -->
-    <string name="AccountSettingsFragment__you_cant_add_more_than_d">Je kunt niet meer dan %1$d authenticatie-apps toevoegen. Probeer eerst een app te verwijderen.</string>
+    <string name="AccountSettingsFragment__you_cant_add_more_than_d">Je kunt niet meer dan %1$d authenticatie-apps toevoegen. Verwijder er eerst een en probeer het opnieuw.</string>
     <!-- Body of the dialog shown when the account has room for another authenticator app but already has as many two-factor methods of all kinds as it\'s allowed -->
-    <string name="AccountSettingsFragment__you_cant_add_more_than_d_two_factor_methods">Je kunt niet meer dan %1$d authenticatiemethodes toevoegen. Probeer er een te verwijderen.</string>
+    <string name="AccountSettingsFragment__you_cant_add_more_than_d_two_factor_methods">Je kunt niet meer dan %1$d authenticatiemethodes toevoegen. Verwijder er eerst een en probeer het opnieuw.</string>
     <!-- Shown in place of the list when we couldn\'t work out which second factors are on the account -->
     <string name="AccountSettingsFragment__couldnt_load_your_two_factor_methods">Je authenticatiemethodes konden niet worden geladen. Controleer je internetverbinding en probeer het opnieuw.</string>
     <!-- Toast shown after an authenticator app has been removed -->
@@ -203,7 +203,7 @@
     <!-- Toast shown when there is no app installed that can handle the authenticator setup link -->
     <string name="TotpSetupScreen__no_authenticator_app_found">Geen authenticatie-app gevonden</string>
     <!-- Dialog message shown when the account already has as many authenticator apps as it\'s allowed -->
-    <string name="TotpSetupScreen__you_cant_add_more_than_d">Je kunt niet meer dan %1$d authenticatie-apps toevoegen. Probeer eerst een app te verwijderen.</string>
+    <string name="TotpSetupScreen__you_cant_add_more_than_d">Je kunt niet meer dan %1$d authenticatie-apps toevoegen. Verwijder er eerst een en probeer het opnieuw.</string>
     <!-- Dialog message shown when we couldn\'t reach the service to start setting up an authenticator app -->
     <string name="TotpSetupScreen__couldnt_reach_signal">Kan geen verbinding maken met Signal. Controleer je internetverbinding en probeer het opnieuw.</string>
     <!-- Header of the third step of authenticator app setup -->
@@ -231,7 +231,7 @@
     <!-- Title of the dialog shown when the account already has as many two-factor methods as it\'s allowed -->
     <string name="PasskeySetupScreen__cant_add_passkey">Kan passkey niet toevoegen</string>
     <!-- Body of the dialog shown when the account already has as many two-factor methods as it\'s allowed. %1$d is the limit. -->
-    <string name="PasskeySetupScreen__you_cant_add_more_than_d_two_factor_methods">Je kunt niet meer dan %1$d authenticatiemethodes toevoegen. Probeer er een te verwijderen.</string>
+    <string name="PasskeySetupScreen__you_cant_add_more_than_d_two_factor_methods">Je kunt niet meer dan %1$d authenticatiemethodes toevoegen. Verwijder er eerst een en probeer het opnieuw.</string>
 
     <!-- TotpCodeEntryScreen -->
     <!-- Title of the screen where the user enters the code from their authenticator app -->
@@ -703,33 +703,33 @@
 
     <!-- HiddenContactsScreen -->
     <!-- Title of the screen listing the contacts the user has hidden -->
-    <string name="HiddenContactsScreen__hidden">Hidden</string>
+    <string name="HiddenContactsScreen__hidden">Verborgen</string>
     <!-- Explanation at the top of the hidden contacts screen -->
-    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Hidden contacts won\'t show up in your contact list or search. You\'ll receive a message request from hidden contacts if they message you.</string>
+    <string name="HiddenContactsScreen__hidden_contacts_wont_show_up">Verborgen contacten worden niet weergegeven in je contactenlijst of zoekresultaten. Je ontvangt een gespreksverzoek als een verborgen contact je een bericht stuurt.</string>
     <!-- Row at the top of the hidden contacts list that lets the user pick another contact to hide -->
-    <string name="HiddenContactsScreen__add_a_contact">Add a contact</string>
+    <string name="HiddenContactsScreen__add_a_contact">Contact toevoegen</string>
     <!-- Shown in the middle of the hidden contacts screen when the user hasn\'t hidden anyone -->
-    <string name="HiddenContactsScreen__no_hidden_contacts_title">No Hidden Contacts</string>
+    <string name="HiddenContactsScreen__no_hidden_contacts_title">Geen verborgen contacten</string>
     <!-- Title of the screen where the user picks a contact to hide -->
-    <string name="HiddenContactsScreen__select_contact">Select contact</string>
+    <string name="HiddenContactsScreen__select_contact">Kies contact</string>
     <!-- Hint in the search field above the list of contacts the user can pick to hide -->
-    <string name="HiddenContactsScreen__search">Search</string>
+    <string name="HiddenContactsScreen__search">Zoeken</string>
     <!-- Dialog title asking whether to hide a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__hide_s">Hide %1$s?</string>
+    <string name="HiddenContactsScreen__hide_s">%1$s verbergen?</string>
     <!-- Dialog body explaining what hiding a contact does -->
-    <string name="HiddenContactsScreen__hide_body">This person won\'t appear in your contact list and search. If they message you in the future, you\'ll receive a message request. You can manage people you\'ve hidden in settings.</string>
+    <string name="HiddenContactsScreen__hide_body">Deze persoon wordt niet weergegeven in je contactenlijst en zoekresultaten. Als deze persoon je in de toekomst een bericht stuurt, ontvang je een gespreksverzoek. Je kunt verborgen personen beheren via de instellingen.</string>
     <!-- Dialog button that hides a contact -->
-    <string name="HiddenContactsScreen__hide">Hide</string>
+    <string name="HiddenContactsScreen__hide">Verbergen</string>
     <!-- Snackbar shown after hiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s has been hidden</string>
+    <string name="HiddenContactsScreen__s_has_been_hidden">%1$s is verborgen</string>
     <!-- Dialog title asking whether to unhide a contact. Placeholder is the contact\'s name. -->
     <string name="HiddenContactsScreen__unhide_s">%1$s niet langer verbergen?</string>
     <!-- Dialog body explaining what unhiding a contact does -->
-    <string name="HiddenContactsScreen__this_person_will_appear">This person will appear in your contact list and search.</string>
+    <string name="HiddenContactsScreen__this_person_will_appear">Deze persoon wordt weergegeven in je contactenlijst en zoekresultaten.</string>
     <!-- Dialog button that unhides a contact -->
     <string name="HiddenContactsScreen__unhide">Niet verbergen</string>
     <!-- Snackbar shown after unhiding a contact. Placeholder is the contact\'s name. -->
-    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s has been unhidden</string>
+    <string name="HiddenContactsScreen__s_has_been_unhidden">%1$s is niet langer verborgen</string>
 
     <!-- AppSettingsScreen -->
     <!-- String alerting user that backup storage limit has been reached -->

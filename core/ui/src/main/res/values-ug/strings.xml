@@ -110,5 +110,5 @@
 
     <!-- Banners -->
     <!-- Button label that dismisses an in-app banner without taking its suggested action -->
-    <string name="Banners__not_now">Not now</string>
+    <string name="Banners__not_now">ھازىر ئەمەس</string>
 </resources>
