@@ -606,8 +606,8 @@ class FastJobStorage(private val jobDatabase: JobDatabase) : JobStorage {
       return true
     }
 
-    val initialDelaySatisfied = this.createTime + this.initialDelay < currentTime
-    val backoffSatisfied = this.lastRunAttemptTime + this.nextBackoffInterval < currentTime
+    val initialDelaySatisfied = this.createTime + this.initialDelay <= currentTime
+    val backoffSatisfied = this.lastRunAttemptTime + this.nextBackoffInterval <= currentTime
 
     return initialDelaySatisfied && backoffSatisfied
   }
