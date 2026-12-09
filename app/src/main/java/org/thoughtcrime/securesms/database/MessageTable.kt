@@ -339,6 +339,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     private const val INDEX_RATE_LIMITED = "message_rate_limited_index"
     private const val INDEX_SCHEDULED_NON_STORY = "message_scheduled_non_story_index"
     private const val INDEX_MESSAGE_PINNED_UNTIL = "message_pinned_until_index"
+    private const val INDEX_QUOTE_ID_QUOTE_AUTHOR_SCHEDULED_DATE_LATEST_REVISION_ID = "message_quote_id_quote_author_scheduled_date_latest_revision_id_index"
 
     @JvmField
     val CREATE_INDEXS = arrayOf(
@@ -350,7 +351,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       "CREATE INDEX IF NOT EXISTS $INDEX_STORY_TYPE ON $TABLE_NAME ($STORY_TYPE);",
       "CREATE INDEX IF NOT EXISTS message_parent_story_id_index ON $TABLE_NAME ($PARENT_STORY_ID);",
       "CREATE INDEX IF NOT EXISTS $INDEX_THREAD_STORY_SCHEDULED_DATE_LATEST_REVISION_ID ON $TABLE_NAME ($THREAD_ID, $DATE_RECEIVED, $STORY_TYPE, $PARENT_STORY_ID, $SCHEDULED_DATE, $LATEST_REVISION_ID, $VIEW_ONCE, $FROM_RECIPIENT_ID);",
-      "CREATE INDEX IF NOT EXISTS message_quote_id_quote_author_scheduled_date_latest_revision_id_index ON $TABLE_NAME ($QUOTE_ID, $QUOTE_AUTHOR, $SCHEDULED_DATE, $LATEST_REVISION_ID);",
+      "CREATE INDEX IF NOT EXISTS $INDEX_QUOTE_ID_QUOTE_AUTHOR_SCHEDULED_DATE_LATEST_REVISION_ID ON $TABLE_NAME ($QUOTE_ID, $QUOTE_AUTHOR, $SCHEDULED_DATE, $LATEST_REVISION_ID);",
       "CREATE INDEX IF NOT EXISTS message_exported_index ON $TABLE_NAME ($EXPORTED);",
       "CREATE INDEX IF NOT EXISTS message_id_type_payment_transactions_index ON $TABLE_NAME ($ID,$TYPE) WHERE $TYPE & ${MessageTypes.SPECIAL_TYPE_PAYMENTS_NOTIFICATION} != 0;",
       "CREATE INDEX IF NOT EXISTS message_original_message_id_index ON $TABLE_NAME ($ORIGINAL_MESSAGE_ID);",
@@ -5371,8 +5372,8 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
    */
   fun isQuoted(messageRecord: MessageRecord): Boolean {
     return readableDatabase
-      .exists(TABLE_NAME).where(
-        "$QUOTE_ID = ? AND $QUOTE_AUTHOR = ? AND ${quoteGroupMatchesThread(messageRecord.threadId)} AND $SCHEDULED_DATE = ? AND $ID NOT IN (SELECT $ORIGINAL_MESSAGE_ID FROM $TABLE_NAME)",
+      .exists("$TABLE_NAME INDEXED BY $INDEX_QUOTE_ID_QUOTE_AUTHOR_SCHEDULED_DATE_LATEST_REVISION_ID").where(
+        "$QUOTE_ID = ? AND $QUOTE_AUTHOR = ? AND ${quoteGroupMatchesThread(messageRecord.threadId)} AND $SCHEDULED_DATE = ? AND $LATEST_REVISION_ID IS NULL",
         messageRecord.dateSent,
         messageRecord.fromRecipient.id,
         -1
@@ -5384,6 +5385,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
    * Given a collection of MessageRecords, this will return a set of the IDs of the records that have been quoted by another message in the same chat, or by a
    * private reply that names their chat.
    * Does an efficient bulk lookup that makes it faster than [.isQuoted] for multiple records.
+   * The quote lookup reads only columns in the quote index, and private reply groups are then read by message ID.
    */
   fun isQuoted(records: Collection<MessageRecord>): Set<Long> {
     if (records.isEmpty()) {
@@ -5408,35 +5410,52 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       return emptySet()
     }
 
-    val quotedIds: MutableSet<Long> = mutableSetOf()
-
     val pastRevisionMessageIds = records.mapNotNull { it.originalMessageId?.id }.toSet()
 
     val quoteIdQuery = SqlUtil.buildFastCollectionQuery(QUOTE_ID, timestamps)
-    val threadRecipientIds: Map<Long, RecipientId?> = records.map { it.threadId }.distinct().associateWith { threads.getRecipientIdForThreadId(it) }
 
-    readableDatabase
-      .select(ID, QUOTE_ID, QUOTE_AUTHOR, QUOTE_GROUP_RECIPIENT_ID)
-      .from(TABLE_NAME)
-      .where("${quoteIdQuery.where} AND $QUOTE_AUTHOR > 0 AND $SCHEDULED_DATE = -1", quoteIdQuery.whereArgs)
-      .run()
-      .forEach { cursor ->
-        val messageId = cursor.requireLong(ID)
-        if (messageId !in pastRevisionMessageIds) {
+    val quotedRecordsByQuotingId: Map<Long, MessageRecord> = buildMap {
+      readableDatabase
+        .select(ID, QUOTE_ID, QUOTE_AUTHOR)
+        .from("$TABLE_NAME INDEXED BY $INDEX_QUOTE_ID_QUOTE_AUTHOR_SCHEDULED_DATE_LATEST_REVISION_ID")
+        .where("${quoteIdQuery.where} AND $QUOTE_AUTHOR > 0 AND $SCHEDULED_DATE = -1", quoteIdQuery.whereArgs)
+        .run()
+        .forEach { cursor ->
+          val quotingId = cursor.requireLong(ID)
           val quoteLocator = QuoteDescriptor(
             timestamp = cursor.requireLong(QUOTE_ID),
             author = RecipientId.from(cursor.requireLong(QUOTE_AUTHOR))
           )
-          val quoteGroupRecipientId = cursor.requireLongOrNull(QUOTE_GROUP_RECIPIENT_ID)?.let { RecipientId.from(it) }
           val quotedRecord = byQuoteDescriptor[quoteLocator]
 
-          if (quotedRecord != null && (quoteGroupRecipientId == null || quoteGroupRecipientId == threadRecipientIds[quotedRecord.threadId])) {
-            quotedIds += quotedRecord.id
+          if (quotedRecord != null && quotingId !in pastRevisionMessageIds) {
+            put(quotingId, quotedRecord)
           }
         }
-      }
+    }
 
-    return quotedIds
+    val privateReplyGroupIds: Map<Long, RecipientId> = SqlUtil.buildCollectionQuery(ID, quotedRecordsByQuotingId.keys).flatMap { query ->
+      readableDatabase
+        .select(ID, QUOTE_GROUP_RECIPIENT_ID)
+        .from(TABLE_NAME)
+        .where("${query.where} AND $QUOTE_GROUP_RECIPIENT_ID NOT NULL", query.whereArgs)
+        .run()
+        .readToList { cursor -> cursor.requireLong(ID) to RecipientId.from(cursor.requireLong(QUOTE_GROUP_RECIPIENT_ID)) }
+    }.toMap()
+
+    val threadRecipientIds: Map<Long, RecipientId?> = quotedRecordsByQuotingId
+      .filterKeys { it in privateReplyGroupIds }
+      .values
+      .mapTo(mutableSetOf()) { it.threadId }
+      .associateWith { threads.getRecipientIdForThreadId(it) }
+
+    return quotedRecordsByQuotingId
+      .filter { (quotingId, quotedRecord) ->
+        val groupId = privateReplyGroupIds[quotingId]
+        groupId == null || groupId == threadRecipientIds[quotedRecord.threadId]
+      }
+      .values
+      .mapTo(mutableSetOf()) { it.id }
   }
 
   fun getRootOfQuoteChain(id: MessageId): MessageId {
@@ -5469,7 +5488,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val order = "$DATE_RECEIVED DESC"
 
     val records: MutableList<MessageRecord> = ArrayList()
-    MmsReader(readableDatabase.query(TABLE_NAME, MMS_PROJECTION, query, null, null, null, order)).use { reader ->
+    MmsReader(readableDatabase.query("$TABLE_NAME INDEXED BY $INDEX_QUOTE_ID_QUOTE_AUTHOR_SCHEDULED_DATE_LATEST_REVISION_ID", MMS_PROJECTION, query, null, null, null, order)).use { reader ->
       for (record in reader) {
         records += record
         if ((record as? MmsMessageRecord)?.quote?.groupRecipientId == null) {

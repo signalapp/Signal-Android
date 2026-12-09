@@ -10,6 +10,8 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +66,15 @@ class MessageTableTest_quotedByPrivateReply {
     insertPrivateReply()
 
     assertThat(SignalDatabase.messages.isQuoted(listOf(groupMessage))).isEqualTo(setOf(groupMessage.id))
+    assertThat(SignalDatabase.messages.isQuoted(groupMessage)).isTrue()
+  }
+
+  @Test
+  fun groupReplyMarksTheGroupMessageAsQuoted() {
+    insertGroupReply()
+
+    assertThat(SignalDatabase.messages.isQuoted(listOf(groupMessage))).isEqualTo(setOf(groupMessage.id))
+    assertThat(SignalDatabase.messages.isQuoted(groupMessage)).isTrue()
   }
 
   @Test
@@ -79,6 +90,7 @@ class MessageTableTest_quotedByPrivateReply {
     insertPrivateReply(groupRecipientId = otherGroup.recipientId)
 
     assertThat(SignalDatabase.messages.isQuoted(listOf(groupMessage))).isEmpty()
+    assertThat(SignalDatabase.messages.isQuoted(groupMessage)).isFalse()
     assertThat(SignalDatabase.messages.getAllMessagesThatQuote(MessageId(groupMessage.id))).isEmpty()
   }
 
