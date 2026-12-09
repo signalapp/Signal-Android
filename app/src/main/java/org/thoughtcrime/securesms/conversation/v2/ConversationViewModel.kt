@@ -162,6 +162,9 @@ class ConversationViewModel(
 
   val pagingController = ProxyPagingController<ConversationElementKey>()
 
+  /** Set once the thread has scrolled to its start position, so a recreated view restores its scroll state instead. */
+  var hasAppliedStartPosition = false
+
   val groupMemberServiceIds: Observable<List<ServiceId>> = recipientRepository
     .groupRecord
     .filter { it.isPresent && it.get().hasV2GroupProperties }
