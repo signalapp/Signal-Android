@@ -81,7 +81,8 @@ import org.signal.camera.hud.MultiCaptureMode
 import org.signal.camera.hud.StandardCameraHud
 import org.signal.camera.hud.StandardCameraHudEvents
 import org.signal.camera.hud.StringResources
-import org.signal.camera.rememberDeviceRotation
+import org.signal.camera.rememberCameraRotation
+import org.signal.camera.rememberWindowRotation
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.WindowBreakpoint
 import org.signal.core.ui.compose.AllNightPreviews
@@ -534,14 +535,17 @@ fun CameraXScreen(
   val videoFileDescriptor = remember { VideoFileDescriptor(context) }
 
   val cameraViewModel: CameraScreenViewModel = viewModel()
-  val cameraState by cameraViewModel.state
 
-  // Single rotation source; the view model decides card/preview/icon behavior from it.
   val breakpoint = rememberWindowBreakpoint()
+  val cameraRotation = rememberCameraRotation()
   val isSmallScreen = breakpoint is WindowBreakpoint.Small
-  val deviceRotation = rememberDeviceRotation()
-  LaunchedEffect(deviceRotation, isSmallScreen) {
-    cameraViewModel.onEvent(CameraScreenEvents.SetDeviceRotation(deviceRotation, isSmallScreen))
+
+  // Applied here as well as sent to the view model, which only hears of it after this frame.
+  val isInMultiWindow = cameraRotation.isInMultiWindow && implementationMode == ImplementationMode.EMBEDDED
+  val cameraState = cameraViewModel.state.value.withDeviceRotation(cameraRotation.device, isSmallScreen, cameraRotation.window, isInMultiWindow)
+  val viewRotation = if (implementationMode == ImplementationMode.EMBEDDED) rememberWindowRotation() else null
+  LaunchedEffect(cameraRotation, isSmallScreen, isInMultiWindow, viewRotation) {
+    cameraViewModel.onEvent(CameraScreenEvents.SetDeviceRotation(cameraRotation.device, isSmallScreen, cameraRotation.window, isInMultiWindow, viewRotation))
   }
 
   val cameraDisplay = CameraDisplay.rememberCameraDisplay(cameraState.isLandscape)
@@ -565,7 +569,7 @@ fun CameraXScreen(
   }
 
   LaunchedEffect(cameraViewModel) {
-    snapshotFlow { cameraState.lensFacing }
+    snapshotFlow { cameraViewModel.state.value.lensFacing }
       .collect { lensFacing ->
         MediaSendDependencies.mediaSendRepository.isCameraFacingFront = lensFacing == CameraSelector.LENS_FACING_FRONT
       }
@@ -578,7 +582,7 @@ fun CameraXScreen(
   }
 
   LaunchedEffect(cameraViewModel) {
-    snapshotFlow { cameraState.isRecording }
+    snapshotFlow { cameraViewModel.state.value.isRecording }
       .collect { isRecording -> onEvent(CameraXScreenEvents.RecordingStateChanged(isRecording)) }
   }
 
@@ -653,7 +657,7 @@ fun CameraXScreen(
     val hudBottomPaddingInsideViewport = maxOf(0.dp, hudBottomMargin - totalBottomOffset)
 
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-    val isPortraitPhone = breakpoint is WindowBreakpoint.Small && isPortrait
+    val isPortraitPhone = isSmallScreen && (isPortrait || isInMultiWindow)
 
     val controls: @Composable () -> Unit = {
       AnimatedVisibility(

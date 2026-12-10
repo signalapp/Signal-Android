@@ -19,18 +19,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import org.signal.camera.CameraDisplay
+import org.signal.camera.rememberScreenRotationDegrees
 import org.signal.core.ui.compose.NightPreview
 import org.signal.core.ui.compose.Previews
 import org.signal.core.ui.compose.endFadingEdge
+import org.signal.core.ui.compose.rememberTurnedConfiguration
+import org.signal.core.ui.compose.rotateLayout
 import org.signal.mediasend.MediaSendFlowActivityContract
 import org.signal.mediasend.MediaSendRoute
 import org.signal.mediasend.screens.edit.rememberPreviewMedia
@@ -70,22 +75,27 @@ internal fun MediaCaptureScreen(
   onEvent: (MediaCaptureScreenEvents) -> Unit,
   textStoryEditorSlot: @Composable () -> Unit
 ) {
+  val screenRotationDegrees = if (state.selectedCaptureScreen is MediaSendRoute.Capture.TextStory) 0 else rememberScreenRotationDegrees()
+
   Box(
     modifier = Modifier
       .fillMaxSize()
       .background(color = Color.Black)
       .testTag(TestTags.MEDIA_CAPTURE_SCREEN)
+      .rotateLayout(screenRotationDegrees)
   ) {
-    Crossfade(
-      targetState = state.selectedCaptureScreen
-    ) { captureScreen ->
-      when (captureScreen) {
-        is MediaSendRoute.Capture.TextStory -> textStoryEditorSlot()
-        else -> {
-          MediaCameraCaptureScreen(
-            state = state,
-            onEvent = onEvent
-          )
+    CompositionLocalProvider(LocalConfiguration provides rememberTurnedConfiguration(screenRotationDegrees)) {
+      Crossfade(
+        targetState = state.selectedCaptureScreen
+      ) { captureScreen ->
+        when (captureScreen) {
+          is MediaSendRoute.Capture.TextStory -> textStoryEditorSlot()
+          else -> {
+            MediaCameraCaptureScreen(
+              state = state,
+              onEvent = onEvent
+            )
+          }
         }
       }
     }

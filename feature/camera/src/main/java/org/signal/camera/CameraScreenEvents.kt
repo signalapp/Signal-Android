@@ -15,11 +15,22 @@ sealed interface CameraScreenEvents {
     val surfaceProvider: Preview.SurfaceProvider,
     val context: Context,
     val captureMode: CameraCaptureMode = CameraCaptureMode.ImageAndVideoSimultaneous,
-    val enableQrScanning: Boolean = false
+    val enableQrScanning: Boolean = false,
+    /** Turn the viewfinder on rotation instead of rebinding the preview. Needs a viewfinder drawn through the view hierarchy. */
+    val counterRotatePreview: Boolean = false
   ) : CameraScreenEvents
 
-  /** Device rotation changed; drives capture + Small-screen icon rotation, and the card/preview when not small. */
-  data class SetDeviceRotation(val rotation: Int, val isSmallScreen: Boolean) : CameraScreenEvents
+  /**
+   * [rotation] drives capture + Small-screen icon rotation; the card/preview follow [windowRotation] when not small.
+   * [viewRotation] is what the viewfinder's view reports, which a counter rotated preview has to be bound for.
+   */
+  data class SetDeviceRotation(
+    val rotation: Int,
+    val isSmallScreen: Boolean,
+    val windowRotation: Int = rotation,
+    val isInMultiWindow: Boolean = false,
+    val viewRotation: Int? = null
+  ) : CameraScreenEvents
 
   /** Focuses the camera on a point. */
   data class TapToFocus(

@@ -1,6 +1,8 @@
 package org.signal.camera
 
+import android.content.res.Configuration
 import android.os.Build
+import android.view.Surface
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,15 +40,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.signal.core.ui.compose.AllNightPreviews
 import org.signal.core.ui.compose.KeepScreenOnEffect
 import org.signal.core.ui.compose.Previews
+import org.signal.core.ui.compose.rotateLayout
+import org.signal.core.ui.compose.turnedLayoutPoint
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.camera.core.Preview as CameraPreview
 
@@ -96,15 +105,19 @@ fun CameraScreen(
   val resolvedImplementationMode = if (Build.VERSION.SDK_INT <= 24) ImplementationMode.EMBEDDED else implementationMode
 
   var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
+  var hasCameraTransform by remember { mutableStateOf(true) }
 
   KeepScreenOnEffect(enabled = state.isRecording)
 
-  // Bind once; a screen rotation rebuilds just the preview (below), not the whole camera.
+  // Bind once; a screen rotation never rebinds the whole camera.
   LaunchedEffect(lifecycleOwner, state.lensFacing) {
     val cameraProvider = ProcessCameraProvider.getInstance(context).get()
 
     val surfaceProvider = CameraPreview.SurfaceProvider { request ->
-      surfaceRequest = request
+      request.setTransformationInfoListener(ContextCompat.getMainExecutor(context)) { transformationInfo ->
+        hasCameraTransform = transformationInfo.hasCameraTransform()
+        surfaceRequest = request
+      }
     }
 
     emitter(
@@ -114,7 +127,8 @@ fun CameraScreen(
         surfaceProvider = surfaceProvider,
         context = context,
         captureMode = captureMode,
-        enableQrScanning = enableQrScanning
+        enableQrScanning = enableQrScanning,
+        counterRotatePreview = implementationMode == ImplementationMode.EMBEDDED
       )
     )
   }
@@ -139,6 +153,18 @@ fun CameraScreen(
     Box(
       modifier = viewfinderBoxModifier
     ) {
+      // The viewfinder only re-reads its view's rotation on a configuration change, so it gets a new one per display change.
+      val configuration = LocalConfiguration.current
+      val view = LocalView.current
+      val displayChanges = rememberDisplayChanges()
+      val viewRotation = remember(view, configuration, displayChanges) { view.display?.rotation ?: Surface.ROTATION_0 }
+      val boundRotation = state.counterRotatedPreviewRotation.takeIf { resolvedImplementationMode == ImplementationMode.EMBEDDED }
+      val viewfinderConfiguration = remember(configuration, displayChanges, boundRotation != null) {
+        if (boundRotation != null) Configuration(configuration) else configuration
+      }
+      val viewfinderTurnDegrees = boundRotation?.let { viewfinderTurnDegrees(viewRotation, it, hasCameraTransform) } ?: 0
+      val previewRotationDegrees = (state.previewCounterRotationDegrees + viewfinderTurnDegrees).mod(360)
+      val isPreviewStretched = viewfinderTurnDegrees % 180 != 0
       val cornerShape = if (roundCorners) RoundedCornerShape(16.dp) else RoundedCornerShape(0.dp)
 
       if (isInPreview) {
@@ -155,45 +181,50 @@ fun CameraScreen(
         val coordinateTransformer = remember { MutableCoordinateTransformer() }
         val currentSurfaceRequest = surfaceRequest!!
 
-        CameraXViewfinder(
-          implementationMode = resolvedImplementationMode,
-          surfaceRequest = currentSurfaceRequest,
-          coordinateTransformer = coordinateTransformer,
-          contentScale = if (fillViewport) ContentScale.Crop else ContentScale.Fit,
-          modifier = Modifier
-            .fillMaxSize()
-            .clip(cornerShape)
-            .pointerInput(Unit) {
-              detectTapGestures(
-                onDoubleTap = {
-                  emitter(CameraScreenEvents.SwitchCamera(context))
-                },
-                onTap = { offset ->
-                  val surfaceCoords = with(coordinateTransformer) { offset.transform() }
-                  emitter(
-                    CameraScreenEvents.TapToFocus(
-                      viewX = offset.x,
-                      viewY = offset.y,
-                      surfaceX = surfaceCoords.x,
-                      surfaceY = surfaceCoords.y,
-                      surfaceWidth = currentSurfaceRequest.resolution.width.toFloat(),
-                      surfaceHeight = currentSurfaceRequest.resolution.height.toFloat()
+        CompositionLocalProvider(LocalConfiguration provides viewfinderConfiguration) {
+          CameraXViewfinder(
+            implementationMode = resolvedImplementationMode,
+            surfaceRequest = currentSurfaceRequest,
+            coordinateTransformer = coordinateTransformer,
+            contentScale = if (fillViewport) ContentScale.Crop else ContentScale.Fit,
+            modifier = Modifier
+              .clip(cornerShape)
+              .rotateLayout(previewRotationDegrees, isStretched = isPreviewStretched)
+              .fillMaxSize()
+              .pointerInput(viewfinderTurnDegrees) {
+                detectTapGestures(
+                  onDoubleTap = {
+                    emitter(CameraScreenEvents.SwitchCamera(context))
+                  },
+                  onTap = { offset ->
+                    val surfaceCoords = with(coordinateTransformer) { unturnedTap(offset, size, viewfinderTurnDegrees).transform() }
+                    emitter(
+                      CameraScreenEvents.TapToFocus(
+                        viewX = offset.x,
+                        viewY = offset.y,
+                        surfaceX = surfaceCoords.x,
+                        surfaceY = surfaceCoords.y,
+                        surfaceWidth = currentSurfaceRequest.resolution.width.toFloat(),
+                        surfaceHeight = currentSurfaceRequest.resolution.height.toFloat()
+                      )
                     )
-                  )
-                }
-              )
-            }
-            .pointerInput(Unit) {
-              detectTransformGestures { _, _, zoom, _ ->
-                emitter(CameraScreenEvents.PinchZoom(zoom))
+                  }
+                )
               }
-            }
-        )
+              .pointerInput(Unit) {
+                detectTransformGestures { _, _, zoom, _ ->
+                  emitter(CameraScreenEvents.PinchZoom(zoom))
+                }
+              }
+          )
+        }
       }
 
       if (state.showFocusIndicator && state.focusPoint != null) {
         FocusIndicator(
           focusPoint = state.focusPoint,
+          turnDegrees = previewRotationDegrees,
+          isStretched = isPreviewStretched,
           modifier = Modifier.fillMaxSize()
         )
       }
@@ -207,9 +238,29 @@ fun CameraScreen(
   }
 }
 
+/** Where a tap on content the viewfinder has since turned by [turnDegrees] clockwise fell before it was turned. */
+internal fun unturnedTap(offset: Offset, size: IntSize, turnDegrees: Int): Offset {
+  if (turnDegrees == 0 || size.width == 0 || size.height == 0) {
+    return offset
+  }
+
+  val x = offset.x / size.width * 2 - 1
+  val y = offset.y / size.height * 2 - 1
+  val (unturnedX, unturnedY) = when (turnDegrees) {
+    90 -> -y to x
+    180 -> -x to -y
+    270 -> y to -x
+    else -> x to y
+  }
+
+  return Offset((unturnedX + 1) / 2 * size.width, (unturnedY + 1) / 2 * size.height)
+}
+
 @Composable
 private fun FocusIndicator(
   focusPoint: Offset,
+  turnDegrees: Int,
+  isStretched: Boolean,
   modifier: Modifier = Modifier
 ) {
   val scale = remember { Animatable(1.5f) }
@@ -248,7 +299,7 @@ private fun FocusIndicator(
         drawCircle(
           color = Color.White.copy(alpha = alpha.value),
           radius = radius,
-          center = focusPoint,
+          center = turnedLayoutPoint(focusPoint, size, turnDegrees, isStretched),
           style = Stroke(width = 2.dp.toPx())
         )
       }
