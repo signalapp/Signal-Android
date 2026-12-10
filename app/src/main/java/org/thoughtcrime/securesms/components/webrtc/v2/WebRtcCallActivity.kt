@@ -239,7 +239,9 @@ class WebRtcCallActivity : BaseActivity(), SafetyNumberChangeDialog.Callback, Re
     if (!hasCameraPermission() && !hasAudioPermission()) {
       askCameraAudioPermissions {
         callScreen.setMicEnabled(viewModel.microphoneEnabled.value)
-        handleSetMuteVideo(false)
+        if (viewModel.callParticipantsStateSnapshot.callState.isPreJoinOrNetworkUnavailable) {
+          handleSetMuteVideo(false)
+        }
       }
     } else if (!hasAudioPermission()) {
       askAudioPermissions {

@@ -6,7 +6,6 @@
 package org.thoughtcrime.securesms.components.webrtc.v2
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -23,14 +22,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import org.signal.core.ui.compose.NightPreview
 import org.signal.core.ui.compose.SignalPreviewWrapper
 import org.signal.core.ui.compose.Tooltips
@@ -49,7 +49,7 @@ import org.signal.core.ui.R as CoreUiR
  * Renders the button strip / start call button in the call screen
  * bottom sheet.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalPermissionsApi::class)
 @Composable
 fun CallControls(
   displayVideoTooltip: Boolean,
@@ -83,7 +83,7 @@ fun CallControls(
         )
       }
 
-      val hasCameraPermission = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+      val hasCameraPermission = rememberPermissionState(Manifest.permission.CAMERA).status.isGranted
       if (callControlsState.displayVideoToggle && !callControlsState.isLocalScreenSharing) {
         Tooltips.Popup(
           isTooltipVisible = displayVideoTooltip,
@@ -101,7 +101,7 @@ fun CallControls(
         }
       }
 
-      val hasRecordAudioPermission = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+      val hasRecordAudioPermission = rememberPermissionState(Manifest.permission.RECORD_AUDIO).status.isGranted
       if (callControlsState.displayMicToggle) {
         ToggleMicButton(
           isMicEnabled = callControlsState.isMicEnabled && hasRecordAudioPermission,
