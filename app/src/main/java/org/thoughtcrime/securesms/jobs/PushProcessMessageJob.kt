@@ -165,7 +165,11 @@ class PushProcessMessageJob private constructor(
         batchCache.groupQueueEmptyCache.remove(queueName)
         PushProcessMessageJob(builder.build(), result.envelope.newBuilder().content(null).build(), result.content, result.metadata, result.serverDeliveredTimestamp)
       } else {
-        messageProcessor.process(result.envelope, result.content, result.metadata, result.serverDeliveredTimestamp, localMetric = localReceiveMetric, batchCache = batchCache)
+        try {
+          messageProcessor.process(result.envelope, result.content, result.metadata, result.serverDeliveredTimestamp, localMetric = localReceiveMetric, batchCache = batchCache)
+        } catch (e: Exception) {
+          throw MessageProcessingException(e)
+        }
         null
       }
     }
@@ -181,4 +185,9 @@ class PushProcessMessageJob private constructor(
       return queueEmpty
     }
   }
+
+  /**
+   * Thrown when processing a message inline fails. The caller decides whether to crash or drop the message.
+   */
+  class MessageProcessingException(cause: Exception) : RuntimeException(cause)
 }
