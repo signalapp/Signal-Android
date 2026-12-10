@@ -37,6 +37,8 @@ class AudioHash private constructor(
         AudioHash(hash, AudioWaveFormData.ADAPTER.decode(Base64.decode(hash)))
       } catch (e: IOException) {
         null
+      } catch (e: IllegalArgumentException) {
+        null
       }
     }
 

@@ -379,7 +379,7 @@ object MessageDecryptor {
     }
 
     followUpOperations += FollowUpOperation {
-      val retryJob = buildSendRetryReceiptJob(envelope, protocolException, sender)
+      val retryJob = buildSendRetryReceiptJob(envelope, protocolException, sender) ?: return@FollowUpOperation null
 
       // Note: if the message is sealed sender, it's envelope type will be UNIDENTIFIED_SENDER. The only way we can currently check if the error is
       // prekey-related in that situation is using a string match.
@@ -547,7 +547,11 @@ object MessageDecryptor {
     return "[$timestamp] $senderString:${deviceId ?: 0} |"
   }
 
-  private fun buildSendRetryReceiptJob(envelope: Envelope, protocolException: ProtocolException, sender: Recipient): SendRetryReceiptJob {
+  /**
+   * Returns null if the original message is too malformed to build a [DecryptionErrorMessage] from, in which case the sender couldn't act on a retry
+   * receipt anyway.
+   */
+  private fun buildSendRetryReceiptJob(envelope: Envelope, protocolException: ProtocolException, sender: Recipient): SendRetryReceiptJob? {
     val originalContent: ByteArray
     val envelopeType: Int
 
@@ -559,7 +563,15 @@ object MessageDecryptor {
       envelopeType = envelope.type!!.value.toCiphertextMessageType()
     }
 
-    val decryptionErrorMessage: DecryptionErrorMessage = DecryptionErrorMessage.forOriginalMessage(originalContent, envelopeType, envelope.clientTimestamp!!, protocolException.senderDevice)
+    val decryptionErrorMessage: DecryptionErrorMessage = try {
+      DecryptionErrorMessage.forOriginalMessage(originalContent, envelopeType, envelope.clientTimestamp!!, protocolException.senderDevice)
+    } catch (e: Exception) {
+      Log.w(TAG, "${logPrefix(envelope, protocolException)} Unable to build a decryption error message from the original content. Skipping the retry receipt.", e, true)
+      return null
+    } catch (e: AssertionError) {
+      Log.w(TAG, "${logPrefix(envelope, protocolException)} Unable to build a decryption error message from the original content. Skipping the retry receipt.", e, true)
+      return null
+    }
     val groupId: GroupId? = protocolException.parseGroupId(envelope)
     return SendRetryReceiptJob(sender.id, Optional.ofNullable(groupId), decryptionErrorMessage)
   }

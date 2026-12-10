@@ -104,4 +104,10 @@ class AudioHashTest {
     assertThat(AudioHash.parseOrNull(null)).isNull()
     assertThat(AudioHash.parseOrNull("not base64!!")).isNull()
   }
+
+  @Test
+  fun `parseOrNull - input with an invalid base64 length`() {
+    assertThat(AudioHash.parseOrNull("a")).isNull()
+    assertThat(AudioHash.parseOrNull("abcde")).isNull()
+  }
 }

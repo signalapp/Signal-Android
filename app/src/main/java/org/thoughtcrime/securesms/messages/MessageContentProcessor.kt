@@ -168,7 +168,12 @@ open class MessageContentProcessor(private val context: Context) {
         }
 
         if (content.typingMessage!!.groupId != null) {
-          val groupId: GroupId = GroupId.push(content.typingMessage!!.groupId!!)
+          val groupId: GroupId? = GroupId.pushOrNull(content.typingMessage!!.groupId!!.toByteArray())
+          if (groupId == null) {
+            Log.w(TAG, "Ignoring typing indicator with an invalid group ID.")
+            return true
+          }
+
           val groupRecipient = Recipient.externalPossiblyMigratedGroup(groupId)
           return if (groupRecipient.isBlocked || !groupRecipient.isActiveGroup) {
             true
