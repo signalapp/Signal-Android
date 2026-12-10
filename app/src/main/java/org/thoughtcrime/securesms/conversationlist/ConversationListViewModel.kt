@@ -317,17 +317,6 @@ sealed class ConversationListViewModel(
     }
   }
 
-  fun addToFolder(folderId: Long, threadIds: List<Long>) {
-    viewModelScope.launch(Dispatchers.Default) {
-      val includedChats = folders.find { it.chatFolder.id == folderId }?.chatFolder?.includedChats
-      val threadIdsNotIncluded = threadIds.filterNot { threadId ->
-        includedChats?.contains(threadId) ?: false
-      }
-      SignalDatabase.chatFolders.addToFolder(folderId, threadIdsNotIncluded)
-      scheduleChatFolderSync(folderId)
-    }
-  }
-
   private fun scheduleChatFolderSync(id: Long) {
     SignalDatabase.chatFolders.markNeedsSync(id)
     StorageSyncHelper.scheduleSyncForDataChange()

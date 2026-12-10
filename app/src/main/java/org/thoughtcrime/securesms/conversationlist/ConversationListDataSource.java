@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-abstract class ConversationListDataSource implements PagedDataSource<Long, Conversation> {
+public abstract class ConversationListDataSource implements PagedDataSource<Long, Conversation> {
 
   private static final String TAG = Log.tag(ConversationListDataSource.class);
 
