@@ -496,7 +496,7 @@
     <string name="arrays__images">Obrázky</string>
     <string name="arrays__audio">Zvuk</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__documents">Dokumenty</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Dáta a úložisko</string>
     <string name="preferences_chats__when_using_mobile_data">Pri použití mobilných dát</string>
     <string name="preferences_chats__when_using_wifi">Pri použití Wi-Fi</string>
@@ -517,6 +517,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Kvalita odoslaných médií</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Odosielanie médií vo vysokej kvalite využije viac dát.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Hlasové správy a nálepky (do %1$s) sa vždy stiahnu automaticky.</string>
     <string name="DataAndStorageSettingsFragment__calls">Volania</string>

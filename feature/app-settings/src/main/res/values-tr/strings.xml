@@ -494,7 +494,7 @@
     <string name="arrays__images">Görüntüler</string>
     <string name="arrays__audio">Ses</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__documents">Belgeler</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Veri ve depolama</string>
     <string name="preferences_chats__when_using_mobile_data">Mobil veri kullanırken</string>
     <string name="preferences_chats__when_using_wifi">Kablosuz ağ kullanırken</string>
@@ -515,6 +515,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Gönderilen içerik kalitesi</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Yüksek kalitede içerik göndermek daha fazla veri kullanacaktır.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Sesli mesajlar ve çıkartmalar (%1$s altı) her zaman otomatik olarak indirilir.</string>
     <string name="DataAndStorageSettingsFragment__calls">Aramalar</string>

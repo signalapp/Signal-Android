@@ -494,7 +494,7 @@
     <string name="arrays__images">Imatges</string>
     <string name="arrays__audio">Àudio</string>
     <string name="arrays__video">Vídeo</string>
-    <string name="arrays__documents">Documents</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Dades i emmagatzematge</string>
     <string name="preferences_chats__when_using_mobile_data">En usar dades mòbils</string>
     <string name="preferences_chats__when_using_wifi">En usar Wi-Fi</string>
@@ -515,6 +515,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Qualitat dels mitjans enviats</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">L’enviament de mitjans d’alta qualitat usarà més dades.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Els missatges de veu i els stickers (de menys de %1$s) sempre es baixen automàticament.</string>
     <string name="DataAndStorageSettingsFragment__calls">Trucades</string>

@@ -493,7 +493,7 @@
     <string name="arrays__images">رەسىملەر</string>
     <string name="arrays__audio">ئۈن</string>
     <string name="arrays__video">سىن</string>
-    <string name="arrays__documents">پۈتۈكلەر</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">مەلۇمات ۋە ساقلىغۇچ</string>
     <string name="preferences_chats__when_using_mobile_data">كۆچمە مەلۇمات ئىشلەتكەندە</string>
     <string name="preferences_chats__when_using_wifi">Wi-Fi ئىشلەتكەندە</string>
@@ -514,6 +514,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">ۋاسىتە سۈپىتىنى ئەۋەت</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">يۇقىرى سۈپەتلىك ۋاسىتە يوللىسىڭىز كۆپرەك مەلۇمات ئىشلىتىسىز</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">ئاۋازلىق ئۇچۇرلار ۋە چاپلاقلار (ھەجىمى %1$s دىن كىچىك) ھەمىشە ئاپتوماتىك چۈشۈرۈلىدۇ.</string>
     <string name="DataAndStorageSettingsFragment__calls">چاقىرىشلار</string>

@@ -494,7 +494,7 @@
     <string name="arrays__images">Imaxes</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Vídeo</string>
-    <string name="arrays__documents">Documentos</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Datos e almacenamento</string>
     <string name="preferences_chats__when_using_mobile_data">Usando datos móbiles</string>
     <string name="preferences_chats__when_using_wifi">Usando conexión wifi</string>
@@ -515,6 +515,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Calidade dos envíos</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Ao enviar arquivos multimedia con alta calidade usarás máis datos.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">As mensaxes de voz e os stickers (de menos de %1$s) sempre se descargan automaticamente.</string>
     <string name="DataAndStorageSettingsFragment__calls">Chamadas</string>

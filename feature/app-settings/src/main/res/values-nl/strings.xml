@@ -494,7 +494,7 @@
     <string name="arrays__images">Afbeeldingen</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__documents">Documenten</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Data en opslag</string>
     <string name="preferences_chats__when_using_mobile_data">Bij mobiele dataverbinding</string>
     <string name="preferences_chats__when_using_wifi">Bij wifi-verbinding</string>
@@ -515,6 +515,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Media-verzendkwaliteit</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Als je media in hoge kwaliteit verzendt, verbruik je meer data.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Spraakberichten en stickers (kleiner dan %1$s) worden altijd automatisch gedownload.</string>
     <string name="DataAndStorageSettingsFragment__calls">Oproepen</string>

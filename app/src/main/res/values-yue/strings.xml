@@ -1660,6 +1660,8 @@
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s 喺群組度移除咗你。</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">你踢走咗%1$s同埋刪除咗佢裝置上面個谷嘅訊息。</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s 踢走咗你同埋刪除咗你裝置上面個谷嘅訊息。</string>
     <string name="MessageRecord_you_left_the_group">您已退谷。</string>
@@ -2547,6 +2549,12 @@
     <string name="StickerManagement_when_you_receive">當你收到其他人送嘅貼圖，嗰啲貼圖包會顯示喺呢度。</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal 畫家系列</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">轉寄畀</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2580,9 +2588,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">係咪收埋貼圖包？</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">咁樣會喺你可以用嘅貼圖包度收埋貼圖包。日後如果想加返，就要有連結或者貼圖訊息先加到架啦。</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">咁樣會移除貼圖包同埋喺你可以用嘅貼圖包度收埋佢。日後如果想加返，就要有連結或者貼圖訊息先加到架啦。</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">貼圖包已經隱藏</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2598,6 +2606,8 @@
     <string name="StickerManagement_menu_remove_pack">移除</string>
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">隱藏</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">揀選貼圖包</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -3983,6 +3993,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">明白</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">開個新谷</string>
     <string name="text_secure_normal__menu_settings">設定</string>
@@ -4387,8 +4408,6 @@
     <string name="RemoveFromGroupDialog__delete_messages_is_not_available">呢個用戶嘅刪除訊息功能唔受支援。</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
     <string name="RemoveFromGroupDialog__learn_more">了解詳情</string>
-    <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">照樣移除</string>
 
     <string name="GroupRecipientListItem_admin">話事人</string>
     <!-- Button text to approve a user that has requested to join a group -->

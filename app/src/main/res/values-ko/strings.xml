@@ -1660,6 +1660,8 @@
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s 님이 나를 그룹에서 내보냈습니다.</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">내가 %1$s 님을 내보내고 해당 사용자의 기기에서 그룹 메시지를 삭제했습니다.</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s 님이 나를 내보내고 이 기기의 그룹 메시지를 삭제했습니다.</string>
     <string name="MessageRecord_you_left_the_group">그룹에서 나갔습니다.</string>
@@ -2547,6 +2549,12 @@
     <string name="StickerManagement_when_you_receive">누군가로부터 스티커 팩을 받으면 스티커 팩이 여기에 표시됩니다.</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal 아티스트 시리즈</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">스티커 팩 전달하기</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2580,9 +2588,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">스티커 팩을 숨길까요?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">이대로 진행하면 사용 가능한 팩에서 스티커 팩이 숨겨집니다. 링크나 스티커 메시지가 없으면 다시 추가할 수 없습니다.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">이대로 진행하면 스티커 팩이 삭제되고 사용 가능한 팩에서 숨겨집니다. 링크나 스티커 메시지가 없으면 다시 추가할 수 없습니다.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">스티커 팩 숨겨짐</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2598,6 +2606,8 @@
     <string name="StickerManagement_menu_remove_pack">제거</string>
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">숨기기</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">스티커 팩 선택</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -3983,6 +3993,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">확인</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">새 그룹</string>
     <string name="text_secure_normal__menu_settings">설정</string>
@@ -4387,8 +4408,6 @@
     <string name="RemoveFromGroupDialog__delete_messages_is_not_available">해당 사용자는 메시지 삭제 기능을 이용할 수 없습니다.</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
     <string name="RemoveFromGroupDialog__learn_more">자세히 알아보기</string>
-    <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">그래도 내보내기</string>
 
     <string name="GroupRecipientListItem_admin">관리자</string>
     <!-- Button text to approve a user that has requested to join a group -->

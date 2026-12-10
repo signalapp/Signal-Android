@@ -495,7 +495,7 @@
     <string name="arrays__images">Imagini</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__documents">Documente</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">Date și stocare</string>
     <string name="preferences_chats__when_using_mobile_data">Când se utilizează datele mobile</string>
     <string name="preferences_chats__when_using_wifi">Când se utilizează Wi-Fi</string>
@@ -516,6 +516,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Calitatea fișierelor media trimise</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Trimiterea fișierelor media la calitate înaltă va duce la un consum mai mare de date.</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Mesajele vocale și autocolantele (sub %1$s) sunt întotdeauna descărcate automat.</string>
     <string name="DataAndStorageSettingsFragment__calls">Apeluri</string>

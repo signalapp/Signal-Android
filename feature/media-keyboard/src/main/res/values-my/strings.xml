@@ -81,6 +81,12 @@
   <string name="MediaKeyboard__this_will_remove_the_sticker_pack">ဤလုပ်ဆောင်ချက်သည် စတစ်ကာတွဲကို ဖယ်ရှားမည်ဖြစ်သည်။ လင့်ခ် သို့မဟုတ် စတစ်ကာမက်ဆေ့ချ် မရှိပါက ၎င်းကို ထပ်မံထည့်သွင်း၍ မရပါ။</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">လတ်တလောအသုံးပြုထားသည်များကို ရှင်းလင်းရန်</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">Clear recents?</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">Clear</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

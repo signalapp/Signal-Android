@@ -493,7 +493,7 @@
     <string name="arrays__images">圖片</string>
     <string name="arrays__audio">聲音</string>
     <string name="arrays__video">影片</string>
-    <string name="arrays__documents">文件</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">數據同儲存空間</string>
     <string name="preferences_chats__when_using_mobile_data">用流動數據嘅時候</string>
     <string name="preferences_chats__when_using_wifi">用 Wi-Fi 嘅時候</string>
@@ -514,6 +514,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">發送多媒體檔案嘅畫質</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">發送高畫質嘅多媒體檔案會用多啲數據。</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">語音訊息同貼圖（細過 %1$s 嘅話）每次都會自動下載。</string>
     <string name="DataAndStorageSettingsFragment__calls">通話</string>

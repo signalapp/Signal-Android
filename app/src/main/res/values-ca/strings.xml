@@ -1714,6 +1714,8 @@
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s us ha esborrat del grup.</string>
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Has eliminat a %1$s i has esborrat els missatges del grup del seu dispositiu.</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s t\'ha eliminat i ha esborrat els missatges del grup del teu dispositiu.</string>
     <string name="MessageRecord_you_left_the_group">Heu abandonat el grup.</string>
@@ -2639,6 +2641,12 @@
     <string name="StickerManagement_when_you_receive">Quan rebis un sticker d\'algú, el paquet d\'stickers apareixerà aquí.</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Sèries d\'artistes de Signal</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Reenvia a</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2676,9 +2684,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">Ocultar paquet d\'stickers?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">Això ocultarà el paquet d\'stickers dels teus paquets disponibles. No el podràs tornar a afegir sense un enllaç o un missatge d\'sticker.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">Això eliminarà el paquet d\'stickers i ja no el veuràs als teus paquets disponibles. No el podràs tornar a afegir sense un enllaç o un missatge d\'sticker.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">Paquet d\'stickers ocult</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2694,6 +2702,8 @@
     <string name="StickerManagement_menu_remove_pack">Suprimeix</string>
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Amaga</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Seleccionar paquet d\'adhesius</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -4098,6 +4108,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">Entesos</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Grup nou</string>
     <string name="text_secure_normal__menu_settings">Configuració</string>
@@ -4509,8 +4530,6 @@
     <string name="RemoveFromGroupDialog__delete_messages_is_not_available">No es poden eliminar els missatges per a aquest usuari.</string>
     <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
     <string name="RemoveFromGroupDialog__learn_more">Més informació</string>
-    <!-- Dialog button to remove a member from a group without deleting messages, shown when the member\'s Signal version does not support deleting group messages on removal -->
-    <string name="RemoveFromGroupDialog__remove_anyway">Eliminar de totes maneres</string>
 
     <string name="GroupRecipientListItem_admin">Administrador</string>
     <!-- Button text to approve a user that has requested to join a group -->

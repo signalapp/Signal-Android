@@ -493,7 +493,7 @@
     <string name="arrays__images">រូបភាព</string>
     <string name="arrays__audio">សំឡេង</string>
     <string name="arrays__video">វីដេអូ</string>
-    <string name="arrays__documents">ឯកសារ</string>
+    <string name="arrays__files">Files</string>
     <string name="preferences__data_and_storage">ទិន្នន័យ និងទំហំផ្ទុក</string>
     <string name="preferences_chats__when_using_mobile_data">នៅពេលប្រើប្រាស់ទិន្នន័យចល័ត</string>
     <string name="preferences_chats__when_using_wifi">នៅពេលប្រើប្រាស់ Wi-Fi</string>
@@ -514,6 +514,10 @@
     <!-- Category title for the quality of the media to be sent -->
     <string name="DataAndStorageSettingsFragment__sent_media_quality">មេឌៀគុណភាពល្អត្រូវបានផ្ញើចេញ</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">ការផ្ញើឯកសារមេឌៀដែលមានគុណភាពខ្ពស់នឹងប្រើទិន្នន័យអុីនធឺណិតកាន់តែច្រើន។</string>
+    <!-- Title of a toggle to autodownload large files -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">សារជាសំឡេង និងស្ទីកគ័រ (ក្រោម %1$s) តែងតែត្រូវបានទាញយកដោយស្វ័យប្រវត្តិ។</string>
     <string name="DataAndStorageSettingsFragment__calls">ការហៅ</string>
