@@ -235,6 +235,22 @@ class DataMessageProcessorTest_quotes {
     assertThat(quote).isNull()
   }
 
+  @Test
+  fun `quote with no matching message and an attachment without a content type is original missing`() {
+    val quote = getValidatedQuote(
+      author = alice,
+      groupId = null,
+      sender = alice,
+      threadRecipientId = alice,
+      attachments = listOf(DataMessage.Quote.QuotedAttachment(fileName = "file"))
+    )
+
+    assertOriginalMissing(quote, groupRecipientId = null)
+    assertThat(quote!!.attachment).isNotNull()
+    assertThat(quote.attachment!!.quote).isTrue()
+    assertThat(quote.attachment!!.quoteTargetContentType).isNull()
+  }
+
   private fun assertFound(quote: QuoteModel?, groupRecipientId: RecipientId?) {
     assertThat(quote).isNotNull()
     assertThat(quote!!.text).isEqualTo(TARGET_BODY)
@@ -263,13 +279,20 @@ class DataMessageProcessorTest_quotes {
     return getValidatedQuote(author = author, groupId = groupId, sender = alice, threadRecipientId = alice)
   }
 
-  private fun getValidatedQuote(author: RecipientId, groupId: ByteString?, sender: RecipientId, threadRecipientId: RecipientId): QuoteModel? {
+  private fun getValidatedQuote(
+    author: RecipientId,
+    groupId: ByteString?,
+    sender: RecipientId,
+    threadRecipientId: RecipientId,
+    attachments: List<DataMessage.Quote.QuotedAttachment> = emptyList()
+  ): QuoteModel? {
     val message = DataMessage(
       quote = DataMessage.Quote(
         id = TARGET_TIMESTAMP,
         authorAci = Recipient.resolved(author).requireAci().toString(),
         text = PROTO_TEXT,
-        groupId = groupId
+        groupId = groupId,
+        attachments = attachments
       )
     )
 

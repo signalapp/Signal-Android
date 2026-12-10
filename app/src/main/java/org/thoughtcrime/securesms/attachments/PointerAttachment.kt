@@ -173,7 +173,7 @@ class PointerAttachment : Attachment {
         PointerAttachment(
           quote = true,
           contentType = quotedAttachment.thumbnail?.contentType,
-          quoteTargetContentType = quotedAttachment.contentType!!,
+          quoteTargetContentType = quotedAttachment.contentType,
           transferState = AttachmentTable.TRANSFER_PROGRESS_PENDING,
           size = (if (thumbnail != null) thumbnail.asPointer().size.orElse(0) else 0).toLong(),
           fileName = quotedAttachment.fileName,
