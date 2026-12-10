@@ -73,9 +73,9 @@ interface MediaSendRepository {
   suspend fun deleteBlobs(media: List<Media>)
 
   /**
-   * User's sent-media-quality setting, backed by persistent storage.
+   * User's default sent-media-quality setting. The flow may override it for a single session, but never writes it.
    */
-  var sentMediaQuality: SentMediaQuality
+  val sentMediaQuality: SentMediaQuality
 
   /**
    * Whether the user has opted out of the warning shown before media is written to shared device storage.

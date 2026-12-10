@@ -268,14 +268,11 @@ class MediaSelectionRepository(context: Context) {
         modelsToRender[it] = VideoTrimTransform(state)
       }
 
-      if (quality == SentMediaQuality.HIGH) {
-        val existingTransform: MediaTransform? = modelsToRender[it]
-
-        modelsToRender[it] = if (existingTransform == null) {
-          SentMediaQualityTransform(quality)
-        } else {
-          CompositeMediaTransform(existingTransform, SentMediaQualityTransform(quality))
-        }
+      val existingTransform: MediaTransform? = modelsToRender[it]
+      modelsToRender[it] = if (existingTransform == null) {
+        SentMediaQualityTransform(quality)
+      } else {
+        CompositeMediaTransform(existingTransform, SentMediaQualityTransform(quality))
       }
     }
 

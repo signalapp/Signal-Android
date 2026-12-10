@@ -43,7 +43,7 @@ data class MediaSendFlowState(
   val focusedMedia: Media? = null,
   val isMeteredConnection: Boolean = false,
   val isPreUploadEnabled: Boolean = false,
-  val sentMediaQuality: @WriteWith<TransientSentMediaQualityParceler> SentMediaQuality = MediaSendDependencies.mediaSendRepository.sentMediaQuality,
+  val sentMediaQuality: SentMediaQuality = MediaSendDependencies.mediaSendRepository.sentMediaQuality,
   /**
    * Per-media editor state keyed by URI (video trim data, image editor data, etc.).
    */
@@ -136,7 +136,7 @@ data class MediaSendFlowState(
    * The transcoding tiers that apply at [sentMediaQuality], which an estimate of a video's upload size is derived from.
    * Re-read whenever the quality changes.
    */
-  val videoTranscodingTiers: @WriteWith<TransientVideoTranscodingTiersParceler> List<TranscodingConfig.QualityTier> =
+  val videoTranscodingTiers: @WriteWith<VideoTranscodingTiersParceler> List<TranscodingConfig.QualityTier> =
     MediaSendDependencies.mediaSendRepository.getVideoTranscodingTiers(sentMediaQuality),
 
   /**
@@ -176,23 +176,27 @@ data class MediaSendFlowState(
     override fun MediaConstraints.write(parcel: Parcel, flags: Int) = Unit
   }
 
-  /**
-   * The repository is the source of truth: every toggle writes through to it, so the value is re-read rather than saved.
-   */
-  private object TransientSentMediaQualityParceler : Parceler<SentMediaQuality> {
-    override fun create(parcel: Parcel): SentMediaQuality = MediaSendDependencies.mediaSendRepository.sentMediaQuality
-    override fun SentMediaQuality.write(parcel: Parcel, flags: Int) = Unit
-  }
-
-  /**
-   * Derived from the quality the repository restores, so it is re-read alongside it rather than saved.
-   */
-  private object TransientVideoTranscodingTiersParceler : Parceler<List<TranscodingConfig.QualityTier>> {
+  private object VideoTranscodingTiersParceler : Parceler<List<TranscodingConfig.QualityTier>> {
     override fun create(parcel: Parcel): List<TranscodingConfig.QualityTier> {
-      return MediaSendDependencies.mediaSendRepository.getVideoTranscodingTiers(MediaSendDependencies.mediaSendRepository.sentMediaQuality)
+      return List(parcel.readInt()) {
+        TranscodingConfig.QualityTier(
+          resolution = parcel.readInt(),
+          videoBitrateMbps = parcel.readFloat(),
+          audioBitrateKbps = parcel.readInt(),
+          maxDurationSec = parcel.readInt()
+        )
+      }
     }
 
-    override fun List<TranscodingConfig.QualityTier>.write(parcel: Parcel, flags: Int) = Unit
+    override fun List<TranscodingConfig.QualityTier>.write(parcel: Parcel, flags: Int) {
+      parcel.writeInt(size)
+      forEach {
+        parcel.writeInt(it.resolution)
+        parcel.writeFloat(it.videoBitrateMbps)
+        parcel.writeInt(it.audioBitrateKbps)
+        parcel.writeInt(it.maxDurationSec)
+      }
+    }
   }
 
   enum class ViewOnceToggleState(val code: Int) {

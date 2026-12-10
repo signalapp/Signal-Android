@@ -717,7 +717,6 @@ class MediaSendFlowViewModel(
         isPreUploadEnabled = false
       )
     }
-    repository.sentMediaQuality = sentMediaQuality
     preUploadController.cancelAllUploads()
 
     // Confirmed from here rather than from the picker so that the fallback in onVideoRecorded is reported too.
