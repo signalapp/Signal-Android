@@ -320,7 +320,7 @@ class ConversationViewModel(
 
     disposables += recipientRepository
       .groupRecord
-      .filter { it.isPresent && it.get().isV2Group }
+      .filter { it.isPresent && it.get().hasV2GroupProperties }
       .map { it.get().requireV2GroupProperties().memberLabelsByAci() }
       .distinctUntilChanged()
       .skip(1)
