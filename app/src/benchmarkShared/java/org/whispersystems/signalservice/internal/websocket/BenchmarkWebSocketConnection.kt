@@ -9,6 +9,7 @@ import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import org.signal.core.util.JsonUtils
+import org.signal.libsignal.net.ChatConnection
 import org.signal.network.websocket.WebSocketRequestMessage
 import org.signal.network.websocket.WebSocketResponseMessage
 import org.signal.network.websocket.WebsocketResponse
@@ -175,6 +176,10 @@ class BenchmarkWebSocketConnection : WebSocketConnection {
   }
 
   override fun sendKeepAlive() = Unit
+
+  override suspend fun <T> runWithChatConnection(callback: (ChatConnection) -> T): T {
+    throw UnsupportedOperationException()
+  }
 
   fun addQueueEmptyMessage() {
     addPendingMessages(

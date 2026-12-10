@@ -86,6 +86,7 @@ import org.whispersystems.signalservice.api.services.ProfileService
 import org.whispersystems.signalservice.api.storage.StorageServiceApi
 import org.whispersystems.signalservice.api.websocket.SignalWebSocket
 import org.whispersystems.signalservice.internal.push.PushServiceSocket
+import org.whispersystems.signalservice.internal.websocket.WebSocketConnection
 import java.util.function.BooleanSupplier
 import java.util.function.Supplier
 
@@ -351,6 +352,10 @@ class MockApplicationDependencyProvider : AppDependencies.Provider {
   }
 
   override fun provideUnauthWebSocket(signalServiceConfigurationSupplier: Supplier<SignalServiceConfiguration>, libSignalNetworkSupplier: Supplier<Network>): SignalWebSocket.UnauthenticatedWebSocket {
+    return mockk(relaxed = true)
+  }
+
+  override fun provideConnectionTestWebSocket(uncensoredConfiguration: SignalServiceConfiguration): WebSocketConnection {
     return mockk(relaxed = true)
   }
 

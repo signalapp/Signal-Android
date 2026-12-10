@@ -59,11 +59,10 @@ import org.signal.libsignal.net.ChatConnection.Request as LibSignalRequest
  *
  * Notable implementation choices:
  * - [chatConnection] contains either an authenticated or an unauthenticated connections
- * - [org.whispersystems.signalservice.api.websocket.WebSocketConnectionState] reporting is implemented
- *   as close as possible to the original implementation in
- *   [org.whispersystems.signalservice.internal.websocket.OkHttpWebSocketConnection].
- * - we expose fake "psuedo IDs" for incoming requests so the layer on top of ours can work with IDs, just
- *    like with the old OkHttp implementation, and internally we map these IDs to AckSenders
+ * - [WebSocketConnectionState] transitions and thrown exception types
+ *   are relied on by [org.whispersystems.signalservice.api.websocket.SignalWebSocket] and its callers.
+ * - we expose fake "psuedo IDs" for incoming requests so the layer on top of ours can work with IDs,
+ *    and internally we map these IDs to AckSenders
  */
 class LibSignalChatConnection(
   name: String,
@@ -97,7 +96,7 @@ class LibSignalChatConnection(
   // CHAT_SERVICE_LOCK: Protects state, stateChangedOrMessageReceivedCondition, chatConnection,
   //    chatConnectionFuture, and requestsAwaitingConnection.
   // stateChangedOrMessageReceivedCondition: derived from CHAT_SERVICE_LOCK, used by readRequest(),
-  //    exists to emulate idiosyncratic behavior of OkHttpWebSocketConnection for readRequest()
+  //    lets readRequest() wake on either a state change or a new message
   // chatConnection: Set only when state == CONNECTED
   // chatConnectionFuture: Set only when state == CONNECTING
   private val CHAT_SERVICE_LOCK = ReentrantLock()
@@ -207,7 +206,6 @@ class LibSignalChatConnection(
               }
             }
             // Here success means "we received the response" even if it is reporting an error.
-            // This is consistent with the behavior of the OkHttpWebSocketConnection.
             single.onSuccess(response.toWebsocketResponse(isUnidentified = (chatConnection is UnauthenticatedChatConnection)))
           },
           onFailure = { throwable ->
@@ -216,8 +214,7 @@ class LibSignalChatConnection(
               is ConnectionInvalidatedException -> NonSuccessfulResponseCodeException(4401)
               is ConnectedElsewhereException -> NonSuccessfulResponseCodeException(4409)
               // The clients of WebSocketConnection are often sensitive to the exact type of exception returned.
-              // This is the exception that OkHttpWebSocketConnection throws in the closest scenario to this, when
-              //   the connection fails before the request completes.
+              // Callers treat SocketException as the connection failing before the request completed.
               else -> SocketException("Failed to get response for request")
             }
             single.onError(downstreamThrowable)
@@ -295,7 +292,6 @@ class LibSignalChatConnection(
       // Internally, libsignal-net will throw this DeviceDeregisteredException when the HTTP CONNECT
       // request returns HTTP 403.
       // The chat service currently does not return HTTP 401 on /v1/websocket.
-      // Thus, this currently matches the implementation in OkHttpWebSocketConnection.
       when (throwable) {
         is DeviceDeregisteredException -> {
           state.onNext(WebSocketConnectionState.AUTHENTICATION_FAILED)
@@ -313,8 +309,7 @@ class LibSignalChatConnection(
 
       val downstreamThrowable = when (throwable) {
         is DeviceDeregisteredException -> NonSuccessfulResponseCodeException(403)
-        // This is just to match what OkHttpWebSocketConnection does in the case a pending request fails
-        // due to the underlying transport refusing to open.
+        // Callers treat SocketException as the transport refusing to open.
         else -> SocketException("Closed unexpectedly")
       }
 
@@ -350,8 +345,6 @@ class LibSignalChatConnection(
         return
       }
 
-      // OkHttpWebSocketConnection will terminate a connection if disconnect() is called while
-      //   the connection itself is still CONNECTING, so we carry forward that behavior here.
       if (state.value == WebSocketConnectionState.CONNECTING) {
         Log.i(TAG, "$name Cancelling connection attempt...")
         // This is safe because we just checked that state == CONNECTING
@@ -367,9 +360,8 @@ class LibSignalChatConnection(
           onSuccess = {
             // This future completion means the WebSocket close frame has been sent off, but we
             //   have not yet received a close frame back from the server.
-            // To match the behavior of OkHttpWebSocketConnection, we should transition to DISCONNECTED
-            //   only when we get the close frame back from the server, which happens when
-            //   onConnectionInterrupted is called.
+            // We transition to DISCONNECTED only when we get the close frame back from the server,
+            //   which happens when onConnectionInterrupted is called.
           },
           onFailure = { throwable ->
             // We failed to write the close frame to the server? Something is very wrong, give up and tear down.
@@ -389,7 +381,6 @@ class LibSignalChatConnection(
   override fun sendRequest(request: WebSocketRequestMessage, timeoutSeconds: Long): Single<WebsocketResponse> {
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        // Match OkHttpWebSocketConnection by throwing here.
         throw IOException("$name is closed!")
       }
 
@@ -523,7 +514,6 @@ class LibSignalChatConnection(
    */
   override fun readRequest(timeoutMillis: Long): WebSocketRequestMessage {
     if (timeoutMillis <= 0) {
-      // OkHttpWebSocketConnection throws a TimeoutException in this case, so we do too.
       throw TimeoutException("Invalid timeoutMillis")
     }
 
@@ -531,7 +521,6 @@ class LibSignalChatConnection(
 
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        // Matches behavior of OkHttpWebSocketConnection
         throw IOException("Connection closed!")
       }
 
@@ -566,8 +555,7 @@ class LibSignalChatConnection(
         // This *could* theoretically happen if two different threads call readRequest at the same time,
         //   this thread is the one that loses the race to take the request off the queue.
         // (NB: I don't think this is a practical issue, because readRequest() should only be called from
-        //   the MessageRetrievalThread, but OkHttpWebSocketConnection treated this as a TimeoutException, so
-        //   this class also dutifully treats it as a TimeoutException.)
+        //   the MessageRetrievalThread, but callers expect a TimeoutException here.)
         throw TimeoutException("Incoming request queue was empty!")
       }
     }

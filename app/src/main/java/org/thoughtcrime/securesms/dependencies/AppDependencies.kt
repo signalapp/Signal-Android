@@ -102,6 +102,7 @@ import org.whispersystems.signalservice.api.storage.StorageServiceApi
 import org.whispersystems.signalservice.api.websocket.SignalWebSocket
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 import org.whispersystems.signalservice.internal.push.PushServiceSocket
+import org.whispersystems.signalservice.internal.websocket.WebSocketConnection
 import java.util.function.BooleanSupplier
 import java.util.function.Supplier
 
@@ -529,6 +530,15 @@ object AppDependencies {
     networkModule.openConnections()
   }
 
+  /**
+   * Creates a new websocket that bypasses censorship circumvention. Only for testing whether the service is reachable,
+   * not for making real requests. The caller owns it and must shut it down.
+   */
+  @JvmStatic
+  fun newConnectionTestWebSocket(): WebSocketConnection {
+    return provider.provideConnectionTestWebSocket(signalServiceNetworkAccess.uncensoredConfiguration)
+  }
+
   interface Provider {
     fun providePushServiceSocket(signalServiceConfiguration: SignalServiceConfiguration, uncensoredConfiguration: SignalServiceConfiguration, preferDirectRoute: BooleanSupplier, groupsV2Operations: GroupsV2Operations): PushServiceSocket
     fun provideSignalRestClient(signalServiceConfiguration: SignalServiceConfiguration, uncensoredConfiguration: SignalServiceConfiguration, preferDirectRoute: BooleanSupplier): SignalRestClient
@@ -591,6 +601,7 @@ object AppDependencies {
     fun provideStorageService(storageServiceApi: StorageServiceApi): StorageServiceService
     fun provideAuthWebSocket(signalServiceConfigurationSupplier: Supplier<SignalServiceConfiguration>, libSignalNetworkSupplier: Supplier<Network>): SignalWebSocket.AuthenticatedWebSocket
     fun provideUnauthWebSocket(signalServiceConfigurationSupplier: Supplier<SignalServiceConfiguration>, libSignalNetworkSupplier: Supplier<Network>): SignalWebSocket.UnauthenticatedWebSocket
+    fun provideConnectionTestWebSocket(uncensoredConfiguration: SignalServiceConfiguration): WebSocketConnection
     fun provideAccountApi(authWebSocket: SignalWebSocket.AuthenticatedWebSocket): AccountApi
     fun provideAccountApiV2(authWebSocket: SignalWebSocket.AuthenticatedWebSocket): AccountApiV2
     fun provideUsernameService(accountApi: AccountApiV2): UsernameService

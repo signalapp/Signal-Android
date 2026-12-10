@@ -1,16 +1,11 @@
 package org.thoughtcrime.securesms.jobs
 
 import org.signal.core.util.logging.Log
-import org.thoughtcrime.securesms.BuildConfig
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint
 import org.thoughtcrime.securesms.keyvalue.SignalStore
-import org.thoughtcrime.securesms.stories.Stories
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
-import org.whispersystems.signalservice.internal.util.StaticCredentialsProvider
-import org.whispersystems.signalservice.internal.websocket.OkHttpWebSocketConnection
-import java.util.Optional
 import java.util.concurrent.TimeUnit
 
 /**
@@ -70,28 +65,12 @@ class CheckServiceReachabilityJob private constructor(params: Parameters) : Base
 
     SignalStore.misc.lastCensorshipServiceReachabilityCheckTime = System.currentTimeMillis()
 
-    val uncensoredWebsocket = OkHttpWebSocketConnection(
-      "uncensored-test",
-      AppDependencies.signalServiceNetworkAccess.uncensoredConfiguration,
-      Optional.of(
-        StaticCredentialsProvider(
-          SignalStore.account.aci,
-          SignalStore.account.pni,
-          SignalStore.account.e164,
-          SignalStore.account.deviceId,
-          SignalStore.account.servicePassword
-        )
-      ),
-      BuildConfig.SIGNAL_AGENT,
-      null,
-      "",
-      Stories.isFeatureEnabled()
-    )
+    val connectionTestWebSocket = AppDependencies.newConnectionTestWebSocket()
 
     try {
       val startTime = System.currentTimeMillis()
 
-      val state: WebSocketConnectionState = uncensoredWebsocket.connect()
+      val state: WebSocketConnectionState = connectionTestWebSocket.connect()
         .filter { it == WebSocketConnectionState.CONNECTED || it == WebSocketConnectionState.FAILED }
         .timeout(30, TimeUnit.SECONDS)
         .blockingFirst(WebSocketConnectionState.FAILED)
@@ -107,7 +86,7 @@ class CheckServiceReachabilityJob private constructor(params: Parameters) : Base
       Log.w(TAG, "Failed to connect to the websocket.", exception)
       SignalStore.misc.isServiceReachableWithoutCircumvention = false
     } finally {
-      uncensoredWebsocket.disconnect()
+      connectionTestWebSocket.shutdown()
     }
   }
 

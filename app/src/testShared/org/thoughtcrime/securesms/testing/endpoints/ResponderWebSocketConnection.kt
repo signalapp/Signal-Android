@@ -59,13 +59,6 @@ class ResponderWebSocketConnection(
     }
   }
 
-  /**
-   * The coroutine counterpart to [sendRequest]. The suspend API backs, among others,
-   * [org.signal.network.api.ProfileApi]; background profile fetches use it, so
-   * without this override the interface default throws and takes the whole app process down — invisible
-   * on a warm device whose profile cache is populated, but fatal on a clean Firebase device where the
-   * orchestrator wipes app data before every test.
-   */
   override suspend fun sendRequestSuspend(request: WebSocketRequestMessage, timeout: Duration): WebsocketResponse {
     val response = responder.respond(request.toEndpointRequest())
     if (response.simulateIoFailure) {
