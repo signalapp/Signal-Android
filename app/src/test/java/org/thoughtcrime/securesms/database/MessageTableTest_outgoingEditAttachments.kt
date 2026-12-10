@@ -8,6 +8,8 @@ package org.thoughtcrime.securesms.database
 import android.app.Application
 import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import io.mockk.every
 import org.junit.Before
 import org.junit.Rule
@@ -74,6 +76,35 @@ class MessageTableTest_outgoingEditAttachments {
     val editId = insertOutgoing(sentTimeMillis = 2001, attachments = emptyList(), messageToEdit = originalId)
 
     assertThat(contentTypes(editId)).containsExactlyInAnyOrder(MediaUtil.IMAGE_JPEG)
+  }
+
+  @Test
+  fun editOfCaptionedAudioFileKeepsAudio() {
+    val originalId = insertOutgoing(sentTimeMillis = 2000, attachments = listOf(pointer("audio/mpeg")))
+
+    val editId = insertOutgoing(sentTimeMillis = 2001, attachments = emptyList(), messageToEdit = originalId)
+
+    assertThat(contentTypes(editId)).containsExactlyInAnyOrder("audio/mpeg")
+  }
+
+  @Test
+  fun editOfViewedAudioFileKeepsViewed() {
+    every { recipients.signalStore.settings.isReadReceiptsEnabled } returns true
+    val originalId = insertOutgoing(sentTimeMillis = 2000, attachments = listOf(pointer("audio/mpeg")))
+    SignalDatabase.messages.incrementViewedReceiptCount(2000, contactId, 3000)
+
+    val editId = insertOutgoing(sentTimeMillis = 2001, attachments = emptyList(), messageToEdit = originalId)
+
+    assertThat(SignalDatabase.messages.getMessageRecord(editId).isViewed).isTrue()
+  }
+
+  @Test
+  fun editOfUnviewedAudioFileKeepsUnviewed() {
+    val originalId = insertOutgoing(sentTimeMillis = 2000, attachments = listOf(pointer("audio/mpeg")))
+
+    val editId = insertOutgoing(sentTimeMillis = 2001, attachments = emptyList(), messageToEdit = originalId)
+
+    assertThat(SignalDatabase.messages.getMessageRecord(editId).isViewed).isFalse()
   }
 
   private fun insertOutgoing(sentTimeMillis: Long, attachments: List<Attachment>, messageToEdit: Long = 0): Long {

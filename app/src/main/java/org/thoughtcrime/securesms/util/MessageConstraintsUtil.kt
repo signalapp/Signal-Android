@@ -86,7 +86,7 @@ object MessageConstraintsUtil {
     return isValidRemoteDeleteSend(originalMessage, currentTime) &&
       (isNoteToSelf || targetMessage.revisionNumber < MAX_EDIT_COUNT) &&
       !targetMessage.isViewOnceMessage() &&
-      !targetMessage.hasAudio() &&
+      !targetMessage.hasVoiceNote() &&
       !targetMessage.hasSharedContact() &&
       !targetMessage.hasSticker() &&
       !targetMessage.hasPoll()

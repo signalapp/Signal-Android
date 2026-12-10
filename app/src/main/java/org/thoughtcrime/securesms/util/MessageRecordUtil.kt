@@ -33,6 +33,8 @@ fun MessageRecord.hasLocation(): Boolean = isMms && ((this as MmsMessageRecord).
 
 fun MessageRecord.hasAudio(): Boolean = isMms && (this as MmsMessageRecord).slideDeck.audioSlide != null
 
+fun MessageRecord.hasVoiceNote(): Boolean = isMms && (this as MmsMessageRecord).slideDeck.audioSlide?.asAttachment()?.voiceNote == true
+
 fun MessageRecord.isCaptionlessMms(context: Context): Boolean = isMms && isDisplayBodyEmpty(context) && (this as MmsMessageRecord).slideDeck.textSlide == null
 
 fun MessageRecord.hasThumbnail(): Boolean = isMms && (this as MmsMessageRecord).slideDeck.thumbnailSlide != null
