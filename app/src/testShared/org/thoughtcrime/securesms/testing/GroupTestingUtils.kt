@@ -14,9 +14,12 @@ import org.whispersystems.signalservice.internal.push.GroupContextV2
 import kotlin.random.Random
 
 /**
- * Helper methods for creating groups for message processing tests et al.
+ * Helper methods for creating groups in the database. Shared by unit and instrumentation tests.
  */
 object GroupTestingUtils {
+
+  private var groupCount = 0
+
   fun member(aci: ACI, revision: Int = 0, role: Member.Role = Member.Role.ADMINISTRATOR, labelEmoji: String = "", labelString: String = ""): DecryptedMember {
     return DecryptedMember.Builder()
       .aciBytes(aci.toByteString())
@@ -27,12 +30,12 @@ object GroupTestingUtils {
       .build()
   }
 
-  fun insertGroup(revision: Int = 0, vararg members: DecryptedMember): TestGroupInfo {
+  fun insertGroup(revision: Int = 0, vararg members: DecryptedMember, title: String = "Test group ${++groupCount}"): TestGroupInfo {
     val groupMasterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
     val decryptedGroupState = DecryptedGroup.Builder()
       .members(members.toList())
       .revision(revision)
-      .title(MessageContentFuzzer.string())
+      .title(title)
       .build()
 
     val groupId = SignalDatabase.groups.create(groupMasterKey, decryptedGroupState, null)!!

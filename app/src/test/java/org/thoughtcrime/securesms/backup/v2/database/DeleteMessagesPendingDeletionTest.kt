@@ -17,9 +17,8 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.readToList
 import org.thoughtcrime.securesms.database.AttachmentTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -87,17 +86,7 @@ class DeleteMessagesPendingDeletionTest {
   }
 
   private fun insertIncoming(from: RecipientId, threadId: Long, receivedTime: Long): Long {
-    return SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        body = "hi",
-        sentTimeMillis = receivedTime,
-        serverTimeMillis = receivedTime,
-        receivedTimeMillis = receivedTime
-      ),
-      threadId
-    ).get().messageId
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = receivedTime, body = "hi", threadId = threadId)
   }
 
   private fun messageIdsInThread(threadId: Long): List<Long> {

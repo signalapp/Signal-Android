@@ -22,7 +22,6 @@ import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFold
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
 import org.thoughtcrime.securesms.database.model.ParentStoryId
 import org.thoughtcrime.securesms.database.model.StoryType
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
@@ -139,16 +138,6 @@ class ThreadTableTest_storiesSnippet {
   }
 
   private fun insertIncomingStory(from: RecipientId, sentTimeMillis: Long) {
-    SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        sentTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        storyType = StoryType.STORY_WITH_REPLIES
-      ),
-      -1L
-    )
+    MessageTestHelper.insertIncoming(from = from, sentTimeMillis = sentTimeMillis, body = null, storyType = StoryType.STORY_WITH_REPLIES, threadId = -1L)
   }
 }

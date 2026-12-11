@@ -22,13 +22,11 @@ import org.thoughtcrime.securesms.database.model.DistributionListId
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.model.ParentStoryId
 import org.thoughtcrime.securesms.database.model.StoryType
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
-import java.util.Optional
 import java.util.concurrent.TimeUnit
 
 @Suppress("ClassName")
@@ -39,7 +37,7 @@ class MessageTableTest_stories {
   @get:Rule
   val recipients = RecipientTestRule()
 
-  private lateinit var mms: MessageTable
+  private lateinit var messages: MessageTable
 
   private lateinit var myStory: Recipient
   private lateinit var others: List<RecipientId>
@@ -47,7 +45,7 @@ class MessageTableTest_stories {
 
   @Before
   fun setUp() {
-    mms = SignalDatabase.messages
+    messages = SignalDatabase.messages
 
     myStory = Recipient.resolved(SignalDatabase.recipients.getOrInsertFromDistributionListId(DistributionListId.MY_STORY))
     others = (0 until 5).map { recipients.createRecipient("Other $it") }
@@ -59,7 +57,7 @@ class MessageTableTest_stories {
   @Test
   fun givenNoStories_whenIGetOrderedStoryRecipientsAndIds_thenIExpectAnEmptyList() {
     // WHEN
-    val result = mms.getOrderedStoryRecipientsAndIds(false)
+    val result = messages.getOrderedStoryRecipientsAndIds(false)
 
     // THEN
     assertEquals(0, result.size)
@@ -75,7 +73,7 @@ class MessageTableTest_stories {
     insertIncomingStory(from = sender, sentTimeMillis = 2)
 
     // WHEN
-    val result = mms.getOrderedStoryRecipientsAndIds(false)
+    val result = messages.getOrderedStoryRecipientsAndIds(false)
 
     // THEN
     assertEquals(listOf(sender.toLong(), myStory.id.toLong()), result.map { it.recipientId.toLong() })
@@ -85,16 +83,16 @@ class MessageTableTest_stories {
   fun givenAStory_whenISetIncomingStoryMessageViewed_thenIExpectASetReceiptTimestamp() {
     // GIVEN
     val sender = others[0]
-    val messageId = insertIncomingStory(from = sender, sentTimeMillis = 2).get().messageId
+    val messageId = insertIncomingStory(from = sender, sentTimeMillis = 2)
 
-    val messageBeforeMark = mms.getMessageRecord(messageId)
+    val messageBeforeMark = messages.getMessageRecord(messageId)
     assertFalse(messageBeforeMark.incomingStoryViewedAtTimestamp > 0)
 
     // WHEN
-    mms.setIncomingMessageViewed(messageId)
+    messages.setIncomingMessageViewed(messageId)
 
     // THEN
-    val messageAfterMark = mms.getMessageRecord(messageId)
+    val messageAfterMark = messages.getMessageRecord(messageId)
     assertTrue(messageAfterMark.incomingStoryViewedAtTimestamp > 0)
   }
 
@@ -102,17 +100,17 @@ class MessageTableTest_stories {
   fun given5ViewedStories_whenIGetOrderedStoryRecipientsAndIds_thenIExpectLatestViewedFirst() {
     // GIVEN
     val messageIds = others.take(5).map {
-      insertIncomingStory(from = it, sentTimeMillis = 2).get().messageId
+      insertIncomingStory(from = it, sentTimeMillis = 2)
     }
 
     val randomizedOrderedIds = messageIds.shuffled()
     randomizedOrderedIds.forEach {
-      mms.setIncomingMessageViewed(it)
+      messages.setIncomingMessageViewed(it)
       Thread.sleep(5)
     }
 
     // WHEN
-    val result = mms.getOrderedStoryRecipientsAndIds(false)
+    val result = messages.getOrderedStoryRecipientsAndIds(false)
     val resultOrderedIds = result.map { it.messageId }
 
     // THEN
@@ -125,25 +123,25 @@ class MessageTableTest_stories {
 
     val unviewedIds: List<Long> = (0 until 5).map {
       Thread.sleep(5)
-      insertIncomingStory(from = others[it], sentTimeMillis = System.currentTimeMillis()).get().messageId
+      insertIncomingStory(from = others[it], sentTimeMillis = System.currentTimeMillis())
     }
 
     val viewedIds: List<Long> = (0 until 5).map {
       Thread.sleep(5)
-      insertIncomingStory(from = others[it], sentTimeMillis = System.currentTimeMillis()).get().messageId
+      insertIncomingStory(from = others[it], sentTimeMillis = System.currentTimeMillis())
     }
 
     val interspersedIds: List<Long> = (0 until 10).map {
       Thread.sleep(5)
       if (it % 2 == 0) {
-        mms.setIncomingMessageViewed(viewedIds[it / 2])
+        messages.setIncomingMessageViewed(viewedIds[it / 2])
         viewedIds[it / 2]
       } else {
         insertOutgoingStory(recipient = myStory, sentTimeMillis = System.currentTimeMillis(), threadId = myStoryThread)
       }
     }
 
-    val result = mms.getOrderedStoryRecipientsAndIds(false)
+    val result = messages.getOrderedStoryRecipientsAndIds(false)
     val resultOrderedIds = result.map { it.messageId }
 
     assertEquals(unviewedIds.reversed() + interspersedIds.reversed(), resultOrderedIds)
@@ -156,7 +154,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = myStory, sentTimeMillis = 200L, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getAllOutgoingStories(false, -1).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getAllOutgoingStories(false, -1).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(100L, 200L), result)
@@ -169,7 +167,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = myStory, sentTimeMillis = 100L, storyType = StoryType.TEXT_STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getAllOutgoingStories(true, -1).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getAllOutgoingStories(true, -1).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(200L, 100L), result)
@@ -183,7 +181,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = myStory, sentTimeMillis = 100L, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getAllOutgoingStories(false, 2).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getAllOutgoingStories(false, 2).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(100L, 200L), result)
@@ -197,7 +195,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = myStory, sentTimeMillis = 200L, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getAllOutgoingStories(true, 2).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getAllOutgoingStories(true, 2).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(300L, 200L), result)
@@ -214,7 +212,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = groupRecipient, sentTimeMillis = 200L, threadId = threadId, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getOutgoingStoriesTo(group.recipientId).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getOutgoingStoriesTo(group.recipientId).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(100L, 200L), result)
@@ -228,7 +226,7 @@ class MessageTableTest_stories {
     insertIncomingStory(from = sender, sentTimeMillis = 200L, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getAllStoriesFor(sender, -1).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getAllStoriesFor(sender, -1).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(100L, 200L), result)
@@ -242,7 +240,7 @@ class MessageTableTest_stories {
     insertIncomingStory(from = sender, sentTimeMillis = 200L, storyType = StoryType.STORY_WITH_REPLIES)
 
     // WHEN
-    val result = mms.getUnreadStories(sender, -1).use { reader -> reader.map { it.dateSent } }
+    val result = messages.getUnreadStories(sender, -1).use { reader -> reader.map { it.dateSent } }
 
     // THEN
     assertEquals(listOf(100L, 200L), result)
@@ -251,7 +249,7 @@ class MessageTableTest_stories {
   @Test
   fun givenNoStories_whenICheckIsOutgoingStoryAlreadyInDatabase_thenIExpectFalse() {
     // WHEN
-    val result = mms.isOutgoingStoryAlreadyInDatabase(others[0], 200)
+    val result = messages.isOutgoingStoryAlreadyInDatabase(others[0], 200)
 
     // THEN
     assertFalse(result)
@@ -263,7 +261,7 @@ class MessageTableTest_stories {
     insertIncomingStory(from = others[0], sentTimeMillis = 200)
 
     // WHEN
-    val result = mms.isOutgoingStoryAlreadyInDatabase(others[0], 200)
+    val result = messages.isOutgoingStoryAlreadyInDatabase(others[0], 200)
 
     // THEN
     assertFalse(result)
@@ -275,7 +273,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = myStory, sentTimeMillis = 200)
 
     // WHEN
-    val result = mms.isOutgoingStoryAlreadyInDatabase(myStory.id, 200)
+    val result = messages.isOutgoingStoryAlreadyInDatabase(myStory.id, 200)
 
     // THEN
     assertTrue(result)
@@ -287,7 +285,7 @@ class MessageTableTest_stories {
     val groupStoryId = insertOutgoingStory(recipient = myStory, sentTimeMillis = 200)
 
     // WHEN
-    val result = mms.hasGroupReplyOrReactionInStory(groupStoryId)
+    val result = messages.hasGroupReplyOrReactionInStory(groupStoryId)
 
     // THEN
     assertFalse(result)
@@ -301,7 +299,7 @@ class MessageTableTest_stories {
     insertOutgoingStoryReply(recipient = myStory, sentTimeMillis = 201, parentStoryId = ParentStoryId.GroupReply(groupStoryId))
 
     // WHEN
-    val result = mms.hasGroupReplyOrReactionInStory(groupStoryId)
+    val result = messages.hasGroupReplyOrReactionInStory(groupStoryId)
 
     // THEN
     assertTrue(result)
@@ -320,7 +318,7 @@ class MessageTableTest_stories {
     )
 
     // WHEN
-    val result = mms.hasGroupReplyOrReactionInStory(groupStoryId)
+    val result = messages.hasGroupReplyOrReactionInStory(groupStoryId)
 
     // THEN
     assertTrue(result)
@@ -332,20 +330,17 @@ class MessageTableTest_stories {
     val groupStoryId = insertOutgoingStory(recipient = myStory, sentTimeMillis = 200)
 
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(myStory, ThreadTable.DistributionTypes.DEFAULT)
-    mms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = myStory.id,
-        sentTimeMillis = 201,
-        serverTimeMillis = 201,
-        receivedTimeMillis = 202,
-        parentStoryId = ParentStoryId.GroupReply(groupStoryId)
-      ),
-      threadId
+    MessageTestHelper.insertIncoming(
+      from = myStory.id,
+      sentTimeMillis = 201,
+      receivedTimeMillis = 202,
+      body = null,
+      parentStoryId = ParentStoryId.GroupReply(groupStoryId),
+      threadId = threadId
     )
 
     // WHEN
-    val result = mms.hasGroupReplyOrReactionInStory(groupStoryId)
+    val result = messages.hasGroupReplyOrReactionInStory(groupStoryId)
 
     // THEN
     assertFalse(result)
@@ -362,7 +357,7 @@ class MessageTableTest_stories {
     )
 
     // WHEN
-    val oldestTimestamp = mms.getOldestStorySendTimestamp(false)
+    val oldestTimestamp = messages.getOldestStorySendTimestamp(false)
 
     // THEN
     assertNull(oldestTimestamp)
@@ -376,7 +371,7 @@ class MessageTableTest_stories {
     insertOutgoingStory(recipient = releaseChannelRecipient, sentTimeMillis = expected, threadId = threadId)
 
     // WHEN
-    val oldestTimestamp = mms.getOldestStorySendTimestamp(true)
+    val oldestTimestamp = messages.getOldestStorySendTimestamp(true)
 
     // THEN
     assertEquals(expected, oldestTimestamp)
@@ -388,55 +383,55 @@ class MessageTableTest_stories {
   fun givenExpiredStory_whenIDeleteUnarchivedStoriesOlderThan_thenStoryIsDeleted() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L)
 
     // WHEN
-    val deleted = mms.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
+    val deleted = messages.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
 
     // THEN
     assertEquals(1, deleted)
-    assertNull(mms.getMessageRecordOrNull(storyId))
+    assertNull(messages.getMessageRecordOrNull(storyId))
   }
 
   @Test
   fun givenFreshStory_whenIDeleteUnarchivedStoriesOlderThan_thenStoryIsPreserved() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 200L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 200L)
 
     // WHEN
-    val deleted = mms.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
+    val deleted = messages.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
 
     // THEN
     assertEquals(0, deleted)
-    assertFalse(mms.getMessageRecordOrNull(storyId) == null)
+    assertFalse(messages.getMessageRecordOrNull(storyId) == null)
   }
 
   @Test
   fun givenExpiredStoryWithGroupReply_whenIDeleteUnarchivedStoriesOlderThan_thenGroupReplyIsDeleted() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L)
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(sender), ThreadTable.DistributionTypes.DEFAULT)
     val replyId = insertIncomingGroupReply(from = sender, sentTimeMillis = 101L, parentStoryId = storyId, threadId = threadId)
 
     // WHEN
-    mms.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
+    messages.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
 
     // THEN
-    assertNull(mms.getMessageRecordOrNull(replyId))
+    assertNull(messages.getMessageRecordOrNull(replyId))
   }
 
   @Test
   fun givenExpiredStoryWithDirectReply_whenIDeleteUnarchivedStoriesOlderThan_thenDirectReplyIsDisassociated() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L)
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(sender), ThreadTable.DistributionTypes.DEFAULT)
     val replyId = insertIncomingDirectReply(from = sender, sentTimeMillis = 101L, parentStoryId = storyId, threadId = threadId)
 
     // WHEN
-    mms.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
+    messages.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
 
     // THEN
     assertTrue(getQuote(replyId)!!.isOriginalMissing)
@@ -447,16 +442,16 @@ class MessageTableTest_stories {
   fun givenFreshStoryWithReplies_whenIDeleteUnarchivedStoriesOlderThan_thenRepliesArePreserved() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 200L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 200L)
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(sender), ThreadTable.DistributionTypes.DEFAULT)
     val groupReplyId = insertIncomingGroupReply(from = sender, sentTimeMillis = 201L, parentStoryId = storyId, threadId = threadId)
     val directReplyId = insertIncomingDirectReply(from = sender, sentTimeMillis = 202L, parentStoryId = storyId, threadId = threadId)
 
     // WHEN
-    mms.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
+    messages.deleteUnarchivedStoriesOlderThan(150L, hasSeenReleaseChannelStories = true)
 
     // THEN
-    assertFalse(mms.getMessageRecordOrNull(groupReplyId) == null)
+    assertFalse(messages.getMessageRecordOrNull(groupReplyId) == null)
     assertFalse(getQuote(directReplyId)!!.isOriginalMissing)
   }
 
@@ -468,16 +463,16 @@ class MessageTableTest_stories {
   fun givenStoriesForRecipient_whenIDeleteStoriesForRecipient_thenStoriesAreDeleted() {
     // GIVEN
     val sender = others[0]
-    val story1 = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
-    val story2 = insertIncomingStory(from = sender, sentTimeMillis = 200L).get().messageId
+    val story1 = insertIncomingStory(from = sender, sentTimeMillis = 100L)
+    val story2 = insertIncomingStory(from = sender, sentTimeMillis = 200L)
 
     // WHEN
-    val deleted = mms.deleteStoriesForRecipient(sender)
+    val deleted = messages.deleteStoriesForRecipient(sender)
 
     // THEN
     assertEquals(2, deleted)
-    assertNull(mms.getMessageRecordOrNull(story1))
-    assertNull(mms.getMessageRecordOrNull(story2))
+    assertNull(messages.getMessageRecordOrNull(story1))
+    assertNull(messages.getMessageRecordOrNull(story2))
   }
 
   @Test
@@ -486,40 +481,40 @@ class MessageTableTest_stories {
     val sender = others[0]
     val otherSender = others[1]
     insertIncomingStory(from = sender, sentTimeMillis = 100L)
-    val otherStory = insertIncomingStory(from = otherSender, sentTimeMillis = 100L).get().messageId
+    val otherStory = insertIncomingStory(from = otherSender, sentTimeMillis = 100L)
 
     // WHEN
-    mms.deleteStoriesForRecipient(sender)
+    messages.deleteStoriesForRecipient(sender)
 
     // THEN
-    assertFalse(mms.getMessageRecordOrNull(otherStory) == null)
+    assertFalse(messages.getMessageRecordOrNull(otherStory) == null)
   }
 
   @Test
   fun givenStoryWithGroupReply_whenIDeleteStoriesForRecipient_thenGroupReplyIsDeleted() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L)
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(sender), ThreadTable.DistributionTypes.DEFAULT)
     val replyId = insertIncomingGroupReply(from = sender, sentTimeMillis = 101L, parentStoryId = storyId, threadId = threadId)
 
     // WHEN
-    mms.deleteStoriesForRecipient(sender)
+    messages.deleteStoriesForRecipient(sender)
 
     // THEN
-    assertNull(mms.getMessageRecordOrNull(replyId))
+    assertNull(messages.getMessageRecordOrNull(replyId))
   }
 
   @Test
   fun givenStoryWithDirectReply_whenIDeleteStoriesForRecipient_thenDirectReplyIsDisassociated() {
     // GIVEN
     val sender = others[0]
-    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L).get().messageId
+    val storyId = insertIncomingStory(from = sender, sentTimeMillis = 100L)
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(sender), ThreadTable.DistributionTypes.DEFAULT)
     val replyId = insertIncomingDirectReply(from = sender, sentTimeMillis = 101L, parentStoryId = storyId, threadId = threadId)
 
     // WHEN
-    mms.deleteStoriesForRecipient(sender)
+    messages.deleteStoriesForRecipient(sender)
 
     // THEN
     assertTrue(getQuote(replyId)!!.isOriginalMissing)
@@ -532,7 +527,7 @@ class MessageTableTest_stories {
     val recipient = recipients.createRecipient("No Thread")
 
     // WHEN
-    val deleted = mms.deleteStoriesForRecipient(recipient)
+    val deleted = messages.deleteStoriesForRecipient(recipient)
 
     // THEN
     assertEquals(0, deleted)
@@ -579,48 +574,30 @@ class MessageTableTest_stories {
     from: RecipientId,
     sentTimeMillis: Long,
     storyType: StoryType = StoryType.STORY_WITH_REPLIES
-  ): Optional<MessageTable.InsertResult> {
-    return mms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        sentTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        storyType = storyType
-      ),
-      -1L
-    )
+  ): Long {
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = sentTimeMillis, body = null, storyType = storyType, threadId = -1L)
   }
 
   private fun insertIncomingGroupReply(from: RecipientId, sentTimeMillis: Long, parentStoryId: Long, threadId: Long): Long {
-    return mms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        sentTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        parentStoryId = ParentStoryId.GroupReply(parentStoryId)
-      ),
-      threadId
-    ).get().messageId
+    return MessageTestHelper.insertIncoming(
+      from = from,
+      sentTimeMillis = sentTimeMillis,
+      body = null,
+      parentStoryId = ParentStoryId.GroupReply(parentStoryId),
+      threadId = threadId
+    )
   }
 
   private fun insertIncomingDirectReply(from: RecipientId, sentTimeMillis: Long, parentStoryId: Long, threadId: Long): Long {
-    return mms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        sentTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        parentStoryId = ParentStoryId.DirectReply(parentStoryId),
-        quote = QuoteModel(parentStoryId, from, "original story text", QuoteMissingState.None, null, null, QuoteModel.Type.NORMAL, null)
-      ),
-      threadId
-    ).get().messageId
+    return MessageTestHelper.insertIncoming(
+      from = from,
+      sentTimeMillis = sentTimeMillis,
+      body = null,
+      quote = QuoteModel(parentStoryId, from, "original story text", QuoteMissingState.None, null, null, QuoteModel.Type.NORMAL, null),
+      parentStoryId = ParentStoryId.DirectReply(parentStoryId),
+      threadId = threadId
+    )
   }
 
-  private fun getQuote(messageId: Long) = (mms.getMessageRecord(messageId) as MmsMessageRecord).quote
+  private fun getQuote(messageId: Long) = (messages.getMessageRecord(messageId) as MmsMessageRecord).quote
 }

@@ -17,8 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
-import org.thoughtcrime.securesms.database.model.MmsMessageRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
@@ -56,7 +54,7 @@ class MessageTableTest_oldestUnread {
   @Test
   fun returnsNullWhenAllMessagesAreRead() {
     val id = insertIncoming(time = 1000)
-    markRead(id)
+    MessageTestHelper.markRead(id)
 
     assertThat(messages.getOldestUnread(threadId)).isNull()
   }
@@ -76,7 +74,7 @@ class MessageTableTest_oldestUnread {
   fun skipsReadMessagesAndReturnsTheNextUnread() {
     val first = insertIncoming(time = 1000)
     val second = insertIncoming(time = 1001)
-    markRead(first)
+    MessageTestHelper.markRead(first)
 
     assertThat(messages.getOldestUnread(threadId)?.id).isEqualTo(second)
   }
@@ -131,12 +129,12 @@ class MessageTableTest_oldestUnread {
     assertThat(messages.getUnreadCount(threadId)).isEqualTo(3)
     assertThat(messages.getOldestUnread(threadId)?.id).isEqualTo(a)
 
-    markRead(a)
+    MessageTestHelper.markRead(a)
     assertThat(messages.getUnreadCount(threadId)).isEqualTo(2)
     assertThat(messages.getOldestUnread(threadId)?.id).isEqualTo(b)
 
-    markRead(b)
-    markRead(c)
+    MessageTestHelper.markRead(b)
+    MessageTestHelper.markRead(c)
     assertThat(messages.getUnreadCount(threadId)).isEqualTo(0)
     assertThat(messages.getOldestUnread(threadId)).isNull()
   }
@@ -144,15 +142,7 @@ class MessageTableTest_oldestUnread {
   // region helpers
 
   private fun insertIncoming(time: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = senderId,
-      sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
-      body = "msg $time"
-    )
-    return messages.insertMessageInbox(message, threadId).get().messageId
+    return MessageTestHelper.insertIncoming(from = senderId, sentTimeMillis = time, body = "msg $time", threadId = threadId)
   }
 
   private fun insertOutgoing(time: Long): Long {
@@ -166,23 +156,7 @@ class MessageTableTest_oldestUnread {
   }
 
   private fun insertEdit(originalSentTimestamp: Long, editTime: Long): Long {
-    val target = messages.getMessageFor(originalSentTimestamp, senderId) as MmsMessageRecord
-    val editMessage = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = senderId,
-      sentTimeMillis = editTime,
-      serverTimeMillis = editTime,
-      receivedTimeMillis = editTime,
-      body = "edited at $editTime"
-    )
-    return messages.insertEditMessageInbox(editMessage, target).get().messageId
-  }
-
-  private fun markRead(messageId: Long) {
-    SignalDatabase.writableDatabase.execSQL(
-      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.READ} = 1 WHERE ${MessageTable.ID} = ?",
-      arrayOf(messageId)
-    )
+    return MessageTestHelper.insertIncomingEdit(from = senderId, targetSentTimeMillis = originalSentTimestamp, sentTimeMillis = editTime)
   }
 
   private fun setPinned(messageId: Long) {

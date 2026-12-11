@@ -18,15 +18,8 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
-import org.thoughtcrime.securesms.attachments.PointerAttachment
-import org.thoughtcrime.securesms.database.model.MmsMessageRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
-import org.thoughtcrime.securesms.util.MediaUtil
-import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer
-import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentRemoteId
 import java.io.ByteArrayInputStream
-import java.util.Optional
 import java.util.UUID
 import kotlin.random.Random
 
@@ -132,23 +125,15 @@ class AttachmentTableTest_finalizeAttachmentAfterDownload {
   }
 
   private fun insertMessage(from: RecipientId, sentTimeMillis: Long, attachments: List<Attachment>): Long {
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(from, false, ThreadTable.DistributionTypes.DEFAULT)
-    return SignalDatabase.messages.insertMessageInbox(createMessage(from, sentTimeMillis, attachments), threadId).get().messageId
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = sentTimeMillis, body = "sent at $sentTimeMillis", attachments = attachments)
   }
 
   private fun insertEdit(from: RecipientId, targetSentTimestamp: Long, sentTimeMillis: Long, attachments: List<Attachment> = emptyList()): Long {
-    val targetMessage = SignalDatabase.messages.getMessageFor(targetSentTimestamp, from) as MmsMessageRecord
-    return SignalDatabase.messages.insertEditMessageInbox(createMessage(from, sentTimeMillis, attachments), targetMessage).get().messageId
-  }
-
-  private fun createMessage(from: RecipientId, sentTimeMillis: Long, attachments: List<Attachment>): IncomingMessage {
-    return IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncomingEdit(
       from = from,
-      body = "sent at $sentTimeMillis",
+      targetSentTimeMillis = targetSentTimestamp,
       sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
-      receivedTimeMillis = sentTimeMillis,
+      body = "sent at $sentTimeMillis",
       attachments = attachments
     )
   }
@@ -166,30 +151,6 @@ class AttachmentTableTest_finalizeAttachmentAfterDownload {
   }
 
   private fun createAttachmentPointer(uuid: UUID, size: Int = data.size): Attachment {
-    return PointerAttachment.forPointer(
-      pointer = Optional.of(
-        SignalServiceAttachmentPointer(
-          cdnNumber = 3,
-          remoteId = SignalServiceAttachmentRemoteId.V4("asdf"),
-          contentType = MediaUtil.IMAGE_JPEG,
-          key = Random.nextBytes(64),
-          size = Optional.of(size),
-          preview = Optional.empty(),
-          width = 2,
-          height = 2,
-          digest = Optional.of(Random.nextBytes(32)),
-          incrementalDigest = Optional.empty(),
-          incrementalMacChunkSize = 0,
-          fileName = Optional.of("file.jpg"),
-          voiceNote = false,
-          isBorderless = false,
-          isGif = false,
-          caption = Optional.empty(),
-          blurHash = Optional.empty(),
-          uploadTimestamp = 0,
-          uuid = uuid
-        )
-      )
-    ).get()
+    return AttachmentTestData.pointer(size = size, digest = Random.nextBytes(32), uuid = uuid)
   }
 }

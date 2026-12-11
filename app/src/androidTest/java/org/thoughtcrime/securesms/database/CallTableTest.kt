@@ -1163,7 +1163,7 @@ class CallTableTest {
 
   private fun insertExpiringThread(recipientId: RecipientId) {
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(recipientId))
-    MmsHelper.insert(recipient = Recipient.resolved(recipientId), expiresIn = 30_000L, threadId = threadId)
+    MessageTestHelper.insert(recipient = Recipient.resolved(recipientId), expiresIn = 30_000L, threadId = threadId)
     SignalDatabase.threads.update(threadId, false)
   }
 }

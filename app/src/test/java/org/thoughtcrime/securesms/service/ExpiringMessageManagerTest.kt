@@ -22,12 +22,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.MessageTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.database.model.ReactionRecord
 import org.thoughtcrime.securesms.dependencies.AppDependencies
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.notifications.v2.NotificationStateProvider
 import org.thoughtcrime.securesms.notifications.v2.ReactionNotification
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -209,16 +208,7 @@ class ExpiringMessageManagerTest {
   }
 
   private fun insertExpiring(threadId: Long, from: RecipientId, time: Long, expireStarted: Long?, expiresIn: Long = EXPIRES_IN): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = from,
-      sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
-      body = "msg $time",
-      expiresIn = expiresIn
-    )
-    val messageId = messages.insertMessageInbox(message, threadId).get().messageId
+    val messageId = MessageTestHelper.insertIncoming(from = from, sentTimeMillis = time, body = "msg $time", expiresIn = expiresIn, threadId = threadId)
 
     if (expireStarted != null) {
       messages.markExpireStarted(messageId, expireStarted)

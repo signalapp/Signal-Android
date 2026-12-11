@@ -107,7 +107,7 @@ class AttachmentTableTest_deleteAttachmentsForMessage {
   }
 
   private fun insertMessage(): Long {
-    return TestSms.insert(signalDatabaseRule.writeableDatabase)
+    return MessageRowTestHelper.insert(signalDatabaseRule.writeableDatabase)
   }
 
   private fun insertAttachment(messageId: Long, metadataId: Long?): Long {

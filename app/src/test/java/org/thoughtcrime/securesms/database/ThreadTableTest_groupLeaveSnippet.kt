@@ -16,8 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @Suppress("ClassName")
@@ -33,7 +33,7 @@ class ThreadTableTest_groupLeaveSnippet {
   val recipients = RecipientTestRule()
 
   private lateinit var alice: RecipientId
-  private lateinit var group: RecipientTestRule.TestGroupInfo
+  private lateinit var group: GroupTestingUtils.TestGroupInfo
   private var threadId: Long = -1
 
   @Before
@@ -89,28 +89,22 @@ class ThreadTableTest_groupLeaveSnippet {
   }
 
   private fun insertIncomingGroupMessage(sentTimeMillis: Long) {
-    SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = alice,
-        groupId = group.groupId,
-        body = "hi",
-        sentTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        isUnidentified = true
-      ),
-      threadId
+    MessageTestHelper.insertIncoming(
+      from = alice,
+      sentTimeMillis = sentTimeMillis,
+      body = "hi",
+      groupId = group.groupId,
+      isUnidentified = true,
+      threadId = threadId
     )
   }
 
   private fun insertGroupLeave(baseType: Long, sentTimeMillis: Long): Long {
-    return TestMms.insert(
+    return MessageRowTestHelper.insert(
       db = recipients.signalDatabase.writeableDatabase,
-      recipient = Recipient.resolved(group.recipientId),
-      recipientId = group.recipientId,
+      from = group.recipientId,
       sentTimeMillis = sentTimeMillis,
-      receivedTimestampMillis = sentTimeMillis,
+      receivedTimeMillis = sentTimeMillis,
       type = baseType or GV2_LEAVE,
       threadId = threadId
     )

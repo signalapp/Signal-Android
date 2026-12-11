@@ -25,6 +25,7 @@ import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobs.DeleteThreadMessagesJob
 import org.thoughtcrime.securesms.jobs.protos.DeleteThreadMessagesJobData
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.api.push.ServiceIds
 import org.whispersystems.signalservice.internal.push.GroupContextV2
@@ -38,7 +39,7 @@ class ProfileAndMessageHelperDeleteDataTest {
   val recipients = RecipientTestRule()
 
   private lateinit var aliceAci: ACI
-  private lateinit var group: RecipientTestRule.TestGroupInfo
+  private lateinit var group: GroupTestingUtils.TestGroupInfo
   private lateinit var helper: ProfileAndMessageHelper
 
   @Before

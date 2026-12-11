@@ -9,12 +9,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.model.databaseprotos.GiftBadge
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.TestRecipients
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
-import java.util.UUID
 
 @Suppress("ClassName")
 @RunWith(RobolectricTestRunner::class)
@@ -24,33 +23,33 @@ class MessageTableTest_gifts {
   @get:Rule
   val recipientTestRule = RecipientTestRule()
 
-  private lateinit var mms: MessageTable
+  private lateinit var messages: MessageTable
 
   private lateinit var recipients: List<RecipientId>
 
   @Before
   fun setUp() {
-    mms = SignalDatabase.messages
+    messages = SignalDatabase.messages
 
-    recipients = (0 until 5).map { SignalDatabase.recipients.getOrInsertFromServiceId(ACI.from(UUID.randomUUID())) }
+    recipients = (0 until 5).map { TestRecipients.insertRegistered() }
   }
 
   @Test
   fun givenNoSentGifts_whenISetOutgoingGiftsRevealed_thenIExpectEmptyList() {
-    val result = mms.setOutgoingGiftsRevealed(listOf(1))
+    val result = messages.setOutgoingGiftsRevealed(listOf(1))
 
     assertTrue(result.isEmpty())
   }
 
   @Test
   fun givenSentGift_whenISetOutgoingGiftsRevealed_thenIExpectNonEmptyListContainingThatGift() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId))
 
     assertTrue(result.isNotEmpty())
     assertEquals(messageId, result.first().messageId.id)
@@ -58,33 +57,33 @@ class MessageTableTest_gifts {
 
   @Test
   fun givenViewedSentGift_whenISetOutgoingGiftsRevealed_thenIExpectEmptyList() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
-    mms.setOutgoingGiftsRevealed(listOf(messageId))
+    messages.setOutgoingGiftsRevealed(listOf(messageId))
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId))
 
     assertTrue(result.isEmpty())
   }
 
   @Test
   fun givenMultipleSentGift_whenISetOutgoingGiftsRevealedForOne_thenIExpectNonEmptyListContainingThatGift() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 2,
       giftBadge = GiftBadge()
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId))
 
     assertEquals(1, result.size)
     assertEquals(messageId, result.first().messageId.id)
@@ -92,94 +91,94 @@ class MessageTableTest_gifts {
 
   @Test
   fun givenMultipleSentGift_whenISetOutgoingGiftsRevealedForBoth_thenIExpectNonEmptyListContainingThoseGifts() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    val messageId2 = MmsHelper.insert(
+    val messageId2 = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 2,
       giftBadge = GiftBadge()
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId, messageId2))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId, messageId2))
 
     assertEquals(listOf(messageId, messageId2), result.map { it.messageId.id })
   }
 
   @Test
   fun givenMultipleSentGiftAndNonGift_whenISetOutgoingGiftsRevealedForBothGifts_thenIExpectNonEmptyListContainingJustThoseGifts() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    val messageId2 = MmsHelper.insert(
+    val messageId2 = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 2,
       giftBadge = GiftBadge()
     )
 
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 3,
       giftBadge = null
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId, messageId2))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId, messageId2))
 
     assertEquals(listOf(messageId, messageId2), result.map { it.messageId.id })
   }
 
   @Test
   fun givenMultipleSentGiftAndNonGift_whenISetOutgoingGiftsRevealedForAllThree_thenIExpectNonEmptyListContainingJustThoseGifts() {
-    val messageId = MmsHelper.insert(
+    val messageId = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    val messageId2 = MmsHelper.insert(
+    val messageId2 = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 2,
       giftBadge = GiftBadge()
     )
 
-    val messageId3 = MmsHelper.insert(
+    val messageId3 = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 3,
       giftBadge = null
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId, messageId2, messageId3))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId, messageId2, messageId3))
 
     assertEquals(listOf(messageId, messageId2), result.map { it.messageId.id })
   }
 
   @Test
   fun givenMultipleSentGiftAndNonGift_whenISetOutgoingGiftsRevealedForNonGift_thenIExpectEmptyList() {
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 1,
       giftBadge = GiftBadge()
     )
 
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 2,
       giftBadge = GiftBadge()
     )
 
-    val messageId3 = MmsHelper.insert(
+    val messageId3 = MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients[0]),
       sentTimeMillis = 3,
       giftBadge = null
     )
 
-    val result = mms.setOutgoingGiftsRevealed(listOf(messageId3))
+    val result = messages.setOutgoingGiftsRevealed(listOf(messageId3))
 
     assertTrue(result.isEmpty())
   }

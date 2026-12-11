@@ -21,11 +21,11 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.database.model.MessageRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @Suppress("ClassName")
@@ -42,7 +42,7 @@ class MessageTableTest_quotedByPrivateReply {
   val recipients = RecipientTestRule()
 
   private lateinit var alice: RecipientId
-  private lateinit var group: RecipientTestRule.TestGroupInfo
+  private lateinit var group: GroupTestingUtils.TestGroupInfo
   private lateinit var groupMessage: MessageRecord
   private var aliceThreadId: Long = 0
   private var groupThreadId: Long = 0
@@ -118,25 +118,19 @@ class MessageTableTest_quotedByPrivateReply {
   }
 
   private fun insertPrivateReply(groupRecipientId: RecipientId = group.recipientId): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = alice,
       sentTimeMillis = PRIVATE_REPLY_TIMESTAMP,
-      serverTimeMillis = PRIVATE_REPLY_TIMESTAMP,
-      receivedTimeMillis = PRIVATE_REPLY_TIMESTAMP,
       body = "private reply",
-      quote = quote(groupRecipientId = groupRecipientId)
+      quote = quote(groupRecipientId = groupRecipientId),
+      threadId = aliceThreadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, aliceThreadId).get().messageId
   }
 
   private fun insertReplyToPrivateReply(): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = alice,
       sentTimeMillis = 4000,
-      serverTimeMillis = 4000,
-      receivedTimeMillis = 4000,
       body = "reply to the private reply",
       quote = QuoteModel(
         id = PRIVATE_REPLY_TIMESTAMP,
@@ -148,23 +142,20 @@ class MessageTableTest_quotedByPrivateReply {
         type = QuoteModel.Type.NORMAL,
         bodyRanges = null,
         groupRecipientId = null
-      )
+      ),
+      threadId = aliceThreadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, aliceThreadId).get().messageId
   }
 
   private fun insertGroupReply(): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = alice,
       sentTimeMillis = 3000,
-      serverTimeMillis = 3000,
-      receivedTimeMillis = 3000,
-      groupId = group.groupId,
       body = "group reply",
-      quote = quote(groupRecipientId = null)
+      groupId = group.groupId,
+      quote = quote(groupRecipientId = null),
+      threadId = groupThreadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, groupThreadId).get().messageId
   }
 
   private fun quote(groupRecipientId: RecipientId?): QuoteModel {

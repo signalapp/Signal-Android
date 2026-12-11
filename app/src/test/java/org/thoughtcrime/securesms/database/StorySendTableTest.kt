@@ -18,11 +18,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.model.DistributionListId
 import org.thoughtcrime.securesms.database.model.StoryType
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.TestRecipients
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.api.push.DistributionId
 import java.util.UUID
@@ -72,17 +72,17 @@ class StorySendTableTest {
     distributionListRecipient2 = Recipient.resolved(SignalDatabase.recipients.getOrInsertFromDistributionListId(distributionList2))
     distributionListRecipient3 = Recipient.resolved(SignalDatabase.recipients.getOrInsertFromDistributionListId(distributionList3))
 
-    messageId1 = MmsHelper.insert(
+    messageId1 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES
     )
 
-    messageId2 = MmsHelper.insert(
+    messageId2 = MessageTestHelper.insert(
       recipient = distributionListRecipient2,
       storyType = StoryType.STORY_WITH_REPLIES
     )
 
-    messageId3 = MmsHelper.insert(
+    messageId3 = MessageTestHelper.insert(
       recipient = distributionListRecipient3,
       storyType = StoryType.STORY_WITHOUT_REPLIES
     )
@@ -350,7 +350,7 @@ class StorySendTableTest {
 
   @Test
   fun givenAnIdenticalManifest_whenIApplyRemoteManifest_thenNothingChanges() {
-    val messageId4 = MmsHelper.insert(
+    val messageId4 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 200
@@ -367,13 +367,13 @@ class StorySendTableTest {
 
   @Test(expected = NoSuchMessageException::class)
   fun givenAManifest_whenIApplyRemoteManifestWithoutOneList_thenIExpectMessageToBeDeleted() {
-    val messageId4 = MmsHelper.insert(
+    val messageId4 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 200
     )
 
-    val messageId5 = MmsHelper.insert(
+    val messageId5 = MessageTestHelper.insert(
       recipient = distributionListRecipient2,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 200
@@ -392,13 +392,13 @@ class StorySendTableTest {
 
   @Test
   fun givenAManifest_whenIApplyRemoteManifestWithoutOneList_thenIExpectSharedMessageToNotBeMarkedRemoteDeleted() {
-    val messageId4 = MmsHelper.insert(
+    val messageId4 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 200
     )
 
-    val messageId5 = MmsHelper.insert(
+    val messageId5 = MessageTestHelper.insert(
       recipient = distributionListRecipient2,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 200
@@ -416,7 +416,7 @@ class StorySendTableTest {
 
   @Test
   fun givenNoLocalEntries_whenIApplyRemoteManifest_thenIExpectLocalManifestToMatch() {
-    val messageId4 = MmsHelper.insert(
+    val messageId4 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 2000
@@ -440,13 +440,13 @@ class StorySendTableTest {
 
   @Test
   fun givenNonStoryMessageAtSentTimestamp_whenIApplyRemoteManifest_thenIExpectLocalManifestToMatchAndNoCrashes() {
-    val messageId4 = MmsHelper.insert(
+    val messageId4 = MessageTestHelper.insert(
       recipient = distributionListRecipient1,
       storyType = StoryType.STORY_WITHOUT_REPLIES,
       sentTimeMillis = 2000
     )
 
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(recipients1to10.first()),
       sentTimeMillis = 2000
     )
@@ -469,7 +469,7 @@ class StorySendTableTest {
 
   private fun makeRecipients(count: Int): List<RecipientId> {
     return (1..count).map {
-      SignalDatabase.recipients.getOrInsertFromServiceId(ACI.from(UUID.randomUUID()))
+      TestRecipients.insertRegistered()
     }
   }
 }

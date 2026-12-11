@@ -17,11 +17,8 @@ import org.robolectric.annotation.Config
 import org.signal.core.database.select
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.readToSingleBoolean
-import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.model.ParentStoryId
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.notifications.v2.ConversationId
-import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @Suppress("ClassName")
@@ -38,7 +35,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markAsNotified marks only the given messages`() {
     val sender = recipients.createRecipient("Alice Bulk")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
 
     val first = insertIncoming(threadId, sender, time = 1000)
     val second = insertIncoming(threadId, sender, time = 1001)
@@ -54,7 +51,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markAsNotified with no ids is a no-op`() {
     val sender = recipients.createRecipient("Bob Empty")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
     val message = insertIncoming(threadId, sender, time = 1000)
 
     messages.markAsNotified(emptyList())
@@ -65,7 +62,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markAsNotified marks every revision of an edited message`() {
     val sender = recipients.createRecipient("Carol Editor")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
 
     val original = insertIncoming(threadId, sender, time = 1000)
     val edit = insertEdit(sender, originalSentTimestamp = 1000, editSentTimeMillis = 1001)
@@ -79,7 +76,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markConversationsAsNotified marks unnotified messages up to the bound`() {
     val sender = recipients.createRecipient("Dave Bound")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
 
     val first = insertIncoming(threadId, sender, time = 1000)
     val second = insertIncoming(threadId, sender, time = 1001)
@@ -93,7 +90,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markConversationsAsNotified leaves messages above the bound alone`() {
     val sender = recipients.createRecipient("Erin Snapshot")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
 
     val inSnapshot = insertIncoming(threadId, sender, time = 1000)
     val arrivedAfter = insertIncoming(threadId, sender, time = 1001)
@@ -107,7 +104,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markConversationsAsNotified bounds by id and not by received time`() {
     val sender = recipients.createRecipient("Frank Backdated")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
 
     val inSnapshot = insertIncoming(threadId, sender, time = 5000)
     val backdated = insertIncoming(threadId, sender, time = 1000)
@@ -122,8 +119,8 @@ class MessageTableTest_markNotified {
   fun `markConversationsAsNotified only touches the given threads`() {
     val included = recipients.createRecipient("Grace Included")
     val excluded = recipients.createRecipient("Heidi Excluded")
-    val includedThreadId = threadFor(included)
-    val excludedThreadId = threadFor(excluded)
+    val includedThreadId = recipients.threadFor(included)
+    val excludedThreadId = recipients.threadFor(excluded)
 
     val includedMessage = insertIncoming(includedThreadId, included, time = 1000)
     val excludedMessage = insertIncoming(excludedThreadId, excluded, time = 1001)
@@ -137,7 +134,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markConversationsAsNotified with no conversations is a no-op`() {
     val sender = recipients.createRecipient("Ivan None")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
     val message = insertIncoming(threadId, sender, time = 1000)
 
     messages.markConversationsAsNotified(emptyList(), message)
@@ -148,7 +145,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `markConversationsAsNotified with a non-positive bound is a no-op`() {
     val sender = recipients.createRecipient("Judy Zero")
-    val threadId = threadFor(sender)
+    val threadId = recipients.threadFor(sender)
     val message = insertIncoming(threadId, sender, time = 1000)
 
     messages.markConversationsAsNotified(listOf(ConversationId.forConversation(threadId)), 0)
@@ -160,7 +157,7 @@ class MessageTableTest_markNotified {
   fun `markConversationsAsNotified for a group story reply leaves the main chat alone`() {
     val sender = recipients.createRecipient("Karl Story")
     val group = recipients.createGroup(sender)
-    val threadId = threadFor(group.recipientId)
+    val threadId = recipients.threadFor(group.recipientId)
 
     val storyId = insertIncoming(threadId, sender, time = 1000)
     val chatMessage = insertIncoming(threadId, sender, time = 1001)
@@ -176,7 +173,7 @@ class MessageTableTest_markNotified {
   fun `markConversationsAsNotified for a chat leaves group story replies alone`() {
     val sender = recipients.createRecipient("Lena Chat")
     val group = recipients.createGroup(sender)
-    val threadId = threadFor(group.recipientId)
+    val threadId = recipients.threadFor(group.recipientId)
 
     val storyId = insertIncoming(threadId, sender, time = 1000)
     val chatMessage = insertIncoming(threadId, sender, time = 1001)
@@ -191,7 +188,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `isInActiveNotification is false for a message that was never posted`() {
     val sender = recipients.createRecipient("Mallory Unposted")
-    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+    val message = insertIncoming(recipients.threadFor(sender), sender, time = 1000)
 
     assertThat(messages.isInActiveNotification(message)).isFalse()
   }
@@ -199,7 +196,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `isInActiveNotification is true for a posted message that is not yet notified`() {
     val sender = recipients.createRecipient("Niaj Posted")
-    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+    val message = insertIncoming(recipients.threadFor(sender), sender, time = 1000)
 
     messages.setNotifiedTimestamp(2000, listOf(message))
 
@@ -209,7 +206,7 @@ class MessageTableTest_markNotified {
   @Test
   fun `isInActiveNotification is false once a posted message is marked notified`() {
     val sender = recipients.createRecipient("Olivia Dismissed")
-    val message = insertIncoming(threadFor(sender), sender, time = 1000)
+    val message = insertIncoming(recipients.threadFor(sender), sender, time = 1000)
 
     messages.setNotifiedTimestamp(2000, listOf(message))
     messages.markAsNotified(listOf(message))
@@ -222,46 +219,22 @@ class MessageTableTest_markNotified {
     assertThat(messages.isInActiveNotification(12345)).isFalse()
   }
 
-  private fun threadFor(recipientId: RecipientId): Long {
-    return SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(recipientId))
-  }
-
   private fun insertIncoming(threadId: Long, from: RecipientId, time: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = from,
-      sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
-      body = "msg $time"
-    )
-    return messages.insertMessageInbox(message, threadId).get().messageId
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = time, body = "msg $time", threadId = threadId)
   }
 
   private fun insertGroupReply(threadId: Long, from: RecipientId, time: Long, parentStoryId: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = from,
       sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
       body = "reply $time",
-      parentStoryId = ParentStoryId.GroupReply(parentStoryId)
+      parentStoryId = ParentStoryId.GroupReply(parentStoryId),
+      threadId = threadId
     )
-    return messages.insertMessageInbox(message, threadId).get().messageId
   }
 
   private fun insertEdit(from: RecipientId, originalSentTimestamp: Long, editSentTimeMillis: Long): Long {
-    val target = messages.getMessageFor(originalSentTimestamp, from) as MmsMessageRecord
-    val edit = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = from,
-      sentTimeMillis = editSentTimeMillis,
-      serverTimeMillis = editSentTimeMillis,
-      receivedTimeMillis = editSentTimeMillis,
-      body = "edited at $editSentTimeMillis"
-    )
-    return messages.insertEditMessageInbox(edit, target).get().messageId
+    return MessageTestHelper.insertIncomingEdit(from = from, targetSentTimeMillis = originalSentTimestamp, sentTimeMillis = editSentTimeMillis)
   }
 
   private fun isNotified(messageId: Long): Boolean {

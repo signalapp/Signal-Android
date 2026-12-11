@@ -23,9 +23,7 @@ import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.CursorUtil
 import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.database.model.MessageId
-import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.model.ReactionRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
@@ -101,7 +99,7 @@ class EditMessageRevisionTest {
   fun readSyncThenMultipleEditsDoNotCreateOrphanedUnreadRevisions() {
     val originalId = insertOriginalMessage(sentTimeMillis = 1000)
 
-    markAsRead(originalId)
+    MessageTestHelper.markRead(originalId)
     assertEquals("No notifications after read sync", 0, getNotificationStateMessageIds().size)
 
     insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
@@ -122,7 +120,7 @@ class EditMessageRevisionTest {
     val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
 
     // Read sync updates the latestRevisionId (edit1), not the original
-    markAsRead(edit1Id)
+    MessageTestHelper.markRead(edit1Id)
     assertEquals("No notifications after read sync on edited message", 0, getNotificationStateMessageIds().size)
 
     val edit2Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1002)
@@ -415,15 +413,13 @@ class EditMessageRevisionTest {
   }
 
   private fun insertOriginalMessage(sentTimeMillis: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = senderId,
       sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
       receivedTimeMillis = System.currentTimeMillis(),
-      body = "original message"
+      body = "original message",
+      threadId = threadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, threadId).get().messageId
   }
 
   /**
@@ -432,17 +428,12 @@ class EditMessageRevisionTest {
    * is always the original message's row ID.
    */
   private fun insertEdit(originalSentTimestamp: Long, editSentTimeMillis: Long): Long {
-    val targetMessage = SignalDatabase.messages.getMessageFor(originalSentTimestamp, senderId) as MmsMessageRecord
-
-    val editMessage = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncomingEdit(
       from = senderId,
+      targetSentTimeMillis = originalSentTimestamp,
       sentTimeMillis = editSentTimeMillis,
-      serverTimeMillis = editSentTimeMillis,
-      receivedTimeMillis = System.currentTimeMillis(),
-      body = "edited at $editSentTimeMillis"
+      receivedTimeMillis = System.currentTimeMillis()
     )
-    return SignalDatabase.messages.insertEditMessageInbox(editMessage, targetMessage).get().messageId
   }
 
   private fun getLatestRevisionId(messageId: Long): Long? {
@@ -466,13 +457,6 @@ class EditMessageRevisionTest {
       }
       ids
     }
-  }
-
-  private fun markAsRead(messageId: Long) {
-    SignalDatabase.writableDatabase.execSQL(
-      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.READ} = 1 WHERE ${MessageTable.ID} = ?",
-      arrayOf(messageId)
-    )
   }
 
   private fun markAsReadAndNotified(messageId: Long) {

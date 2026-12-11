@@ -33,9 +33,7 @@ import org.signal.core.util.Base64
 import org.signal.core.util.Base64.decodeBase64OrThrow
 import org.signal.core.util.copyTo
 import org.signal.core.util.stream.NullOutputStream
-import org.thoughtcrime.securesms.attachments.ArchivedAttachment
 import org.thoughtcrime.securesms.attachments.Attachment
-import org.thoughtcrime.securesms.attachments.PointerAttachment
 import org.thoughtcrime.securesms.attachments.UriAttachment
 import org.thoughtcrime.securesms.backup.v2.ArchivedMediaObject
 import org.thoughtcrime.securesms.database.model.databaseprotos.AudioWaveFormData
@@ -47,13 +45,10 @@ import org.thoughtcrime.securesms.testing.SignalActivityRule
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.whispersystems.signalservice.api.crypto.AttachmentCipherOutputStream
 import org.whispersystems.signalservice.api.crypto.NoCipherOutputStream
-import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer
-import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentRemoteId
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Optional
-import java.util.UUID
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -923,72 +918,20 @@ class AttachmentTableTest {
     attachment: Attachment,
     expiresIn: Duration = Duration.ZERO
   ): IncomingMessage {
-    return IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.incoming(
       from = harness.others[0],
-      body = null,
-      expiresIn = expiresIn.inWholeMilliseconds,
       sentTimeMillis = serverTime.inWholeMilliseconds,
-      serverTimeMillis = serverTime.inWholeMilliseconds,
-      receivedTimeMillis = serverTime.inWholeMilliseconds,
-      attachments = listOf(attachment)
+      attachments = listOf(attachment),
+      expiresIn = expiresIn.inWholeMilliseconds
     )
   }
 
   private fun createAttachmentPointer(key: ByteArray, size: Int, contentType: String = MediaUtil.IMAGE_JPEG): Attachment {
-    return PointerAttachment.forPointer(
-      pointer = Optional.of(
-        SignalServiceAttachmentPointer(
-          cdnNumber = 3,
-          remoteId = SignalServiceAttachmentRemoteId.V4("asdf"),
-          contentType = contentType,
-          key = key,
-          size = Optional.of(size),
-          preview = Optional.empty(),
-          width = 2,
-          height = 2,
-          digest = Optional.of(byteArrayOf()),
-          incrementalDigest = Optional.empty(),
-          incrementalMacChunkSize = 0,
-          fileName = Optional.of("file.jpg"),
-          voiceNote = false,
-          isBorderless = false,
-          isGif = false,
-          caption = Optional.empty(),
-          blurHash = Optional.empty(),
-          uploadTimestamp = 0,
-          uuid = null
-        )
-      )
-    ).get()
+    return AttachmentTestData.pointer(key = key, size = size, contentType = contentType)
   }
 
   private fun createArchivedAttachment(localBackupKey: ByteArray? = null): Attachment {
-    return ArchivedAttachment(
-      contentType = "image/jpeg",
-      size = 1024,
-      cdn = 3,
-      uploadTimestamp = 0,
-      key = Random.nextBytes(8),
-      cdnKey = "password",
-      archiveCdn = 3,
-      plaintextHash = Random.nextBytes(8),
-      incrementalMac = Random.nextBytes(8),
-      incrementalMacChunkSize = 8,
-      width = 100,
-      height = 100,
-      caption = null,
-      blurHash = null,
-      voiceNote = false,
-      borderless = false,
-      stickerLocator = null,
-      gif = false,
-      quote = false,
-      quoteTargetContentType = null,
-      uuid = UUID.randomUUID(),
-      fileName = null,
-      localBackupKey = localBackupKey
-    )
+    return AttachmentTestData.archived(key = Random.nextBytes(8), plaintextHash = Random.nextBytes(8), localBackupKey = localBackupKey)
   }
 
   private fun createAttachment(id: Long, uri: Uri, transformProperties: TransformProperties, contentType: String = MediaUtil.IMAGE_JPEG): UriAttachment {

@@ -15,8 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @Suppress("ClassName")
@@ -28,7 +28,7 @@ class MessageTableTest_quotedMessagePosition {
   val recipients = RecipientTestRule()
 
   private lateinit var alice: RecipientId
-  private lateinit var group: RecipientTestRule.TestGroupInfo
+  private lateinit var group: GroupTestingUtils.TestGroupInfo
   private var aliceThreadId: Long = 0
   private var groupThreadId: Long = 0
 
@@ -65,15 +65,6 @@ class MessageTableTest_quotedMessagePosition {
   }
 
   private fun insertGroupMessage(sentTimeMillis: Long) {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = alice,
-      sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
-      receivedTimeMillis = sentTimeMillis,
-      groupId = group.groupId,
-      body = "message at $sentTimeMillis"
-    )
-    SignalDatabase.messages.insertMessageInbox(message, groupThreadId).get()
+    MessageTestHelper.insertIncoming(from = alice, sentTimeMillis = sentTimeMillis, body = "message at $sentTimeMillis", groupId = group.groupId, threadId = groupThreadId)
   }
 }

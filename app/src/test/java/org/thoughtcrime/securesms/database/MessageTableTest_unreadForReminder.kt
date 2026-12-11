@@ -11,7 +11,6 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.components.settings.app.notifications.ReminderType
 import org.thoughtcrime.securesms.database.model.Mention
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -87,7 +86,7 @@ class MessageTableTest_unreadForReminder {
 
     val read = insertIncoming(threadId, sender, time = 1000)
     insertIncoming(threadId, sender, time = 1001)
-    markRead(read)
+    MessageTestHelper.markRead(read)
 
     val (count, _) = messages.getUnreadContentForReminderNotification(threadId, ReminderType.MESSAGES, 1002)
     assertThat(count).isEqualTo(1)
@@ -143,23 +142,6 @@ class MessageTableTest_unreadForReminder {
   }
 
   private fun insertIncoming(threadId: Long, from: RecipientId, time: Long, quote: QuoteModel? = null, mentions: List<Mention> = emptyList()): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = from,
-      sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
-      body = "msg $time",
-      quote = quote,
-      mentions = mentions
-    )
-    return messages.insertMessageInbox(message, threadId).get().messageId
-  }
-
-  private fun markRead(messageId: Long) {
-    SignalDatabase.writableDatabase.execSQL(
-      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.READ} = 1 WHERE ${MessageTable.ID} = ?",
-      arrayOf(messageId)
-    )
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = time, body = "msg $time", quote = quote, mentions = mentions, threadId = threadId)
   }
 }

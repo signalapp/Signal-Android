@@ -21,8 +21,6 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.model.Quote
-import org.thoughtcrime.securesms.mms.IncomingMessage
-import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -147,20 +145,21 @@ class MessageTableTest_quoteGroup {
   }
 
   private fun insertIncoming(quote: QuoteModel, sentTimeMillis: Long = 2000): Long {
-    return SignalDatabase.messages.insertMessageInbox(incomingMessage(sentTimeMillis, quote), threadId).get().messageId
+    return MessageTestHelper.insertIncoming(
+      from = senderId,
+      sentTimeMillis = sentTimeMillis,
+      receivedTimeMillis = System.currentTimeMillis(),
+      body = "reply",
+      quote = quote,
+      threadId = threadId
+    )
   }
 
   private fun insertIncomingEdit(originalSentTimestamp: Long, editSentTimeMillis: Long, quote: QuoteModel): Long {
-    val targetMessage = SignalDatabase.messages.getMessageFor(originalSentTimestamp, senderId) as MmsMessageRecord
-    return SignalDatabase.messages.insertEditMessageInbox(incomingMessage(editSentTimeMillis, quote), targetMessage).get().messageId
-  }
-
-  private fun incomingMessage(sentTimeMillis: Long, quote: QuoteModel): IncomingMessage {
-    return IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncomingEdit(
       from = senderId,
-      sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
+      targetSentTimeMillis = originalSentTimestamp,
+      sentTimeMillis = editSentTimeMillis,
       receivedTimeMillis = System.currentTimeMillis(),
       body = "reply",
       quote = quote
@@ -168,14 +167,7 @@ class MessageTableTest_quoteGroup {
   }
 
   private fun insertOutgoing(quote: QuoteModel): Long {
-    val message = OutgoingMessage(
-      recipient = Recipient.resolved(senderId),
-      body = "reply",
-      timestamp = 3000,
-      quote = quote,
-      isSecure = true
-    )
-    return recipients.insertOutgoingMessage(message, threadId)
+    return MessageTestHelper.insert(recipient = Recipient.resolved(senderId), body = "reply", sentTimeMillis = 3000, threadId = threadId, quote = quote)
   }
 
   private fun readQuote(messageId: Long): Quote {

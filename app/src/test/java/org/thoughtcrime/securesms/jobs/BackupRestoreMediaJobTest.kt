@@ -31,22 +31,20 @@ import org.signal.core.util.logging.Log
 import org.signal.core.util.readToList
 import org.signal.core.util.readToSingleInt
 import org.signal.core.util.requireLong
-import org.thoughtcrime.securesms.attachments.ArchivedAttachment
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.backup.RestoreState
 import org.thoughtcrime.securesms.backup.v2.ArchiveRestoreProgress
 import org.thoughtcrime.securesms.database.AttachmentTable
+import org.thoughtcrime.securesms.database.AttachmentTestData
 import org.thoughtcrime.securesms.database.MessageTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobmanager.Job
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.thoughtcrime.securesms.testutil.SystemOutLogger
 import java.util.UUID
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.days
 
 /**
@@ -209,17 +207,14 @@ class BackupRestoreMediaJobTest {
     val from = recipients.createRecipient("Contact ${UUID.randomUUID()}")
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(from))
 
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    val messageId = MessageTestHelper.insertIncoming(
       from = from,
-      body = null,
       sentTimeMillis = 100L,
-      serverTimeMillis = 100L,
       receivedTimeMillis = 200L,
-      attachments = listOf(createAttachment(contentType))
+      body = null,
+      attachments = listOf(createAttachment(contentType)),
+      threadId = threadId
     )
-
-    val messageId = SignalDatabase.messages.insertMessageInbox(message, threadId).get().messageId
     val attachmentId = SignalDatabase.attachments.getAttachmentsForMessage(messageId).first().attachmentId
 
     SignalDatabase.messages.writableDatabase
@@ -273,30 +268,6 @@ class BackupRestoreMediaJobTest {
   }
 
   private fun createAttachment(contentType: String): Attachment {
-    return ArchivedAttachment(
-      contentType = contentType,
-      size = 1024,
-      cdn = 3,
-      uploadTimestamp = 0,
-      key = Random.nextBytes(32),
-      cdnKey = "password",
-      archiveCdn = 3,
-      plaintextHash = Random.nextBytes(32),
-      incrementalMac = null,
-      incrementalMacChunkSize = null,
-      width = 0,
-      height = 0,
-      caption = null,
-      blurHash = null,
-      voiceNote = false,
-      borderless = false,
-      stickerLocator = null,
-      gif = false,
-      quote = false,
-      quoteTargetContentType = null,
-      uuid = UUID.randomUUID(),
-      fileName = null,
-      localBackupKey = null
-    )
+    return AttachmentTestData.archived(contentType = contentType, incrementalMac = null, incrementalMacChunkSize = null, width = 0, height = 0)
   }
 }

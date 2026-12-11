@@ -20,9 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.signal.remoteconfig.RemoteConfig
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.api.crypto.EnvelopeMetadata
@@ -54,14 +53,7 @@ class EditMessageProcessorTest_viewOnce {
 
   @Test
   fun `media edit flagged view-once is applied without the flag`() {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = senderId,
-      sentTimeMillis = 1000,
-      serverTimeMillis = 1000,
-      receivedTimeMillis = System.currentTimeMillis(),
-      body = "original message"
-    )
+    val message = MessageTestHelper.incoming(from = senderId, sentTimeMillis = 1000, receivedTimeMillis = System.currentTimeMillis(), body = "original message")
     SignalDatabase.messages.insertMessageInbox(message).get()
 
     EditMessageProcessor.process(

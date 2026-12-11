@@ -12,7 +12,6 @@ import org.robolectric.annotation.Config
 import org.signal.core.database.deleteAll
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.model.MessageId
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.polls.Voter
@@ -50,8 +49,7 @@ class PollTablesTest {
     SignalDatabase.polls.writableDatabase.deleteAll(PollTables.PollVoteTable.TABLE_NAME)
 
     other0 = recipients.createRecipient("Buddy #0")
-    val message = IncomingMessage(type = MessageType.NORMAL, from = other0, sentTimeMillis = 100, serverTimeMillis = 100, receivedTimeMillis = 100)
-    SignalDatabase.messages.insertMessageInbox(message, SignalDatabase.threads.getOrCreateThreadIdFor(other0, isGroup = false))
+    MessageTestHelper.insertIncoming(from = other0, sentTimeMillis = 100, body = null)
   }
 
   @Test

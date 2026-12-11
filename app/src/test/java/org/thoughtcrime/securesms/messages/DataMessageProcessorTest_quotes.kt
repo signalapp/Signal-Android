@@ -22,13 +22,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.groups.GroupId
-import org.thoughtcrime.securesms.mms.IncomingMessage
-import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.internal.push.DataMessage
 
@@ -48,8 +47,8 @@ class DataMessageProcessorTest_quotes {
 
   private lateinit var alice: RecipientId
   private lateinit var bob: RecipientId
-  private lateinit var group: RecipientTestRule.TestGroupInfo
-  private lateinit var otherGroup: RecipientTestRule.TestGroupInfo
+  private lateinit var group: GroupTestingUtils.TestGroupInfo
+  private lateinit var otherGroup: GroupTestingUtils.TestGroupInfo
 
   @Before
   fun setUp() {
@@ -306,32 +305,20 @@ class DataMessageProcessorTest_quotes {
   }
 
   private fun insertIncoming(from: RecipientId, threadRecipientId: RecipientId, groupId: GroupId.V2? = null) {
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(threadRecipientId))
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    MessageTestHelper.insertIncoming(
       from = from,
       sentTimeMillis = TARGET_TIMESTAMP,
-      serverTimeMillis = TARGET_TIMESTAMP,
-      receivedTimeMillis = TARGET_TIMESTAMP,
+      body = TARGET_BODY,
       groupId = groupId,
-      body = TARGET_BODY
+      threadId = recipients.threadFor(threadRecipientId)
     )
-    SignalDatabase.messages.insertMessageInbox(message, threadId).get()
   }
 
   private fun insertOutgoing(threadRecipientId: RecipientId) {
-    val threadRecipient = Recipient.resolved(threadRecipientId)
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(threadRecipient)
-    val message = OutgoingMessage(
-      recipient = threadRecipient,
-      body = TARGET_BODY,
-      timestamp = TARGET_TIMESTAMP,
-      isSecure = true
-    )
-    recipients.insertOutgoingMessage(message, threadId)
+    MessageTestHelper.insert(recipient = Recipient.resolved(threadRecipientId), body = TARGET_BODY, sentTimeMillis = TARGET_TIMESTAMP)
   }
 
-  private fun leaveGroup(group: RecipientTestRule.TestGroupInfo) {
+  private fun leaveGroup(group: GroupTestingUtils.TestGroupInfo) {
     SignalDatabase.groups.setMember(group.groupId, false)
     Recipient.live(group.recipientId).refresh()
     assertThat(SignalDatabase.groups.isMember(group.groupId)).isFalse()

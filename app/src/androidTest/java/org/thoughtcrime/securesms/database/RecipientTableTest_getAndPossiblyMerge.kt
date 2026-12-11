@@ -861,22 +861,22 @@ class RecipientTableTest_getAndPossiblyMerge {
     val recipientIdE164: RecipientId = SignalDatabase.recipients.getOrInsertFromE164(E164_A)
     val recipientIdAciB: RecipientId = SignalDatabase.recipients.getOrInsertFromServiceId(ACI_B)
 
-    val smsId1: Long = SignalDatabase.messages.insertMessageInbox(smsMessage(sender = recipientIdAci, time = 0, body = "0")).get().messageId
-    val smsId2: Long = SignalDatabase.messages.insertMessageInbox(smsMessage(sender = recipientIdE164, time = 1, body = "1")).get().messageId
-    val smsId3: Long = SignalDatabase.messages.insertMessageInbox(smsMessage(sender = recipientIdAci, time = 2, body = "2")).get().messageId
+    val messageId1: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdAci, time = 0, body = "0")).get().messageId
+    val messageId2: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdE164, time = 1, body = "1")).get().messageId
+    val messageId3: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdAci, time = 2, body = "2")).get().messageId
 
-    val mmsId1: Long = SignalDatabase.messages.insertMessageInbox(mmsMessage(sender = recipientIdAci, time = 3, body = "3"), -1).get().messageId
-    val mmsId2: Long = SignalDatabase.messages.insertMessageInbox(mmsMessage(sender = recipientIdE164, time = 4, body = "4"), -1).get().messageId
-    val mmsId3: Long = SignalDatabase.messages.insertMessageInbox(mmsMessage(sender = recipientIdAci, time = 5, body = "5"), -1).get().messageId
+    val messageId4: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdAci, time = 3, body = "3"), -1).get().messageId
+    val messageId5: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdE164, time = 4, body = "4"), -1).get().messageId
+    val messageId6: Long = SignalDatabase.messages.insertMessageInbox(textMessage(sender = recipientIdAci, time = 5, body = "5"), -1).get().messageId
 
     val threadIdAci: Long = SignalDatabase.threads.getThreadIdFor(recipientIdAci)!!
     val threadIdE164: Long = SignalDatabase.threads.getThreadIdFor(recipientIdE164)!!
     Assert.assertNotEquals(threadIdAci, threadIdE164)
 
-    SignalDatabase.mentions.insert(threadIdAci, mmsId1, listOf(Mention(recipientIdE164, 0, 1)))
-    SignalDatabase.mentions.insert(threadIdE164, mmsId2, listOf(Mention(recipientIdAci, 0, 1)))
+    SignalDatabase.mentions.insert(threadIdAci, messageId4, listOf(Mention(recipientIdE164, 0, 1)))
+    SignalDatabase.mentions.insert(threadIdE164, messageId5, listOf(Mention(recipientIdAci, 0, 1)))
 
-    SignalDatabase.groupReceipts.insert(listOf(recipientIdAci, recipientIdE164), mmsId1, 0, 3)
+    SignalDatabase.groupReceipts.insert(listOf(recipientIdAci, recipientIdE164), messageId4, 0, 3)
 
     val identityKeyAci: IdentityKey = identityKey(1)
     val identityKeyE164: IdentityKey = identityKey(2)
@@ -886,8 +886,8 @@ class RecipientTableTest_getAndPossiblyMerge {
 
     SignalDatabase.sessions.store(ACI_SELF, SignalProtocolAddress(ACI_A.toString(), 1), SessionRecord())
 
-    SignalDatabase.reactions.addReaction(MessageId(smsId1), ReactionRecord("a", recipientIdAci, 1, 1))
-    SignalDatabase.reactions.addReaction(MessageId(mmsId1), ReactionRecord("b", recipientIdE164, 1, 1))
+    SignalDatabase.reactions.addReaction(MessageId(messageId1), ReactionRecord("a", recipientIdAci, 1, 1))
+    SignalDatabase.reactions.addReaction(MessageId(messageId4), ReactionRecord("b", recipientIdE164, 1, 1))
 
     val profile1: NotificationProfile = notificationProfile(name = "Test")
     val profile2: NotificationProfile = notificationProfile(name = "Test2")
@@ -917,43 +917,42 @@ class RecipientTableTest_getAndPossiblyMerge {
     assertNull(SignalDatabase.threads.getThreadIdFor(recipientIdE164))
     assertNull(SignalDatabase.threads.getThreadRecord(threadIdE164))
 
-    // SMS validation
-    val sms1: MessageRecord = SignalDatabase.messages.getMessageRecord(smsId1)!!
-    val sms2: MessageRecord = SignalDatabase.messages.getMessageRecord(smsId2)!!
-    val sms3: MessageRecord = SignalDatabase.messages.getMessageRecord(smsId3)!!
+    // Message validation
+    val message1: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId1)!!
+    val message2: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId2)!!
+    val message3: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId3)!!
 
-    assertEquals(retrievedId, sms1.fromRecipient.id)
-    assertEquals(retrievedId, sms2.fromRecipient.id)
-    assertEquals(retrievedId, sms3.fromRecipient.id)
+    assertEquals(retrievedId, message1.fromRecipient.id)
+    assertEquals(retrievedId, message2.fromRecipient.id)
+    assertEquals(retrievedId, message3.fromRecipient.id)
 
-    assertEquals(retrievedThreadId, sms1.threadId)
-    assertEquals(retrievedThreadId, sms2.threadId)
-    assertEquals(retrievedThreadId, sms3.threadId)
+    assertEquals(retrievedThreadId, message1.threadId)
+    assertEquals(retrievedThreadId, message2.threadId)
+    assertEquals(retrievedThreadId, message3.threadId)
 
-    // MMS validation
-    val mms1: MessageRecord = SignalDatabase.messages.getMessageRecord(mmsId1)!!
-    val mms2: MessageRecord = SignalDatabase.messages.getMessageRecord(mmsId2)!!
-    val mms3: MessageRecord = SignalDatabase.messages.getMessageRecord(mmsId3)!!
+    val message4: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId4)!!
+    val message5: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId5)!!
+    val message6: MessageRecord = SignalDatabase.messages.getMessageRecord(messageId6)!!
 
-    assertEquals(retrievedId, mms1.fromRecipient.id)
-    assertEquals(retrievedId, mms2.fromRecipient.id)
-    assertEquals(retrievedId, mms3.fromRecipient.id)
+    assertEquals(retrievedId, message4.fromRecipient.id)
+    assertEquals(retrievedId, message5.fromRecipient.id)
+    assertEquals(retrievedId, message6.fromRecipient.id)
 
-    assertEquals(retrievedThreadId, mms1.threadId)
-    assertEquals(retrievedThreadId, mms2.threadId)
-    assertEquals(retrievedThreadId, mms3.threadId)
+    assertEquals(retrievedThreadId, message4.threadId)
+    assertEquals(retrievedThreadId, message5.threadId)
+    assertEquals(retrievedThreadId, message6.threadId)
 
     // Mention validation
-    val mention1: MentionModel = getMention(mmsId1)
+    val mention1: MentionModel = getMention(messageId4)
     assertEquals(retrievedId, mention1.recipientId)
     assertEquals(retrievedThreadId, mention1.threadId)
 
-    val mention2: MentionModel = getMention(mmsId2)
+    val mention2: MentionModel = getMention(messageId5)
     assertEquals(retrievedId, mention2.recipientId)
     assertEquals(retrievedThreadId, mention2.threadId)
 
     // Group receipt validation
-    val groupReceipts: List<GroupReceiptTable.GroupReceiptInfo> = SignalDatabase.groupReceipts.getGroupReceiptInfo(mmsId1)
+    val groupReceipts: List<GroupReceiptTable.GroupReceiptInfo> = SignalDatabase.groupReceipts.getGroupReceiptInfo(messageId4)
     assertEquals(retrievedId, groupReceipts[0].recipientId)
     assertEquals(retrievedId, groupReceipts[1].recipientId)
 
@@ -965,14 +964,14 @@ class RecipientTableTest_getAndPossiblyMerge {
     assertNotNull(SignalDatabase.sessions.load(ACI_SELF, SignalProtocolAddress(ACI_A.toString(), 1)))
 
     // Reaction validation
-    val reactionsSms: List<ReactionRecord> = SignalDatabase.reactions.getReactions(MessageId(smsId1))
-    val reactionsMms: List<ReactionRecord> = SignalDatabase.reactions.getReactions(MessageId(mmsId1))
+    val reactions1: List<ReactionRecord> = SignalDatabase.reactions.getReactions(MessageId(messageId1))
+    val reactions4: List<ReactionRecord> = SignalDatabase.reactions.getReactions(MessageId(messageId4))
 
-    assertEquals(1, reactionsSms.size)
-    assertEquals(ReactionRecord("a", recipientIdAci, 1, 1), reactionsSms[0])
+    assertEquals(1, reactions1.size)
+    assertEquals(ReactionRecord("a", recipientIdAci, 1, 1), reactions1[0])
 
-    assertEquals(1, reactionsMms.size)
-    assertEquals(ReactionRecord("b", recipientIdAci, 1, 1), reactionsMms[0])
+    assertEquals(1, reactions4.size)
+    assertEquals(ReactionRecord("b", recipientIdAci, 1, 1), reactions4[0])
 
     // Notification Profile validation
     val updatedProfile1: NotificationProfile = SignalDatabase.notificationProfiles.getProfile(profile1.id)!!
@@ -990,30 +989,8 @@ class RecipientTableTest_getAndPossiblyMerge {
       .containsExactlyInAnyOrder(recipientIdAci, recipientIdAciB)
   }
 
-  private fun smsMessage(sender: RecipientId, time: Long = 0, body: String = "", groupId: Optional<GroupId> = Optional.empty()): IncomingMessage {
-    return IncomingMessage(
-      type = MessageType.NORMAL,
-      from = sender,
-      sentTimeMillis = time,
-      serverTimeMillis = time,
-      receivedTimeMillis = time,
-      body = body,
-      groupId = groupId.orNull(),
-      isUnidentified = true
-    )
-  }
-
-  private fun mmsMessage(sender: RecipientId, time: Long = 0, body: String = "", groupId: Optional<GroupId> = Optional.empty()): IncomingMessage {
-    return IncomingMessage(
-      type = MessageType.NORMAL,
-      from = sender,
-      groupId = groupId.orNull(),
-      body = body,
-      sentTimeMillis = time,
-      receivedTimeMillis = time,
-      serverTimeMillis = time,
-      isUnidentified = true
-    )
+  private fun textMessage(sender: RecipientId, time: Long = 0, body: String = "", groupId: Optional<GroupId> = Optional.empty()): IncomingMessage {
+    return MessageTestHelper.incoming(from = sender, sentTimeMillis = time, body = body, groupId = groupId.orNull(), isUnidentified = true)
   }
 
   private fun identityKey(value: Byte): IdentityKey {
@@ -1134,7 +1111,7 @@ class RecipientTableTest_getAndPossiblyMerge {
       generatedIds += id
       if (createThread) {
         // Create a thread and throw a dummy message in it so it doesn't get automatically deleted
-        val result = SignalDatabase.messages.insertMessageInbox(smsMessage(sender = id, time = (Math.random() * 10000000).toLong(), body = "1"))
+        val result = SignalDatabase.messages.insertMessageInbox(textMessage(sender = id, time = (Math.random() * 10000000).toLong(), body = "1"))
         SignalDatabase.threads.markAsActiveEarly(result.get().threadId)
       }
 

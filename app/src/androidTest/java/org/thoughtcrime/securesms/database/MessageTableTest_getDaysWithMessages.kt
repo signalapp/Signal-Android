@@ -29,7 +29,7 @@ class MessageTableTest_getDaysWithMessages {
   }
 
   private fun insertAt(zone: ZoneId, date: LocalDate, time: LocalTime, storyType: StoryType = StoryType.NONE) {
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(harness.others.first()),
       threadId = threadId,
       sentTimeMillis = date.atTime(time).atZone(zone).toInstant().toEpochMilli(),
@@ -101,7 +101,7 @@ class MessageTableTest_getDaysWithMessages {
     val otherThreadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(harness.others[1]))
 
     insertAt(zone, LocalDate.of(2024, 6, 1), LocalTime.of(12, 0))
-    MmsHelper.insert(
+    MessageTestHelper.insert(
       recipient = Recipient.resolved(harness.others[1]),
       threadId = otherThreadId,
       sentTimeMillis = LocalDate.of(2024, 6, 5).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()

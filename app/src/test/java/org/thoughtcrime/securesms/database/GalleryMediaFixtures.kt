@@ -24,7 +24,7 @@ class GalleryMediaFixtures(private val recipients: RecipientTestRule) {
   }
 
   fun insertMessage(threadId: Long, scheduledDate: Long = -1, linkPreviews: String? = null): Long {
-    val messageId = TestSms.insert(recipients.signalDatabase.writeableDatabase, threadId = threadId, receivedTimestampMillis = nextReceivedTimestamp++)
+    val messageId = MessageRowTestHelper.insert(recipients.signalDatabase.writeableDatabase, threadId = threadId, receivedTimeMillis = nextReceivedTimestamp++)
 
     if (scheduledDate != -1L || linkPreviews != null) {
       SignalDatabase.writableDatabase

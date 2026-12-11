@@ -60,6 +60,7 @@ class DeleteGroupDataAfterSendJobTest {
   @Test
   fun `deletes the send data retained after the display data delete`() {
     val group = recipients.createGroup(recipients.createRecipient("Alice"))
+    val title = SignalDatabase.groups.requireGroup(group.groupId).requireV2GroupProperties().decryptedGroup.title
     SignalDatabase.groups.getOrCreateDistributionId(group.groupId)
     SignalDatabase.groups.deleteGroupDisplayData(group.groupId)
 
@@ -70,7 +71,7 @@ class DeleteGroupDataAfterSendJobTest {
     assertThat(record.members).isEmpty()
     assertThat(record.distributionId).isNull()
     assertThat(record.isActive).isFalse()
-    assertThat(record.requireV2GroupProperties().decryptedGroup).isEqualTo(DecryptedGroup(title = "Test group", isDeletedDataTombstone = true))
+    assertThat(record.requireV2GroupProperties().decryptedGroup).isEqualTo(DecryptedGroup(title = title, isDeletedDataTombstone = true))
   }
 
   private fun createJob(groupId: GroupId.V2): DeleteGroupDataAfterSendJob {

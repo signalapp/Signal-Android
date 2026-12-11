@@ -44,7 +44,7 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
     val identities = AppDependencies.protocolStore.aci().identities()
     val other = Recipient.resolved(harness.others[0])
 
-    MmsHelper.insert(recipient = other)
+    MessageTestHelper.insert(recipient = other)
     identities.setVerified(other.id, harness.othersKeys[0].publicKey, IdentityTable.VerifiedStatus.VERIFIED)
 
     val oldRecord: SignalContactRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(harness.others[0])!!).let { it.proto.contact!!.toSignalContactRecord(it.id) }

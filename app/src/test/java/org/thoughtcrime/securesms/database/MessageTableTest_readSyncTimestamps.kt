@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.internal.push.SyncMessage
@@ -84,15 +83,13 @@ class MessageTableTest_readSyncTimestamps {
   // region helpers
 
   private fun insertIncoming(sentTime: Long, receivedTime: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = senderId,
       sentTimeMillis = sentTime,
-      serverTimeMillis = sentTime,
       receivedTimeMillis = receivedTime,
-      body = "msg $sentTime"
+      body = "msg $sentTime",
+      threadId = threadId
     )
-    return messages.insertMessageInbox(message, threadId).get().messageId
   }
 
   private fun syncRead(sentTime: Long) {

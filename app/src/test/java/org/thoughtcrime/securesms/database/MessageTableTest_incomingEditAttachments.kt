@@ -23,7 +23,6 @@ import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.Cdn
 import org.thoughtcrime.securesms.attachments.PointerAttachment
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.whispersystems.signalservice.internal.util.Util
@@ -96,16 +95,14 @@ class MessageTableTest_incomingEditAttachments {
   }
 
   private fun insertOriginal(sentTimeMillis: Long, attachments: List<Attachment>): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = senderId,
       sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
       receivedTimeMillis = System.currentTimeMillis(),
       body = "original message",
-      attachments = attachments
+      attachments = attachments,
+      threadId = threadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, threadId).get().messageId
   }
 
   private fun insertEdit(originalSentTimestamp: Long, editSentTimeMillis: Long, attachments: List<Attachment>): Long {
@@ -113,11 +110,9 @@ class MessageTableTest_incomingEditAttachments {
       it.withAttachments(SignalDatabase.attachments.getAttachmentsForMessage(it.id))
     }
 
-    val editMessage = IncomingMessage(
-      type = MessageType.NORMAL,
+    val editMessage = MessageTestHelper.incoming(
       from = senderId,
       sentTimeMillis = editSentTimeMillis,
-      serverTimeMillis = editSentTimeMillis,
       receivedTimeMillis = System.currentTimeMillis(),
       body = "edited at $editSentTimeMillis",
       attachments = attachments

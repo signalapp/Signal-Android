@@ -17,29 +17,23 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
-import org.signal.libsignal.zkgroup.groups.GroupMasterKey
-import org.signal.libsignal.zkgroup.profiles.ProfileKey
 import org.signal.remoteconfig.RemoteConfig
 import org.signal.storage.keyvalue.NotificationProfileValues
 import org.signal.storage.keyvalue.ReleaseChannelValues
-import org.signal.storageservice.storage.protos.groups.Member
-import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
-import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
-import org.thoughtcrime.securesms.database.GroupReceiptTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.dependencies.AppDependencies
-import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.keyvalue.SettingsValues
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.LiveRecipientCache
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
+import org.thoughtcrime.securesms.testing.GroupTestingUtils
+import org.thoughtcrime.securesms.testing.GroupTestingUtils.TestGroupInfo
+import org.thoughtcrime.securesms.testing.GroupTestingUtils.asMember
+import org.thoughtcrime.securesms.testing.TestRecipients
 import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.UUID
-import kotlin.random.Random
 
 /**
  * Test rule for unit tests that need to insert recipients and groups into the database. Handles
@@ -79,7 +73,7 @@ class RecipientTestRule : TestRule {
 
       every { signalStore.registration.isRegistrationComplete } returns true
 
-      self = insertRecipient(selfAci, ProfileName.fromParts("Tester", "McTesterson"), e164 = selfE164)
+      self = TestRecipients.insertRegistered(ProfileName.fromParts("Tester", "McTesterson"), aci = selfAci, e164 = selfE164)
     }
 
     override fun after() {
@@ -98,7 +92,7 @@ class RecipientTestRule : TestRule {
   }
 
   fun createRecipient(profileName: ProfileName, profileSharing: Boolean = true): RecipientId {
-    return insertRecipient(ACI.from(UUID.randomUUID()), profileName, profileSharing)
+    return TestRecipients.insertRegistered(profileName = profileName, profileSharing = profileSharing)
   }
 
   /**
@@ -109,98 +103,31 @@ class RecipientTestRule : TestRule {
     return createRecipient(name, profileSharing)
   }
 
-  /**
-   * Create a thread for [id] (1:1) if necessary and insert a simple outgoing MMS-style message.
-   * Mirrors the androidTest `MmsHelper.insert(recipient, threadId)` shape.
-   */
+  fun threadFor(id: RecipientId): Long {
+    return SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(id))
+  }
+
   fun insertOutgoingMessage(id: RecipientId, body: String = "body", sentTimeMillis: Long = System.currentTimeMillis()): Long {
-    val recipient = Recipient.resolved(id)
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(recipient)
-    val message = OutgoingMessage(
-      recipient = recipient,
-      body = body,
-      timestamp = sentTimeMillis,
-      isSecure = true
-    )
-    return insertOutgoingMessage(message, threadId)
+    return MessageTestHelper.insert(recipient = Recipient.resolved(id), body = body, sentTimeMillis = sentTimeMillis)
   }
 
   fun insertOutgoingMessage(message: OutgoingMessage, threadId: Long): Long {
-    return SignalDatabase.messages.insertMessageOutbox(
-      message = message,
-      threadId = threadId,
-      forceSms = false,
-      defaultReceiptStatus = GroupReceiptTable.STATUS_UNKNOWN,
-      insertListener = null
-    ).messageId
+    return MessageTestHelper.insert(message, threadId)
   }
 
-  /**
-   * Create a thread for [id] if necessary and insert a single normal incoming message.
-   */
   fun insertIncomingMessage(id: RecipientId) {
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(id, false)
-    SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = id,
-        groupId = null,
-        body = "hi",
-        sentTimeMillis = 100L,
-        receivedTimeMillis = 200L,
-        serverTimeMillis = 100L,
-        isUnidentified = true
-      ),
-      threadId
-    )
+    MessageTestHelper.insertIncoming(from = id, body = "hi", sentTimeMillis = 100L, receivedTimeMillis = 200L, isUnidentified = true)
   }
 
   /**
    * Insert a v2 group containing [self] plus the given members, all as administrators.
    */
   fun createGroup(vararg members: RecipientId): TestGroupInfo {
-    val masterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
-    val decryptedGroup = DecryptedGroup.Builder()
-      .members(
-        listOf(asAdminMember(selfAci)) +
-          members.map { asAdminMember(Recipient.resolved(it).requireAci()) }
-      )
-      .revision(0)
-      .title("Test group")
-      .build()
-
-    val groupId: GroupId.V2 = SignalDatabase.groups.create(masterKey, decryptedGroup, null)!!
-    val groupRecipientId = SignalDatabase.recipients.getOrInsertFromGroupId(groupId)
-    SignalDatabase.recipients.setProfileSharing(groupRecipientId, true)
-    return TestGroupInfo(groupId, masterKey, groupRecipientId)
+    return GroupTestingUtils.insertGroup(0, self.asMember(), *members.map { it.asMember() }.toTypedArray())
   }
 
   fun setProfileName(id: RecipientId, name: ProfileName) {
     SignalDatabase.recipients.setProfileName(id, name)
     Recipient.live(id).refresh()
   }
-
-  private fun insertRecipient(aci: ACI, profileName: ProfileName, profileSharing: Boolean = true, e164: String? = null): RecipientId {
-    val id = if (e164 != null) {
-      SignalDatabase.recipients.getAndPossiblyMerge(aci, e164)
-    } else {
-      SignalDatabase.recipients.getOrInsertFromServiceId(aci)
-    }
-    SignalDatabase.recipients.setProfileName(id, profileName)
-    SignalDatabase.recipients.setProfileKeyIfAbsent(id, ProfileKey(Random.nextBytes(32)))
-    SignalDatabase.recipients.setCapabilities(id, SignalServiceProfile.Capabilities(storage = true, storageServiceEncryptionV2 = true, usernameSyncMessages = true, optionalPhoneNumber = false, adminRemoveAndDelete = true))
-    SignalDatabase.recipients.setProfileSharing(id, profileSharing)
-    SignalDatabase.recipients.markRegistered(id, aci)
-    return id
-  }
-
-  private fun asAdminMember(aci: ACI): DecryptedMember {
-    return DecryptedMember(aciBytes = aci.toByteString(), role = Member.Role.ADMINISTRATOR)
-  }
-
-  data class TestGroupInfo(
-    val groupId: GroupId.V2,
-    val masterKey: GroupMasterKey,
-    val recipientId: RecipientId
-  )
 }

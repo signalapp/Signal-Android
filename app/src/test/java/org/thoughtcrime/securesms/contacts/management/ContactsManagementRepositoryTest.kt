@@ -62,7 +62,7 @@ import org.thoughtcrime.securesms.database.GroupTable
 import org.thoughtcrime.securesms.database.MentionTable
 import org.thoughtcrime.securesms.database.MentionUtil
 import org.thoughtcrime.securesms.database.MessageTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.MessageTypes
 import org.thoughtcrime.securesms.database.RecipientIdentifiers
 import org.thoughtcrime.securesms.database.RecipientTable
@@ -87,7 +87,6 @@ import org.thoughtcrime.securesms.jobs.MultiDeviceDeleteContactSyncJob
 import org.thoughtcrime.securesms.jobs.protos.ContactDeleteJobData
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.keyvalue.WallpaperValues
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientIds
@@ -1051,35 +1050,17 @@ class ContactsManagementRepositoryTest {
   }
 
   private fun insertStory(from: RecipientId) {
-    SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        groupId = null,
-        body = "story",
-        sentTimeMillis = 300,
-        receivedTimeMillis = 300,
-        serverTimeMillis = 300,
-        isUnidentified = true,
-        storyType = StoryType.STORY_WITH_REPLIES
-      ),
-      SignalDatabase.threads.getOrCreateThreadIdFor(from, false)
-    )
+    MessageTestHelper.insertIncoming(from = from, sentTimeMillis = 300, body = "story", storyType = StoryType.STORY_WITH_REPLIES, isUnidentified = true)
   }
 
   private fun insertGroupMessage(from: RecipientId, groupId: GroupId.V2, threadId: Long, sentTimeMillis: Long, body: String = "hi") {
-    SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        groupId = groupId,
-        body = body,
-        sentTimeMillis = sentTimeMillis,
-        receivedTimeMillis = sentTimeMillis,
-        serverTimeMillis = sentTimeMillis,
-        isUnidentified = true
-      ),
-      threadId
+    MessageTestHelper.insertIncoming(
+      from = from,
+      sentTimeMillis = sentTimeMillis,
+      body = body,
+      groupId = groupId,
+      isUnidentified = true,
+      threadId = threadId
     )
   }
 

@@ -47,6 +47,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testing.TestRecipients
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.UUID
@@ -60,7 +61,7 @@ class MessageTableTest_groupUpdates {
   val recipientRule = RecipientTestRule()
 
   private lateinit var recipients: RecipientTable
-  private lateinit var sms: MessageTable
+  private lateinit var messages: MessageTable
 
   private val localAci = ACI.from(UUID.randomUUID())
   private val localPni = PNI.from(UUID.randomUUID())
@@ -73,12 +74,12 @@ class MessageTableTest_groupUpdates {
   @Before
   fun setUp() {
     recipients = SignalDatabase.recipients
-    sms = SignalDatabase.messages
+    messages = SignalDatabase.messages
 
     every { recipientRule.signalStore.account.getServiceIds() } returns ServiceIds(localAci, localPni)
 
-    alice = recipients.getOrInsertFromServiceId(aliceServiceId)
-    bob = recipients.getOrInsertFromServiceId(bobServiceId)
+    alice = TestRecipients.insertRegistered(aci = aliceServiceId)
+    bob = TestRecipients.insertRegistered(aci = bobServiceId)
   }
 
   /**
@@ -86,7 +87,7 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun noPreviousMessage() {
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       1,
       groupUpdateMessage(
         sender = alice,
@@ -106,9 +107,9 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousTextMesssage() {
-    val threadId = sms.insertMessageInbox(smsMessage(sender = alice, body = "What up")).get().threadId
+    val threadId = messages.insertMessageInbox(textMessage(sender = alice, body = "What up")).get().threadId
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       threadId,
       groupUpdateMessage(
         sender = alice,
@@ -128,7 +129,7 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousUnrelatedGroupChange() {
-    val threadId = sms.insertMessageInbox(
+    val threadId = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = alice,
         groupContext = groupContext(masterKey = masterKey) {
@@ -139,7 +140,7 @@ class MessageTableTest_groupUpdates {
       )
     ).get().threadId
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       threadId,
       groupUpdateMessage(
         sender = alice,
@@ -159,7 +160,7 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousJoinRequestFromADifferentRecipient() {
-    val threadId = sms.insertMessageInbox(
+    val threadId = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = bob,
         groupContext = groupContext(masterKey = masterKey) {
@@ -170,7 +171,7 @@ class MessageTableTest_groupUpdates {
       )
     ).get().threadId
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       threadId,
       groupUpdateMessage(
         sender = alice,
@@ -190,7 +191,7 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousJoinRequestCollapse() {
-    val latestMessage: MessageTable.InsertResult = sms.insertMessageInbox(
+    val latestMessage: MessageTable.InsertResult = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = alice,
         groupContext = groupContext(masterKey = masterKey) {
@@ -201,7 +202,7 @@ class MessageTableTest_groupUpdates {
       )
     ).get()
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       latestMessage.threadId,
       groupUpdateMessage(
         sender = alice,
@@ -226,9 +227,9 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousJoinThenTextCollapse() {
-    val secondLatestMessage = sms.insertMessageInbox(smsMessage(sender = alice, body = "What up")).get()
+    val secondLatestMessage = messages.insertMessageInbox(textMessage(sender = alice, body = "What up")).get()
 
-    val latestMessage: MessageTable.InsertResult = sms.insertMessageInbox(
+    val latestMessage: MessageTable.InsertResult = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = alice,
         groupContext = groupContext(masterKey = masterKey) {
@@ -241,7 +242,7 @@ class MessageTableTest_groupUpdates {
 
     assert(secondLatestMessage.threadId == latestMessage.threadId)
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       latestMessage.threadId,
       groupUpdateMessage(
         sender = alice,
@@ -266,7 +267,7 @@ class MessageTableTest_groupUpdates {
    */
   @Test
   fun previousCollapseAndJoinRequestDoubleCollapse() {
-    val secondLatestMessage: MessageTable.InsertResult = sms.insertMessageInbox(
+    val secondLatestMessage: MessageTable.InsertResult = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = alice,
         groupContext = groupContext(masterKey = masterKey) {
@@ -278,7 +279,7 @@ class MessageTableTest_groupUpdates {
       )
     ).get()
 
-    val latestMessage: MessageTable.InsertResult = sms.insertMessageInbox(
+    val latestMessage: MessageTable.InsertResult = messages.insertMessageInbox(
       groupUpdateMessage(
         sender = alice,
         groupContext = groupContext(masterKey = masterKey) {
@@ -291,7 +292,7 @@ class MessageTableTest_groupUpdates {
 
     assert(secondLatestMessage.threadId == latestMessage.threadId)
 
-    val result = sms.collapseJoinRequestEventsIfPossible(
+    val result = messages.collapseJoinRequestEventsIfPossible(
       latestMessage.threadId,
       groupUpdateMessage(
         sender = alice,
@@ -308,7 +309,7 @@ class MessageTableTest_groupUpdates {
       .given { result: InsertResult ->
         assertThat(result.messageId, "result message id should be same as second latest message")
           .isEqualTo(secondLatestMessage.messageId)
-        assertThat(sms.getMessageRecordOrNull(latestMessage.messageId), "latest message should be deleted").isNull()
+        assertThat(messages.getMessageRecordOrNull(latestMessage.messageId), "latest message should be deleted").isNull()
       }
   }
 
@@ -316,23 +317,14 @@ class MessageTableTest_groupUpdates {
   fun groupUpdateSortsAboveTriggeringMessage() {
     val receivedTime = 5_000L
 
-    val message = sms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = alice,
-        sentTimeMillis = receivedTime,
-        serverTimeMillis = receivedTime,
-        receivedTimeMillis = receivedTime,
-        body = "What up",
-        groupId = groupId,
-        isUnidentified = true
-      )
+    val message = messages.insertMessageInbox(
+      MessageTestHelper.incoming(from = alice, sentTimeMillis = receivedTime, body = "What up", groupId = groupId, isUnidentified = true)
     ).get()
 
-    val update = sms.insertMessageInbox(joinUpdateMessage(sentTime = 4_000L, receivedTime = receivedTime)).get()
+    val update = messages.insertMessageInbox(joinUpdateMessage(sentTime = 4_000L, receivedTime = receivedTime)).get()
 
-    val messageRecord = sms.getMessageRecordOrNull(message.messageId)!!
-    val updateRecord = sms.getMessageRecordOrNull(update.messageId)!!
+    val messageRecord = messages.getMessageRecordOrNull(message.messageId)!!
+    val updateRecord = messages.getMessageRecordOrNull(update.messageId)!!
 
     assertThat(updateRecord.dateReceived, "update anchored just before triggering message").isEqualTo(receivedTime - 1)
     assertThat(updateRecord.dateReceived, "update sorts above triggering message").isLessThan(messageRecord.dateReceived)
@@ -340,23 +332,14 @@ class MessageTableTest_groupUpdates {
 
   @Test
   fun groupUpdateSortsBelowOlderMessages() {
-    val olderMessage = sms.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = alice,
-        sentTimeMillis = 1_000L,
-        serverTimeMillis = 1_000L,
-        receivedTimeMillis = 1_000L,
-        body = "What up",
-        groupId = groupId,
-        isUnidentified = true
-      )
+    val olderMessage = messages.insertMessageInbox(
+      MessageTestHelper.incoming(from = alice, sentTimeMillis = 1_000L, body = "What up", groupId = groupId, isUnidentified = true)
     ).get()
 
-    val update = sms.insertMessageInbox(joinUpdateMessage(sentTime = 500L, receivedTime = 5_000L)).get()
+    val update = messages.insertMessageInbox(joinUpdateMessage(sentTime = 500L, receivedTime = 5_000L)).get()
 
-    val olderRecord = sms.getMessageRecordOrNull(olderMessage.messageId)!!
-    val updateRecord = sms.getMessageRecordOrNull(update.messageId)!!
+    val olderRecord = messages.getMessageRecordOrNull(olderMessage.messageId)!!
+    val updateRecord = messages.getMessageRecordOrNull(update.messageId)!!
 
     assertThat(updateRecord.dateReceived, "update sorts below older messages despite older sent time").isGreaterThan(olderRecord.dateReceived)
   }
@@ -371,9 +354,9 @@ class MessageTableTest_groupUpdates {
       previousGroupState = fullGroup(revision = 5)
     }
 
-    val messageId = sms.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = context)).get().messageId
+    val messageId = messages.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = context)).get().messageId
 
-    val stored = sms.getMessageRecord(messageId).messageExtras!!.gv2UpdateDescription!!
+    val stored = messages.getMessageRecord(messageId).messageExtras!!.gv2UpdateDescription!!
     assertThat(stored.gv2ChangeDescription).isEqualTo(context.stripGroupStateForStorage())
     assertThat(stored.groupChangeUpdate).isEqualTo(GroupsV2UpdateMessageConverter.translateDecryptedChange(SignalStore.account.getServiceIds(), context))
   }
@@ -394,9 +377,9 @@ class MessageTableTest_groupUpdates {
     val groupRecipient = Recipient.resolved(recipients.getOrInsertFromGroupId(groupId))
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(groupRecipient)
 
-    val messageId = sms.insertMessageOutbox(OutgoingMessage.groupUpdateMessage(groupRecipient, description, 2_000L, isSelfGroupAdd = false), threadId).messageId
+    val messageId = messages.insertMessageOutbox(OutgoingMessage.groupUpdateMessage(groupRecipient, description, 2_000L, isSelfGroupAdd = false), threadId).messageId
 
-    val stored = sms.getMessageRecord(messageId).messageExtras!!.gv2UpdateDescription!!
+    val stored = messages.getMessageRecord(messageId).messageExtras!!.gv2UpdateDescription!!
     assertThat(stored.gv2ChangeDescription).isEqualTo(context.stripGroupStateForStorage())
     assertThat(stored.groupChangeUpdate).isEqualTo(description.groupChangeUpdate)
 
@@ -405,7 +388,7 @@ class MessageTableTest_groupUpdates {
       alice,
       bob,
       recipients.getOrInsertFromServiceId(davePni),
-      recipients.getOrInsertFromServiceId(carolServiceId)
+      TestRecipients.insertRegistered(aci = carolServiceId)
     )
   }
 
@@ -419,9 +402,9 @@ class MessageTableTest_groupUpdates {
       groupState = fullGroup(revision = 6)
       previousGroupState = fullGroup(revision = 5)
     }
-    val latestMessage = sms.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = joinContext)).get()
+    val latestMessage = messages.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = joinContext)).get()
 
-    sms.collapseJoinRequestEventsIfPossible(
+    messages.collapseJoinRequestEventsIfPossible(
       latestMessage.threadId,
       groupUpdateMessage(
         sender = alice,
@@ -434,7 +417,7 @@ class MessageTableTest_groupUpdates {
       )
     )
 
-    val record = sms.getMessageRecord(latestMessage.messageId)
+    val record = messages.getMessageRecord(latestMessage.messageId)
     val stored = record.messageExtras!!.gv2UpdateDescription!!
     assertThat(stored.gv2ChangeDescription!!.groupState).isEqualTo(DecryptedGroup(revision = 6))
     assertThat(stored.groupChangeUpdate!!.updates.mapNotNull { it.groupSequenceOfRequestsAndCancelsUpdate }.single().count).isEqualTo(1)
@@ -480,13 +463,13 @@ class MessageTableTest_groupUpdates {
       }
       groupState = DecryptedGroup(revision = 6, pendingMembers = listOf(pendingMember(localAci)))
     }
-    val messageId = sms.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = legacyContext)).get().messageId
+    val messageId = messages.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = legacyContext)).get().messageId
     SignalDatabase.writableDatabase.update(MessageTable.TABLE_NAME)
       .values(MessageTable.MESSAGE_EXTRAS to MessageExtras(gv2UpdateDescription = GV2UpdateDescription(gv2ChangeDescription = legacyContext)).encode())
       .where("${MessageTable.ID} = ?", messageId)
       .run()
 
-    val state = sms.getMessageRecord(messageId).gv2AddInviteState
+    val state = messages.getMessageRecord(messageId).gv2AddInviteState
 
     assertThat(state?.isInvited).isEqualTo(true)
   }
@@ -500,8 +483,8 @@ class MessageTableTest_groupUpdates {
       groupState = DecryptedGroup(revision = 6)
     }
 
-    val messageId = sms.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = context)).get().messageId
-    return sms.getMessageRecord(messageId).gv2AddInviteState
+    val messageId = messages.insertMessageInbox(groupUpdateMessage(sender = alice, groupContext = context)).get().messageId
+    return messages.getMessageRecord(messageId).gv2AddInviteState
   }
 
   private fun fullGroup(revision: Int): DecryptedGroup {
@@ -531,15 +514,15 @@ class MessageTableTest_groupUpdates {
 
     val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(alice, false, ThreadTable.DistributionTypes.DEFAULT)
     val outgoing = OutgoingMessage.groupUpdateMessage(Recipient.resolved(alice), updateDescription, 1_000L, false)
-    val messageId = sms.insertMessageOutbox(outgoing, threadId).messageId
+    val messageId = messages.insertMessageOutbox(outgoing, threadId).messageId
 
-    assertThat(sms.getOutgoingMessage(messageId).isGroupUpdate, "is a group update").isEqualTo(true)
-    assertThat(sms.getOutgoingMessage(messageId).networkFailures, "no failures initially").isEqualTo(emptySet())
+    assertThat(messages.getOutgoingMessage(messageId).isGroupUpdate, "is a group update").isEqualTo(true)
+    assertThat(messages.getOutgoingMessage(messageId).networkFailures, "no failures initially").isEqualTo(emptySet())
 
     val failures = setOf(NetworkFailure(bob))
-    sms.setNetworkFailures(messageId, failures)
+    messages.setNetworkFailures(messageId, failures)
 
-    assertThat(sms.getOutgoingMessage(messageId).networkFailures, "failures are retained").isEqualTo(failures)
+    assertThat(messages.getOutgoingMessage(messageId).networkFailures, "failures are retained").isEqualTo(failures)
   }
 
   private fun joinUpdateMessage(sentTime: Long, receivedTime: Long): IncomingMessage {
@@ -565,18 +548,9 @@ class MessageTableTest_groupUpdates {
     )
   }
 
-  private fun smsMessage(sender: RecipientId, body: String? = ""): IncomingMessage {
+  private fun textMessage(sender: RecipientId, body: String? = ""): IncomingMessage {
     wallClock++
-    return IncomingMessage(
-      type = MessageType.NORMAL,
-      from = sender,
-      sentTimeMillis = wallClock,
-      serverTimeMillis = wallClock,
-      receivedTimeMillis = wallClock,
-      body = body,
-      groupId = groupId,
-      isUnidentified = true
-    )
+    return MessageTestHelper.incoming(from = sender, sentTimeMillis = wallClock, body = body, groupId = groupId, isUnidentified = true)
   }
 
   private fun groupUpdateMessage(sender: RecipientId, groupContext: DecryptedGroupV2Context): IncomingMessage {

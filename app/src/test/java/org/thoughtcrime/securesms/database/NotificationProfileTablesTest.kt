@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.database.deleteAll
-import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.UuidUtil
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
@@ -27,11 +26,11 @@ import org.thoughtcrime.securesms.notifications.profiles.NotificationProfileId
 import org.thoughtcrime.securesms.notifications.profiles.NotificationProfileSchedule
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
+import org.thoughtcrime.securesms.testing.TestRecipients
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.whispersystems.signalservice.api.storage.SignalNotificationProfileRecord
 import org.whispersystems.signalservice.api.storage.StorageId
 import java.time.DayOfWeek
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.whispersystems.signalservice.internal.storage.protos.NotificationProfile as RemoteNotificationProfile
 import org.whispersystems.signalservice.internal.storage.protos.Recipient as RemoteRecipient
@@ -48,7 +47,7 @@ class NotificationProfileTablesTest {
 
   @Before
   fun setUp() {
-    alice = SignalDatabase.recipients.getOrInsertFromServiceId(ACI.from(UUID.randomUUID()))
+    alice = TestRecipients.insertRegistered()
 
     profile1 = NotificationProfile(
       id = 1,

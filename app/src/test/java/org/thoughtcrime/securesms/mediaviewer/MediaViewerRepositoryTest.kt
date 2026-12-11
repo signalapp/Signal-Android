@@ -31,8 +31,8 @@ import org.signal.core.util.logging.Log
 import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.MediaTable.Sorting
+import org.thoughtcrime.securesms.database.MessageRowTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
-import org.thoughtcrime.securesms.database.TestSms
 import org.thoughtcrime.securesms.mediapreview.MediaIntentFactory
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
@@ -197,7 +197,7 @@ class MediaViewerRepositoryTest {
   }
 
   private fun insertMessage(threadId: Long): Long {
-    return TestSms.insert(recipients.signalDatabase.writeableDatabase, threadId = threadId, receivedTimestampMillis = nextReceivedTimestamp++)
+    return MessageRowTestHelper.insert(recipients.signalDatabase.writeableDatabase, threadId = threadId, receivedTimeMillis = nextReceivedTimestamp++)
   }
 
   private fun insertAttachment(

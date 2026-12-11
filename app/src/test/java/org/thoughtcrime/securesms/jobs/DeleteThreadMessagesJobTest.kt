@@ -13,11 +13,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.CallTable
-import org.thoughtcrime.securesms.database.MessageType
+import org.thoughtcrime.securesms.database.MessageTestHelper
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobs.protos.DeleteThreadMessagesJobData
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 
 @RunWith(RobolectricTestRunner::class)
@@ -122,17 +121,7 @@ class DeleteThreadMessagesJobTest {
   }
 
   private fun insertIncoming(from: RecipientId, threadId: Long, receivedTime: Long): Long {
-    return SignalDatabase.messages.insertMessageInbox(
-      IncomingMessage(
-        type = MessageType.NORMAL,
-        from = from,
-        body = "hi",
-        sentTimeMillis = receivedTime,
-        serverTimeMillis = receivedTime,
-        receivedTimeMillis = receivedTime
-      ),
-      threadId
-    ).get().messageId
+    return MessageTestHelper.insertIncoming(from = from, sentTimeMillis = receivedTime, body = "hi", threadId = threadId)
   }
 
   private fun messageIdsInThread(threadId: Long): List<Long> {

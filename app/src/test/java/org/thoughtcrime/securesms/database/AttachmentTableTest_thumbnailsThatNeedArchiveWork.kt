@@ -21,14 +21,9 @@ import org.robolectric.annotation.Config
 import org.signal.core.database.update
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.util.logging.Log
-import org.thoughtcrime.securesms.attachments.ArchivedAttachment
-import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.database.AttachmentTable.ArchiveTransferState
-import org.thoughtcrime.securesms.mms.IncomingMessage
-import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import org.thoughtcrime.securesms.testutil.SystemOutLogger
-import java.util.UUID
 import kotlin.random.Random
 
 /**
@@ -228,48 +223,6 @@ class AttachmentTableTest_thumbnailsThatNeedArchiveWork {
   }
 
   private fun insertArchivedAttachment(contentType: String): AttachmentId {
-    val from = recipients.createRecipient("Some Contact")
-    val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(Recipient.resolved(from))
-
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
-      from = from,
-      body = null,
-      sentTimeMillis = 100L,
-      serverTimeMillis = 100L,
-      receivedTimeMillis = 200L,
-      attachments = listOf(createArchivedAttachment(contentType))
-    )
-
-    val messageId = SignalDatabase.messages.insertMessageInbox(message, threadId).get().messageId
-    return SignalDatabase.attachments.getAttachmentsForMessage(messageId).first().attachmentId
-  }
-
-  private fun createArchivedAttachment(contentType: String): Attachment {
-    return ArchivedAttachment(
-      contentType = contentType,
-      size = 1024,
-      cdn = 3,
-      uploadTimestamp = 0,
-      key = Random.nextBytes(32),
-      cdnKey = "password",
-      archiveCdn = 3,
-      plaintextHash = Random.nextBytes(32),
-      incrementalMac = Random.nextBytes(8),
-      incrementalMacChunkSize = 8,
-      width = 100,
-      height = 100,
-      caption = null,
-      blurHash = null,
-      voiceNote = false,
-      borderless = false,
-      stickerLocator = null,
-      gif = false,
-      quote = false,
-      quoteTargetContentType = null,
-      uuid = UUID.randomUUID(),
-      fileName = null,
-      localBackupKey = null
-    )
+    return AttachmentTestData.insert(recipients.createRecipient("Some Contact"), AttachmentTestData.archived(contentType = contentType)).attachmentId
   }
 }

@@ -19,10 +19,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.thoughtcrime.securesms.database.MessageRowTestHelper
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.MessageTypes
 import org.thoughtcrime.securesms.database.SignalDatabase
-import org.thoughtcrime.securesms.database.TestMms
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobmanager.JobUpdater
 import org.thoughtcrime.securesms.jobmanager.persistence.JobSpec
@@ -123,7 +123,7 @@ class RateLimitUtilTest {
 
   private fun insertOutgoing(rateLimited: Boolean): Long {
     val type = MessageTypes.BASE_SENDING_TYPE or MessageTypes.SECURE_MESSAGE_BIT or MessageTypes.PUSH_MESSAGE_BIT
-    return TestMms.insert(
+    return MessageRowTestHelper.insert(
       db = signalDatabaseRule.writeableDatabase,
       type = if (rateLimited) type or MessageTypes.MESSAGE_RATE_LIMITED_BIT else type
     )
