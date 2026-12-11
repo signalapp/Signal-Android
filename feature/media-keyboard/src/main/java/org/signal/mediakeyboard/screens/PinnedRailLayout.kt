@@ -6,12 +6,14 @@
 package org.signal.mediakeyboard.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
@@ -30,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -40,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import org.signal.core.ui.compose.CollapsingBarsState
 import org.signal.core.ui.compose.LocalBottomSheetHostState
 import org.signal.core.ui.compose.collapsingBottomBar
+import org.signal.core.ui.compose.hasButtonNavigationBar
 import org.signal.core.ui.compose.navigationBarsCompat
 import org.signal.core.ui.compose.theme.SignalTheme
 
@@ -51,6 +56,8 @@ val LocalMediaKeyboardExpanded: ProvidableCompositionLocal<Boolean> = compositio
 
 private val SCROLL_DIRECTION_THRESHOLD = 4.dp
 
+private val NAVIGATION_BAR_SCRIM_OVERHANG = 16.dp
+
 /**
  * Lays out [content] with a [rail] pinned to the bottom of this layout.
  *
@@ -59,12 +66,15 @@ private val SCROLL_DIRECTION_THRESHOLD = 4.dp
  *
  * The rail holds the navigation bar clear on the keyboard's behalf, painting behind it while keeping its own contents
  * above it, so [content] is free to fill the sheet to the bottom of the window. A hidden rail takes the bar's room
- * with it, which is what lets the content run edge to edge once it is scrolled away. With no rail to do that, this
- * layout keeps the bar clear itself, since nothing else in the sheet does.
+ * with it, which is what lets the content run edge to edge once it is scrolled away, fading into the sheet behind a
+ * button navigation bar so the buttons stay legible. With no rail to do that, this layout keeps the bar clear itself,
+ * since nothing else in the sheet does.
  *
  * @param barsState Overlays the rail on full-height [content], above the keyboard, collapsing with the host's chrome.
  * @param contentAtTop Shows the rail while the content is scrolled to the top. Ignored with [barsState].
- * @param content Given the bottom padding to leave clear, which is non-zero only with [barsState].
+ * @param sheetColor The background the content sits on, which it fades into behind a button navigation bar.
+ * @param content Given the bottom padding to scroll clear of, which is the rail with [barsState] and otherwise the
+ * navigation bar a hidden rail has uncovered.
  */
 @Composable
 internal fun PinnedRailLayout(
@@ -72,12 +82,13 @@ internal fun PinnedRailLayout(
   modifier: Modifier = Modifier,
   barsState: CollapsingBarsState? = null,
   contentAtTop: Boolean = false,
+  sheetColor: Color = SignalTheme.colors.colorSurface1,
   content: @Composable (contentPadding: PaddingValues) -> Unit
 ) {
   if (barsState != null) {
     OverlaidRailLayout(rail = rail, barsState = barsState, modifier = modifier, content = content)
   } else {
-    InsetRailLayout(rail = rail, contentAtTop = contentAtTop, modifier = modifier, content = { content(PaddingValues()) })
+    InsetRailLayout(rail = rail, contentAtTop = contentAtTop, sheetColor = sheetColor, modifier = modifier, content = content)
   }
 }
 
@@ -85,8 +96,9 @@ internal fun PinnedRailLayout(
 private fun InsetRailLayout(
   rail: (@Composable () -> Unit)?,
   contentAtTop: Boolean,
+  sheetColor: Color,
   modifier: Modifier = Modifier,
-  content: @Composable () -> Unit
+  content: @Composable (contentPadding: PaddingValues) -> Unit
 ) {
   val density = LocalDensity.current
   val expanded = LocalMediaKeyboardExpanded.current
@@ -129,10 +141,11 @@ private fun InsetRailLayout(
       .clipToBounds()
       .nestedScroll(scrollConnection)
   ) {
+    val navigationBarHeight = WindowInsets.navigationBarsCompat.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = if (rail != null) {
       with(density) { (railHeight * (1f - railHiddenFraction)).toDp() }
     } else {
-      WindowInsets.navigationBarsCompat.asPaddingValues().calculateBottomPadding()
+      navigationBarHeight
     }
 
     Box(
@@ -140,7 +153,11 @@ private fun InsetRailLayout(
         .fillMaxSize()
         .padding(bottom = contentBottomPadding)
     ) {
-      content()
+      content(PaddingValues(bottom = if (rail != null) navigationBarHeight * railHiddenFraction else 0.dp))
+    }
+
+    if (rail != null && railHiddenFraction > 0f && WindowInsets.hasButtonNavigationBar) {
+      NavigationBarScrim(sheetColor = sheetColor, modifier = Modifier.align(Alignment.BottomStart))
     }
 
     if (rail != null) {
@@ -191,6 +208,18 @@ private fun OverlaidRailLayout(
       )
     }
   }
+}
+
+@Composable
+private fun NavigationBarScrim(sheetColor: Color, modifier: Modifier = Modifier) {
+  val navigationBarHeight = WindowInsets.navigationBarsCompat.asPaddingValues().calculateBottomPadding()
+
+  Box(
+    modifier = modifier
+      .fillMaxWidth()
+      .height(navigationBarHeight + NAVIGATION_BAR_SCRIM_OVERHANG)
+      .background(Brush.verticalGradient(listOf(sheetColor.copy(alpha = 0f), sheetColor)))
+  )
 }
 
 @Composable

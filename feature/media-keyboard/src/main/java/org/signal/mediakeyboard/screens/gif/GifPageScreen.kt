@@ -58,6 +58,7 @@ import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.IconButtons
 import org.signal.core.ui.compose.SignalIcons
 import org.signal.core.ui.compose.SignalPreviewWrapper
+import org.signal.core.ui.compose.plus
 import org.signal.core.ui.compose.theme.NameColors
 import org.signal.glide.compose.GlideImage
 import org.signal.glide.compose.GlideImageScaleType
@@ -102,7 +103,7 @@ fun GifPageScreen(
     }
   }
 
-  val content: @Composable (Modifier) -> Unit = { contentModifier ->
+  val content: @Composable (Modifier, PaddingValues) -> Unit = { contentModifier, contentPadding ->
     Box(modifier = contentModifier.fillMaxSize()) {
       when {
         state.isLoading -> {
@@ -126,6 +127,7 @@ fun GifPageScreen(
         else -> {
           GifGrid(
             state = state,
+            contentPadding = contentPadding,
             onEvent = onEvent,
             onSearchFieldRevealedChange = onSearchFieldRevealedChange
           )
@@ -139,11 +141,11 @@ fun GifPageScreen(
     PinnedRailLayout(
       rail = { GifQuickSearchRail(state = state, onEvent = onEvent) },
       modifier = modifier
-    ) {
-      content(Modifier)
+    ) { contentPadding ->
+      content(Modifier, contentPadding)
     }
   } else {
-    content(modifier)
+    content(modifier, PaddingValues())
   }
 }
 
@@ -234,6 +236,7 @@ private fun GifLoadError(onEvent: (GifPageScreenEvents) -> Unit) {
 @Composable
 private fun GifGrid(
   state: GifPageState,
+  contentPadding: PaddingValues,
   onEvent: (GifPageScreenEvents) -> Unit,
   onSearchFieldRevealedChange: (Boolean) -> Unit
 ) {
@@ -274,7 +277,7 @@ private fun GifGrid(
       state = gridState,
       verticalItemSpacing = GIF_SPACING,
       horizontalArrangement = Arrangement.spacedBy(GIF_SPACING),
-      contentPadding = GIF_GRID_CONTENT_PADDING,
+      contentPadding = GIF_GRID_CONTENT_PADDING + contentPadding,
       modifier = Modifier.fillMaxSize()
     ) {
       items(

@@ -61,6 +61,12 @@ val WindowInsets.Companion.navigationBarsCompat: WindowInsets
   @Composable get() = navigationBars.union(legacySystemBarInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 
 /**
+ * Whether a button navigation bar, rather than a gesture handle, sits at the bottom of the window.
+ */
+val WindowInsets.Companion.hasButtonNavigationBar: Boolean
+  @Composable get() = navigationBarsCompat.getBottom(LocalDensity.current) > 0 && !LocalView.current.resources.isGestureNavigation()
+
+/**
  * [WindowInsets.systemBars], with the bars that API <= 29 leaves out filled back in.
  * See [legacySystemBarInsets].
  */
