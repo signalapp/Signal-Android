@@ -249,7 +249,7 @@ public class CallNotificationBuilder {
   public static Notification getMicrophonePermissionNotification(@NonNull Context context, @StringRes int bodyRes, boolean answerCall) {
     PendingIntent pendingIntent = getActivityPendingIntent(context, answerCall ? LaunchCallScreenIntentState.AUDIO : LaunchCallScreenIntentState.CONTENT);
 
-    return new NotificationCompat.Builder(context, NotificationChannels.getInstance().CALLS)
+    return new NotificationCompat.Builder(context, NotificationChannels.getInstance().CALL_ALERTS)
         .setSmallIcon(R.drawable.ic_call_secure_white_24dp)
         .setContentTitle(context.getString(R.string.CallNotificationBuilder__open_signal))
         .setContentText(context.getString(bodyRes))
