@@ -211,7 +211,7 @@ class LibSignalChatConnection(
             single.onSuccess(response.toWebsocketResponse(isUnidentified = (chatConnection is UnauthenticatedChatConnection)))
           },
           onFailure = { throwable ->
-            Log.w(TAG, "$name [sendRequest] Failure:", throwable)
+            logRequestFailure("sendRequest", throwable)
             val downstreamThrowable = when (throwable) {
               is ConnectionInvalidatedException -> NonSuccessfulResponseCodeException(4401)
               is ConnectedElsewhereException -> NonSuccessfulResponseCodeException(4409)
@@ -436,7 +436,7 @@ class LibSignalChatConnection(
     } catch (_: ConnectedElsewhereException) {
       throw NonSuccessfulResponseCodeException(4409)
     } catch (e: Throwable) {
-      Log.w(TAG, "$name [sendRequestSuspend] Failure:", e)
+      logRequestFailure("sendRequestSuspend", e)
       throw SocketException("Failed to get response for request").apply { initCause(e) }
     }
 
@@ -637,6 +637,14 @@ class LibSignalChatConnection(
           }
         }
       }
+    }
+  }
+
+  private fun logRequestFailure(method: String, throwable: Throwable) {
+    if (throwable is ChatServiceException) {
+      Log.w(TAG, "$name [$method] Failure: ${throwable.javaClass.simpleName}: ${throwable.message}")
+    } else {
+      Log.w(TAG, "$name [$method] Failure:", throwable)
     }
   }
 
