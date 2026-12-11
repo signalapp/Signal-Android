@@ -12,10 +12,10 @@ import org.signal.core.models.recipients.RecipientId
 import org.signal.ringrtc.CallLinkRootKey
 import org.thoughtcrime.securesms.components.voice.VoiceNotePlaybackState
 import org.thoughtcrime.securesms.contactshare.Contact
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationItem
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
 import org.thoughtcrime.securesms.database.model.InMemoryMessageRecord
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
@@ -31,9 +31,9 @@ import org.thoughtcrime.securesms.recipients.Recipient
 /**
  * Empty object for when a callback can't be found.
  */
-object EmptyConversationAdapterListener : ConversationAdapter.ItemClickListener {
-  override fun onItemClick(item: MultiselectPart?) = Unit
-  override fun onItemLongClick(itemView: View?, item: MultiselectPart?) = Unit
+object EmptyConversationAdapterListener : ConversationAdapterV2.ItemClickListener {
+  override fun onItemClick(item: MultiselectPart) = Unit
+  override fun onItemLongClick(itemView: View, item: MultiselectPart) = Unit
   override fun onQuoteClicked(messageRecord: MmsMessageRecord?) = Unit
   override fun onLinkPreviewClicked(linkPreview: LinkPreview) = Unit
   override fun onQuotedIndicatorClicked(messageRecord: MessageRecord) = Unit

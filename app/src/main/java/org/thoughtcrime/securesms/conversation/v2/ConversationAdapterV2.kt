@@ -23,7 +23,6 @@ import org.thoughtcrime.securesms.BindableConversationItem
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.Unbindable
 import org.thoughtcrime.securesms.components.settings.conversation.ConversationSettingsNavigator
-import org.thoughtcrime.securesms.conversation.ConversationAdapter.ItemClickListener
 import org.thoughtcrime.securesms.conversation.ConversationAdapterBridge
 import org.thoughtcrime.securesms.conversation.ConversationHeaderCallbacks
 import org.thoughtcrime.securesms.conversation.ConversationHeaderView
@@ -65,15 +64,19 @@ import org.thoughtcrime.securesms.util.adapter.mapping.PagingMappingAdapter
 import java.util.Locale
 import java.util.Optional
 
+/**
+ * Outside of [ConversationItemDisplayMode.Standard], items use the legacy ConversationItem views, since only those implement the other display modes.
+ */
 class ConversationAdapterV2(
   override val lifecycleOwner: LifecycleOwner,
   override val requestManager: RequestManager,
   override val clickListener: ItemClickListener,
   private var hasWallpaper: Boolean,
   private val colorizer: Colorizer,
-  private val startExpirationTimeout: (MessageRecord) -> Unit,
-  private val chatColorsDataProvider: () -> ChatColorsDrawable.ChatColorsData,
-  private val displayDialogFragment: (DialogFragment) -> Unit
+  private val startExpirationTimeout: (MessageRecord) -> Unit = {},
+  private val chatColorsDataProvider: () -> ChatColorsDrawable.ChatColorsData = { ChatColorsDrawable.ChatColorsData(null, null) },
+  private val displayDialogFragment: (DialogFragment) -> Unit = {},
+  override val displayMode: ConversationItemDisplayMode = ConversationItemDisplayMode.Standard
 ) : PagingMappingAdapter<ConversationElementKey>(), ConversationAdapterBridge, V2ConversationContext {
 
   companion object {
@@ -93,8 +96,6 @@ class ConversationAdapterV2(
   private var recordToPulse: ConversationMessage? = null
   private var pulseRequest: ConversationAdapterBridge.PulseRequest? = null
 
-  private val condensedMode: ConversationItemDisplayMode? = null
-
   override var isMessageRequestAccepted: Boolean = false
 
   override var isParentInScroll: Boolean = false
@@ -109,7 +110,9 @@ class ConversationAdapterV2(
       ConversationUpdateViewHolder(view)
     }
 
-    if (SignalStore.internal.useConversationItemV2Media) {
+    val useV2Items = displayMode == ConversationItemDisplayMode.Standard
+
+    if (useV2Items && SignalStore.internal.useConversationItemV2Media) {
       registerFactory(OutgoingMedia::class.java) { parent ->
         val view = CachedInflater.from(parent.context).inflate<View>(R.layout.v2_conversation_item_media_outgoing, parent, false)
         V2ConversationItemMediaViewHolder(V2ConversationItemMediaOutgoingBinding.bind(view).bridge(), this)
@@ -122,23 +125,35 @@ class ConversationAdapterV2(
     } else {
       registerFactory(OutgoingMedia::class.java) { parent ->
         val view = CachedInflater.from(parent.context).inflate<View>(R.layout.conversation_item_sent_multimedia, parent, false)
-        OutgoingMediaViewHolder(view)
+        LegacyOutgoingViewHolder<OutgoingMedia>(view)
       }
 
       registerFactory(IncomingMedia::class.java) { parent ->
         val view = CachedInflater.from(parent.context).inflate<View>(R.layout.conversation_item_received_multimedia, parent, false)
-        IncomingMediaViewHolder(view)
+        LegacyIncomingViewHolder<IncomingMedia>(view)
       }
     }
 
-    registerFactory(OutgoingTextOnly::class.java) { parent ->
-      val view = CachedInflater.from(parent.context).inflate<View>(R.layout.v2_conversation_item_text_only_outgoing, parent, false)
-      V2ConversationItemTextOnlyViewHolder(V2ConversationItemTextOnlyOutgoingBinding.bind(view).bridge(), this)
-    }
+    if (useV2Items) {
+      registerFactory(OutgoingTextOnly::class.java) { parent ->
+        val view = CachedInflater.from(parent.context).inflate<View>(R.layout.v2_conversation_item_text_only_outgoing, parent, false)
+        V2ConversationItemTextOnlyViewHolder(V2ConversationItemTextOnlyOutgoingBinding.bind(view).bridge(), this)
+      }
 
-    registerFactory(IncomingTextOnly::class.java) { parent ->
-      val view = CachedInflater.from(parent.context).inflate<View>(R.layout.v2_conversation_item_text_only_incoming, parent, false)
-      V2ConversationItemTextOnlyViewHolder(V2ConversationItemTextOnlyIncomingBinding.bind(view).bridge(), this)
+      registerFactory(IncomingTextOnly::class.java) { parent ->
+        val view = CachedInflater.from(parent.context).inflate<View>(R.layout.v2_conversation_item_text_only_incoming, parent, false)
+        V2ConversationItemTextOnlyViewHolder(V2ConversationItemTextOnlyIncomingBinding.bind(view).bridge(), this)
+      }
+    } else {
+      registerFactory(OutgoingTextOnly::class.java) { parent ->
+        val view = CachedInflater.from(parent.context).inflate<View>(R.layout.conversation_item_sent_text_only, parent, false)
+        LegacyOutgoingViewHolder<OutgoingTextOnly>(view)
+      }
+
+      registerFactory(IncomingTextOnly::class.java) { parent ->
+        val view = CachedInflater.from(parent.context).inflate<View>(R.layout.conversation_item_received_text_only, parent, false)
+        LegacyIncomingViewHolder<IncomingTextOnly>(view)
+      }
     }
   }
 
@@ -180,9 +195,6 @@ class ConversationAdapterV2(
 
     recyclerView.removeOnScrollListener(onScrollStateChangedListener)
   }
-
-  override val displayMode: ConversationItemDisplayMode
-    get() = condensedMode ?: ConversationItemDisplayMode.Standard
 
   override fun onStartExpirationTimeout(messageRecord: MessageRecord) {
     startExpirationTimeout(messageRecord)
@@ -383,8 +395,8 @@ class ConversationAdapterV2(
     }
   }
 
-  private inner class OutgoingMediaViewHolder(itemView: View) : ConversationViewHolder<OutgoingMedia>(itemView) {
-    override fun bind(model: OutgoingMedia) {
+  private inner class LegacyOutgoingViewHolder<T : ConversationMessageElement>(itemView: View) : ConversationViewHolder<T>(itemView) {
+    override fun bind(model: T) {
       bindable.setEventListener(clickListener)
       bindable.setGestureDetector(gestureDetector)
 
@@ -414,8 +426,8 @@ class ConversationAdapterV2(
     }
   }
 
-  private inner class IncomingMediaViewHolder(itemView: View) : ConversationViewHolder<IncomingMedia>(itemView) {
-    override fun bind(model: IncomingMedia) {
+  private inner class LegacyIncomingViewHolder<T : ConversationMessageElement>(itemView: View) : ConversationViewHolder<T>(itemView) {
+    override fun bind(model: T) {
       bindable.setEventListener(clickListener)
 
       if (bindPayloadsIfAvailable()) {
@@ -464,13 +476,10 @@ class ConversationAdapterV2(
     override val root: ViewGroup = bindable.root
 
     protected val previousMessage: Optional<MessageRecord>
-      get() = getConversationMessage(bindingAdapterPosition + 1)?.messageRecord.toOptional()
+      get() = if (displayMode is ConversationItemDisplayMode.Starred) Optional.empty() else getConversationMessage(bindingAdapterPosition + 1)?.messageRecord.toOptional()
 
     protected val nextMessage: Optional<MessageRecord>
-      get() = getConversationMessage(bindingAdapterPosition - 1)?.messageRecord.toOptional()
-
-    protected val displayMode: ConversationItemDisplayMode
-      get() = condensedMode ?: ConversationItemDisplayMode.Standard
+      get() = if (displayMode is ConversationItemDisplayMode.Starred) Optional.empty() else getConversationMessage(bindingAdapterPosition - 1)?.messageRecord.toOptional()
 
     override val conversationMessage: ConversationMessage
       get() = bindable.conversationMessage
@@ -588,5 +597,10 @@ class ConversationAdapterV2(
         notifyItemRangeChanged(0, itemCount, ConversationAdapterBridge.PAYLOAD_PARENT_SCROLLING)
       }
     }
+  }
+
+  interface ItemClickListener : BindableConversationItem.EventListener {
+    fun onItemClick(item: MultiselectPart)
+    fun onItemLongClick(itemView: View, item: MultiselectPart)
   }
 }

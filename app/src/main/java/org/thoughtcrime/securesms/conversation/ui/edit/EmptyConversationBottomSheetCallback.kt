@@ -5,13 +5,13 @@
 
 package org.thoughtcrime.securesms.conversation.ui.edit
 
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationBottomSheetCallback
 import org.thoughtcrime.securesms.conversation.ConversationMessage
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
 import org.thoughtcrime.securesms.database.model.MessageRecord
 
 object EmptyConversationBottomSheetCallback : ConversationBottomSheetCallback {
-  override fun getConversationAdapterListener(): ConversationAdapter.ItemClickListener = EmptyConversationAdapterListener
+  override fun getConversationAdapterListener(): ConversationAdapterV2.ItemClickListener = EmptyConversationAdapterListener
   override fun jumpToMessage(messageRecord: MessageRecord) = Unit
   override fun unpin(conversationMessage: ConversationMessage) = Unit
   override fun copy(conversationMessage: ConversationMessage) = Unit

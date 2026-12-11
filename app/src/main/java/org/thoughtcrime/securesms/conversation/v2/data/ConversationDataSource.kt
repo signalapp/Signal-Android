@@ -13,7 +13,6 @@ import org.signal.paging.PagedDataSource
 import org.thoughtcrime.securesms.backup.v2.ArchiveRestoreProgress
 import org.thoughtcrime.securesms.backup.v2.BackupRestoreManager
 import org.thoughtcrime.securesms.conversation.ConversationData
-import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.ConversationMessage.ConversationMessageFactory
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.SignalDatabase
@@ -142,7 +141,7 @@ class ConversationDataSource(
         threadRecipient,
         extraData.memberLabels,
         extraData.sharedContacts[record.id]
-      ).toMappingModel()
+      ).toConversationElement(localContext)
     }
 
     stopwatch.split("conversion")
@@ -207,7 +206,7 @@ class ConversationDataSource(
           threadRecipient,
           extraData.memberLabels,
           extraData.sharedContacts[record.id]
-        ).toMappingModel()
+        ).toConversationElement(localContext)
       }
     } finally {
       val log = stopwatch.stopAndGetLogString()
@@ -225,23 +224,5 @@ class ConversationDataSource(
 
   private fun loadThreadHeader(): ThreadHeader {
     return ThreadHeader(messageRequestRepository.getRecipientInfo(threadRecipient.id, threadId), AvatarDownloadStateCache.getDownloadState(threadRecipient))
-  }
-
-  private fun ConversationMessage.toMappingModel(): MappingModel<*> {
-    return if (messageRecord.isUpdate) {
-      ConversationUpdate(this)
-    } else if (messageRecord.isOutgoing) {
-      if (this.isTextOnly(localContext)) {
-        OutgoingTextOnly(this)
-      } else {
-        OutgoingMedia(this)
-      }
-    } else {
-      if (this.isTextOnly(localContext)) {
-        IncomingTextOnly(this)
-      } else {
-        IncomingMedia(this)
-      }
-    }
   }
 }

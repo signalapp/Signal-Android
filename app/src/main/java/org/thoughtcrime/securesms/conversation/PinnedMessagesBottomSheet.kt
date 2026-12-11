@@ -23,6 +23,9 @@ import org.thoughtcrime.securesms.components.recyclerview.SmoothScrollingLinearL
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.colors.RecyclerViewColorizer
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.dependencies.AppDependencies
@@ -33,11 +36,9 @@ import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.util.NetworkUtil
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
 import org.thoughtcrime.securesms.util.fragments.findListener
 import org.thoughtcrime.securesms.util.visible
 import org.thoughtcrime.securesms.video.inline.InlineVideoController
-import java.util.Locale
 
 /**
  * Bottom sheet to show all pinned messages
@@ -47,7 +48,7 @@ class PinnedMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() 
   override val peekHeightPercentage: Float = 1f
   override val themeResId: Int = R.style.Widget_Signal_FixedRoundedCorners_Messages
 
-  private lateinit var messageAdapter: ConversationAdapter
+  private lateinit var messageAdapter: ConversationAdapterV2
   private val viewModel: PinnedMessagesViewModel by viewModels(
     factoryProducer = {
       val threadId = requireArguments().getLong(KEY_THREAD_ID, -1)
@@ -73,8 +74,15 @@ class PinnedMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() 
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
 
-    messageAdapter = ConversationAdapter(requireContext(), viewLifecycleOwner, Glide.with(this), Locale.getDefault(), ConversationAdapterListener(), conversationRecipient.hasWallpaper, colorizer).apply {
-      setCondensedMode(ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.PINNED))
+    messageAdapter = ConversationAdapterV2(
+      lifecycleOwner = viewLifecycleOwner,
+      requestManager = Glide.with(this),
+      clickListener = ConversationAdapterListener(),
+      hasWallpaper = conversationRecipient.hasWallpaper,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.PINNED)
+    ).apply {
+      setMessageRequestIsAccepted(true)
     }
 
     val list: RecyclerView = view.findViewById<RecyclerView>(R.id.pinned_list).apply {
@@ -83,7 +91,7 @@ class PinnedMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() 
 
       doOnNextLayout {
         // Adding this without waiting for a layout pass would result in an indeterminate amount of padding added to the top of the view
-        addItemDecoration(StickyHeaderDecoration(messageAdapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE))
+        addItemDecoration(ConversationDateHeaderAdapter.createDecoration(messageAdapter, conversationRecipient.hasWallpaper))
       }
     }
 
@@ -94,9 +102,9 @@ class PinnedMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() 
         dismiss()
       }
 
-      val currentMessages = messageAdapter.currentList
-      if (currentMessages != messages) {
-        messageAdapter.submitList(messages) {
+      val elements = messages.map { it.toConversationElement(requireContext()) }
+      if (messageAdapter.currentList != elements) {
+        messageAdapter.submitList(elements) {
           if (!list.canScrollVertically(1)) {
             list.layoutManager?.scrollToPosition(0)
           }
@@ -143,11 +151,11 @@ class PinnedMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() 
     return findListener<ConversationBottomSheetCallback>() ?: throw IllegalStateException("Parent must implement callback interface!")
   }
 
-  private fun getAdapterListener(): ConversationAdapter.ItemClickListener {
+  private fun getAdapterListener(): ConversationAdapterV2.ItemClickListener {
     return getCallback().getConversationAdapterListener()
   }
 
-  private inner class ConversationAdapterListener : ConversationAdapter.ItemClickListener by getAdapterListener() {
+  private inner class ConversationAdapterListener : ConversationAdapterV2.ItemClickListener by getAdapterListener() {
     override fun onItemClick(item: MultiselectPart) {
       dismiss()
       getCallback().jumpToMessage(item.getMessageRecord())

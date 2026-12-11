@@ -62,13 +62,15 @@ import org.thoughtcrime.securesms.components.menu.SignalContextMenu
 import org.thoughtcrime.securesms.components.recyclerview.SmoothScrollingLinearLayoutManager
 import org.thoughtcrime.securesms.components.voice.VoiceNotePlaybackState
 import org.thoughtcrime.securesms.contactshare.Contact
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationIntents
 import org.thoughtcrime.securesms.conversation.ConversationItem
 import org.thoughtcrime.securesms.conversation.ConversationItemDisplayMode
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.InMemoryMessageRecord
 import org.thoughtcrime.securesms.database.model.MessageRecord
@@ -81,9 +83,7 @@ import org.thoughtcrime.securesms.mms.StickerSlide
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
 import org.thoughtcrime.securesms.video.inline.InlineVideoController
-import java.util.Locale
 import org.signal.core.ui.R as CoreUiR
 
 class StarredMessagesActivity : PassphraseRequiredActivity() {
@@ -225,21 +225,20 @@ private fun StarredMessageList(
   val adapter = remember {
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
-    ConversationAdapter(
-      context,
-      lifecycleOwner,
-      Glide.with(context),
-      Locale.getDefault(),
-      StarredMessageClickListener(
+    ConversationAdapterV2(
+      lifecycleOwner = lifecycleOwner,
+      requestManager = Glide.with(context),
+      clickListener = StarredMessageClickListener(
         onItemClick = { onItemClickState.value(it) },
         onQuoteClick = { onQuoteClickState.value(it) },
         onUnstarMessage = { onUnstarMessageState.value(it) },
         context = context
       ),
-      false,
-      colorizer
+      hasWallpaper = false,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.Starred
     ).apply {
-      setCondensedMode(ConversationItemDisplayMode.Starred)
+      setMessageRequestIsAccepted(true)
     }
   }
 
@@ -262,7 +261,7 @@ private fun StarredMessageList(
           this.adapter = adapter
           itemAnimator = null
           doOnNextLayout {
-            addItemDecoration(StickyHeaderDecoration(adapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE))
+            addItemDecoration(ConversationDateHeaderAdapter.createDecoration(adapter, false))
           }
         }
         addView(recyclerView)
@@ -271,7 +270,7 @@ private fun StarredMessageList(
       }
     },
     update = {
-      adapter.submitList(messages)
+      adapter.submitList(messages.map { it.toConversationElement(context) })
     },
     modifier = modifier
   )
@@ -315,7 +314,7 @@ private class StarredMessageClickListener(
   private val onQuoteClick: (MessageRecord) -> Unit,
   private val onUnstarMessage: (Long) -> Unit,
   private val context: Context
-) : ConversationAdapter.ItemClickListener {
+) : ConversationAdapterV2.ItemClickListener {
 
   override fun onItemClick(item: MultiselectPart) {
     onItemClick(item.getMessageRecord())

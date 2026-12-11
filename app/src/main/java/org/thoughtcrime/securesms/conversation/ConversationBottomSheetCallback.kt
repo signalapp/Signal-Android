@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.conversation
 
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
 import org.thoughtcrime.securesms.database.model.MessageRecord
 
 /**
@@ -7,7 +8,7 @@ import org.thoughtcrime.securesms.database.model.MessageRecord
  * want to manipulate the conversation view.
  */
 interface ConversationBottomSheetCallback {
-  fun getConversationAdapterListener(): ConversationAdapter.ItemClickListener
+  fun getConversationAdapterListener(): ConversationAdapterV2.ItemClickListener
   fun jumpToMessage(messageRecord: MessageRecord)
   fun unpin(conversationMessage: ConversationMessage)
   fun copy(conversationMessage: ConversationMessage)

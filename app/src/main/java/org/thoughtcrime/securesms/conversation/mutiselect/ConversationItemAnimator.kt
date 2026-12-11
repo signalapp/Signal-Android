@@ -8,7 +8,6 @@ import androidx.core.animation.doOnEnd
 import androidx.core.view.animation.PathInterpolatorCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.signal.core.util.logging.Log
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 
 /**
  * Class for managing the triggering of item animations (here in the form of decoration redraws) whenever
@@ -41,17 +40,6 @@ class ConversationItemAnimator(
   private val slideAnimations: MutableMap<RecyclerView.ViewHolder, AnimationInfo> = mutableMapOf()
 
   override fun animateDisappearance(viewHolder: RecyclerView.ViewHolder, preLayoutInfo: ItemHolderInfo, postLayoutInfo: ItemHolderInfo?): Boolean {
-    if (viewHolder is ConversationAdapter.HeaderViewHolder &&
-      !pendingSlideAnimations.containsKey(viewHolder) &&
-      !slideAnimations.containsKey(viewHolder) &&
-      shouldPlayMessageAnimations() &&
-      isParentFilled()
-    ) {
-      pendingSlideAnimations[viewHolder] = TweeningInfo(0f, viewHolder.itemView.height.toFloat())
-      dispatchAnimationStarted(viewHolder)
-      return true
-    }
-
     dispatchAnimationFinished(viewHolder)
     return false
   }

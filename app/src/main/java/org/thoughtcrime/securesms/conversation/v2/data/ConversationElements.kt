@@ -5,6 +5,7 @@
 
 package org.thoughtcrime.securesms.conversation.v2.data
 
+import android.content.Context
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.messagerequests.MessageRequestRecipientInfo
@@ -12,6 +13,16 @@ import org.thoughtcrime.securesms.util.adapter.mapping.MappingModel
 
 sealed interface ConversationMessageElement {
   val conversationMessage: ConversationMessage
+}
+
+fun ConversationMessage.toConversationElement(context: Context): MappingModel<*> {
+  return if (messageRecord.isUpdate) {
+    ConversationUpdate(this)
+  } else if (messageRecord.isOutgoing) {
+    if (isTextOnly(context)) OutgoingTextOnly(this) else OutgoingMedia(this)
+  } else {
+    if (isTextOnly(context)) IncomingTextOnly(this) else IncomingMedia(this)
+  }
 }
 
 /**
