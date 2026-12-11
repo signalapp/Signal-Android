@@ -958,7 +958,11 @@ class GroupTable(context: Context?, databaseHelper: SignalDatabase?) :
         )
       }
 
-      if (receivedGroupSendEndorsements == null && (removed.isNotEmpty() || change.newMembers.isNotEmpty())) {
+      val selfRemoved = removed.contains(SignalStore.account.requireAci())
+
+      if (receivedGroupSendEndorsements == null && selfRemoved && change.newMembers.isEmpty()) {
+        Log.i(TAG, "We were removed and no new endorsements, keeping existing endorsements for remaining members until they expire")
+      } else if (receivedGroupSendEndorsements == null && (removed.isNotEmpty() || change.newMembers.isNotEmpty())) {
         Log.v(TAG, "Members were removed or added, and no new endorsements, clearing endorsements and GSE expiration")
         contentValues.put(GROUP_SEND_ENDORSEMENTS_EXPIRATION, 0)
         groupSendEndorsementRecords = null

@@ -11,7 +11,9 @@ import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isNotEmpty
 import com.bumptech.glide.Glide
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
@@ -30,19 +32,29 @@ import org.signal.core.database.SqlUtil
 import org.signal.core.database.deleteAll
 import org.signal.core.database.update
 import org.signal.core.database.withinTransaction
+import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.readToList
 import org.signal.core.util.requireLong
+import org.signal.libsignal.zkgroup.ServerSecretParams
+import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.signal.libsignal.zkgroup.groups.GroupSecretParams
+import org.signal.libsignal.zkgroup.groupsend.GroupSendDerivedKeyPair
+import org.signal.libsignal.zkgroup.groupsend.GroupSendEndorsementsResponse
 import org.signal.storageservice.storage.protos.groups.Member
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
+import org.thoughtcrime.securesms.crypto.SenderKeyUtil
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
+import org.whispersystems.signalservice.api.groupsv2.ReceivedGroupSendEndorsements
 import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
 import java.security.SecureRandom
+import java.time.Instant
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
@@ -653,6 +665,87 @@ class GroupTableTest {
 
     assertThat(allColumns).isNotEmpty()
     assertThat(uncategorized).isEmpty()
+  }
+
+  @Test
+  fun `when we leave a group without new endorsements, then remaining members keep their endorsements`() {
+    mockkStatic(SenderKeyUtil::class)
+    every { SenderKeyUtil.rotateOurKey(any()) } just Runs
+
+    val groupMasterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
+    val expiration = endorsementExpiration()
+    val group = decryptedGroup(listOf(recipients.selfAci, aliceAci(), bobAci()), revision = 0)
+    val groupId = groupTable.create(groupMasterKey, group, issueEndorsements(groupMasterKey, listOf(recipients.selfAci, aliceAci(), bobAci()), expiration))!!
+
+    groupTable.update(groupMasterKey, decryptedGroup(listOf(aliceAci(), bobAci()), revision = 1), null)
+
+    val endorsements = groupTable.getGroupSendEndorsements(groupId)
+    assertEquals(expiration.toEpochMilli(), groupTable.getGroupSendEndorsementsExpiration(groupId))
+    assertThat(endorsements.endorsements.keys).containsExactlyInAnyOrder(alice, bob)
+    assertFalse(endorsements.isMissingAnyEndorsements())
+    assertFalse(groupTable.getGroup(groupId).get().isActive)
+
+    unmockkStatic(SenderKeyUtil::class)
+  }
+
+  @Test
+  fun `when another member is removed without new endorsements, then endorsements are cleared`() {
+    mockkStatic(SenderKeyUtil::class)
+    every { SenderKeyUtil.rotateOurKey(any()) } just Runs
+
+    val groupMasterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
+    val group = decryptedGroup(listOf(recipients.selfAci, aliceAci(), bobAci()), revision = 0)
+    val groupId = groupTable.create(groupMasterKey, group, issueEndorsements(groupMasterKey, listOf(recipients.selfAci, aliceAci(), bobAci()), endorsementExpiration()))!!
+
+    groupTable.update(groupMasterKey, decryptedGroup(listOf(recipients.selfAci, aliceAci()), revision = 1), null)
+
+    assertEquals(0L, groupTable.getGroupSendEndorsementsExpiration(groupId))
+    assertTrue(groupTable.getGroupSendEndorsements(groupId).endorsements.values.all { it == null })
+
+    unmockkStatic(SenderKeyUtil::class)
+  }
+
+  private fun aliceAci(): ACI = Recipient.resolved(alice).requireAci()
+
+  private fun bobAci(): ACI = Recipient.resolved(bob).requireAci()
+
+  private fun decryptedGroup(members: List<ACI>, revision: Int): DecryptedGroup {
+    return DecryptedGroup.Builder()
+      .title("Test Group")
+      .members(
+        members.map { aci ->
+          DecryptedMember.Builder()
+            .aciBytes(aci.toByteString())
+            .joinedAtRevision(0)
+            .role(Member.Role.DEFAULT)
+            .build()
+        }
+      )
+      .revision(revision)
+      .build()
+  }
+
+  private fun endorsementExpiration(): Instant {
+    val dayStart = TimeUnit.DAYS.toSeconds(TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()))
+    return Instant.ofEpochSecond(dayStart + TimeUnit.DAYS.toSeconds(2))
+  }
+
+  private fun issueEndorsements(groupMasterKey: GroupMasterKey, members: List<ACI>, expiration: Instant): ReceivedGroupSendEndorsements {
+    val serverSecretParams = ServerSecretParams.generate()
+    val groupSecretParams = GroupSecretParams.deriveFromMasterKey(groupMasterKey)
+    val cipher = ClientZkGroupCipher(groupSecretParams)
+    val response = GroupSendEndorsementsResponse.issue(
+      members.map { cipher.encrypt(it.libSignalAci) },
+      GroupSendDerivedKeyPair.forExpiration(expiration, serverSecretParams)
+    )
+    val received = response.receive(
+      members.map { it.libSignalAci },
+      recipients.selfAci.libSignalAci,
+      Instant.now(),
+      groupSecretParams,
+      serverSecretParams.publicParams
+    )
+    return ReceivedGroupSendEndorsements(expiration, members, received)
   }
 
   private fun setThreadDate(threadId: Long, date: Long) {
