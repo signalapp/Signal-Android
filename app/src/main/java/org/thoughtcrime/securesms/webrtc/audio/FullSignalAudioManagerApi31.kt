@@ -98,14 +98,14 @@ class FullSignalAudioManagerApi31(context: Context, eventListener: EventListener
 
   override fun initialize() {
     if (state == State.UNINITIALIZED) {
-      savedAudioMode = androidAudioManager.mode
-      requestedMode = savedAudioMode
-      appliedMode = savedAudioMode
+      val initialMode = androidAudioManager.mode
+      requestedMode = initialMode
+      appliedMode = initialMode
       savedIsSpeakerPhoneOn = androidAudioManager.isSpeakerphoneOn
       savedIsMicrophoneMute = androidAudioManager.isMicrophoneMute
       hasWiredHeadset = androidAudioManager.isWiredHeadsetOn
 
-      Log.i(TAG, "initialize: savedMode: ${getModeName(savedAudioMode)} savedSpeaker: $savedIsSpeakerPhoneOn savedMicMute: $savedIsMicrophoneMute wiredHeadset: $hasWiredHeadset")
+      Log.i(TAG, "initialize: initialMode: ${getModeName(initialMode)} savedSpeaker: $savedIsSpeakerPhoneOn savedMicMute: $savedIsMicrophoneMute wiredHeadset: $hasWiredHeadset")
 
       requestCallAudioFocus("initialize")
 
@@ -186,11 +186,11 @@ class FullSignalAudioManagerApi31(context: Context, eventListener: EventListener
           "Therefore skipping audio device reset."
       )
     } else {
-      Log.i(TAG, "stop: restoring mode to ${getModeName(savedAudioMode)} speaker: $savedIsSpeakerPhoneOn micMute: $savedIsMicrophoneMute")
+      Log.i(TAG, "stop: releasing mode, restoring speaker: $savedIsSpeakerPhoneOn micMute: $savedIsMicrophoneMute")
       androidAudioManager.clearCommunicationDevice()
       setSpeakerphoneOn(savedIsSpeakerPhoneOn)
       setMicrophoneMute(savedIsMicrophoneMute)
-      setMode(savedAudioMode, "stop")
+      releaseMode("stop")
     }
     androidAudioManager.abandonCallAudioFocus()
     state = State.UNINITIALIZED

@@ -56,7 +56,6 @@ sealed class SignalAudioManager(protected val context: Context, protected val ev
 
   private val stateChangeUpSoundId = soundPool.load(context, R.raw.notification_simple_01, 1)
 
-  protected var savedAudioMode = AudioManager.MODE_INVALID
   protected var savedIsMicrophoneMute = false
 
   /** What we last asked for, which may not be in effect yet. Logged in place of the blocking getMode(). */
@@ -258,6 +257,14 @@ sealed class SignalAudioManager(protected val context: Context, protected val ev
     Log.i(TAG, "$caller: requested ${getModeName(mode)}, setter returned in ${System.currentTimeMillis() - start}ms")
   }
 
+  /**
+   * Gives up our claim on the audio mode. The platform tracks the mode per app, so this never disturbs another app's call.
+   * Restoring a mode read when the call began is unsafe, as that read can observe a previous call's mode that is still being torn down.
+   */
+  protected fun releaseMode(caller: String) {
+    setMode(AudioManager.MODE_NORMAL, caller)
+  }
+
   protected fun getModeName(mode: Int): String {
     return when (mode) {
       AudioManager.MODE_NORMAL -> "MODE_NORMAL"
@@ -363,9 +370,9 @@ class FullSignalAudioManager(context: Context, eventListener: EventListener?) : 
     Log.i(TAG, "initialize(): state: $state")
 
     if (state == State.UNINITIALIZED) {
-      savedAudioMode = androidAudioManager.mode
-      requestedMode = savedAudioMode
-      appliedMode = savedAudioMode
+      val initialMode = androidAudioManager.mode
+      requestedMode = initialMode
+      appliedMode = initialMode
       savedIsSpeakerPhoneOn = androidAudioManager.isSpeakerphoneOn
       savedIsMicrophoneMute = androidAudioManager.isMicrophoneMute
       hasWiredHeadset = androidAudioManager.isWiredHeadsetOn
@@ -428,7 +435,7 @@ class FullSignalAudioManager(context: Context, eventListener: EventListener?) : 
 
     setSpeakerphoneOn(savedIsSpeakerPhoneOn)
     setMicrophoneMute(savedIsMicrophoneMute)
-    setMode(savedAudioMode, "stop")
+    releaseMode("stop")
 
     androidAudioManager.abandonCallAudioFocus()
 

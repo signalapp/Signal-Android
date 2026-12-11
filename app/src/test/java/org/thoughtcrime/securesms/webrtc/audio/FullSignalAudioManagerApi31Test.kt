@@ -226,6 +226,44 @@ class FullSignalAudioManagerApi31Test {
     }
   }
 
+  @Test
+  fun `Given a call holds the communication mode, when I stop, then I expect the mode to be released to normal`() {
+    every { androidAudioManager.mode } returns AudioManager.MODE_IN_COMMUNICATION
+
+    val manager = FullSignalAudioManagerApi31(AppDependencies.application, eventListener)
+
+    try {
+      setState(manager, SignalAudioManager.State.RUNNING)
+      setAppliedMode(manager, AudioManager.MODE_IN_COMMUNICATION)
+
+      clearMocks(androidAudioManager, answers = false, recordedCalls = true)
+
+      manager.handleCommand(AudioManagerCommand.Stop(false))
+
+      verify(timeout = 2_000) { androidAudioManager.abandonCallAudioFocus() }
+      verify(exactly = 1) { androidAudioManager.mode = AudioManager.MODE_NORMAL }
+      verify(exactly = 0) { androidAudioManager.mode = AudioManager.MODE_IN_COMMUNICATION }
+    } finally {
+      shutdownManager(manager)
+    }
+  }
+
+  @Test
+  fun `Given the manager was never initialized, when I stop, then I expect the mode to be released to normal`() {
+    val manager = FullSignalAudioManagerApi31(AppDependencies.application, eventListener)
+
+    try {
+      clearMocks(androidAudioManager, answers = false, recordedCalls = true)
+
+      manager.handleCommand(AudioManagerCommand.Stop(false))
+
+      verify(timeout = 2_000) { androidAudioManager.abandonCallAudioFocus() }
+      verify(exactly = 1) { androidAudioManager.mode = AudioManager.MODE_NORMAL }
+    } finally {
+      shutdownManager(manager)
+    }
+  }
+
   private fun idleAudioHandler(manager: FullSignalAudioManagerApi31, millis: Long) {
     val handlerField = SignalAudioManager::class.java.getDeclaredField("handler")
     handlerField.isAccessible = true
