@@ -1462,10 +1462,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
       items.add(new ActionItem(R.drawable.symbol_archive_up_24, getResources().getString(R.string.ConversationListFragment_unarchive), () -> handleUnarchive(id)));
     } else {
       if (!isFromSearch) {
-        if (viewModel.getCurrentFolder().getFolderType() == ChatFolderRecord.FolderType.ALL &&
-            (conversation.getThreadRecord().getRecipient().isIndividual() ||
-             conversation.getThreadRecord().getRecipient().isPushV2Group()))
-        {
+        if (viewModel.getCurrentFolder().getFolderType() == ChatFolderRecord.FolderType.ALL && canAddToFolder(conversation)) {
           items.add(new ActionItem(R.drawable.symbol_folder_add, getString(R.string.ConversationListFragment_add_to_folder), () ->
               showAddToFolderBottomSheet(conversation)
           ));
@@ -1520,6 +1517,18 @@ public class ConversationListFragment extends MainFragment implements Conversati
         threadIds,
         threadTypes
     );
+  }
+
+  private static boolean canAddToFolder(@NonNull Conversation conversation) {
+    Recipient recipient = conversation.getThreadRecord().getRecipient();
+    return recipient.isIndividual() || recipient.isPushV2Group();
+  }
+
+  private @NonNull Set<Conversation> getEligibleChatsForFolder() {
+    return viewModel.currentSelectedConversations()
+                    .stream()
+                    .filter(ConversationListFragment::canAddToFolder)
+                    .collect(Collectors.toSet());
   }
 
   private int getThreadType(Conversation conversation) {
@@ -1593,9 +1602,9 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
     items.add(new ActionItem(org.signal.core.ui.R.drawable.symbol_check_circle_24, getString(R.string.ConversationListFragment_select_all), viewModel::onSelectAllClick));
 
-    if (!isArchived()) {
+    if (!isArchived() && !getEligibleChatsForFolder().isEmpty()) {
       items.add(new ActionItem(R.drawable.symbol_folder_add, getString(R.string.ConversationListFragment_add_to_folder), () -> {
-        showAddToFolderBottomSheet(viewModel.currentSelectedConversations());
+        showAddToFolderBottomSheet(getEligibleChatsForFolder());
       }));
     }
 
