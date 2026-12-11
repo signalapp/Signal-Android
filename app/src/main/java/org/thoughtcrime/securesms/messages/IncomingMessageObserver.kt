@@ -100,6 +100,8 @@ class IncomingMessageObserver(
 
     private val INSTANCE_COUNT = AtomicInteger(0)
 
+    private val decryptionDrainedListeners: MutableList<Runnable> = CopyOnWriteArrayList()
+
     private val censored: Boolean
       get() = AppDependencies.signalServiceNetworkAccess.isCensored()
 
@@ -114,8 +116,6 @@ class IncomingMessageObserver(
       SafeForegroundService.stop(context, ForegroundService::class.java)
     }
   }
-
-  private val decryptionDrainedListeners: MutableList<Runnable> = CopyOnWriteArrayList()
 
   private val connectionLock = ReentrantLock()
   private val connectionConditionsChanged = connectionLock.newCondition()
@@ -577,8 +577,10 @@ class IncomingMessageObserver(
                   Log.i(TAG, "Decryptions newly-drained.")
                   decryptionDrained = true
 
-                  for (listener in decryptionDrainedListeners.toList()) {
-                    listener.run()
+                  if (!terminated) {
+                    for (listener in decryptionDrainedListeners.toList()) {
+                      listener.run()
+                    }
                   }
                 } else if (!hasMore) {
                   Log.w(TAG, "Got tombstone, but we thought the network was already drained!")
