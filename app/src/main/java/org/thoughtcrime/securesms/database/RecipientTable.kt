@@ -4123,7 +4123,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     //language=sql
     val subquery = """
       SELECT ${searchProjection(IncludeSelfMode.Exclude).joinToString(", ")} FROM $TABLE_NAME
-      WHERE $BLOCKED = ? AND $HIDDEN = ? AND $REGISTERED != ? AND NOT EXISTS (SELECT 1 FROM ${ThreadTable.TABLE_NAME} WHERE ${ThreadTable.TABLE_NAME}.${ThreadTable.ACTIVE} = 1 AND ${ThreadTable.TABLE_NAME}.${ThreadTable.RECIPIENT_ID} = $TABLE_NAME.$ID LIMIT 1)
+      WHERE $BLOCKED = ? AND $HIDDEN = ? AND ${ContactSearchSelection.SIGNAL_CONTACT} AND NOT EXISTS (SELECT 1 FROM ${ThreadTable.TABLE_NAME} WHERE ${ThreadTable.TABLE_NAME}.${ThreadTable.ACTIVE} = 1 AND ${ThreadTable.TABLE_NAME}.${ThreadTable.RECIPIENT_ID} = $TABLE_NAME.$ID LIMIT 1)
       AND (
           $SORT_NAME GLOB ? OR
           $USERNAME GLOB ? OR
@@ -4133,7 +4133,7 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
       LIMIT ?
     """
 
-    return readableDatabase.query(subquery, SqlUtil.buildArgs(0, 0, RegisteredState.NOT_REGISTERED.id, query, query, query, query, limit))
+    return readableDatabase.query(subquery, SqlUtil.buildArgs(0, 0, RegisteredState.REGISTERED.id, 1, query, query, query, query, limit))
   }
 
   @JvmOverloads
