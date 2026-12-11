@@ -5697,11 +5697,10 @@ class ConversationFragment :
       }
 
       val typingStatusSender = AppDependencies.typingStatusSender
-      if (text.length == 0) {
+      val isDeletion = text.length < previousText.length && previousText.contains(text)
+      if (text.isEmpty()) {
         typingStatusSender.onTypingStoppedWithNotify(args.threadId)
-      } else if (text.length < previousText.length && previousText.contains(text)) {
-        typingStatusSender.onTypingStopped(args.threadId)
-      } else {
+      } else if (!isDeletion) {
         typingStatusSender.onTypingStarted(args.threadId)
       }
 
