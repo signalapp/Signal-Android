@@ -16,6 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.signal.core.models.database.AttachmentId
 import org.signal.core.util.mebiBytes
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.attachments.Cdn
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
 import org.thoughtcrime.securesms.database.AttachmentTable
@@ -52,6 +53,8 @@ class AttachmentUtilTest {
     mockkStatic(NotInCallConstraint::class)
     mockkStatic(NetworkUtil::class)
     mockkObject(SignalStore)
+    mockkObject(RemoteConfig)
+    mockkStatic(RemoteConfig::class)
     mockkObject(MultiDeviceDeleteSyncJob.Companion)
     every { MultiDeviceDeleteSyncJob.enqueueAttachmentDelete(any(), any()) } just Runs
 
@@ -63,6 +66,7 @@ class AttachmentUtilTest {
     every { SignalStore.settings.roamingMediaDownloadAllowed } returns emptySet()
     every { SignalStore.settings.mobileMediaDownloadAllowed } returns emptySet()
     every { SignalStore.settings.autoDownloadLargeFiles } returns false
+    every { RemoteConfig.internalUser } returns true
 
     every { messageTable.getMessageRecord(any()) } returns messageRecord
     every { messageRecord.fromRecipient } returns fromRecipient
@@ -219,6 +223,16 @@ class AttachmentUtilTest {
     every { SignalStore.settings.autoDownloadLargeFiles } returns true
 
     assertTrue(AttachmentUtil.isAutoDownloadPermitted(context, huge))
+  }
+
+  @Test
+  fun `document over 200MB rejects when large file auto-download enabled but not internal user`() {
+    val huge = attachment(size = 250L * 1024 * 1024, contentType = "application/pdf")
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { SignalStore.settings.autoDownloadLargeFiles } returns true
+    every { RemoteConfig.internalUser } returns false
+
+    assertFalse(AttachmentUtil.isAutoDownloadPermitted(context, huge))
   }
 
   @Test
@@ -425,6 +439,14 @@ class AttachmentUtilTest {
   fun `not blocked only by size when large file auto-download enabled`() {
     every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
     every { SignalStore.settings.autoDownloadLargeFiles } returns true
+
+    assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
+  }
+
+  @Test
+  fun `not blocked only by size when not internal user`() {
+    every { SignalStore.settings.wifiMediaDownloadAllowed } returns setOf("documents")
+    every { RemoteConfig.internalUser } returns false
 
     assertFalse(AttachmentUtil.isDocumentAutoDownloadBlockedBySize(context, hugeAttachment(), messageRecord, toRecipient))
   }

@@ -76,6 +76,7 @@ class DataAndStorageSettingsViewModelTest {
     coEvery { DataAndStorageSettingsRepository.setStayConnectedInBackgroundEnabled(any()) } answers { stayConnected = firstArg() }
     every { DataAndStorageSettingsRepository.isPushAvailable() } answers { pushAvailable }
     every { DataAndStorageSettingsRepository.isProxyEnabled() } returns false
+    every { DataAndStorageSettingsRepository.isAutoDownloadLargeFilesAvailable() } returns true
     every { DataAndStorageSettingsRepository.isAutoDownloadLargeFilesEnabled() } answers { autoDownloadLargeFiles }
     every { DataAndStorageSettingsRepository.setAutoDownloadLargeFiles(any()) } answers { autoDownloadLargeFiles = firstArg() }
   }
@@ -104,6 +105,7 @@ class DataAndStorageSettingsViewModelTest {
           AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO),
           AutoDownloadNetwork.ROAMING to emptySet()
         ),
+        showAutoDownloadLargeFiles = true,
         autoDownloadLargeFiles = true,
         autoDownloadLargeFilesBytes = 209_715_200,
         alwaysAutoDownloadedBytes = 102_400,

@@ -8,6 +8,7 @@ import org.signal.core.util.bytes
 import org.signal.core.util.kibiBytes
 import org.signal.core.util.logging.Log
 import org.signal.core.util.mebiBytes
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.Cdn
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
@@ -66,7 +67,7 @@ object AttachmentUtil {
 
     val ciphertextSize: ByteSize = AttachmentCipherStreamUtil.getCiphertextLength(PaddingInputStream.getPaddedSize(attachment.size)).bytes
 
-    if (ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE && !(SignalStore.settings.autoDownloadLargeFiles && isDocument(attachment))) {
+    if (ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE && !(isAutoDownloadLargeFilesEnabled() && isDocument(attachment))) {
       Log.w(TAG, "Not auto downloading. Attachment ciphertext size $ciphertextSize exceeds max auto download size $MAX_AUTO_DOWNLOAD_SIZE and it is not a document allowed by the autodownload large file setting.")
       return false
     }
@@ -80,7 +81,7 @@ object AttachmentUtil {
   @JvmStatic
   @MainThread
   fun isDocumentAutoDownloadBlockedBySize(context: Context, attachment: DatabaseAttachment, message: MessageRecord, threadRecipient: Recipient): Boolean {
-    if (SignalStore.settings.autoDownloadLargeFiles || !isDocument(attachment)) {
+    if (!RemoteConfig.internalUser || SignalStore.settings.autoDownloadLargeFiles || !isDocument(attachment)) {
       return false
     }
 
@@ -90,6 +91,10 @@ object AttachmentUtil {
 
     val ciphertextSize: ByteSize = AttachmentCipherStreamUtil.getCiphertextLength(PaddingInputStream.getPaddedSize(attachment.size)).bytes
     return ciphertextSize > MAX_AUTO_DOWNLOAD_SIZE && isAllowedByMediaSettings(context, attachment, ciphertextSize)
+  }
+
+  private fun isAutoDownloadLargeFilesEnabled(): Boolean {
+    return RemoteConfig.internalUser && SignalStore.settings.autoDownloadLargeFiles
   }
 
   private fun isAllowedByMediaSettings(context: Context, attachment: Attachment, ciphertextSize: ByteSize): Boolean {

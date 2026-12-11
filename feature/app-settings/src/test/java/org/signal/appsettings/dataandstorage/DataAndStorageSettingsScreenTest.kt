@@ -93,6 +93,7 @@ class DataAndStorageSettingsScreenTest {
     setContent(
       DataAndStorageSettingsState(
         autoDownload = mapOf(AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.DOCUMENTS)),
+        showAutoDownloadLargeFiles = true,
         autoDownloadLargeFiles = false
       )
     )
@@ -110,6 +111,7 @@ class DataAndStorageSettingsScreenTest {
     setContent(
       DataAndStorageSettingsState(
         autoDownload = mapOf(AutoDownloadNetwork.MOBILE to setOf(AutoDownloadMediaType.DOCUMENTS)),
+        showAutoDownloadLargeFiles = true,
         autoDownloadLargeFiles = true
       )
     )
@@ -126,7 +128,8 @@ class DataAndStorageSettingsScreenTest {
   fun `auto download large files is disabled when no network auto downloads files`() {
     setContent(
       DataAndStorageSettingsState(
-        autoDownload = mapOf(AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO))
+        autoDownload = mapOf(AutoDownloadNetwork.WIFI to setOf(AutoDownloadMediaType.IMAGES, AutoDownloadMediaType.VIDEO)),
+        showAutoDownloadLargeFiles = true
       )
     )
 

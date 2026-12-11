@@ -13,6 +13,7 @@ import org.signal.appsettings.dataandstorage.AutoDownloadMediaType
 import org.signal.appsettings.dataandstorage.AutoDownloadNetwork
 import org.signal.core.models.calls.CallDataMode
 import org.signal.core.models.media.SentMediaQuality
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.components.settings.app.storage.StorageUsageRepository
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.SettingsValues.ForceWebsocketMode
@@ -51,6 +52,8 @@ object DataAndStorageSettingsRepository {
   }
 
   fun getAlwaysAutoDownloadedBytes(): Long = AttachmentUtil.SMALL_ATTACHMENT_SIZE.inWholeBytes
+
+  fun isAutoDownloadLargeFilesAvailable(): Boolean = RemoteConfig.internalUser
 
   fun isAutoDownloadLargeFilesEnabled(): Boolean = SignalStore.settings.autoDownloadLargeFiles
 

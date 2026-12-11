@@ -14,6 +14,7 @@ import org.signal.core.models.media.SentMediaQuality
 data class DataAndStorageSettingsState(
   val totalStorageUseBytes: Long? = null,
   val autoDownload: Map<AutoDownloadNetwork, Set<AutoDownloadMediaType>> = emptyMap(),
+  val showAutoDownloadLargeFiles: Boolean = false,
   val autoDownloadLargeFiles: Boolean = false,
   val autoDownloadLargeFilesBytes: Long = 0,
   val alwaysAutoDownloadedBytes: Long = 0,

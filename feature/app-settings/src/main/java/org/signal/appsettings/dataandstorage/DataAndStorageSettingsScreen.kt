@@ -99,15 +99,17 @@ fun DataAndStorageSettingsScreen(
         }
       }
 
-      item {
-        Rows.ToggleRow(
-          checked = state.autoDownloadLargeFiles,
-          text = stringResource(R.string.DataAndStorageSettingsFragment__autodownload_large_files_title),
-          label = stringResource(R.string.DataAndStorageSettingsFragment__autodownload_large_files_body, state.autoDownloadLargeFilesBytes.bytes.toUnitString(unitSystem = ByteSize.UnitSystem.IEC)),
-          onCheckChanged = { onEvent(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(it)) },
-          enabled = state.canToggleAutoDownloadLargeFiles,
-          modifier = Modifier.testTag(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
-        )
+      if (state.showAutoDownloadLargeFiles) {
+        item {
+          Rows.ToggleRow(
+            checked = state.autoDownloadLargeFiles,
+            text = stringResource(R.string.DataAndStorageSettingsFragment__autodownload_large_files_title),
+            label = stringResource(R.string.DataAndStorageSettingsFragment__autodownload_large_files_body, state.autoDownloadLargeFilesBytes.bytes.toUnitString(unitSystem = ByteSize.UnitSystem.IEC)),
+            onCheckChanged = { onEvent(DataAndStorageSettingsEvent.AutoDownloadLargeFilesToggled(it)) },
+            enabled = state.canToggleAutoDownloadLargeFiles,
+            modifier = Modifier.testTag(DataAndStorageSettingsTestTags.ROW_AUTO_DOWNLOAD_LARGE_FILES)
+          )
+        }
       }
 
       item {
