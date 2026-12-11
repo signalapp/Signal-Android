@@ -332,6 +332,10 @@ object UsernameRepository {
     return parseLink(url) != null
   }
 
+  fun canCheckUsernameConsistency(isLinkedDevice: Boolean, lastStorageSyncTime: Long): Boolean {
+    return !isLinkedDevice || lastStorageSyncTime > 0
+  }
+
   @JvmStatic
   fun onUsernameConsistencyValidated() {
     SignalStore.account.usernameSyncState = AccountValues.UsernameSyncState.IN_SYNC

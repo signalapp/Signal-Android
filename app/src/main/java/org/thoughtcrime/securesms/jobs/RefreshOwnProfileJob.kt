@@ -409,6 +409,11 @@ class RefreshOwnProfileJob private constructor(parameters: Parameters) : BaseJob
       return
     }
 
+    if (!UsernameRepository.canCheckUsernameConsistency(SignalStore.account.isLinkedDevice, SignalStore.storageService.lastSyncTime)) {
+      Log.d(TAG, "Linked device has not completed a storage sync yet. Skipping consistency check.")
+      return
+    }
+
     try {
       val localUsername = SignalStore.account.username
 
