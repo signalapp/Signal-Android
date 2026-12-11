@@ -102,17 +102,15 @@ class TextStoryPostCreationFragment : Fragment(R.layout.stories_text_post_creati
       } else {
         linkPreviewViewModel.onSend()
       }
-
-      val canSend = state.body.isNotBlank() || !state.linkPreviewUri.isNullOrEmpty()
-      binding.send.alpha = if (canSend) 1f else 0.5f
-      binding.send.isEnabled = canSend
     }
 
-    lifecycleDisposable += Flowable.combineLatest(viewModel.state, linkPreviewViewModel.linkPreviewState) { viewState, linkState ->
-      Pair(viewState.body.isBlank(), linkState)
-    }.subscribeBy { (useLargeThumb, linkState) ->
-      binding.storyTextPost.bindLinkPreviewState(linkState, View.GONE, useLargeThumb)
+    lifecycleDisposable += Flowable.combineLatest(viewModel.state, linkPreviewViewModel.linkPreviewState, ::Pair).subscribeBy { (viewState, linkState) ->
+      binding.storyTextPost.bindLinkPreviewState(linkState, View.GONE, viewState.body.isBlank())
       binding.storyTextPost.postAdjustLinkPreviewTranslationY()
+
+      val canSend = canSend(viewState, linkState)
+      binding.send.alpha = if (canSend) 1f else 0.5f
+      binding.send.isEnabled = canSend
     }
 
     binding.storyTextPost.setTextViewClickListener {
@@ -314,6 +312,15 @@ class TextStoryPostCreationFragment : Fragment(R.layout.stories_text_post_creati
         }
       }
     }
+  }
+
+  private fun canSend(state: TextStoryPostCreationState, linkPreviewState: LinkPreviewState): Boolean {
+    if (state.linkPreviewUri.isNullOrEmpty()) {
+      return state.body.isNotBlank()
+    }
+
+    val isResolved = linkPreviewState.linkPreview.isPresent || !linkPreviewState.activeUrlForError.isNullOrEmpty()
+    return isResolved && linkPreviewState.url == state.linkPreviewUri
   }
 
   private fun getLinkPreview(): LinkPreview? {

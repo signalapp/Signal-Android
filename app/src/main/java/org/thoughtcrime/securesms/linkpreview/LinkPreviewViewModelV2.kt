@@ -19,6 +19,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.util.delegate
 import org.thoughtcrime.securesms.util.rx.RxStore
 import java.util.Optional
+import java.util.concurrent.TimeUnit
 
 /**
  * Rewrite of [LinkPreviewViewModel] preferring Rx and Kotlin
@@ -33,6 +34,7 @@ class LinkPreviewViewModelV2(
     private const val ACTIVE_URL = "active_url"
     private const val USER_CANCELLED = "user_cancelled"
     private const val LINK_PREVIEW_STATE = "link_preview_state"
+    private const val REQUEST_TIMEOUT_SECONDS = 10L
   }
 
   private var enabled = SignalStore.settings.isLinkPreviewsEnabled
@@ -166,6 +168,7 @@ class LinkPreviewViewModelV2(
 
   private fun performRequest(url: String): Disposable {
     return linkPreviewRepository.getLinkPreview(url)
+      .timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS, Single.just(Result.failure(LinkPreviewRepository.Error.PREVIEW_NOT_AVAILABLE)))
       .observeOn(AndroidSchedulers.mainThread())
       .subscribeBy { result ->
         if (!userCancelled) {
