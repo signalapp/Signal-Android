@@ -7,6 +7,7 @@ import android.content.Intent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import org.signal.core.models.storage.KeepMessagesDuration;
 import org.signal.core.util.logging.Log;
@@ -16,9 +17,14 @@ import org.thoughtcrime.securesms.database.ThreadTable;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 
+import java.util.concurrent.TimeUnit;
+
 public class TrimThreadsByDateManager extends TimedEventManager<TrimThreadsByDateManager.TrimEvent> {
 
   private static final String TAG = Log.tag(TrimThreadsByDateManager.class);
+
+  @VisibleForTesting
+  static final long MIN_TRIM_INTERVAL = TimeUnit.HOURS.toMillis(4);
 
   private final ThreadTable  threadTable;
   private final MessageTable messageTable;
@@ -39,11 +45,15 @@ public class TrimThreadsByDateManager extends TimedEventManager<TrimThreadsByDat
       return null;
     }
 
-    long trimBeforeDate = System.currentTimeMillis() - keepMessagesDuration.getDuration();
+    long    now                  = System.currentTimeMillis();
+    long    trimBeforeDate       = now - keepMessagesDuration.getDuration();
+    long    lastTrimTime         = SignalStore.misc().getLastTrimByDateTime();
+    boolean lastTrimSameDuration = keepMessagesDuration.getId() == SignalStore.misc().getLastTrimByDateDurationId();
 
     if (messageTable.getMessageCountBeforeDate(trimBeforeDate) > 0) {
-      Log.i(TAG, "Messages exist before date, trim immediately");
-      return new TrimEvent(0);
+      long delay = applyMinimumInterval(0, now, lastTrimTime, lastTrimSameDuration);
+      Log.i(TAG, "Messages exist before date, trim in " + delay + "ms");
+      return new TrimEvent(delay);
     }
 
     long timestamp = messageTable.getTimestampForFirstMessageAfterDate(trimBeforeDate);
@@ -52,7 +62,8 @@ public class TrimThreadsByDateManager extends TimedEventManager<TrimThreadsByDat
       return null;
     }
 
-    return new TrimEvent(Math.max(0, keepMessagesDuration.getDuration() - (System.currentTimeMillis() - timestamp)));
+    long delay = Math.max(0, keepMessagesDuration.getDuration() - (now - timestamp));
+    return new TrimEvent(applyMinimumInterval(delay, now, lastTrimTime, lastTrimSameDuration));
   }
 
   @Override
@@ -67,6 +78,18 @@ public class TrimThreadsByDateManager extends TimedEventManager<TrimThreadsByDat
 
     Log.i(TAG, "Trimming all threads with length: " + trimLength + " before: " + trimBeforeDate);
     threadTable.trimAllThreads(trimLength, trimBeforeDate);
+
+    SignalStore.misc().setLastTrimByDateTime(System.currentTimeMillis());
+    SignalStore.misc().setLastTrimByDateDurationId(keepMessagesDuration.getId());
+  }
+
+  @VisibleForTesting
+  static long applyMinimumInterval(long delay, long now, long lastTrimTime, boolean lastTrimSameDuration) {
+    if (lastTrimTime <= 0 || lastTrimTime > now || !lastTrimSameDuration) {
+      return delay;
+    }
+
+    return Math.max(delay, lastTrimTime + MIN_TRIM_INTERVAL - now);
   }
 
   @Override

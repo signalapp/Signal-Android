@@ -363,6 +363,7 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
 
     val syncThreadTrimDeletes = SignalStore.settings.syncThreadTrimDeletes
     val threadTrimsToSync = mutableListOf<ThreadDeleteSyncInfo>()
+    var deletedCount = 0
 
     readableDatabase
       .select(ID)
@@ -370,23 +371,29 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       .run()
       .use { cursor ->
         while (cursor.moveToNext()) {
-          trimThreadInternal(
+          val trimResult = trimThreadInternal(
             threadId = cursor.requireLong(ID),
             syncThreadTrimDeletes = syncThreadTrimDeletes,
             length = length,
             trimBeforeDate = trimBeforeDate
-          ).syncInfo?.also {
+          )
+
+          deletedCount += trimResult.deletedCount
+          trimResult.syncInfo?.also {
             threadTrimsToSync += it
           }
         }
       }
 
-    writableDatabase.withinTransaction {
-      messages.deleteAbandonedMessages()
-      attachments.trimAllAbandonedAttachments()
-      groupReceipts.deleteAbandonedRows()
-      mentions.deleteAbandonedMentions()
+    if (deletedCount == 0) {
+      Log.i(TAG, "Trimming all threads deleted no messages")
+      return
     }
+
+    messages.deleteAbandonedMessages()
+    attachments.trimAllAbandonedAttachments()
+    groupReceipts.deleteAbandonedRows()
+    mentions.deleteAbandonedMentions()
 
     DeleteAbandonedAttachmentsJob.enqueue()
 
