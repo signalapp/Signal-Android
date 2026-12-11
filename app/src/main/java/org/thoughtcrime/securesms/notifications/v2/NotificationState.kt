@@ -78,9 +78,33 @@ data class NotificationState(
       .toSet()
   }
 
+  fun getFirstConversationWithNewIncomingNotification(): ConversationId? {
+    return conversations.firstOrNull { conversation -> conversation.notificationItems.any { it.isNewIncomingNotification } }?.thread
+  }
+
+  fun getNewIncomingNotificationIds(): Set<Long> {
+    return conversations.flatMap { it.notificationItems }.filter { it.isNewIncomingNotification }.map { it.id }.toSet()
+  }
+
+  fun withoutNewIncomingNotifications(): NotificationState {
+    val remaining = conversations.mapNotNull { conversation ->
+      val items = conversation.notificationItems.filterNot { it.isNewIncomingNotification }
+      when {
+        items.size == conversation.notificationItems.size -> conversation
+        items.isEmpty() -> null
+        else -> conversation.copy(notificationItems = items)
+      }
+    }
+
+    return copy(conversations = remaining)
+  }
+
   data class FilteredMessage(val id: Long, val isMms: Boolean)
 
   companion object {
     val EMPTY = NotificationState(emptyList(), emptyList(), emptyList(), emptyList())
   }
 }
+
+private val NotificationItem.isNewIncomingNotification: Boolean
+  get() = isNewNotification && !authorRecipient.isSelf
