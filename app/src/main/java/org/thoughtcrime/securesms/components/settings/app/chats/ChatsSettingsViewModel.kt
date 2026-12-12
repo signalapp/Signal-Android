@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.signal.appsettings.backups.BackupCreationProgress
 import org.signal.appsettings.chats.ChatExportState
+import org.signal.appsettings.chats.ChatSwipeAction
 import org.signal.appsettings.chats.ChatsSettingsEvents
 import org.signal.appsettings.chats.ChatsSettingsState
 import org.signal.appsettings.routes.AppSettingsNavigationEvent
@@ -47,7 +48,9 @@ class ChatsSettingsViewModel(
       isPlaintextExportEnabled = ChatsSettingsRepository.isPlaintextExportEnabled(),
       plaintextExportProgress = ChatsSettingsRepository.observePlaintextExportProgress().value.toBackupCreationProgress(),
       chatExportState = ChatExportState.None,
-      shouldAutoplayStickersAndGifs = ChatsSettingsRepository.isAutoplayStickersAndGifsEnabled()
+      shouldAutoplayStickersAndGifs = ChatsSettingsRepository.isAutoplayStickersAndGifsEnabled(),
+      swipeLeftAction = ChatsSettingsRepository.getSwipeLeftAction(),
+      swipeRightAction = ChatsSettingsRepository.getSwipeRightAction()
     )
   )
 
@@ -66,6 +69,8 @@ class ChatsSettingsViewModel(
       is ChatsSettingsEvents.GenerateLinkPreviewsChanged -> setGenerateLinkPreviewsEnabled(event.enabled)
       is ChatsSettingsEvents.UseAddressBookChanged -> setUseAddressBook(event.enabled)
       is ChatsSettingsEvents.KeepMutedChatsArchivedChanged -> setKeepMutedChatsArchived(event.enabled)
+      is ChatsSettingsEvents.SwipeLeftActionChanged -> setSwipeLeftAction(event.action)
+      is ChatsSettingsEvents.SwipeRightActionChanged -> setSwipeRightAction(event.action)
       is ChatsSettingsEvents.UseSystemEmojiChanged -> setUseSystemEmoji(event.enabled)
       is ChatsSettingsEvents.EnterKeySendsChanged -> setEnterKeySends(event.enabled)
       ChatsSettingsEvents.ExportChatHistoryAuthenticated -> _state.update { it.copy(chatExportState = ChatExportState.ConfirmExport) }
@@ -121,6 +126,18 @@ class ChatsSettingsViewModel(
   private fun setKeepMutedChatsArchived(enabled: Boolean) {
     _state.update { it.copy(keepMutedChatsArchived = enabled) }
     ChatsSettingsRepository.setKeepMutedChatsArchived(enabled)
+  }
+
+  }
+
+  private fun setSwipeLeftAction(action: ChatSwipeAction) {
+    _state.update { it.copy(swipeLeftAction = action) }
+    ChatsSettingsRepository.setSwipeLeftAction(action)
+  }
+
+  private fun setSwipeRightAction(action: ChatSwipeAction) {
+    _state.update { it.copy(swipeRightAction = action) }
+    ChatsSettingsRepository.setSwipeRightAction(action)
   }
 
   private fun setUseSystemEmoji(enabled: Boolean) {

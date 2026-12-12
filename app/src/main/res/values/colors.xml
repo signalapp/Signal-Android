@@ -53,6 +53,9 @@
 
     <color name="conversation_list_archive_background_start">@color/signal_colorPrimary</color>
     <color name="conversation_list_archive_background_end">@color/signal_colorPrimary</color>
+    <color name="conversation_list_swipe_mark_unread_background">#506ECD</color>
+    <color name="conversation_list_swipe_mute_background">#D97706</color>
+    <color name="conversation_list_swipe_pin_background">#2E9E5B</color>
 
     <color name="safety_number_card_grey">#ffEBEAE8</color>
     <color name="safety_number_card_blue">#ff506ECD</color>

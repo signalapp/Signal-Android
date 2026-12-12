@@ -437,7 +437,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
     snapToTopDataObserver = new SnapToTopDataObserver(list);
 
-    new ItemTouchHelper(new ArchiveListenerCallback(getResources().getColor(R.color.conversation_list_archive_background_start),
+    new ItemTouchHelper(new SwipeListenerCallback(getResources().getColor(R.color.conversation_list_archive_background_start),
                                                     getResources().getColor(R.color.conversation_list_archive_background_end))).attachToRecyclerView(list);
 
     initializeViewModel();
@@ -1821,10 +1821,38 @@ public class ConversationListFragment extends MainFragment implements Conversati
     private final float ESCAPE_VELOCITY    = ViewUtil.dpToPx(1000);
     private final float VELOCITY_THRESHOLD = ViewUtil.dpToPx(1000);
 
-    private WeakReference<RecyclerView.ViewHolder> lastTouched;
+    private final Map<Integer, Drawable> swipeDrawables = new HashMap<>();
+    private final Paint                  labelPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    ArchiveListenerCallback(@ColorInt int archiveColorStart, @ColorInt int archiveColorEnd) {
-      super(0, ItemTouchHelper.END);
+    private WeakReference<RecyclerView.ViewHolder> lastTouched;
+    private int                                    lastSwipeDirection;
+
+    // Swipe actions snapshotted in getSwipeDirs() so onChildDraw() does not read
+    // settings on every frame of the gesture.
+    private @Nullable SettingsValues.ChatListSwipeAction swipeLeftAction;
+    private @Nullable SettingsValues.ChatListSwipeAction swipeRightAction;
+
+    // Draw state for the current gesture, resolved once instead of per frame:
+    // icon, label, background color, paint, and dimensions do not change while a
+    // row is being swiped. Keyed by thread + direction + action; cleared in
+    // clearView() so the next gesture re-reads read/muted/pinned state. The
+    // action itself is re-read from the thread when the swipe completes, so a
+    // state change mid-gesture can only stale the label, never the outcome.
+    private long                                    cachedDrawThreadId  = -1;
+    private int                                     cachedDrawDirection = 0;
+    private @Nullable SettingsValues.ChatListSwipeAction cachedDrawAction;
+    private @Nullable Drawable                      cachedIcon;
+    private @Nullable String                        cachedLabel;
+    private int                                     cachedBackgroundColor;
+    private float                                   gutterPx     = -1;
+    private float                                   extraPx      = -1;
+    private float                                   scaleStartPx = -1;
+    private float                                   scaleEndPx   = -1;
+    private float                                   labelGapPx   = -1;
+    private float                                   elevationPx  = -1;
+
+    SwipeListenerCallback(@ColorInt int archiveColorStart, @ColorInt int archiveColorEnd) {
+      super(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT);
       this.archiveColorStart = archiveColorStart;
       this.archiveColorEnd   = archiveColorEnd;
     }
@@ -1847,9 +1875,21 @@ public class ConversationListFragment extends MainFragment implements Conversati
       return VELOCITY_THRESHOLD;
     }
 
+    private @NonNull SettingsValues.ChatListSwipeAction actionForDirection(int direction) {
+      return direction == ItemTouchHelper.LEFT ? SignalStore.settings().getChatListSwipeLeftAction()
+                                               : SignalStore.settings().getChatListSwipeRightAction();
+    }
+
+    private boolean isActionEnabled(@NonNull SettingsValues.ChatListSwipeAction action) {
+      // Pinning only applies to the main list; archived rows can still be unarchived, muted, or marked unread.
+      return action != SettingsValues.ChatListSwipeAction.NONE &&
+             !(isArchived() && action == SettingsValues.ChatListSwipeAction.PIN);
+    }
+
     @Override
     public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
       if (viewHolder.itemView instanceof ConversationListItemAction ||
+          !(viewHolder.itemView instanceof ConversationListItem) ||
           viewHolder instanceof ConversationListAdapter.HeaderViewHolder ||
           viewHolder instanceof ClearFilterViewHolder ||
           viewHolder instanceof ConversationListAdapter.EmptyFolderViewHolder ||
@@ -1860,16 +1900,29 @@ public class ConversationListFragment extends MainFragment implements Conversati
         return 0;
       }
 
-      lastTouched = new WeakReference<>(viewHolder);
+      swipeLeftAction  = actionForDirection(ItemTouchHelper.LEFT);
+      swipeRightAction = actionForDirection(ItemTouchHelper.RIGHT);
 
-      return super.getSwipeDirs(recyclerView, viewHolder);
+      int dirs = 0;
+      if (isActionEnabled(swipeLeftAction)) {
+        dirs |= ItemTouchHelper.LEFT;
+      }
+      if (isActionEnabled(swipeRightAction)) {
+        dirs |= ItemTouchHelper.RIGHT;
+      }
+
+      if (dirs != 0) {
+        lastTouched = new WeakReference<>(viewHolder);
+      }
+
+      return dirs;
     }
 
     @Override
     public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
       if (lastTouched != null) {
         Log.w(TAG, "Falling back to slower onSwiped() event.");
-        onTrueSwipe(viewHolder);
+        onTrueSwipe(viewHolder, direction);
         lastTouched = null;
       }
     }
@@ -1877,7 +1930,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
     @Override
     public long getAnimationDuration(@NonNull RecyclerView recyclerView, int animationType, float animateDx, float animateDy) {
       if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_SUCCESS && lastTouched != null && lastTouched.get() != null) {
-        onTrueSwipe(lastTouched.get());
+        onTrueSwipe(lastTouched.get(), lastSwipeDirection);
         lastTouched = null;
       } else if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_CANCEL) {
         lastTouched = null;
@@ -1886,10 +1939,149 @@ public class ConversationListFragment extends MainFragment implements Conversati
       return SWIPE_ANIMATION_DURATION;
     }
 
-    private void onTrueSwipe(RecyclerView.ViewHolder viewHolder) {
-      ThreadWithRecipient thread = ((ConversationListItem) viewHolder.itemView).getThread();
+    private void onTrueSwipe(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+      ThreadWithRecipient                  thread = ((ConversationListItem) viewHolder.itemView).getThread();
+      SettingsValues.ChatListSwipeAction   action = actionForDirection(direction);
 
-      onItemSwiped(thread.getThreadId(), thread.getUnreadCount(), thread.getUnreadSelfMentionsCount());
+      if (thread == null || !isActionEnabled(action)) {
+        restoreRow(viewHolder);
+        return;
+      }
+
+      switch (action) {
+        case ARCHIVE:
+          // Archives from the main list, unarchives from the archived list.
+          onItemSwiped(thread.getThreadId(), thread.getUnreadCount(), thread.getUnreadSelfMentionsCount());
+          break;
+        case MARK_UNREAD:
+          if (thread.isRead()) {
+            handleMarkAsUnread(Collections.singleton(thread.getThreadId()));
+          } else {
+            handleMarkAsRead(Collections.singleton(thread.getThreadId()));
+          }
+          restoreRow(viewHolder);
+          break;
+        case MUTE:
+          if (thread.getRecipient().live().get().isMuted()) {
+            handleUnmute(Collections.singleton(new Conversation(thread)));
+          } else {
+            // Shows the mute-duration dialog, same as the long-press menu.
+            handleMute(Collections.singleton(new Conversation(thread)));
+          }
+          restoreRow(viewHolder);
+          break;
+        case PIN:
+          if (thread.isPinned()) {
+            handleUnpin(Collections.singleton(thread.getThreadId()));
+          } else {
+            handlePin(Collections.singleton(new Conversation(thread)));
+          }
+          restoreRow(viewHolder);
+          break;
+        default:
+          restoreRow(viewHolder);
+          break;
+      }
+    }
+
+    /** Toggle actions keep the row in the list, so put it back instead of leaving it swiped away. */
+    private void restoreRow(@NonNull RecyclerView.ViewHolder viewHolder) {
+      int position = viewHolder.getBindingAdapterPosition();
+      if (position != RecyclerView.NO_POSITION && activeAdapter != null) {
+        activeAdapter.notifyItemChanged(position);
+      }
+    }
+
+    private @DrawableRes int iconResFor(@NonNull SettingsValues.ChatListSwipeAction action, @NonNull ThreadWithRecipient thread) {
+      switch (action) {
+        case MARK_UNREAD:
+          return thread.isRead() ? R.drawable.symbol_chat_badge_24 : org.signal.core.ui.R.drawable.symbol_chat_24;
+        case MUTE:
+          return thread.getRecipient().live().get().isMuted() ? R.drawable.symbol_bell_24 : R.drawable.symbol_bell_slash_24;
+        case PIN:
+          return thread.isPinned() ? R.drawable.symbol_pin_slash_24 : R.drawable.symbol_pin_24;
+        case ARCHIVE:
+        default:
+          return getArchiveIconRes();
+      }
+    }
+
+    private @NonNull String labelFor(@NonNull SettingsValues.ChatListSwipeAction action, @NonNull ThreadWithRecipient thread) {
+      switch (action) {
+        case MARK_UNREAD:
+          return getResources().getQuantityString(thread.isRead() ? R.plurals.ConversationListFragment_unread_plural
+                                                                  : R.plurals.ConversationListFragment_read_plural, 1);
+        case MUTE:
+          return getString(thread.getRecipient().live().get().isMuted() ? R.string.ConversationListFragment_unmute
+                                                                         : R.string.ConversationListFragment_mute);
+        case PIN:
+          return getString(thread.isPinned() ? R.string.ConversationListFragment_unpin
+                                             : R.string.ConversationListFragment_pin);
+        case ARCHIVE:
+        default:
+          return getString(isArchived() ? R.string.ConversationListFragment_unarchive
+                                        : R.string.ConversationListFragment_archive);
+      }
+    }
+
+    private @ColorInt int backgroundColorFor(@NonNull SettingsValues.ChatListSwipeAction action, float percentDx) {
+      switch (action) {
+        case MARK_UNREAD:
+          return ContextCompat.getColor(requireContext(), R.color.conversation_list_swipe_mark_unread_background);
+        case MUTE:
+          return ContextCompat.getColor(requireContext(), R.color.conversation_list_swipe_mute_background);
+        case PIN:
+          return ContextCompat.getColor(requireContext(), R.color.conversation_list_swipe_pin_background);
+        case ARCHIVE:
+        default:
+          return ArgbEvaluatorCompat.getInstance().evaluate(Math.min(1f, percentDx * (1 / 0.25f)), archiveColorStart, archiveColorEnd);
+      }
+    }
+
+    private @NonNull Drawable drawableFor(@DrawableRes int iconRes) {
+      Drawable drawable = swipeDrawables.get(iconRes);
+      if (drawable == null) {
+        drawable = Objects.requireNonNull(AppCompatResources.getDrawable(requireContext(), iconRes));
+        drawable.setColorFilter(new SimpleColorFilter(ContextCompat.getColor(requireContext(), org.signal.core.ui.R.color.signal_colorOnPrimary)));
+        drawable.setBounds(0, 0, drawable.getIntrinsicWidth(), drawable.getIntrinsicHeight());
+        swipeDrawables.put(iconRes, drawable);
+      }
+      return drawable;
+    }
+
+    private @NonNull SettingsValues.ChatListSwipeAction actionForDraw(int direction) {
+      SettingsValues.ChatListSwipeAction snapshot = direction == ItemTouchHelper.LEFT ? swipeLeftAction : swipeRightAction;
+      return snapshot != null ? snapshot : actionForDirection(direction);
+    }
+
+    /** Resolves (once per gesture) everything onChildDraw() needs besides the canvas transform. */
+    private void ensureDrawState(@NonNull ThreadWithRecipient thread, int direction, @NonNull SettingsValues.ChatListSwipeAction action) {
+      if (gutterPx < 0) {
+        Resources resources = getResources();
+        gutterPx     = resources.getDimension(R.dimen.dsl_settings_gutter);
+        extraPx      = resources.getDimension(R.dimen.conversation_list_fragment_archive_padding);
+        scaleStartPx = DimensionUnit.DP.toPixels(48f);
+        scaleEndPx   = DimensionUnit.DP.toPixels(96f);
+        labelGapPx   = DimensionUnit.DP.toPixels(8f);
+        elevationPx  = DimensionUnit.DP.toPixels(4f);
+
+        labelPaint.setColor(ContextCompat.getColor(requireContext(), org.signal.core.ui.R.color.signal_colorOnPrimary));
+        labelPaint.setTextSize(DimensionUnit.SP.toPixels(14f));
+        labelPaint.setTypeface(Typeface.DEFAULT_BOLD);
+      }
+
+      if (cachedDrawThreadId == thread.getThreadId() && cachedDrawDirection == direction && cachedDrawAction == action) {
+        return;
+      }
+
+      cachedDrawThreadId  = thread.getThreadId();
+      cachedDrawDirection = direction;
+      cachedDrawAction    = action;
+      cachedIcon          = drawableFor(iconResFor(action, thread));
+      cachedLabel         = labelFor(action, thread);
+      // Archive blends between two colors with swipe distance, so it is computed
+      // per frame in onChildDraw(); the other actions have a fixed background.
+      cachedBackgroundColor = action == SettingsValues.ChatListSwipeAction.ARCHIVE ? 0 : backgroundColorFor(action, 0f);
     }
 
     @Override
@@ -1903,58 +2095,70 @@ public class ConversationListFragment extends MainFragment implements Conversati
       if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
         View itemView = viewHolder.itemView;
 
-        if (!itemView.isAttachedToWindow()) {
+        if (!itemView.isAttachedToWindow() || !(itemView instanceof ConversationListItem)) {
           itemView.setTranslationX(0);
           ViewCompat.setElevation(itemView, 0);
           return;
         }
 
-        Resources resources       = getResources();
-        float     percentDx       = absoluteDx / viewHolder.itemView.getWidth();
-        int       color           = ArgbEvaluatorCompat.getInstance().evaluate(Math.min(1f, percentDx * (1 / 0.25f)), archiveColorStart, archiveColorEnd);
-        float     scaleStartPoint = DimensionUnit.DP.toPixels(48f);
-        float     scaleEndPoint   = DimensionUnit.DP.toPixels(96f);
-
-        float scale;
-        if (absoluteDx < scaleStartPoint) {
-          scale = MIN_ICON_SCALE;
-        } else if (absoluteDx > scaleEndPoint) {
-          scale = MAX_ICON_SCALE;
-        } else {
-          scale = Math.min(MAX_ICON_SCALE, MIN_ICON_SCALE + ((absoluteDx - scaleStartPoint) / (scaleEndPoint - scaleStartPoint)) * (MAX_ICON_SCALE - MIN_ICON_SCALE));
+        if (dX != 0) {
+          lastSwipeDirection = dX > 0 ? ItemTouchHelper.RIGHT : ItemTouchHelper.LEFT;
         }
 
-        if (absoluteDx > 0) {
-          if (archiveDrawable == null) {
-            archiveDrawable = Objects.requireNonNull(AppCompatResources.getDrawable(requireContext(), getArchiveIconRes()));
-            archiveDrawable.setColorFilter(new SimpleColorFilter(ContextCompat.getColor(requireContext(), org.signal.core.ui.R.color.signal_colorOnPrimary)));
-            archiveDrawable.setBounds(0, 0, archiveDrawable.getIntrinsicWidth(), archiveDrawable.getIntrinsicHeight());
+        ThreadWithRecipient                thread = ((ConversationListItem) itemView).getThread();
+        SettingsValues.ChatListSwipeAction action = actionForDraw(lastSwipeDirection);
+
+        if (absoluteDx > 0 && thread != null && isActionEnabled(action)) {
+          ensureDrawState(thread, lastSwipeDirection, action);
+
+          Drawable icon      = Objects.requireNonNull(cachedIcon);
+          float    percentDx = absoluteDx / viewHolder.itemView.getWidth();
+
+          float scale;
+          if (absoluteDx < scaleStartPx) {
+            scale = MIN_ICON_SCALE;
+          } else if (absoluteDx > scaleEndPx) {
+            scale = MAX_ICON_SCALE;
+          } else {
+            scale = Math.min(MAX_ICON_SCALE, MIN_ICON_SCALE + ((absoluteDx - scaleStartPx) / (scaleEndPx - scaleStartPx)) * (MAX_ICON_SCALE - MIN_ICON_SCALE));
           }
 
           canvas.save();
           canvas.clipRect(itemView.getLeft(), itemView.getTop(), itemView.getRight(), itemView.getBottom());
 
-          canvas.drawColor(color);
+          canvas.drawColor(action == SettingsValues.ChatListSwipeAction.ARCHIVE ? backgroundColorFor(action, percentDx) : cachedBackgroundColor);
 
-          float gutter = resources.getDimension(R.dimen.dsl_settings_gutter);
-          float extra  = resources.getDimension(R.dimen.conversation_list_fragment_archive_padding);
+          float iconX;
+          float iconY = itemView.getTop() + (itemView.getBottom() - itemView.getTop() - icon.getIntrinsicHeight()) / 2f;
 
-          if (ViewUtil.isLtr(requireContext())) {
-            canvas.translate(itemView.getLeft() + gutter + extra,
-                             itemView.getTop() + (itemView.getBottom() - itemView.getTop() - archiveDrawable.getIntrinsicHeight()) / 2f);
+          if (dX > 0) {
+            iconX = itemView.getLeft() + gutterPx + extraPx;
           } else {
-            canvas.translate(itemView.getRight() - gutter - extra - archiveDrawable.getIntrinsicWidth(),
-                             itemView.getTop() + (itemView.getBottom() - itemView.getTop() - archiveDrawable.getIntrinsicHeight()) / 2f);
+            iconX = itemView.getRight() - gutterPx - extraPx - icon.getIntrinsicWidth();
           }
 
-          canvas.scale(scale, scale, archiveDrawable.getIntrinsicWidth() / 2f, archiveDrawable.getIntrinsicHeight() / 2f);
-
-          archiveDrawable.draw(canvas);
+          canvas.save();
+          canvas.translate(iconX, iconY);
+          canvas.scale(scale, scale, icon.getIntrinsicWidth() / 2f, icon.getIntrinsicHeight() / 2f);
+          icon.draw(canvas);
           canvas.restore();
 
-          ViewCompat.setElevation(viewHolder.itemView, DimensionUnit.DP.toPixels(4f));
+          float labelCenterY = itemView.getTop() + (itemView.getBottom() - itemView.getTop()) / 2f;
+          float labelY       = labelCenterY - (labelPaint.descent() + labelPaint.ascent()) / 2f;
+
+          if (dX > 0) {
+            labelPaint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(cachedLabel, iconX + icon.getIntrinsicWidth() + labelGapPx, labelY, labelPaint);
+          } else {
+            labelPaint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(cachedLabel, iconX - labelGapPx, labelY, labelPaint);
+          }
+
+          canvas.restore();
+
+          ViewCompat.setElevation(viewHolder.itemView, elevationPx);
         } else if (absoluteDx == 0) {
-          ViewCompat.setElevation(viewHolder.itemView, DimensionUnit.DP.toPixels(0f));
+          ViewCompat.setElevation(viewHolder.itemView, 0f);
         }
 
         viewHolder.itemView.setTranslationX(dX);
@@ -1967,12 +2171,19 @@ public class ConversationListFragment extends MainFragment implements Conversati
     public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
       super.clearView(recyclerView, viewHolder);
 
+      // Always drop gesture state, even if the view (and its animator) is already
+      // gone; a stale lastTouched could otherwise fire a swipe for a recycled row.
+      lastTouched         = null;
+      cachedDrawThreadId  = -1;
+      cachedDrawAction    = null;
+      cachedIcon          = null;
+      cachedLabel         = null;
+
       if (itemAnimator == null) {
         return;
       }
 
       ViewCompat.setElevation(viewHolder.itemView, 0);
-      lastTouched = null;
 
       View view = getView();
       if (view != null) {

@@ -4,6 +4,7 @@ import android.net.Uri
 import kotlinx.coroutines.flow.StateFlow
 import org.signal.core.util.ThrottledDebouncer
 import org.signal.core.util.concurrent.SignalExecutors
+import org.signal.appsettings.chats.ChatSwipeAction
 import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.backup.LocalExportProgress
 import org.thoughtcrime.securesms.components.settings.app.chats.folders.ChatFoldersRepository
@@ -49,6 +50,23 @@ object ChatsSettingsRepository {
   fun setKeepMutedChatsArchived(enabled: Boolean) {
     SignalStore.settings.keepMutedChatsArchived = enabled
     syncKeepMutedChatsArchivedState()
+  }
+
+
+    // Local list organization only (no storage sync); just re-lay out the chat list.
+    AppDependencies.databaseObserver.notifyConversationListListeners()
+  }
+
+  fun getSwipeLeftAction(): ChatSwipeAction = SignalStore.settings.chatListSwipeLeftAction.toChatSwipeAction()
+
+  fun setSwipeLeftAction(action: ChatSwipeAction) {
+    SignalStore.settings.chatListSwipeLeftAction = action.toSettingsSwipeAction()
+  }
+
+  fun getSwipeRightAction(): ChatSwipeAction = SignalStore.settings.chatListSwipeRightAction.toChatSwipeAction()
+
+  fun setSwipeRightAction(action: ChatSwipeAction) {
+    SignalStore.settings.chatListSwipeRightAction = action.toSettingsSwipeAction()
   }
 
   fun isPreferSystemEmoji(): Boolean = SignalStore.settings.isPreferSystemEmoji
@@ -113,5 +131,25 @@ object ChatsSettingsRepository {
       SignalDatabase.recipients.markNeedsSync(Recipient.self().id)
       StorageSyncHelper.scheduleSyncForDataChange()
     }
+  }
+}
+
+private fun SettingsValues.ChatListSwipeAction.toChatSwipeAction(): ChatSwipeAction {
+  return when (this) {
+    SettingsValues.ChatListSwipeAction.NONE -> ChatSwipeAction.NONE
+    SettingsValues.ChatListSwipeAction.ARCHIVE -> ChatSwipeAction.ARCHIVE
+    SettingsValues.ChatListSwipeAction.MARK_UNREAD -> ChatSwipeAction.MARK_UNREAD
+    SettingsValues.ChatListSwipeAction.MUTE -> ChatSwipeAction.MUTE
+    SettingsValues.ChatListSwipeAction.PIN -> ChatSwipeAction.PIN
+  }
+}
+
+private fun ChatSwipeAction.toSettingsSwipeAction(): SettingsValues.ChatListSwipeAction {
+  return when (this) {
+    ChatSwipeAction.NONE -> SettingsValues.ChatListSwipeAction.NONE
+    ChatSwipeAction.ARCHIVE -> SettingsValues.ChatListSwipeAction.ARCHIVE
+    ChatSwipeAction.MARK_UNREAD -> SettingsValues.ChatListSwipeAction.MARK_UNREAD
+    ChatSwipeAction.MUTE -> SettingsValues.ChatListSwipeAction.MUTE
+    ChatSwipeAction.PIN -> SettingsValues.ChatListSwipeAction.PIN
   }
 }

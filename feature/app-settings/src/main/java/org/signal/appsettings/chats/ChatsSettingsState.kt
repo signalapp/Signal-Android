@@ -21,7 +21,9 @@ data class ChatsSettingsState(
   val plaintextExportProgress: BackupCreationProgress = BackupCreationProgress.Idle,
   val chatExportState: ChatExportState = ChatExportState.None,
   val includeMediaInExport: Boolean = false,
-  val shouldAutoplayStickersAndGifs: Boolean = false
+  val shouldAutoplayStickersAndGifs: Boolean = false,
+  val swipeLeftAction: ChatSwipeAction = ChatSwipeAction.NONE,
+  val swipeRightAction: ChatSwipeAction = ChatSwipeAction.ARCHIVE
 ) {
   fun isRegisteredAndUpToDate(): Boolean {
     return !userUnregistered && !clientDeprecated

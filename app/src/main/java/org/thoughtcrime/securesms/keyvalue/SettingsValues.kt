@@ -83,6 +83,8 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
     private const val SENT_MEDIA_QUALITY = "settings.sentMediaQuality"
     private const val CENSORSHIP_CIRCUMVENTION_ENABLED = "settings.censorshipCircumventionEnabled"
     private const val KEEP_MUTED_CHATS_ARCHIVED = "settings.keepMutedChatsArchived"
+    private const val CHAT_LIST_SWIPE_LEFT_ACTION = "settings.chatListSwipeLeftAction"
+    private const val CHAT_LIST_SWIPE_RIGHT_ACTION = "settings.chatListSwipeRightAction"
     private const val USE_COMPACT_NAVIGATION_BAR = "settings.useCompactNavigationBar"
     private const val THREAD_TRIM_SYNC_TO_LINKED_DEVICES = "settings.storage.syncThreadTrimDeletes"
     private const val PASSPHRASE_DISABLED = "settings.passphrase.disabled"
@@ -423,6 +425,22 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
 
   var keepMutedChatsArchived: Boolean by booleanValue(KEEP_MUTED_CHATS_ARCHIVED, false)
 
+  /** Whether 1:1 chats with people who are not in the system address book get their own section in the chat list. */
+
+  /** Action run when a chat list row is swiped to the left. Defaults to none, as before this was configurable. */
+  var chatListSwipeLeftAction: ChatListSwipeAction
+    get() = ChatListSwipeAction.deserialize(getInteger(CHAT_LIST_SWIPE_LEFT_ACTION, ChatListSwipeAction.NONE.serialize()), ChatListSwipeAction.NONE)
+    set(value) {
+      putInteger(CHAT_LIST_SWIPE_LEFT_ACTION, value.serialize())
+    }
+
+  /** Action run when a chat list row is swiped to the right. Defaults to archive, the previous fixed behavior. */
+  var chatListSwipeRightAction: ChatListSwipeAction
+    get() = ChatListSwipeAction.deserialize(getInteger(CHAT_LIST_SWIPE_RIGHT_ACTION, ChatListSwipeAction.ARCHIVE.serialize()), ChatListSwipeAction.ARCHIVE)
+    set(value) {
+      putInteger(CHAT_LIST_SWIPE_RIGHT_ACTION, value.serialize())
+    }
+
   var useCompactNavigationBar: Boolean by booleanValue(USE_COMPACT_NAVIGATION_BAR, false)
 
   var passphraseDisabled: Boolean by booleanValue(PASSPHRASE_DISABLED, true)
@@ -667,6 +685,24 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
     writer.putBoolean(SCREEN_SECURITY_ENABLED, LegacySharedPrefs.getBoolean(context, "pref_screen_security", false))
 
     writer.commit()
+  }
+
+  /** Configurable chat list swipe actions. Values are persisted by [serialize] code, never renumber them. */
+  enum class ChatListSwipeAction(private val value: Int) {
+    NONE(0),
+    ARCHIVE(1),
+    MARK_UNREAD(2),
+    MUTE(3),
+    PIN(4);
+
+    fun serialize(): Int = value
+
+    companion object {
+      @JvmStatic
+      fun deserialize(value: Int, fallback: ChatListSwipeAction): ChatListSwipeAction {
+        return entries.firstOrNull { it.value == value } ?: fallback
+      }
+    }
   }
 
   enum class CensorshipCircumventionEnabled(private val value: Int) {

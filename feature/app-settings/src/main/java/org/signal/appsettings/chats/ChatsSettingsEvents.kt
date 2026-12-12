@@ -42,6 +42,11 @@ sealed interface ChatsSettingsEvents {
 
   data class KeepMutedChatsArchivedChanged(val enabled: Boolean) : ChatsSettingsEvents
 
+
+  data class SwipeLeftActionChanged(val action: ChatSwipeAction) : ChatsSettingsEvents
+
+  data class SwipeRightActionChanged(val action: ChatSwipeAction) : ChatsSettingsEvents
+
   data class UseSystemEmojiChanged(val enabled: Boolean) : ChatsSettingsEvents
 
   data class EnterKeySendsChanged(val enabled: Boolean) : ChatsSettingsEvents

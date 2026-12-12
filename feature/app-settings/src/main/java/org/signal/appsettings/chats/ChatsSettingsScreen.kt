@@ -38,6 +38,8 @@ object ChatsSettingsTestTags {
   const val ROW_AUTOPLAY_STICKERS_AND_GIFS = "row-autoplay-stickers-and-gifs"
   const val ROW_USE_ADDRESS_BOOK = "row-use-address-book"
   const val ROW_KEEP_MUTED_CHATS_ARCHIVED = "row-keep-muted-chats-archived"
+  const val ROW_SWIPE_LEFT_ACTION = "row-swipe-left-action"
+  const val ROW_SWIPE_RIGHT_ACTION = "row-swipe-right-action"
   const val ROW_CHAT_FOLDERS = "row-chat-folders"
   const val ROW_EXPORT_CHAT_HISTORY = "row-export-chat-history"
   const val ROW_EXPORT_PROGRESS = "row-export-progress"
@@ -124,6 +126,40 @@ fun ChatsSettingsScreen(
           enabled = state.isRegisteredAndUpToDate(),
           checked = state.keepMutedChatsArchived,
           onCheckChanged = { onEvent(ChatsSettingsEvents.KeepMutedChatsArchivedChanged(it)) }
+        )
+      }
+
+      item {
+        Rows.ToggleRow(
+          enabled = state.isRegisteredAndUpToDate(),
+        )
+      }
+
+      item {
+        Texts.SectionHeader(stringResource(R.string.ChatsSettingsFragment__swipe_actions))
+      }
+
+      item {
+        Rows.RadioListRow(
+          text = stringResource(R.string.ChatsSettingsFragment__swipe_left),
+          labels = ChatSwipeAction.entries.map { stringResource(it.labelRes) }.toTypedArray(),
+          values = ChatSwipeAction.entries.map { it.name }.toTypedArray(),
+          selectedValue = state.swipeLeftAction.name,
+          onSelected = { onEvent(ChatsSettingsEvents.SwipeLeftActionChanged(ChatSwipeAction.valueOf(it))) },
+          enabled = state.isRegisteredAndUpToDate(),
+          modifier = Modifier.testTag(ChatsSettingsTestTags.ROW_SWIPE_LEFT_ACTION)
+        )
+      }
+
+      item {
+        Rows.RadioListRow(
+          text = stringResource(R.string.ChatsSettingsFragment__swipe_right),
+          labels = ChatSwipeAction.entries.map { stringResource(it.labelRes) }.toTypedArray(),
+          values = ChatSwipeAction.entries.map { it.name }.toTypedArray(),
+          selectedValue = state.swipeRightAction.name,
+          onSelected = { onEvent(ChatsSettingsEvents.SwipeRightActionChanged(ChatSwipeAction.valueOf(it))) },
+          enabled = state.isRegisteredAndUpToDate(),
+          modifier = Modifier.testTag(ChatsSettingsTestTags.ROW_SWIPE_RIGHT_ACTION)
         )
       }
 
