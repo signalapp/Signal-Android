@@ -497,7 +497,7 @@
     <string name="arrays__images">Íomhánna</string>
     <string name="arrays__audio">Fuaim</string>
     <string name="arrays__video">Físeán</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Comhaid</string>
     <string name="preferences__data_and_storage">Sonraí agus stóras</string>
     <string name="preferences_chats__when_using_mobile_data">Nuair atá feidhm á baint as sonraí móibíleacha</string>
     <string name="preferences_chats__when_using_wifi">Nuair atá feidhm á baint as Wi-Fi</string>

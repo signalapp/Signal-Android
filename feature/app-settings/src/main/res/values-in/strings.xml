@@ -493,7 +493,7 @@
     <string name="arrays__images">Gambar</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">File</string>
     <string name="preferences__data_and_storage">Data dan penyimpanan</string>
     <string name="preferences_chats__when_using_mobile_data">Ketika menggunakan data seluler</string>
     <string name="preferences_chats__when_using_wifi">Ketika menggunakan Wi-Fi</string>

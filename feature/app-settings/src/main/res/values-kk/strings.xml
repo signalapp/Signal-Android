@@ -494,7 +494,7 @@
     <string name="arrays__images">Суреттер</string>
     <string name="arrays__audio">Дыбыс</string>
     <string name="arrays__video">Бейнефайл</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Файлдар</string>
     <string name="preferences__data_and_storage">Деректер және жад</string>
     <string name="preferences_chats__when_using_mobile_data">Мобильдік интернетті пайдаланғанда</string>
     <string name="preferences_chats__when_using_wifi">Wi-Fi-ды пайдаланғанда</string>

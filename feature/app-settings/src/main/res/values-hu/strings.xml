@@ -494,7 +494,7 @@
     <string name="arrays__images">Képek</string>
     <string name="arrays__audio">Hang</string>
     <string name="arrays__video">Videó</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Fájlok</string>
     <string name="preferences__data_and_storage">Adat és tárhely</string>
     <string name="preferences_chats__when_using_mobile_data">Mobilinternet használata során</string>
     <string name="preferences_chats__when_using_wifi">Wifi használata során</string>

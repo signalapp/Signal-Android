@@ -494,7 +494,7 @@
     <string name="arrays__images">Εικόνες</string>
     <string name="arrays__audio">Ήχοι</string>
     <string name="arrays__video">Βίντεο</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Αρχεία</string>
     <string name="preferences__data_and_storage">Δεδομένα και αποθηκευτικός χώρος</string>
     <string name="preferences_chats__when_using_mobile_data">Όταν χρησιμοποιούνται δεδομένα</string>
     <string name="preferences_chats__when_using_wifi">Όταν χρησιμοποιείται WiFi</string>

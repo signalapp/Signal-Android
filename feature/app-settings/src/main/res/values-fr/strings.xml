@@ -494,7 +494,7 @@
     <string name="arrays__images">Images</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Vidéo</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Fichiers</string>
     <string name="preferences__data_and_storage">Données et stockage</string>
     <string name="preferences_chats__when_using_mobile_data">Via les données mobiles</string>
     <string name="preferences_chats__when_using_wifi">Via le Wi-Fi</string>

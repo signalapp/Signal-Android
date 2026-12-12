@@ -494,7 +494,7 @@
     <string name="arrays__images">ছবিসমূহ</string>
     <string name="arrays__audio">অডিও</string>
     <string name="arrays__video">ভিডিও</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">ফাইলসমূহ</string>
     <string name="preferences__data_and_storage">ডাটা এবং স্টোরেজ</string>
     <string name="preferences_chats__when_using_mobile_data">মোবাইল ডেটা ব্যবহার করার সময়</string>
     <string name="preferences_chats__when_using_wifi">ওয়াইফাই ব্যবহার করার সময়</string>

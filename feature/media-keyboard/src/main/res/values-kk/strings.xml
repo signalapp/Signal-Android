@@ -86,7 +86,7 @@
   <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
   <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
   <!-- Confirmation button to clear recently used stickers -->
-  <string name="MediaKeyboard__clear">Clear</string>
+  <string name="MediaKeyboard__clear">Тазалау</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

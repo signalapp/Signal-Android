@@ -494,7 +494,7 @@
     <string name="arrays__images">Слике</string>
     <string name="arrays__audio">Аудио</string>
     <string name="arrays__video">Видео</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Фајлови</string>
     <string name="preferences__data_and_storage">Подаци и меморијски простор</string>
     <string name="preferences_chats__when_using_mobile_data">Када користите мобилни интернет</string>
     <string name="preferences_chats__when_using_wifi">Када користите Wi-Fi</string>

@@ -494,7 +494,7 @@
     <string name="arrays__images">Afbeeldingen</string>
     <string name="arrays__audio">Audio</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Documenten</string>
     <string name="preferences__data_and_storage">Data en opslag</string>
     <string name="preferences_chats__when_using_mobile_data">Bij mobiele dataverbinding</string>
     <string name="preferences_chats__when_using_wifi">Bij wifi-verbinding</string>

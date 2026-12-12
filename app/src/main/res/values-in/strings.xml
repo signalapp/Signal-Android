@@ -2552,7 +2552,7 @@
     <!-- Sticker pack list section header for packs the user has hidden. -->
     <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
-    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <string name="StickerManagement_accessibility_expand_section">Lebarkan</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
     <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
@@ -2588,9 +2588,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">Sembunyikan paket stiker?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">Tindakan ini akan menyembunyikan paket stiker dari paket yang tersedia.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">Tindakan ini akan menghapus paket stiker dan menyembunyikannya dari paket yang tersedia.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">Paket stiker disembunyikan</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2607,7 +2607,7 @@
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Sembunyikan</string>
     <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
-    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
+    <string name="StickerManagement_menu_unhide_pack">Tampilkan</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Pilih paket stiker</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->

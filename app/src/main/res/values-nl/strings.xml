@@ -2644,7 +2644,7 @@
     <!-- Sticker pack list section header for packs the user has hidden. -->
     <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
-    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <string name="StickerManagement_accessibility_expand_section">Vergroten</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
     <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
@@ -2684,9 +2684,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">Stickerpakket verbergen?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">Hierdoor is het stickerpakket niet langer zichtbaar in je beschikbare stickerpakketten.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">Hierdoor wordt het stickerpakket verwijderd en is het niet langer zichtbaar in je beschikbare stickerpakketten.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">Stickerpakket verborgen</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2703,7 +2703,7 @@
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Verbergen</string>
     <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
-    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
+    <string name="StickerManagement_menu_unhide_pack">Niet verbergen</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Stickerpakketten selecteren</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -8387,7 +8387,7 @@
     <!-- Title of the sheet shown when the server reports a verification code was requested for the user\'s phone number -->
     <string name="VerificationCodeRequestedBottomSheet__title">Er is een verificatiecode aangevraagd</string>
     <!-- First paragraph of the body of the verification code requested sheet -->
-    <string name="VerificationCodeRequestedBottomSheet__body_1">Deel de verificatiecode met niemand. Signal zal je er nooit een bericht over sturen. Als je een bericht hebt ontvangen van iemand die zich voordoet als Signal, dan is dat oplichting.</string>
+    <string name="VerificationCodeRequestedBottomSheet__body_1">Deel de verificatiecode met niemand. Signal zal je nooit een bericht sturen om je verificatiecode te vragen. Als je een bericht hebt ontvangen van iemand die zich voordoet als Signal, dan is dat oplichting.</string>
     <!-- Second paragraph of the body of the verification code requested sheet -->
     <string name="VerificationCodeRequestedBottomSheet__body_2">Als je de code zelf hebt aangevraagd, kun je dit bericht negeren.</string>
     <!-- Button on the verification code requested sheet that opens the safety tips screen -->

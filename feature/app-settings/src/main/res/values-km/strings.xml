@@ -493,7 +493,7 @@
     <string name="arrays__images">រូបភាព</string>
     <string name="arrays__audio">សំឡេង</string>
     <string name="arrays__video">វីដេអូ</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">ឯកសារ</string>
     <string name="preferences__data_and_storage">ទិន្នន័យ និងទំហំផ្ទុក</string>
     <string name="preferences_chats__when_using_mobile_data">នៅពេលប្រើប្រាស់ទិន្នន័យចល័ត</string>
     <string name="preferences_chats__when_using_wifi">នៅពេលប្រើប្រាស់ Wi-Fi</string>

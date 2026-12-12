@@ -493,7 +493,7 @@
     <string name="arrays__images">ပုံများ</string>
     <string name="arrays__audio">အသံ</string>
     <string name="arrays__video">ဗီဒီယို</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">ဖိုင်များ</string>
     <string name="preferences__data_and_storage">ဒေတာ နှင့် သိမ်းဆည်းမှု</string>
     <string name="preferences_chats__when_using_mobile_data">မိုဘိုင်းအင်တာနက်ကို အသုံးပြုသည့်အခါ</string>
     <string name="preferences_chats__when_using_wifi">ဝိုင်ဖိုင်ကို အသုံးပြုသည့်အခါ</string>

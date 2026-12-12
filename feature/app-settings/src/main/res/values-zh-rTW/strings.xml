@@ -493,7 +493,7 @@
     <string name="arrays__images">圖片</string>
     <string name="arrays__audio">音訊</string>
     <string name="arrays__video">影片</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">檔案</string>
     <string name="preferences__data_and_storage">數據與儲存空間</string>
     <string name="preferences_chats__when_using_mobile_data">當使用行動數據時</string>
     <string name="preferences_chats__when_using_wifi">當使用 Wi-Fi 時</string>

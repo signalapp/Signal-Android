@@ -494,7 +494,7 @@
     <string name="arrays__images">Kuvat</string>
     <string name="arrays__audio">Äänitallenteet</string>
     <string name="arrays__video">Videot</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Tiedostot</string>
     <string name="preferences__data_and_storage">Data ja tallennustila</string>
     <string name="preferences_chats__when_using_mobile_data">Mobiiliverkossa</string>
     <string name="preferences_chats__when_using_wifi">Wi-Fi-verkossa</string>

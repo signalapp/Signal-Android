@@ -494,7 +494,7 @@
     <string name="arrays__images">Bilder</string>
     <string name="arrays__audio">Ljud</string>
     <string name="arrays__video">Filmer</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Filer</string>
     <string name="preferences__data_and_storage">Data och lagring</string>
     <string name="preferences_chats__when_using_mobile_data">Vid användning av mobildata</string>
     <string name="preferences_chats__when_using_wifi">Vid användning av Wi-Fi</string>

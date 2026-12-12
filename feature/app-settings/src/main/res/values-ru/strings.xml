@@ -496,7 +496,7 @@
     <string name="arrays__images">Изображения</string>
     <string name="arrays__audio">Аудио</string>
     <string name="arrays__video">Видео</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Файлы</string>
     <string name="preferences__data_and_storage">Данные и хранилище</string>
     <string name="preferences_chats__when_using_mobile_data">Через мобильную сеть</string>
     <string name="preferences_chats__when_using_wifi">Через Wi-Fi</string>

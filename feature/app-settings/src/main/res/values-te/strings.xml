@@ -494,7 +494,7 @@
     <string name="arrays__images">చిత్రాలు</string>
     <string name="arrays__audio">ఆడియో</string>
     <string name="arrays__video">వీడియో</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">ఫైళ్లు</string>
     <string name="preferences__data_and_storage">డేటా మరియు నిల్వ</string>
     <string name="preferences_chats__when_using_mobile_data">మొబైల్ సమాచారం ఉపయోగిస్తున్నప్పుడు</string>
     <string name="preferences_chats__when_using_wifi">వైఫై ఉపయోగించి చేసినప్పుడు</string>

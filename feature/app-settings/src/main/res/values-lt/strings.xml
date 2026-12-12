@@ -496,7 +496,7 @@
     <string name="arrays__images">Paveikslai</string>
     <string name="arrays__audio">Garso įrašai</string>
     <string name="arrays__video">Vaizdo įrašai</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Failai</string>
     <string name="preferences__data_and_storage">Duomenys ir saugykla</string>
     <string name="preferences_chats__when_using_mobile_data">Naudojant mobiliuosius duomenis</string>
     <string name="preferences_chats__when_using_wifi">Naudojant belaidį ryšį (Wi-Fi)</string>

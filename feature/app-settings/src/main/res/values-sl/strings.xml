@@ -496,7 +496,7 @@
     <string name="arrays__images">Slike</string>
     <string name="arrays__audio">Zvok</string>
     <string name="arrays__video">Video</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">Datoteke</string>
     <string name="preferences__data_and_storage">Podatki in pomnilnik</string>
     <string name="preferences_chats__when_using_mobile_data">Ob uporabi mobilnega omrežja</string>
     <string name="preferences_chats__when_using_wifi">Ob uporabi omrežja Wi-Fi</string>

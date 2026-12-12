@@ -493,7 +493,7 @@
     <string name="arrays__images">图片</string>
     <string name="arrays__audio">音频</string>
     <string name="arrays__video">视频</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">文件</string>
     <string name="preferences__data_and_storage">数据和存储</string>
     <string name="preferences_chats__when_using_mobile_data">当使用移动数据时</string>
     <string name="preferences_chats__when_using_wifi">当使用 WiFi 时</string>

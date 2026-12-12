@@ -498,7 +498,7 @@
     <string name="arrays__images">صور</string>
     <string name="arrays__audio">صوت</string>
     <string name="arrays__video">فيديو</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">الملفات</string>
     <string name="preferences__data_and_storage">البيانات والتخزين</string>
     <string name="preferences_chats__when_using_mobile_data">عند استخدام بيانات الجوّال</string>
     <string name="preferences_chats__when_using_wifi">عند استخدام الواي فاي</string>

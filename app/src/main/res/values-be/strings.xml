@@ -2876,9 +2876,9 @@
     <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
     <string name="StickerManagement_hide_pack_confirmation">Схаваць набор стыкераў?</string>
     <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
-    <string name="StickerManagement_hide_pack_confirmation_body">This will hide the sticker pack from your available packs.</string>
+    <string name="StickerManagement_hide_pack_confirmation_body">Пасля гэтага набор стыкераў будзе схаваны са спіса даступных вам набораў.</string>
     <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
-    <string name="StickerManagement_hide_installed_pack_confirmation_body">This will remove the sticker pack and hide it from your available packs.</string>
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">Пасля гэтага набор стыкераў будзе выдалены і схаваны са спіса даступных вам набораў.</string>
     <!-- Snackbar shown when a pack is hidden -->
     <string name="StickerManagement_hidden_pack">Набор стыкераў схаваны</string>
     <!-- Snackbar action label to undo hiding a sticker pack. -->
@@ -2895,7 +2895,7 @@
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Схаваць</string>
     <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
-    <string name="StickerManagement_menu_unhide_pack">Unhide</string>
+    <string name="StickerManagement_menu_unhide_pack">Паказаць</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Выбраць набор стыкераў</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->

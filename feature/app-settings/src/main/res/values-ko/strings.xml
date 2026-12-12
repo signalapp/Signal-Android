@@ -493,7 +493,7 @@
     <string name="arrays__images">이미지</string>
     <string name="arrays__audio">오디오</string>
     <string name="arrays__video">동영상</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">파일</string>
     <string name="preferences__data_and_storage">데이터와 저장 공간</string>
     <string name="preferences_chats__when_using_mobile_data">모바일 데이터 사용 시</string>
     <string name="preferences_chats__when_using_wifi">Wi-Fi 사용 시</string>

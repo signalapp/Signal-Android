@@ -493,7 +493,7 @@
     <string name="arrays__images">รูปภาพ</string>
     <string name="arrays__audio">เสียง</string>
     <string name="arrays__video">วิดีโอ</string>
-    <string name="arrays__files">Files</string>
+    <string name="arrays__files">ไฟล์</string>
     <string name="preferences__data_and_storage">ข้อมูลและที่เก็บ</string>
     <string name="preferences_chats__when_using_mobile_data">เมื่อใช้อินเทอร์เน็ตมือถือ</string>
     <string name="preferences_chats__when_using_wifi">เมื่อใช้ Wi-Fi</string>
@@ -515,9 +515,9 @@
     <string name="DataAndStorageSettingsFragment__sent_media_quality">ส่งคุณภาพสื่อแล้ว</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">การส่งสื่อคุณภาพสูงจะใช้ข้อมูลมากขึ้น</string>
     <!-- Title of a toggle to autodownload large files -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">ดาวน์โหลดไฟล์ขนาดใหญ่อัตโนมัติ</string>
     <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">อนุญาตให้ดาวน์โหลดไฟล์ที่มีขนาดใหญ่กว่า %1$s โดยอัตโนมัติ</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">ระบบจะดาวน์โหลดข้อความเสียงและสติกเกอร์ (ต่ำกว่า %1$s) โดยอัตโนมัติเสมอ</string>
     <string name="DataAndStorageSettingsFragment__calls">การโทร</string>
