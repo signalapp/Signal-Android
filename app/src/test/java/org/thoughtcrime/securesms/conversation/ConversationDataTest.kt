@@ -68,6 +68,32 @@ class ConversationDataTest {
   }
 
   @Test
+  fun `getStartPosition falls back to newest when first unread is deeper than the cap`() {
+    val data = build(firstUnreadPosition = ConversationData.MAX_INITIAL_SCROLL_POSITION + 1, threadSize = 18900)
+    assertThat(data.getStartPosition()).isEqualTo(0)
+    assertThat(data.shouldScrollToFirstUnread()).isFalse()
+  }
+
+  @Test
+  fun `getStartPosition still scrolls to first unread at exactly the cap`() {
+    val data = build(firstUnreadPosition = ConversationData.MAX_INITIAL_SCROLL_POSITION)
+    assertThat(data.getStartPosition()).isEqualTo(ConversationData.MAX_INITIAL_SCROLL_POSITION)
+    assertThat(data.shouldScrollToFirstUnread()).isTrue()
+  }
+
+  @Test
+  fun `getStartPosition falls back to newest when last scrolled is deeper than the cap`() {
+    val data = build(firstUnreadPosition = 0, lastScrolledPosition = ConversationData.MAX_INITIAL_SCROLL_POSITION + 500)
+    assertThat(data.getStartPosition()).isEqualTo(0)
+  }
+
+  @Test
+  fun `getStartPosition jump target still wins over the cap`() {
+    val data = build(jumpToPosition = 5000, firstUnreadPosition = ConversationData.MAX_INITIAL_SCROLL_POSITION + 1)
+    assertThat(data.getStartPosition()).isEqualTo(5000)
+  }
+
+  @Test
   fun `shouldJumpToMessage is true for a non-negative position`() {
     assertThat(build(jumpToPosition = 0).shouldJumpToMessage()).isTrue()
     assertThat(build(jumpToPosition = -1).shouldJumpToMessage()).isFalse()

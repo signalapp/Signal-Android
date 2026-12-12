@@ -5663,11 +5663,35 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
   }
 
   fun getMessagePositionByDateReceivedTimestamp(threadId: Long, timestamp: Long, inclusive: Boolean): Int {
+    return getMessagePositionByDateReceivedTimestamp(threadId, timestamp, inclusive, Int.MAX_VALUE)
+  }
+
+  /**
+   * Like [getMessagePositionByDateReceivedTimestamp], but stops counting once
+   * the position exceeds [maxPosition], returning `maxPosition + 1` in that
+   * case. Callers that only care whether a position is deeper than some
+   * threshold (e.g. conversation-open fallback) avoid paying a full
+   * `COUNT(*)` over a huge unread backlog just to learn it is huge.
+   */
+  fun getMessagePositionByDateReceivedTimestamp(threadId: Long, timestamp: Long, inclusive: Boolean, maxPosition: Int): Int {
+    val limit = if (maxPosition == Int.MAX_VALUE) Int.MAX_VALUE else maxPosition + 1
     return readableDatabase
-      .select("COUNT(*)")
-      .from(TABLE_NAME)
-      .where("$THREAD_ID = $threadId AND $DATE_RECEIVED ${if (inclusive) ">=" else ">"} $timestamp AND $STORY_TYPE = 0 AND $PARENT_STORY_ID <= 0 AND $SCHEDULED_DATE = -1 AND $LATEST_REVISION_ID IS NULL AND $COLLAPSED_STATE != ${CollapsedState.COLLAPSED.id}")
-      .run()
+      .rawQuery(
+        """
+          SELECT COUNT(*) FROM (
+            SELECT 1 FROM $TABLE_NAME
+            WHERE $THREAD_ID = $threadId
+              AND $DATE_RECEIVED ${if (inclusive) ">=" else ">"} $timestamp
+              AND $STORY_TYPE = 0
+              AND $PARENT_STORY_ID <= 0
+              AND $SCHEDULED_DATE = -1
+              AND $LATEST_REVISION_ID IS NULL
+              AND $COLLAPSED_STATE != ${CollapsedState.COLLAPSED.id}
+            LIMIT $limit
+          )
+        """.trimIndent(),
+        null
+      )
       .readToSingleInt()
   }
 

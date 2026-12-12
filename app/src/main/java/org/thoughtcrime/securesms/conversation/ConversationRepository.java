@@ -62,14 +62,25 @@ public class ConversationRepository {
     boolean                             showUniversalExpireTimerUpdate = false;
 
     if (firstUnreadDateReceived > 0) {
-      firstUnreadPosition = SignalDatabase.messages().getMessagePositionByDateReceivedTimestamp(threadId, firstUnreadDateReceived, false);
+      if (metadata.getUnreadCount() > ConversationData.MAX_INITIAL_SCROLL_POSITION) {
+        // The first unread message is far deeper than we are willing to page
+        // to on open. Skip the COUNT(*) entirely (it has been observed taking
+        // tens of seconds over a multi-thousand-message backlog) and record a
+        // sentinel position past the cap; ConversationData falls back to
+        // opening at the newest messages while firstUnreadId still anchors
+        // the unread divider.
+        Log.i(TAG, "Unread count " + metadata.getUnreadCount() + " exceeds initial scroll cap, opening at newest messages");
+        firstUnreadPosition = ConversationData.MAX_INITIAL_SCROLL_POSITION + 1;
+      } else {
+        firstUnreadPosition = SignalDatabase.messages().getMessagePositionByDateReceivedTimestamp(threadId, firstUnreadDateReceived, false, ConversationData.MAX_INITIAL_SCROLL_POSITION);
+      }
     }
 
     // A position of 0 means the oldest unread message is the newest message in the thread (e.g. a single unread). That
     // is a valid divider anchor, so we keep firstUnreadId; it just means we don't scroll up to reach it.
 
     if (firstUnreadDateReceived == 0 && lastScrolled > 0) {
-      lastScrolledPosition = SignalDatabase.messages().getMessagePositionByDateReceivedTimestamp(threadId, lastScrolled, true);
+      lastScrolledPosition = SignalDatabase.messages().getMessagePositionByDateReceivedTimestamp(threadId, lastScrolled, true, ConversationData.MAX_INITIAL_SCROLL_POSITION);
     }
 
     if (!isMessageRequestAccepted) {
