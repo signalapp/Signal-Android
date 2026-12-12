@@ -10,6 +10,7 @@ import org.thoughtcrime.securesms.contacts.paged.ContactSearchState
 import org.thoughtcrime.securesms.conversationlist.ConversationListSearchModels
 import org.thoughtcrime.securesms.conversationlist.chatfilter.ConversationFilterSource
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
+import org.thoughtcrime.securesms.search.SearchFilter
 
 /**
  * Decides what a search of the chat list looks through.
@@ -27,7 +28,18 @@ object ChatListSearchConfiguration {
   fun from(state: ContactSearchState): ContactSearchConfiguration {
     val query = state.query
     if (query.isNullOrEmpty()) {
-      return ContactSearchConfiguration.build { }
+      // Browsing by content type (media/links/files) needs no query text.
+      if (state.searchFilter.contentType == SearchFilter.ContentType.ALL) {
+        return ContactSearchConfiguration.build { }
+      }
+      return ContactSearchConfiguration.build {
+        this.query = ""
+        this.searchFilter = state.searchFilter
+        addSection(ContactSearchConfiguration.Section.Messages(includeHeader = true, expandConfig = null))
+        withEmptyState {
+          addSection(ContactSearchConfiguration.Section.Empty)
+        }
+      }
     }
 
     val filterRequest = state.conversationFilterRequest

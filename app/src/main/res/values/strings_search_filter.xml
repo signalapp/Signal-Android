@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Search content-type filter (media / links / files). -->
+    <string name="SearchFilterBottomSheet__content_type" translatable="false">Type</string>
+    <string name="SearchFilterBottomSheet__content_all" translatable="false">All</string>
+    <string name="SearchFilterBottomSheet__content_media" translatable="false">Media</string>
+    <string name="SearchFilterBottomSheet__content_links" translatable="false">Links</string>
+    <string name="SearchFilterBottomSheet__content_files" translatable="false">Files</string>
+</resources>

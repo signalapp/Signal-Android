@@ -16,6 +16,8 @@ import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.dependencies.ApplicationDependencyProvider
 import org.thoughtcrime.securesms.jobs.RebuildMessageSearchIndexJob
+import org.thoughtcrime.securesms.search.SearchFilter
+import org.thoughtcrime.securesms.util.MediaUtil
 
 /**
  * Contains all databases necessary for full-text search (FTS).
@@ -147,32 +149,61 @@ class SearchTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
     }
   }
 
-  fun queryMessages(query: String, filter: org.thoughtcrime.securesms.search.SearchFilter): Cursor? {
+  fun queryMessages(query: String, filter: SearchFilter): Cursor? {
     if (filter.isEmpty) {
       return queryMessages(query)
     }
 
-    val fullTextSearchQuery = createFullTextSearchQuery(query)
-    if (fullTextSearchQuery.isEmpty()) {
-      return null
-    }
-
     val extraConditions = StringBuilder()
-    val args = mutableListOf<String>(fullTextSearchQuery)
+    val extraArgs = mutableListOf<String>()
 
     if (filter.startDate != null) {
       extraConditions.append(" AND ${MessageTable.TABLE_NAME}.${MessageTable.DATE_RECEIVED} >= ?")
-      args.add(filter.startDate.toString())
+      extraArgs.add(filter.startDate.toString())
     }
 
     if (filter.endDate != null) {
       extraConditions.append(" AND ${MessageTable.TABLE_NAME}.${MessageTable.DATE_RECEIVED} <= ?")
-      args.add(filter.endDate.toString())
+      extraArgs.add(filter.endDate.toString())
     }
 
     if (filter.author != null) {
       extraConditions.append(" AND ${MessageTable.TABLE_NAME}.${MessageTable.FROM_RECIPIENT_ID} = ?")
-      args.add(filter.author.serialize())
+      extraArgs.add(filter.author.serialize())
+    }
+
+    extraConditions.append(contentTypeCondition(filter.contentType))
+
+    val fullTextSearchQuery = createFullTextSearchQuery(query)
+    if (fullTextSearchQuery.isEmpty()) {
+      // No text to match: only a content-type filter can still browse, e.g. "show me all
+      // media" with an empty search box. Date/author alone keep requiring a query, as before.
+      if (filter.contentType == SearchFilter.ContentType.ALL) {
+        return null
+      }
+
+      @Language("sql")
+      val browseQuery = """
+        SELECT
+          ${ThreadTable.TABLE_NAME}.${ThreadTable.RECIPIENT_ID} AS $CONVERSATION_RECIPIENT,
+          ${MessageTable.TABLE_NAME}.${MessageTable.FROM_RECIPIENT_ID} AS $MESSAGE_RECIPIENT,
+          ${MessageTable.TABLE_NAME}.${MessageTable.BODY},
+          ${MessageTable.TABLE_NAME}.${MessageTable.DATE_RECEIVED},
+          ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID},
+          ${MessageTable.TABLE_NAME}.${MessageTable.ID} AS $MESSAGE_ID,
+          1 AS $IS_MMS
+        FROM ${MessageTable.TABLE_NAME}
+          INNER JOIN ${ThreadTable.TABLE_NAME} ON ${MessageTable.TABLE_NAME}.${MessageTable.THREAD_ID} = ${ThreadTable.TABLE_NAME}.${ThreadTable.ID}
+        WHERE
+          ${MessageTable.TABLE_NAME}.${MessageTable.TYPE} & ${MessageTypes.GROUP_V2_BIT} = 0 AND
+          ${MessageTable.TABLE_NAME}.${MessageTable.TYPE} & ${MessageTypes.SPECIAL_TYPE_PAYMENTS_NOTIFICATION} = 0 AND
+          ${MessageTable.TABLE_NAME}.${MessageTable.SCHEDULED_DATE} < 0 AND
+          ${MessageTable.TABLE_NAME}.${MessageTable.LATEST_REVISION_ID} IS NULL$extraConditions
+        ORDER BY ${MessageTable.TABLE_NAME}.${MessageTable.DATE_RECEIVED} DESC
+        LIMIT 500
+      """
+
+      return readableDatabase.rawQuery(browseQuery, extraArgs.toTypedArray())
     }
 
     @Language("sql")
@@ -181,7 +212,38 @@ class SearchTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       "${MessageTable.TABLE_NAME}.${MessageTable.LATEST_REVISION_ID} IS NULL$extraConditions"
     )
 
-    return readableDatabase.rawQuery(filteredQuery, args.toTypedArray())
+    return readableDatabase.rawQuery(filteredQuery, (listOf(fullTextSearchQuery) + extraArgs).toTypedArray())
+  }
+
+  /**
+   * SQL fragment (with a leading AND, or empty) restricting to messages of the given
+   * [SearchFilter.ContentType]. Attachment checks ignore quoted attachments and stickers,
+   * matching the media-overview queries in [AttachmentTable].
+   */
+  private fun contentTypeCondition(contentType: SearchFilter.ContentType): String {
+    val messageId = "${MessageTable.TABLE_NAME}.${MessageTable.ID}"
+    val attachment = AttachmentTable.TABLE_NAME
+    val attachmentMessageId = "$attachment.${AttachmentTable.MESSAGE_ID}"
+    val attachmentContentType = "$attachment.${AttachmentTable.CONTENT_TYPE}"
+    val realAttachment = "$attachment.${AttachmentTable.QUOTE} = 0 AND $attachment.${AttachmentTable.STICKER_PACK_ID} IS NULL"
+
+    return when (contentType) {
+      SearchFilter.ContentType.ALL -> ""
+      SearchFilter.ContentType.MEDIA ->
+        " AND EXISTS (SELECT 1 FROM $attachment WHERE $attachmentMessageId = $messageId AND $realAttachment" +
+          " AND ($attachmentContentType LIKE 'image/%' OR $attachmentContentType LIKE 'video/%')" +
+          " AND $attachmentContentType != 'image/svg+xml')"
+      SearchFilter.ContentType.LINKS ->
+        " AND (${MessageTable.TABLE_NAME}.${MessageTable.BODY} LIKE '%http://%'" +
+          " OR ${MessageTable.TABLE_NAME}.${MessageTable.BODY} LIKE '%https://%')"
+      SearchFilter.ContentType.FILES ->
+        " AND EXISTS (SELECT 1 FROM $attachment WHERE $attachmentMessageId = $messageId AND $realAttachment" +
+          " AND $attachmentContentType NOT LIKE 'image/%'" +
+          " AND $attachmentContentType NOT LIKE 'video/%'" +
+          " AND $attachmentContentType NOT LIKE 'audio/%'" +
+          " AND $attachmentContentType != '${MediaUtil.LONG_TEXT}'" +
+          " AND $attachmentContentType != '${MediaUtil.VIEW_ONCE}')"
+    }
   }
 
   fun queryMessages(query: String, threadId: Long): Cursor? {

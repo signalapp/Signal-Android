@@ -256,6 +256,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
   private static final String EXTRA_FILTER_START_DATE = "filter_start_date";
   private static final String EXTRA_FILTER_END_DATE   = "filter_end_date";
   private static final String EXTRA_FILTER_AUTHOR_ID  = "filter_author_id";
+  private static final String EXTRA_FILTER_CONTENT_TYPE = "filter_content_type";
 
   private BannerManager bannerManager;
   private SignalProgressDialog progressDialog;
@@ -291,6 +292,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
           long   startDate    = launchIntent != null ? launchIntent.getLongExtra(EXTRA_FILTER_START_DATE, -1) : -1;
           long   endDate      = launchIntent != null ? launchIntent.getLongExtra(EXTRA_FILTER_END_DATE, -1) : -1;
           String authorStr    = launchIntent != null ? launchIntent.getStringExtra(EXTRA_FILTER_AUTHOR_ID) : null;
+          String contentTypeStr = launchIntent != null ? launchIntent.getStringExtra(EXTRA_FILTER_CONTENT_TYPE) : null;
 
           RecipientId selectedAuthor = authorStr != null ? RecipientId.from(Long.parseLong(authorStr)) : null;
           if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
@@ -306,7 +308,8 @@ public class ConversationListFragment extends MainFragment implements Conversati
               getParentFragmentManager(),
               startDate != -1 ? startDate : null,
               endDate != -1 ? endDate : null,
-              selectedAuthor
+              selectedAuthor,
+              parseContentType(contentTypeStr)
           );
         }
     );
@@ -621,7 +624,20 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
   private ContactSearchConfiguration mapSearchStateToConfiguration(@NonNull ContactSearchState state) {
     if (TextUtils.isEmpty(state.getQuery())) {
-      return ContactSearchConfiguration.build(b -> Unit.INSTANCE);
+      // Browsing by content type (media/links/files) needs no query text.
+      if (state.getSearchFilter().getContentType() == SearchFilter.ContentType.ALL) {
+        return ContactSearchConfiguration.build(b -> Unit.INSTANCE);
+      }
+      return ContactSearchConfiguration.build(builder -> {
+        builder.setQuery("");
+        builder.setSearchFilter(state.getSearchFilter());
+        builder.addSection(new ContactSearchConfiguration.Section.Messages(true, null));
+        builder.withEmptyState(emptyStateBuilder -> {
+          emptyStateBuilder.addSection(ContactSearchConfiguration.Section.Empty.INSTANCE);
+          return Unit.INSTANCE;
+        });
+        return Unit.INSTANCE;
+      });
     } else {
       return ContactSearchConfiguration.build(builder -> {
         ConversationFilterRequest conversationFilterRequest = state.getConversationFilterRequest();
@@ -789,16 +805,19 @@ public class ConversationListFragment extends MainFragment implements Conversati
               activeSearchFilter = new SearchFilter(
                   startDate != -1 ? startDate : null,
                   endDate != -1 ? endDate : null,
-                  authorIdStr != null ? RecipientId.from(Long.parseLong(authorIdStr)) : null
+                  authorIdStr != null ? RecipientId.from(Long.parseLong(authorIdStr)) : null,
+                  parseContentType(result.getString(SearchFilterBottomSheet.RESULT_CONTENT_TYPE))
               );
               mainToolbarViewModel.setHasActiveSearchFilter(!activeSearchFilter.isEmpty());
               contactSearchViewModel.setSearchFilter(activeSearchFilter);
+              updateSearchAdapterVisibility();
               break;
 
             case SearchFilterBottomSheet.ACTION_CLEAR:
               activeSearchFilter = SearchFilter.EMPTY;
               mainToolbarViewModel.setHasActiveSearchFilter(false);
               contactSearchViewModel.setSearchFilter(activeSearchFilter);
+              updateSearchAdapterVisibility();
               break;
 
             case SearchFilterBottomSheet.ACTION_SELECT_AUTHOR:
@@ -806,7 +825,8 @@ public class ConversationListFragment extends MainFragment implements Conversati
                   .putExtra(ContactSelectionArguments.DISPLAY_MODE, ContactSelectionDisplayMode.FLAG_PUSH | ContactSelectionDisplayMode.FLAG_ACTIVE_GROUPS)
                   .putExtra(EXTRA_FILTER_START_DATE, result.getLong(SearchFilterBottomSheet.RESULT_START_DATE, -1))
                   .putExtra(EXTRA_FILTER_END_DATE, result.getLong(SearchFilterBottomSheet.RESULT_END_DATE, -1))
-                  .putExtra(EXTRA_FILTER_AUTHOR_ID, result.getString(SearchFilterBottomSheet.RESULT_AUTHOR_ID)));
+                  .putExtra(EXTRA_FILTER_AUTHOR_ID, result.getString(SearchFilterBottomSheet.RESULT_AUTHOR_ID))
+                  .putExtra(EXTRA_FILTER_CONTENT_TYPE, result.getString(SearchFilterBottomSheet.RESULT_CONTENT_TYPE)));
               break;
           }
         }
@@ -1770,8 +1790,20 @@ public class ConversationListFragment extends MainFragment implements Conversati
         getParentFragmentManager(),
         activeSearchFilter.getStartDate(),
         activeSearchFilter.getEndDate(),
-        activeSearchFilter.getAuthor()
+        activeSearchFilter.getAuthor(),
+        activeSearchFilter.getContentType()
     );
+  }
+
+  private static @NonNull SearchFilter.ContentType parseContentType(@Nullable String name) {
+    if (name == null) {
+      return SearchFilter.ContentType.ALL;
+    }
+    try {
+      return SearchFilter.ContentType.valueOf(name);
+    } catch (IllegalArgumentException e) {
+      return SearchFilter.ContentType.ALL;
+    }
   }
 
   private void onSearchOpen() {
@@ -1791,24 +1823,32 @@ public class ConversationListFragment extends MainFragment implements Conversati
   }
 
   private void onSearchQueryUpdated(@NonNull String query) {
-    String trimmed = query.trim();
+    contactSearchViewModel.setQuery(query.trim());
+    updateSearchAdapterVisibility();
+  }
 
-    contactSearchViewModel.setQuery(trimmed);
+  /** Search results show for a query, or for a content-type filter browsing with no query. */
+  private void updateSearchAdapterVisibility() {
+    String  query      = contactSearchViewModel.getQuery().getValue();
+    boolean showSearch = (query != null && !query.trim().isEmpty()) ||
+                         activeSearchFilter.getContentType() != SearchFilter.ContentType.ALL;
 
-    if (!trimmed.isEmpty()) {
-      if (activeAdapter != searchAdapter && list != null) {
-        setAdapter(searchAdapter);
-      }
-    } else {
-      if (activeAdapter != defaultAdapter) {
-        if (list != null) {
-          setAdapter(defaultAdapter);
-        }
-      }
+    if (list == null) {
+      return;
+    }
+    if (showSearch && activeAdapter != searchAdapter) {
+      setAdapter(searchAdapter);
+    } else if (!showSearch && activeAdapter != defaultAdapter) {
+      setAdapter(defaultAdapter);
     }
   }
 
-  private class ArchiveListenerCallback extends ItemTouchHelper.SimpleCallback {
+  /**
+   * Swipe handling for chat list rows. Which action each direction runs is configurable in
+   * Settings &gt; Chats (see {@link SettingsValues.ChatListSwipeAction}); by default swiping
+   * right archives and swiping left does nothing, as before this was configurable.
+   */
+  private class SwipeListenerCallback extends ItemTouchHelper.SimpleCallback {
 
     private static final long SWIPE_ANIMATION_DURATION = 175;
 

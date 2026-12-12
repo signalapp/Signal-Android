@@ -181,9 +181,17 @@ class ContactSearchViewModel(
     internalSearchInProgress.value = true
     try {
       val query = contactSearchConfiguration.query?.takeIf { it.isNotEmpty() }
-      val parallelSections = if (query == null) emptyList() else contactSearchConfiguration.sections.filter { it.isQueriedInParallel() }
+      // A content-type filter (media/links/files) can browse with an empty search box;
+      // only the Messages section has anything to show then.
+      val isContentTypeBrowse = query == null &&
+        contactSearchConfiguration.searchFilter.contentType != SearchFilter.ContentType.ALL
+      val parallelSections = when {
+        query != null -> contactSearchConfiguration.sections.filter { it.isQueriedInParallel() }
+        isContentTypeBrowse -> contactSearchConfiguration.sections.filter { it is ContactSearchConfiguration.Section.Messages }
+        else -> emptyList()
+      }
 
-      if (query == null || parallelSections.isEmpty()) {
+      if ((query == null && !isContentTypeBrowse) || parallelSections.isEmpty()) {
         publish(contactSearchConfiguration, ContactSearchSectionResults())
         return
       }
@@ -193,7 +201,7 @@ class ContactSearchViewModel(
 
         parallelSections.forEach { section ->
           launch(Dispatchers.Default) {
-            completedSections.send(querySection(section, query, contactSearchConfiguration.searchFilter))
+            completedSections.send(querySection(section, query ?: "", contactSearchConfiguration.searchFilter))
           }
         }
 

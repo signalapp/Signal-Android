@@ -105,7 +105,9 @@ public class SearchRepository {
       long start = System.currentTimeMillis();
 
       List<MessageResult> messages         = queryMessages(query, filter);
-      List<MessageResult> mentionMessages  = queryMentions(convertMentionsQueryToTokens(query));
+      // Mentions are matched on the query text, so there is nothing to look up when browsing
+      // by content type with an empty search box.
+      List<MessageResult> mentionMessages  = Util.isEmpty(query) ? Collections.emptyList() : queryMentions(convertMentionsQueryToTokens(query));
       List<MessageResult> filteredMentions = filterMentionResults(mentionMessages, filter);
       List<MessageResult> combined         = mergeMessagesAndMentions(messages, filteredMentions);
 
@@ -176,7 +178,7 @@ public class SearchRepository {
   }
 
   private @NonNull List<MessageResult> queryMessages(@NonNull String query, @NonNull SearchFilter filter) {
-    if (Util.isEmpty(query)) {
+    if (Util.isEmpty(query) && filter.getContentType() == SearchFilter.ContentType.ALL) {
       return Collections.emptyList();
     }
 
@@ -416,10 +418,34 @@ public class SearchRepository {
       if (filter.getAuthor() != null && !mention.getMessageRecipient().getId().equals(filter.getAuthor())) {
         continue;
       }
+      // Mention results carry no attachment info, so media/file filters cannot be checked
+      // here; those messages still surface through the main query when they match. Links
+      // can be checked against the body, mirroring the SQL condition in SearchTable.
+      if (filter.getContentType() == SearchFilter.ContentType.MEDIA || filter.getContentType() == SearchFilter.ContentType.FILES) {
+        continue;
+      }
+      if (filter.getContentType() == SearchFilter.ContentType.LINKS) {
+        // Case-insensitive contains without lowercasing (allocating) every body,
+        // and without the default-locale surprises toLowerCase() has.
+        String body = mention.getBody().toString();
+        if (!containsIgnoreCase(body, "http://") && !containsIgnoreCase(body, "https://")) {
+          continue;
+        }
+      }
       filtered.add(mention);
     }
 
     return filtered;
+  }
+
+  private static boolean containsIgnoreCase(@NonNull String text, @NonNull String needle) {
+    int maxStart = text.length() - needle.length();
+    for (int i = 0; i <= maxStart; i++) {
+      if (text.regionMatches(true, i, needle, 0, needle.length())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static @NonNull List<MessageResult> mergeMessagesAndMentions(@NonNull List<MessageResult> messages, @NonNull List<MessageResult> mentionMessages) {
