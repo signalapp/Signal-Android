@@ -172,7 +172,6 @@ class DefaultMessageNotifier(context: Application) : MessageNotifier {
     Log.internal().i(TAG, "sticky thread: $stickyThreads active profile: ${notificationProfile?.id ?: "none" }")
     val unfilteredState: NotificationState = NotificationStateProvider.constructNotificationState(stickyThreads, notificationProfile)
     val deferredConversation: ConversationId? = if (deferNewIncomingNotifications && SignalStore.settings.isMessageNotificationsEnabled) unfilteredState.getFirstConversationWithNewIncomingNotification() else null
-    val deferredMessageIds: Set<Long> = if (deferredConversation != null) unfilteredState.getNewIncomingNotificationIds() else emptySet()
     val state: NotificationState = if (deferredConversation != null) {
       Log.i(TAG, "Linked device recently active, deferring new incoming notifications")
       unfilteredState.withoutNewIncomingNotifications()
@@ -238,8 +237,16 @@ class DefaultMessageNotifier(context: Application) : MessageNotifier {
     ServiceUtil.getNotificationManager(context).cancelOrphanedNotifications(context, state, stickyThreads.map { it.value.notificationId }.toSet())
     updateBadge(context, state.messageCount)
 
-    val messageIds: List<Long> = state.notificationItems.map { it.id }.filterNot { it in deferredMessageIds }
-    SignalDatabase.messages.setNotifiedTimestamp(System.currentTimeMillis(), messageIds)
+    // Notification state only retains the most recent items per conversation, so mark by
+    // conversation (up to the newest item) rather than by item id. Otherwise the older items
+    // of a large unread backlog would keep looking new and re-alert on every update.
+    // A deferred conversation is skipped entirely; it is re-run once the delay expires.
+    val notifiedConversations = state.conversations.map { it.thread }.filterNot { it == deferredConversation }
+    SignalDatabase.messages.setNotifiedTimestampForConversations(
+      timestamp = System.currentTimeMillis(),
+      conversationIds = notifiedConversations,
+      maxMessageId = state.notificationItems.maxOfOrNull { it.id } ?: 0L
+    )
 
     Log.i(TAG, "threads: ${state.threadCount} messages: ${state.messageCount}")
 

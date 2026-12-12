@@ -24,9 +24,20 @@ object NotificationStateProvider {
 
   private val TAG = Log.tag(NotificationStateProvider::class.java)
 
+  /**
+   * Matches the number of messages NotificationBuilder renders into a single
+   * notification. Items beyond this are never displayed, so we avoid hydrating
+   * and retaining them when a conversation has a very large unread backlog.
+   */
+  private const val MAX_NOTIFICATION_ITEMS_PER_CONVERSATION = 25
+
   @WorkerThread
   fun constructNotificationState(stickyThreads: Map<ConversationId, DefaultMessageNotifier.StickyThread>, notificationProfile: NotificationProfile?): NotificationState {
     val messages: MutableList<NotificationMessage> = mutableListOf()
+
+    val threadRecipients = mutableMapOf<Long, Recipient?>()
+    val parentStoryRecords = mutableMapOf<Long, MessageRecord?>()
+    val selfRepliedToGroupStories = mutableMapOf<Long, Boolean>()
 
     SignalDatabase.messages.getMessagesForNotificationState(stickyThreads.values).use { unreadMessages ->
       if (unreadMessages.count == 0) {
@@ -36,34 +47,30 @@ object NotificationStateProvider {
       MessageTable.mmsReaderFor(unreadMessages).use { reader ->
         var record: MessageRecord? = reader.getNext()
         while (record != null) {
-          val threadRecipient: Recipient? = SignalDatabase.threads.getRecipientForThreadId(record.threadId)
+          val threadRecipient: Recipient? = threadRecipients.getOrPut(record.threadId) { SignalDatabase.threads.getRecipientForThreadId(record.threadId) }
           if (threadRecipient != null) {
             val hasUnreadReactions = CursorUtil.requireInt(unreadMessages, MessageTable.REACTIONS_UNREAD) == 1
             val hasUnreadVotes = CursorUtil.requireInt(unreadMessages, MessageTable.VOTES_UNREAD) == 1
             val conversationId = ConversationId.fromMessageRecord(record)
 
-            val parentRecord = conversationId.groupStoryId?.let {
-              try {
-                SignalDatabase.messages.getMessageRecord(it)
-              } catch (e: NoSuchMessageException) {
-                null
+            val parentRecord = conversationId.groupStoryId?.let { groupStoryId ->
+              parentStoryRecords.getOrPut(groupStoryId) {
+                try {
+                  SignalDatabase.messages.getMessageRecord(groupStoryId)
+                } catch (e: NoSuchMessageException) {
+                  null
+                }
               }
             }
 
-            val hasSelfRepliedToGroupStory = conversationId.groupStoryId?.let {
-              SignalDatabase.messages.hasGroupReplyOrReactionInStory(it)
+            val hasSelfRepliedToGroupStory = conversationId.groupStoryId?.let { groupStoryId ->
+              selfRepliedToGroupStories.getOrPut(groupStoryId) {
+                SignalDatabase.messages.hasGroupReplyOrReactionInStory(groupStoryId)
+              }
             }
 
-            if (record is MmsMessageRecord) {
-              val attachments = SignalDatabase.attachments.getAttachmentsForMessage(record.id)
-              if (attachments.isNotEmpty()) {
-                record = record.withAttachments(attachments)
-              }
-              val poll = SignalDatabase.polls.getPoll(record.id)
-              if (poll != null) {
-                record = record.withPoll(poll)
-              }
-            }
+            // Attachments and polls are only needed to render an item, so they are
+            // loaded later for just the items that survive filtering and capping.
 
             messages += NotificationMessage(
               messageRecord = record,
@@ -99,11 +106,11 @@ object NotificationStateProvider {
 
     messages.groupBy { it.thread }
       .forEach { (thread, threadMessages) ->
-        var notificationItems: MutableList<NotificationItem> = mutableListOf()
+        var pendingItems: MutableList<PendingNotificationItem> = mutableListOf()
 
         for (notification: NotificationMessage in threadMessages) {
           when (notification.includeMessage(notificationProfile)) {
-            MessageInclusion.INCLUDE -> notificationItems.add(MessageNotification(notification.threadRecipient, notification.messageRecord, notification.isUnreadMessage))
+            MessageInclusion.INCLUDE -> pendingItems.add(PendingNotificationItem(notification))
             MessageInclusion.EXCLUDE -> Unit
             MessageInclusion.MUTE_FILTERED -> muteFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
             MessageInclusion.PROFILE_FILTERED -> profileFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
@@ -113,7 +120,7 @@ object NotificationStateProvider {
           if (notification.hasUnreadReactions) {
             notification.reactions.forEach {
               when (notification.includeReaction(it, notificationProfile)) {
-                MessageInclusion.INCLUDE -> notificationItems.add(ReactionNotification(notification.threadRecipient, notification.messageRecord, it))
+                MessageInclusion.INCLUDE -> pendingItems.add(PendingNotificationItem(notification, reaction = it))
                 MessageInclusion.EXCLUDE -> Unit
                 MessageInclusion.MUTE_FILTERED -> muteFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
                 MessageInclusion.PROFILE_FILTERED -> profileFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
@@ -125,7 +132,7 @@ object NotificationStateProvider {
           if (notification.hasUnreadVotes) {
             notification.pollVotes.forEach {
               when (notification.shouldIncludeVote(it, notificationProfile)) {
-                MessageInclusion.INCLUDE -> notificationItems.add(VoteNotification(notification.threadRecipient, notification.messageRecord, it))
+                MessageInclusion.INCLUDE -> pendingItems.add(PendingNotificationItem(notification, vote = it))
                 MessageInclusion.EXCLUDE -> Unit
                 MessageInclusion.MUTE_FILTERED -> muteFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
                 MessageInclusion.PROFILE_FILTERED -> profileFilteredMessages += NotificationState.FilteredMessage(notification.messageRecord.id, notification.messageRecord.isMms)
@@ -135,18 +142,85 @@ object NotificationStateProvider {
           }
         }
 
-        notificationItems.sort()
-        if (notificationItems.isNotEmpty() && stickyThreads.containsKey(thread) && !notificationItems.last().authorRecipient.isSelf) {
-          val indexOfOldestNonSelfMessage: Int = notificationItems.indexOfLast { it.authorRecipient.isSelf } + 1
-          notificationItems = notificationItems.slice(indexOfOldestNonSelfMessage..notificationItems.lastIndex).toMutableList()
+        pendingItems.sortBy { it.timestamp }
+        if (pendingItems.isNotEmpty() && stickyThreads.containsKey(thread) && !pendingItems.last().isAuthorSelf) {
+          val indexOfOldestNonSelfMessage: Int = pendingItems.indexOfLast { it.isAuthorSelf } + 1
+          pendingItems = pendingItems.slice(indexOfOldestNonSelfMessage..pendingItems.lastIndex).toMutableList()
         }
 
-        if (notificationItems.isNotEmpty()) {
-          conversations += NotificationConversation(notificationItems[0].threadRecipient, thread, notificationItems)
+        if (pendingItems.isNotEmpty()) {
+          val displayedItems = pendingItems.takeLast(MAX_NOTIFICATION_ITEMS_PER_CONVERSATION)
+          val hydratedRecords = mutableMapOf<Long, MessageRecord>()
+          val notificationItems = displayedItems.map { pending ->
+            val record = hydratedRecords.getOrPut(pending.notification.messageRecord.id) {
+              hydrateRecord(pending.notification.messageRecord)
+            }
+            pending.toNotificationItem(record)
+          }
+
+          conversations += NotificationConversation(
+            recipient = notificationItems[0].threadRecipient,
+            thread = thread,
+            notificationItems = notificationItems,
+            totalMessageCount = pendingItems.size,
+            earliestTimestamp = pendingItems.first().timestamp,
+            hasNewNotification = pendingItems.any { it.isNewNotification }
+          )
         }
       }
 
     return NotificationState(conversations, muteFilteredMessages, profileFilteredMessages, reactionsDisabledFilteredMessages)
+  }
+
+  private fun hydrateRecord(record: MessageRecord): MessageRecord {
+    if (record !is MmsMessageRecord) {
+      return record
+    }
+
+    var hydrated = record
+    val attachments = SignalDatabase.attachments.getAttachmentsForMessage(record.id)
+    if (attachments.isNotEmpty()) {
+      hydrated = hydrated.withAttachments(attachments)
+    }
+    val poll = SignalDatabase.polls.getPoll(record.id)
+    if (poll != null) {
+      hydrated = hydrated.withPoll(poll)
+    }
+    return hydrated
+  }
+
+  /**
+   * A notification item that has passed inclusion filtering but has not been
+   * hydrated or turned into a [NotificationItem] yet. This lets us count and
+   * filter a large unread backlog without doing per-message database work for
+   * items that will never be displayed.
+   */
+  private class PendingNotificationItem(
+    val notification: NotificationMessage,
+    private val reaction: ReactionRecord? = null,
+    private val vote: PollVote? = null
+  ) {
+    val timestamp: Long = reaction?.dateReceived ?: vote?.dateReceived ?: notification.messageRecord.timestamp
+
+    val isAuthorSelf: Boolean = when {
+      reaction != null -> reaction.author == Recipient.self().id
+      vote != null -> vote.voterId == Recipient.self().id
+      else -> notification.messageRecord.fromRecipient.id == Recipient.self().id
+    }
+
+    val isNewNotification: Boolean = if (reaction != null || vote != null) {
+      timestamp > notification.messageRecord.notifiedTimestamp
+    } else {
+      notification.messageRecord.notifiedTimestamp == 0L && !notification.messageRecord.isEditMessage
+    }
+
+    fun toNotificationItem(record: MessageRecord): NotificationItem {
+      return when {
+        reaction != null -> ReactionNotification(notification.threadRecipient, record, reaction)
+        vote != null -> VoteNotification(notification.threadRecipient, record, vote)
+        else -> MessageNotification(notification.threadRecipient, record, notification.isUnreadMessage)
+      }
+    }
   }
 
   private data class NotificationMessage(

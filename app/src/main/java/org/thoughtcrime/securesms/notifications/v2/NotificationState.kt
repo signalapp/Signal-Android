@@ -89,10 +89,16 @@ data class NotificationState(
   fun withoutNewIncomingNotifications(): NotificationState {
     val remaining = conversations.mapNotNull { conversation ->
       val items = conversation.notificationItems.filterNot { it.isNewIncomingNotification }
+      val removedCount = conversation.notificationItems.size - items.size
       when {
-        items.size == conversation.notificationItems.size -> conversation
+        removedCount == 0 -> conversation
         items.isEmpty() -> null
-        else -> conversation.copy(notificationItems = items)
+        else -> conversation.copy(
+          notificationItems = items,
+          totalMessageCount = (conversation.totalMessageCount - removedCount).coerceAtLeast(items.size),
+          earliestTimestamp = if (conversation.earliestTimestamp == conversation.notificationItems.first().timestamp) items.first().timestamp else conversation.earliestTimestamp,
+          hasNewNotification = items.any { it.isNewNotification }
+        )
       }
     }
 

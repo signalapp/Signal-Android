@@ -10,8 +10,10 @@ import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
+import assertk.assertions.isTrue
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Test
@@ -103,6 +105,49 @@ class NotificationStateTest {
     )
 
     assertThat(state.getNewIncomingNotificationIds()).isEmpty()
+  }
+
+  @Test
+  fun `capped conversation preserves total message count, earliest timestamp, and new flag`() {
+    val displayed = listOf(
+      item(isNew = false, author = other, timestamp = 100, id = 8725),
+      item(isNew = false, author = other, timestamp = 101, id = 8726)
+    )
+    val conversation = NotificationConversation(
+      recipient = threadRecipient,
+      thread = ConversationId.forConversation(1),
+      notificationItems = displayed,
+      totalMessageCount = 8726,
+      earliestTimestamp = 1,
+      hasNewNotification = true
+    )
+    val state = stateOf(conversation)
+
+    assertThat(conversation.messageCount).isEqualTo(8726)
+    assertThat(conversation.earliestTimestamp).isEqualTo(1L)
+    assertThat(conversation.hasNewNotifications()).isTrue()
+    assertThat(state.messageCount).isEqualTo(8726)
+  }
+
+  @Test
+  fun `withoutNewIncomingNotifications adjusts the total count of a capped conversation`() {
+    val old = item(isNew = false, author = other, timestamp = 100, id = 8725)
+    val new = item(isNew = true, author = other, timestamp = 101, id = 8726)
+    val conversation = NotificationConversation(
+      recipient = threadRecipient,
+      thread = ConversationId.forConversation(1),
+      notificationItems = listOf(old, new),
+      totalMessageCount = 8726,
+      earliestTimestamp = 1,
+      hasNewNotification = true
+    )
+
+    val filtered = stateOf(conversation).withoutNewIncomingNotifications()
+
+    assertThat(filtered.conversations.single().notificationItems).containsExactly(old)
+    assertThat(filtered.conversations.single().messageCount).isEqualTo(8725)
+    assertThat(filtered.conversations.single().earliestTimestamp).isEqualTo(1L)
+    assertThat(filtered.conversations.single().hasNewNotifications()).isFalse()
   }
 
   private fun stateOf(vararg conversations: NotificationConversation): NotificationState {
