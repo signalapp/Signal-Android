@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Message reminders. Kept in a separate file so it does not conflict with strings.xml edits. -->
+    <string name="MessageReminder__remind_me" translatable="false">Remind me</string>
+    <string name="MessageReminder__title" translatable="false">Remind me about this message</string>
+    <string name="MessageReminder__in_1_hour" translatable="false">In 1 hour</string>
+    <string name="MessageReminder__in_3_hours" translatable="false">In 3 hours</string>
+    <string name="MessageReminder__tomorrow_morning" translatable="false">Tomorrow morning</string>
+    <string name="MessageReminder__custom" translatable="false">Custom…</string>
+    <string name="MessageReminder__set_for" translatable="false">Reminder set for %1$s</string>
+    <string name="MessageReminder__past_time" translatable="false">Pick a time in the future</string>
+    <string name="MessageReminder__notification_title" translatable="false">Message reminder</string>
+    <string name="MessageReminder__notification_text_generic" translatable="false">You asked to be reminded about a message</string>
+    <string name="MessageReminder__attachment_snippet" translatable="false">Attachment</string>
+    <string name="MessageReminder__channel_name" translatable="false">Message reminders</string>
+    <string name="MessageReminder__channel_description" translatable="false">Reminders you set on individual messages</string>
+</resources>

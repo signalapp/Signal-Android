@@ -104,6 +104,8 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.BaseTransientBottomBar.Duration
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import com.google.android.material.transition.platform.MaterialContainerTransformSharedElementCallback
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
@@ -251,6 +253,7 @@ import org.thoughtcrime.securesms.conversation.ScheduledMessagesBottomSheet
 import org.thoughtcrime.securesms.conversation.ScheduledMessagesRepository
 import org.thoughtcrime.securesms.conversation.ShowAdminsBottomSheetDialog
 import org.thoughtcrime.securesms.conversation.clicklisteners.PollVotesFragment
+import org.thoughtcrime.securesms.conversation.reminder.MessageReminderScheduler
 import org.thoughtcrime.securesms.conversation.colors.ChatColors
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV2
 import org.thoughtcrime.securesms.conversation.colors.RecyclerViewColorizer
@@ -2629,6 +2632,81 @@ class ConversationFragment :
       .subscribeBy(
         onError = { Log.w(TAG, "Error unstarring message!", it) }
       )
+  }
+
+  private fun handleRemindMe(conversationMessage: ConversationMessage) {
+    val now = System.currentTimeMillis()
+    val tomorrowMorning = MessageReminderScheduler.tomorrowMorningMillis()
+
+    val options = arrayOf(
+      getString(R.string.MessageReminder__in_1_hour),
+      getString(R.string.MessageReminder__in_3_hours),
+      getString(R.string.MessageReminder__tomorrow_morning),
+      getString(R.string.MessageReminder__custom)
+    )
+
+    MaterialAlertDialogBuilder(requireContext())
+      .setTitle(R.string.MessageReminder__title)
+      .setItems(options) { _, which ->
+        when (which) {
+          0 -> scheduleMessageReminder(conversationMessage, now + 60 * 60 * 1000L)
+          1 -> scheduleMessageReminder(conversationMessage, now + 3 * 60 * 60 * 1000L)
+          2 -> scheduleMessageReminder(conversationMessage, tomorrowMorning)
+          else -> showCustomReminderPicker(conversationMessage)
+        }
+      }
+      .show()
+  }
+
+  private fun showCustomReminderPicker(conversationMessage: ConversationMessage) {
+    val datePicker = MaterialDatePicker.Builder.datePicker()
+      .setTitleText(R.string.MessageReminder__title)
+      .build()
+
+    datePicker.addOnPositiveButtonClickListener { selection ->
+      val date = Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate()
+      val timePicker = MaterialTimePicker.Builder()
+        .setTimeFormat(if (android.text.format.DateFormat.is24HourFormat(requireContext())) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
+        .setHour(9)
+        .setMinute(0)
+        .setTitleText(R.string.MessageReminder__title)
+        .build()
+
+      timePicker.addOnPositiveButtonClickListener {
+        val triggerAt = date
+          .atTime(timePicker.hour, timePicker.minute)
+          .atZone(ZoneId.systemDefault())
+          .toInstant()
+          .toEpochMilli()
+        scheduleMessageReminder(conversationMessage, triggerAt)
+      }
+      timePicker.show(childFragmentManager, "MESSAGE_REMINDER_TIME_PICKER")
+    }
+    datePicker.show(childFragmentManager, "MESSAGE_REMINDER_DATE_PICKER")
+  }
+
+  private fun scheduleMessageReminder(conversationMessage: ConversationMessage, triggerAtMillis: Long) {
+    if (triggerAtMillis <= System.currentTimeMillis()) {
+      toast(R.string.MessageReminder__past_time)
+      return
+    }
+
+    val recipientId = viewModel.recipientSnapshot?.id ?: return
+    val record = conversationMessage.messageRecord
+    val snippet = record.body.ifBlank { getString(R.string.MessageReminder__attachment_snippet) }
+
+    MessageReminderScheduler.schedule(
+      context = requireContext(),
+      messageId = record.id,
+      threadId = record.threadId,
+      recipientId = recipientId,
+      snippet = snippet,
+      triggerAtMillis = triggerAtMillis
+    )
+
+    val whenText = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, Locale.getDefault())
+      .format(java.util.Date(triggerAtMillis))
+    snackbar(getString(R.string.MessageReminder__set_for, whenText))
   }
 
   private fun handleVideoCall() {
@@ -5290,6 +5368,7 @@ class ConversationFragment :
         ReactionAction.STAR_MESSAGE -> handleStarMessages(setOf(conversationMessage.messageRecord.id))
         ReactionAction.UNSTAR_MESSAGE -> handleUnstarMessages(setOf(conversationMessage.messageRecord.id))
         ReactionAction.VIEW_STICKER_PACK -> handleViewStickerPack(conversationMessage)
+        ReactionAction.REMIND_ME -> handleRemindMe(conversationMessage)
       }
     }
   }

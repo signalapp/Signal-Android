@@ -112,6 +112,11 @@ object ReactionMenu {
       add(R.drawable.symbol_star_outline_24, R.string.conversation_selection__menu_unstar, ReactionAction.UNSTAR_MESSAGE)
     }
 
+    val record = conversationMessage.messageRecord
+    if (!record.isUpdate && !record.isRemoteDelete) {
+      add(R.drawable.symbol_bell_24, R.string.MessageReminder__remind_me, ReactionAction.REMIND_ME)
+    }
+
     add(CoreUiR.drawable.symbol_trash_24, R.string.conversation_selection__menu_delete, ReactionAction.DELETE)
 
     return Menu(items = items, canReact = menuState.shouldShowReactions())
