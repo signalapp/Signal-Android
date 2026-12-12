@@ -3864,9 +3864,11 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     val previousType = previousMessage?.let { CollapsibleEvents.getCollapsibleType(previousMessage.type, previousMessage.messageExtras) }
 
     return if (previousType == currentType) {
+      // Collapse immediately instead of PENDING: pending events render individually
+      // until seen, which turns busy groups into a wall of join/leave rows.
       db.update(TABLE_NAME)
         .values(
-          COLLAPSED_STATE to CollapsedState.PENDING_COLLAPSED.id,
+          COLLAPSED_STATE to CollapsedState.COLLAPSED.id,
           COLLAPSED_HEAD_ID to previousMessage.collapsedHeadId
         )
         .where("$ID = ?", messageId)
@@ -3916,7 +3918,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
         } else {
           null
         }
-      }?.takeIf { DateUtils.isSameDay(it.dateReceived, dateReceived) }
+      }
   }
 
   private fun hasAudioAttachment(attachments: List<Attachment>): Boolean {
