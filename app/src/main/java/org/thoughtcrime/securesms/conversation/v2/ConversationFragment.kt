@@ -596,6 +596,7 @@ class ConversationFragment :
   private val recentEmojis: RecentEmojiStore by lazy { RecentEmojiStore(AppDependencies.application, RecentEmojiStore.RECENT_STORAGE_KEY) }
   private val nicknameEditActivityLauncher = registerForActivityResult(NicknameActivity.Contract()) {}
   private val handler = Handler(Looper.getMainLooper())
+  private var showLoadingOverlayRunnable: Runnable? = null
 
   private lateinit var layoutManager: ConversationLayoutManager
   private lateinit var markReadHelper: MarkReadHelper
@@ -1337,6 +1338,8 @@ class ConversationFragment :
   }
 
   override fun onDestroyView() {
+    showLoadingOverlayRunnable?.let { handler.removeCallbacks(it) }
+    showLoadingOverlayRunnable = null
     viewModel.collapseAllEvents()
     // Fragment-scoped, so anything still waiting on a hide would outlive the binding.
     container.clearPendingActions()
@@ -1615,6 +1618,15 @@ class ConversationFragment :
 
   private fun observeConversationThread() {
     var firstRender = true
+
+    // Only surface the loading state if the first page is actually slow
+    // (e.g. a huge unread backlog), so fast opens never flash it. The runnable
+    // is kept in a field and removed in onDestroyView() so it cannot fire into
+    // a destroyed view (or keep the binding alive) if the user leaves first.
+    val loadingOverlay = binding.conversationLoadingOverlay
+    val showLoadingOverlay = Runnable { if (firstRender && view != null) loadingOverlay.isVisible = true }
+    showLoadingOverlayRunnable = showLoadingOverlay
+    handler.postDelayed(showLoadingOverlay, 300)
     disposables += viewModel
       .conversationThreadState
       .subscribeOn(Schedulers.io())
@@ -1642,6 +1654,9 @@ class ConversationFragment :
 
           if (firstRender) {
             firstRender = false
+            handler.removeCallbacks(showLoadingOverlay)
+            showLoadingOverlayRunnable = null
+            loadingOverlay.isVisible = false
             doAfterSettledLayout {
               SignalLocalMetrics.ConversationOpen.onRenderFinished()
               (context as? MainActivity)?.onFirstRender()

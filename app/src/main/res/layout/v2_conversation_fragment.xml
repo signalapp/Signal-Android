@@ -29,6 +29,49 @@
 
     </FrameLayout>
 
+    <!-- Shown only if the first page of messages takes a while (e.g. a very
+         large unread backlog), so opening a conversation never sits on a
+         plain blank screen. Hidden on first render. -->
+    <LinearLayout
+        android:id="@+id/conversation_loading_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/signal_colorBackground"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/conversation_bottom_panel_barrier"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        tools:visibility="visible">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:contentDescription="@null"
+            app:srcCompat="@drawable/ic_splash" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:indeterminate="true"
+            app:indicatorColor="@color/signal_colorPrimary"
+            app:indicatorSize="36dp"
+            app:trackColor="@color/signal_colorSurfaceVariant"
+            app:trackThickness="4dp" />
+
+        <TextView
+            style="@style/Signal.Text.BodyMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/ConversationUpdateItem_loading"
+            android:textColor="@color/signal_colorOnSurfaceVariant" />
+
+    </LinearLayout>
+
     <TextView
         android:id="@+id/scroll_date_header"
         style="@style/Signal.Text.BodySmall"
