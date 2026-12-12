@@ -145,6 +145,23 @@ public abstract class ConversationListDataSource implements PagedDataSource<Long
   protected abstract int getTotalCount();
   protected abstract Cursor getCursor(long offset, long limit);
 
+  /**
+   * MergeCursor crashes with ArrayIndexOutOfBoundsException when given zero
+   * cursors, which happens when every section is empty (e.g. a fresh,
+   * unregistered install with no chats). Return an empty cursor instead so
+   * the reader yields nothing and load() can show the empty state.
+   */
+  @VisibleForTesting
+  static @NonNull Cursor mergeOrEmpty(@NonNull List<Cursor> cursors) {
+    if (cursors.isEmpty()) {
+      return new MatrixCursor(ConversationReader.HEADER_COLUMN);
+    } else if (cursors.size() == 1) {
+      return cursors.get(0);
+    } else {
+      return new MergeCursor(cursors.toArray(new Cursor[]{}));
+    }
+  }
+
   private static class ArchivedConversationListDataSource extends ConversationListDataSource {
 
     private int totalCount;
@@ -171,7 +188,7 @@ public abstract class ConversationListDataSource implements PagedDataSource<Long
         cursors.add(conversationFilterFooter);
       }
 
-      return new MergeCursor(cursors.toArray(new Cursor[]{}));
+      return mergeOrEmpty(cursors);
     }
   }
 
