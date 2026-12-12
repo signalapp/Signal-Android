@@ -5261,6 +5261,48 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
   }
 
   /**
+   * Sets the notified timestamp for everything not yet notified in [conversationIds], up to and
+   * including [maxMessageId]. Unlike [setNotifiedTimestamp], this does not need the id of every
+   * message, which matters when only the most recent items of a large unread backlog are loaded
+   * into notification state: the older items were still represented by the posted notification
+   * (via its total count), so they should not be treated as new again on the next update.
+   */
+  fun setNotifiedTimestampForConversations(timestamp: Long, conversationIds: Collection<ConversationId>, maxMessageId: Long) {
+    if (conversationIds.isEmpty() || maxMessageId <= 0) {
+      return
+    }
+
+    val (storyReplies, chats) = conversationIds.partition { it.groupStoryId != null }
+
+    writableDatabase.withinTransaction { db ->
+      if (chats.isNotEmpty()) {
+        val query = SqlUtil.buildFastCollectionQuery(
+          column = THREAD_ID,
+          values = chats.map { it.threadId }.distinct(),
+          prefix = "$NOTIFIED = 0 AND $STORY_TYPE = 0 AND $PARENT_STORY_ID <= 0 AND $ID <= $maxMessageId AND"
+        )
+
+        db.update(TABLE_NAME)
+          .values(NOTIFIED_TIMESTAMP to timestamp)
+          .where(query.where, query.whereArgs)
+          .run()
+      }
+
+      storyReplies.forEach { conversationId ->
+        db.update(TABLE_NAME)
+          .values(NOTIFIED_TIMESTAMP to timestamp)
+          .where(
+            "$NOTIFIED = 0 AND $STORY_TYPE = 0 AND $PARENT_STORY_ID = ? AND $THREAD_ID = ? AND $ID <= ?",
+            conversationId.groupStoryId!!,
+            conversationId.threadId,
+            maxMessageId
+          )
+          .run()
+      }
+    }
+  }
+
+  /**
    * Whether the message has been posted in a notification that hasn't been dismissed or read yet.
    */
   fun isInActiveNotification(messageId: Long): Boolean {

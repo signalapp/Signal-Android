@@ -32,16 +32,24 @@ import org.thoughtcrime.securesms.stories.viewer.StoryViewerActivity
 /**
  * Encapsulate all the notifications for a given conversation (thread) and the top
  * level information about said conversation.
+ *
+ * [notificationItems] only holds the most recent items that can actually be rendered
+ * into a notification. When a conversation has more unread items than that,
+ * [totalMessageCount], [earliestTimestamp], and [hasNewNotification] still describe
+ * the full set so counts, badges, and alerting behavior are unchanged.
  */
 data class NotificationConversation(
   val recipient: Recipient,
   val thread: ConversationId,
-  val notificationItems: List<NotificationItem>
+  val notificationItems: List<NotificationItem>,
+  val totalMessageCount: Int = notificationItems.size,
+  val earliestTimestamp: Long = notificationItems.first().timestamp,
+  val hasNewNotification: Boolean = notificationItems.any { it.isNewNotification }
 ) {
   val mostRecentNotification: NotificationItem = notificationItems.last()
   val notificationId: Int = NotificationIds.getNotificationIdForThread(thread)
   val sortKey: Long = Long.MAX_VALUE - mostRecentNotification.timestamp
-  val messageCount: Int = notificationItems.size
+  val messageCount: Int = totalMessageCount
   val isGroup: Boolean = recipient.isGroup
   val isOnlyContactJoinedEvent: Boolean = messageCount == 1 && mostRecentNotification.isJoined
 
@@ -100,7 +108,7 @@ data class NotificationConversation(
   }
 
   fun hasNewNotifications(): Boolean {
-    return notificationItems.any { it.isNewNotification }
+    return hasNewNotification
   }
 
   fun getChannelId(): String {
@@ -116,7 +124,7 @@ data class NotificationConversation(
       return false
     }
 
-    return messageCount == other.messageCount && notificationItems.zip(other.notificationItems).all { (item, otherItem) -> item.hasSameContent(otherItem) }
+    return messageCount == other.messageCount && notificationItems.size == other.notificationItems.size && notificationItems.zip(other.notificationItems).all { (item, otherItem) -> item.hasSameContent(otherItem) }
   }
 
   fun getPendingIntent(context: Context): PendingIntent? {
@@ -196,7 +204,7 @@ data class NotificationConversation(
       .setAction(RemoteReplyReceiver.REPLY_ACTION)
       .putExtra(RemoteReplyReceiver.RECIPIENT_EXTRA, recipient.id)
       .putExtra(RemoteReplyReceiver.REPLY_METHOD, replyMethod)
-      .putExtra(RemoteReplyReceiver.EARLIEST_TIMESTAMP, notificationItems.first().timestamp)
+      .putExtra(RemoteReplyReceiver.EARLIEST_TIMESTAMP, earliestTimestamp)
       .putExtra(RemoteReplyReceiver.GROUP_STORY_ID_EXTRA, notificationItems.first().thread.groupStoryId ?: Long.MIN_VALUE)
       .makeUniqueToPreventMerging()
 
