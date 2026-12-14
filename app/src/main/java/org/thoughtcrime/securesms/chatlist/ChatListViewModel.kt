@@ -438,7 +438,7 @@ class ChatListViewModel(
         setArchived(threadIds, archive = false)
       }
       ChatListMenuAction.ADD_TO_FOLDER -> {
-        _actions.send(ChatListAction.ShowAddToFolderSheet(folders = folders.map { it.record }, threads = threads))
+        _actions.send(ChatListAction.ShowAddToFolderSheet(folders = folders.map { it.record }, threads = threads.filter(ChatListMenus::canAddToFolder)))
       }
       ChatListMenuAction.REMOVE_FROM_FOLDER -> {
         val folderId = selectedFolderId ?: return

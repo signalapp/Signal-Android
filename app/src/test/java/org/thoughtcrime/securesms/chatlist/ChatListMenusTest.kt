@@ -85,6 +85,14 @@ class ChatListMenusTest {
   }
 
   @Test
+  fun `adding to a folder is offered as long as one selected chat can go in a folder`() {
+    val releaseNotes = thread(2, isIndividual = false, isPushV2Group = false)
+
+    assertThat(selectionBar(thread(1), releaseNotes)).containsExactly(MARK_UNREAD, PIN, ARCHIVE, DELETE, MUTE, SELECT_ALL, ADD_TO_FOLDER)
+    assertThat(selectionBar(releaseNotes)).containsExactly(MARK_UNREAD, PIN, ARCHIVE, DELETE, MUTE, SELECT_ALL)
+  }
+
+  @Test
   fun `the archive offers unarchive, and neither pins nor folders`() {
     assertThat(selectionBar(thread(1, isArchived = true), isArchived = true)).containsExactly(MARK_UNREAD, UNARCHIVE, DELETE, MUTE, SELECT_ALL)
   }

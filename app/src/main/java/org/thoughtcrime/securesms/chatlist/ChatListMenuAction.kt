@@ -62,7 +62,7 @@ object ChatListMenus {
         add(ChatListMenuAction.UNARCHIVE)
       } else {
         if (!isFromSearch) {
-          if (isAllChatsFolder && (thread.isIndividual || thread.isPushV2Group)) {
+          if (isAllChatsFolder && canAddToFolder(thread)) {
             add(ChatListMenuAction.ADD_TO_FOLDER)
           } else if (!isAllChatsFolder) {
             add(ChatListMenuAction.REMOVE_FROM_FOLDER)
@@ -101,9 +101,11 @@ object ChatListMenus {
       add(if (hasUnmuted) ChatListMenuAction.MUTE else ChatListMenuAction.UNMUTE)
       add(ChatListMenuAction.SELECT_ALL)
 
-      if (!isArchived) {
+      if (!isArchived && selected.any(::canAddToFolder)) {
         add(ChatListMenuAction.ADD_TO_FOLDER)
       }
     }
   }
+
+  fun canAddToFolder(thread: ChatListRow.Thread): Boolean = thread.isIndividual || thread.isPushV2Group
 }

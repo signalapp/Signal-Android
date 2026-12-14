@@ -853,6 +853,18 @@ class ChatListViewModelTest {
   }
 
   @Test
+  fun `adding to a folder leaves out the selected chats that folders cannot hold`() = runTest(testDispatcher) {
+    folders = listOf(ChatListFolderData(ALL_CHATS), ChatListFolderData(FAMILY))
+    val releaseNotes = thread(2, isIndividual = false, isPushV2Group = false)
+    val viewModel = selecting(thread(1), releaseNotes, selected = setOf(1L, 2L))
+    val actions = collectActions(viewModel)
+
+    viewModel.onEvent(ChatListEvent.SelectionActionClicked(ChatListMenuAction.ADD_TO_FOLDER))
+
+    assertThat(actions).containsExactly(ChatListAction.ShowAddToFolderSheet(folders = listOf(ALL_CHATS, FAMILY), threads = listOf(thread(1))))
+  }
+
+  @Test
   fun `removing from a folder takes the chat out of the folder on show`() = runTest(testDispatcher) {
     folders = listOf(ChatListFolderData(ALL_CHATS), ChatListFolderData(FAMILY))
     val viewModel = loaded(thread(1))
