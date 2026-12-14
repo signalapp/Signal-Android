@@ -105,7 +105,6 @@ class ChatListViewModelTest {
     coEvery { ChatListRepository.unpin(any()) } just Runs
     coEvery { ChatListRepository.setMutedUntil(any(), any()) } just Runs
     coEvery { ChatListRepository.removeFromFolder(any(), any()) } just Runs
-    coEvery { ChatListRepository.archive(any()) } returns emptyList()
     every { ChatListRepository.onFilterPulledOpen() } just Runs
     coEvery { ChatListRepository.getMessagePosition(any(), any()) } returns 0
     every { ChatListRepository.refreshOwnProfileIfUsernameOutOfSync() } just Runs
@@ -115,7 +114,6 @@ class ChatListViewModelTest {
     every { ChatListRepository.consumeUnexpectedDonationCancellation() } returns false
     every { ChatListRepository.consumeExpiredBoostBadge() } returns null
     coEvery { ChatListRepository.getThreadIdFor(any()) } returns -1
-    coEvery { ChatListRepository.unarchive(any(), any()) } just Runs
     every { ChatListRepository.getRecipientChanges(any()) } answers { if (firstArg<Set<RecipientId>>().isEmpty()) emptyFlow() else recipientChanges }
     every { ChatListRepository.consumeColdStart() } answers { isColdStart.also { isColdStart = false } }
     coEvery { ChatListRepository.markFolderRead(any()) } just Runs
@@ -897,40 +895,6 @@ class ChatListViewModelTest {
 
     assertThat(viewModel.state.value.isIncognitoEnabled).isTrue()
     viewModel.onEvent(ChatListEvent.ScreenPaused)
-  }
-
-  @Test
-  fun `swiping a chat away archives it and offers to undo, remembering what was pinned`() = runTest(testDispatcher) {
-    coEvery { ChatListRepository.archive(1) } returns listOf(1L, 5L)
-    val viewModel = loaded(thread(1, isPinned = true))
-    val actions = collectActions(viewModel)
-
-    viewModel.onEvent(ChatListEvent.ThreadSwiped(1))
-
-    assertThat(actions).containsExactly(ChatListAction.ShowSwipeArchivedNotice(threadId = 1, pinnedThreadIds = listOf(1L, 5L)))
-  }
-
-  @Test
-  fun `undoing a swiped archive brings the chat back with its pins`() = runTest(testDispatcher) {
-    val viewModel = loaded(thread(2))
-
-    viewModel.onEvent(ChatListEvent.SwipeArchiveUndone(threadId = 1, pinnedThreadIds = listOf(1L, 5L)))
-
-    coVerify { ChatListRepository.unarchive(1, listOf(1L, 5L)) }
-  }
-
-  @Test
-  fun `swiping a chat away in the archive moves it back to the chat list, which can be undone`() = runTest(testDispatcher) {
-    val viewModel = ChatListViewModel(isArchived = true, savedStateHandle = savedStateHandle)
-    val actions = collectActions(viewModel)
-    rows.value = listOf(thread(1, isArchived = true))
-
-    viewModel.onEvent(ChatListEvent.ThreadSwiped(1))
-    coVerify { ChatListRepository.unarchive(1, null) }
-    assertThat(actions).containsExactly(ChatListAction.ShowSwipeUnarchivedNotice(threadId = 1))
-
-    viewModel.onEvent(ChatListEvent.SwipeUnarchiveUndone(1))
-    coVerify { ChatListRepository.archive(1) }
   }
 
   @Test

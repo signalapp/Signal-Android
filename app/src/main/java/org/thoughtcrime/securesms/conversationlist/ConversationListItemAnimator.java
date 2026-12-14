@@ -1,24 +1,16 @@
 package org.thoughtcrime.securesms.conversationlist;
 
-import android.os.Handler;
-
-import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
-
-import org.signal.core.util.logging.Log;
 
 import java.util.List;
 
 public class ConversationListItemAnimator extends DefaultItemAnimator {
 
-  private static final String TAG = Log.tag(ConversationListItemAnimator.class);
-
   private static final long ANIMATION_DURATION = 200;
 
-  private boolean shouldDisable;
-  private int     pendingChangeMoves;
+  private int pendingChangeMoves;
 
   public ConversationListItemAnimator() {
     setMoveDuration(0);
@@ -53,31 +45,5 @@ public class ConversationListItemAnimator extends DefaultItemAnimator {
   @Override
   public boolean canReuseUpdatedViewHolder(@NonNull RecyclerView.ViewHolder viewHolder, @NonNull List<Object> payloads) {
     return true;
-  }
-
-  @MainThread
-  public void enable() {
-    setMoveDuration(ANIMATION_DURATION);
-    shouldDisable = false;
-  }
-
-  @MainThread
-  public void disable() {
-    setMoveDuration(0);
-  }
-
-  /**
-   * We need to reasonably ensure that the animation has started before we disable things here, so we add a slight delay.
-   */
-  @MainThread
-  public void postDisable(Handler handler) {
-    shouldDisable = true;
-    handler.postDelayed(() -> {
-      if (shouldDisable) {
-        setMoveDuration(0);
-      } else {
-        Log.w(TAG, "Disable was canceled by an enable.");
-      }
-    }, 50);
   }
 }

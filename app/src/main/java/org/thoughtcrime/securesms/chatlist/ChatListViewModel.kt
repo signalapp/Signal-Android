@@ -238,21 +238,6 @@ class ChatListViewModel(
       is ChatListEvent.SearchContextMenuActionClicked -> {
         perform(event.action, listOf(event.thread))
       }
-      is ChatListEvent.ThreadSwiped -> {
-        if (isArchived) {
-          ChatListRepository.unarchive(event.threadId)
-          _actions.send(ChatListAction.ShowSwipeUnarchivedNotice(event.threadId))
-        } else {
-          val pinnedThreadIds = ChatListRepository.archive(event.threadId)
-          _actions.send(ChatListAction.ShowSwipeArchivedNotice(event.threadId, pinnedThreadIds))
-        }
-      }
-      is ChatListEvent.SwipeArchiveUndone -> {
-        ChatListRepository.unarchive(event.threadId, event.pinnedThreadIds)
-      }
-      is ChatListEvent.SwipeUnarchiveUndone -> {
-        ChatListRepository.archive(event.threadId)
-      }
       is ChatListEvent.AvatarClicked -> {
         val thread = findThread(event.threadId) ?: return
         _actions.send(if (thread.isPushGroup) ChatListAction.OpenConversationSettings(thread.recipientId) else ChatListAction.ShowRecipientSheet(thread.recipientId))

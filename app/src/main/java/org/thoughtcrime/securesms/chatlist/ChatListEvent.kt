@@ -102,15 +102,6 @@ sealed interface ChatListEvent {
   /** The user chose something from the long-press menu of a chat among the search results. */
   data class SearchContextMenuActionClicked(val thread: ChatListRow.Thread, val action: ChatListMenuAction) : ChatListEvent
 
-  /** The user swiped a chat away. */
-  data class ThreadSwiped(val threadId: Long) : ChatListEvent
-
-  /** The user tapped undo on the notice that a chat they swiped away was archived. */
-  data class SwipeArchiveUndone(val threadId: Long, val pinnedThreadIds: List<Long>) : ChatListEvent
-
-  /** The user tapped undo on the notice that a chat they swiped away was moved back to the chat list. */
-  data class SwipeUnarchiveUndone(val threadId: Long) : ChatListEvent
-
   /** The user tapped a chat's avatar. */
   data class AvatarClicked(val threadId: Long) : ChatListEvent
 

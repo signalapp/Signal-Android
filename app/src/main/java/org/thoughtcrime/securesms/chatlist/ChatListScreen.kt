@@ -7,7 +7,6 @@ package org.thoughtcrime.securesms.chatlist
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,8 +56,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.signal.core.models.recipients.RecipientId
@@ -86,19 +82,6 @@ private val SelectionBarBottomMargin = 16.dp
 
 private val MovePlacement = tween<IntOffset>(durationMillis = MOVE_ANIMATION_MS)
 
-/** The rows closing the gap left by a swipe wait a moment before they move, as they did when the row faded out first. */
-private val SwipedAwayPlacement = tween<IntOffset>(durationMillis = MOVE_ANIMATION_MS, delayMillis = REMOVE_ANIMATION_MS)
-
-/**
- * A row that was swiped away keeps showing the archive colour it uncovered while the rows below slide up over it,
- * instead of fading out from under them.
- */
-private val SwipedAwayFadeOut = keyframes {
-  durationMillis = REMOVE_ANIMATION_MS + MOVE_ANIMATION_MS
-  1f at 0
-  1f at REMOVE_ANIMATION_MS + MOVE_ANIMATION_MS - 1
-}
-
 /**
  * The rows last shown, to tell whether the next ones should slide into place.
  */
@@ -114,7 +97,6 @@ private class RowsHistory {
  */
 private class RowRemovalFade {
   private var latest: List<ChatListRow?> = emptyList()
-  private var shown: List<ChatListRow?> = emptyList()
   private val held = mutableStateOf<List<ChatListRow?>?>(null)
 
   val fading = mutableStateOf<Set<Long>>(emptySet())
@@ -123,11 +105,10 @@ private class RowRemovalFade {
   val isHolding: Boolean get() = held.value != null
 
   /**
-   * @param canFade Whether rows that have gone should fade out. A row that was swiped away has left already, and a
-   *   list that has been swapped for another, as when a different folder is chosen, changes without any animation.
-   * @param hold Whether to keep showing the rows that are up, for a row that is still sliding off to finish doing so.
+   * @param canFade Whether rows that have gone should fade out. A list that has been swapped for another, as when a
+   *   different folder is chosen, changes without any animation.
    */
-  fun rowsToShow(rows: List<ChatListRow?>, canFade: Boolean, hold: Boolean): List<ChatListRow?> {
+  fun rowsToShow(rows: List<ChatListRow?>, canFade: Boolean): List<ChatListRow?> {
     if (rows !== latest) {
       if (held.value == null && canFade) {
         val removed = ChatListRowMoves.removedKeys(latest, rows)
@@ -139,11 +120,7 @@ private class RowRemovalFade {
       latest = rows
     }
 
-    if (!hold || shown.isEmpty()) {
-      shown = held.value ?: rows
-    }
-
-    return shown
+    return held.value ?: rows
   }
 
   suspend fun fadeOut() {
@@ -189,13 +166,10 @@ fun ChatListScreen(
       .collect { (first, last) -> currentOnEvent(ChatListEvent.VisibleRowsChanged(first, last)) }
   }
 
-  val swipedAway = remember { mutableStateListOf<Long>() }
-  val swipeDecor = rememberSwipeToArchiveDecor(isUnarchive = state.isArchived)
   val removalFade = remember { RowRemovalFade() }
-  var settlingSwipes by remember { mutableIntStateOf(0) }
   val rowsHistory = remember { RowsHistory() }
   val isSameList = rowsHistory.generation == state.rowsGeneration
-  val rows = removalFade.rowsToShow(state.rows, canFade = swipedAway.isEmpty() && isSameList, hold = settlingSwipes > 0)
+  val rows = removalFade.rowsToShow(state.rows, canFade = isSameList)
 
   LaunchedEffect(removalFade.isHolding) {
     if (removalFade.isHolding) {
@@ -288,64 +262,33 @@ fun ChatListScreen(
                 key = { index, row -> row?.key ?: "placeholder-$index" },
                 contentType = { _, row -> row?.let { it::class } }
               ) { _, row ->
-                val isSwipedAway = row != null && row.key in swipedAway
-
                 val isFadingOut = row != null && row.key in removalFade.fading.value
 
                 Box(
                   modifier = Modifier
                     .animateItem(
                       fadeInSpec = null,
-                      placementSpec = when {
-                        swipedAway.isNotEmpty() -> SwipedAwayPlacement
-                        rowsHistory.animateMoves.value -> MovePlacement
-                        else -> null
-                      },
-                      fadeOutSpec = if (isSwipedAway) SwipedAwayFadeOut else null
+                      placementSpec = if (rowsHistory.animateMoves.value) MovePlacement else null,
+                      fadeOutSpec = null
                     )
                     .then(if (isFadingOut) Modifier.graphicsLayer { alpha = removalFade.alpha.value } else Modifier)
-                    .then(
-                      when {
-                        isSwipedAway -> Modifier.zIndex(-1f)
-                        swipedAway.isNotEmpty() -> Modifier.background(MaterialTheme.colorScheme.background)
-                        else -> Modifier
-                      }
-                    )
                 ) {
                   when (row) {
                     null -> Spacer(modifier = Modifier.height(100.dp))
-                    is ChatListRow.Thread -> SwipeToArchive(
-                      enabled = !state.isSelecting && row.threadId != state.contextMenuThreadId,
-                      decor = swipeDecor,
-                      onSwiped = {
-                        swipedAway += row.threadId
-                        settlingSwipes++
-                        scope.launch {
-                          delay(SWIPE_SETTLE_DURATION_MS.toLong())
-                          settlingSwipes--
-                        }
-                        scope.launch {
-                          delay(SWIPED_AWAY_TIMEOUT_MS)
-                          swipedAway -= row.threadId
-                        }
-                        onEvent(ChatListEvent.ThreadSwiped(row.threadId))
-                      }
-                    ) {
-                      ChatListThreadRow(
-                        row = row,
-                        isTyping = row.threadId in state.typingThreadIds,
-                        isActive = row.recipientId == state.activeRecipientId,
-                        isSelecting = state.isSelecting,
-                        isSelected = row.threadId in state.selection,
-                        menuActions = if (row.threadId == state.contextMenuThreadId) {
-                          ChatListMenus.contextMenu(row, isAllChatsFolder = state.isAllChatsFolder, isIncognitoEnabled = state.isIncognitoEnabled)
-                        } else {
-                          null
-                        },
-                        timestampTick = state.timestampTick,
-                        onEvent = onEvent
-                      )
-                    }
+                    is ChatListRow.Thread -> ChatListThreadRow(
+                      row = row,
+                      isTyping = row.threadId in state.typingThreadIds,
+                      isActive = row.recipientId == state.activeRecipientId,
+                      isSelecting = state.isSelecting,
+                      isSelected = row.threadId in state.selection,
+                      menuActions = if (row.threadId == state.contextMenuThreadId) {
+                        ChatListMenus.contextMenu(row, isAllChatsFolder = state.isAllChatsFolder, isIncognitoEnabled = state.isIncognitoEnabled)
+                      } else {
+                        null
+                      },
+                      timestampTick = state.timestampTick,
+                      onEvent = onEvent
+                    )
                     ChatListRow.PinnedHeader -> SectionHeader(
                       text = stringResource(R.string.conversation_list__pinned),
                       modifier = Modifier.testTag(ChatListTestTags.PINNED_HEADER)

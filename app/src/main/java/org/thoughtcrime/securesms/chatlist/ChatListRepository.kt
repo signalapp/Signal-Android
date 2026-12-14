@@ -355,31 +355,6 @@ object ChatListRepository {
   }
 
   /**
-   * @return The chats that were pinned beforehand, so that undoing this can pin them again.
-   */
-  suspend fun archive(threadId: Long): List<Long> {
-    return withContext(SignalDispatchers.Default) {
-      val pinnedThreadIds = SignalDatabase.threads.getPinnedThreadIds()
-      SignalDatabase.threads.archiveConversation(threadId)
-      ConversationUtil.refreshRecipientShortcuts()
-      pinnedThreadIds
-    }
-  }
-
-  /**
-   * @param pinnedThreadIds The chats to pin again, when this is undoing an [archive].
-   */
-  suspend fun unarchive(threadId: Long, pinnedThreadIds: List<Long>? = null) {
-    withContext(SignalDispatchers.Default) {
-      SignalDatabase.threads.unarchiveConversation(threadId)
-      if (pinnedThreadIds != null) {
-        SignalDatabase.threads.restorePins(pinnedThreadIds)
-      }
-      ConversationUtil.refreshRecipientShortcuts()
-    }
-  }
-
-  /**
    * Where in its chat a message sits, counting back from the newest, so that the chat can be opened at it.
    */
   suspend fun getMessagePosition(threadId: Long, receivedTimestamp: Long): Int {
