@@ -1368,6 +1368,14 @@ object RemoteConfig {
     hotSwappable = true
   )
 
+  @JvmStatic
+  @get:JvmName("audioAdaptation")
+  val audioAdaptation: Boolean by remoteBoolean(
+    key = "android.calling.audioAdaptation",
+    defaultValue = false,
+    hotSwappable = true
+  )
+
   /**
    * Enables software Vp9 encode support for 1:1 calls
    * Contains SoCs that are capable of encoding VP9

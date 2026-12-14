@@ -163,6 +163,7 @@ public class OutgoingCallActionProcessor extends DeviceAwareActionProcessor {
     }
 
     byte            dredDuration    = (byte) RemoteConfig.dredDuration();
+    boolean         audioAdaptation = RemoteConfig.audioAdaptation();
     boolean         hideIp          = !activePeer.getRecipient().isProfileSharing() || callSetupState.isAlwaysTurnServers();
     VideoState      videoState      = currentState.getVideoState();
     CallParticipant callParticipant = Objects.requireNonNull(currentState.getCallInfoState().getRemoteCallParticipant(activePeer.getRecipient()));
@@ -178,6 +179,7 @@ public class OutgoingCallActionProcessor extends DeviceAwareActionProcessor {
                                                 AUDIO_LEVELS_INTERVAL,
                                                 RingRtcDynamicConfiguration.getVideoConfig(),
                                                 dredDuration,
+                                                audioAdaptation,
                                                 currentState.getCallSetupState(activePeer).isEnableVideoOnCreate(),
                                                 RingRtcDynamicConfiguration.getStatsIntervalSecs());
     } catch (CallException e) {
