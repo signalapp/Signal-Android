@@ -97,6 +97,7 @@ class ContactRecordProcessor(
    * Error cases:
    * - You can't have a contact record without an ACI or PNI.
    * - You can't have a contact record for yourself. That should be an account record.
+   * - You can't have a contact record for the deleted contact placeholder. It's a local-only recipient that can't be turned into a contact record.
    *
    * Note: This method could be written more succinctly, but the logs are useful :)
    */
@@ -117,6 +118,9 @@ class ContactRecordProcessor(
       return true
     } else if (remote.proto.signalAci == ReleaseChannel.DESKTOP_RELEASE_NOTES_ACI) {
       Log.w(TAG, "Found a ContactRecord for Desktop's release notes chat -- marking as invalid.")
+      return true
+    } else if (remote.proto.signalAci == ACI.DELETED_CONTACT) {
+      Log.w(TAG, "Found a ContactRecord for the deleted contact placeholder -- marking as invalid.")
       return true
     } else if (remote.proto.e164.isNotBlank() && !isValidE164(remote.proto.e164)) {
       Log.w(TAG, "Found a record with an invalid E164. Marking as invalid.")

@@ -167,6 +167,24 @@ class ContactRecordProcessorTest {
   }
 
   @Test
+  fun `isInvalid, aci is deleted contact placeholder, true`() {
+    // GIVEN
+    val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
+
+    val record = buildRecord(
+      record = ContactRecord(
+        aciBinary = ACI.DELETED_CONTACT.toByteString()
+      )
+    )
+
+    // WHEN
+    val result = subject.isInvalid(record)
+
+    // THEN
+    assertTrue(result)
+  }
+
+  @Test
   fun `isInvalid, pni matches self as pni, true`() {
     // GIVEN
     val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
