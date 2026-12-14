@@ -27,7 +27,7 @@ data class CallScreenState(
   val displayVideoTooltip: Boolean = false,
   val swipeHint: SwipeHintType = SwipeHintType.NONE,
   val displayWifiToCellularPopup: Boolean = false,
-  val remoteMuteToastMessage: String? = null,
+  val callToast: CallToast? = null,
   val displayAdditionalActionsDialog: Boolean = false,
   val displayMissingPermissionsNotice: Boolean = false,
   val pendingParticipantsState: PendingParticipantsState? = null,

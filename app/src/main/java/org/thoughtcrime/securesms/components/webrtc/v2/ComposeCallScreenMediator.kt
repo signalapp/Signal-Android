@@ -252,7 +252,7 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
           onCallScreenDialogDismissed = { callScreenViewModel.dialog.update { CallScreenDialogType.NONE } },
           onWifiToCellularPopupDismissed = { callScreenViewModel.callScreenState.update { it.copy(displayWifiToCellularPopup = false) } },
           onSwipeToSpeakerHintDismissed = { callScreenViewModel.callScreenState.update { it.copy(swipeHint = SwipeHintType.NONE) } },
-          onRemoteMuteToastDismissed = { callScreenViewModel.callScreenState.update { it.copy(remoteMuteToastMessage = null) } },
+          onCallToastDismissed = { callScreenViewModel.callScreenState.update { it.copy(callToast = null) } },
           callParticipantUpdatePopupController = callParticipantUpdatePopupController,
           isSelfAdmin = controlAndInfoState.isSelfAdmin(),
           isCallLink = controlAndInfoState.callLink != null,
@@ -408,8 +408,8 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
     callScreenViewModel.callScreenState.update { it.copy(displayWifiToCellularPopup = true) }
   }
 
-  override fun showRemoteMuteToast(message: String) {
-    callScreenViewModel.callScreenState.update { it.copy(remoteMuteToastMessage = message) }
+  override fun showCallToast(toast: CallToast) {
+    callScreenViewModel.callScreenState.update { it.copy(callToast = toast) }
   }
 
   override fun hideMissingPermissionsNotice() {

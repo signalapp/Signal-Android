@@ -2375,6 +2375,8 @@
     <string name="CallOverflowPopupWindow__share_screen">Share screen</string>
     <!-- A clickable button to stop sharing your screen in a call -->
     <string name="CallOverflowPopupWindow__stop_screen_share">Stop sharing</string>
+    <!-- Toast shown when the user starts sharing their screen while the Screen security privacy setting is on -->
+    <string name="WebRtcCallActivity__screen_security_share_notice">Screen security hides Signal while sharing</string>
     <!-- A button to take you to a list of participants with raised hands -->
     <string name="CallOverflowPopupWindow__view">View</string>
 

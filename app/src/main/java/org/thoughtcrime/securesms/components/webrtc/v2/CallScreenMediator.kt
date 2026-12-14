@@ -52,7 +52,7 @@ interface CallScreenMediator {
   fun enableParticipantUpdatePopup(enabled: Boolean)
   fun enableCallStateUpdatePopup(enabled: Boolean)
   fun showWifiToCellularPopupWindow()
-  fun showRemoteMuteToast(message: String)
+  fun showCallToast(toast: CallToast)
   fun hideMissingPermissionsNotice()
 
   fun showDialog(callScreenDialogType: CallScreenDialogType)

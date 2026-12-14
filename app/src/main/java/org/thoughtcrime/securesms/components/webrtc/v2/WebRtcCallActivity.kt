@@ -95,6 +95,7 @@ import org.thoughtcrime.securesms.webrtc.audio.SignalAudioManager.ChosenAudioDev
 import org.whispersystems.signalservice.api.messages.calls.HangupMessage
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+import org.signal.core.ui.R as CoreUiR
 
 /** Conversion */
 class WebRtcCallActivity : BaseActivity(), SafetyNumberChangeDialog.Callback, ReactWithAnyEmojiBottomSheetDialogFragment.Callback, RecaptchaProofBottomSheetFragment.Callback {
@@ -159,6 +160,9 @@ class WebRtcCallActivity : BaseActivity(), SafetyNumberChangeDialog.Callback, Re
   private val mediaProjectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
     if (result.resultCode == RESULT_OK && result.data != null) {
       AppDependencies.signalCallManager.startScreenShare(result.data!!)
+      if (SignalStore.settings.isScreenSecurityEnabled) {
+        callScreen.showCallToast(CallToast(getString(R.string.WebRtcCallActivity__screen_security_share_notice), CoreUiR.drawable.symbol_lock_24))
+      }
     }
   }
 
@@ -1142,10 +1146,10 @@ class WebRtcCallActivity : BaseActivity(), SafetyNumberChangeDialog.Callback, Re
       is CallEvent.ShowGroupCallSafetyNumberChange -> SafetyNumberBottomSheet.forGroupCall(event.identityRecords).show(supportFragmentManager)
       is CallEvent.SwitchToSpeaker -> callScreen.switchToSpeakerView()
       is CallEvent.ShowSwipeToScreenShareHint -> callScreen.showScreenShareHint()
-      is CallEvent.ShowRemoteMuteToast -> callScreen.showRemoteMuteToast(event.getDescription(this))
+      is CallEvent.ShowRemoteMuteToast -> callScreen.showCallToast(CallToast(event.getDescription(this), R.drawable.ic_mic_off_solid_18))
       is CallEvent.ShowLargeGroupAutoMuteToast -> {
         callScreen.onCallStateUpdate(CallControlsChange.MIC_OFF)
-        callScreen.showRemoteMuteToast(getString(R.string.WebRtcCallView__youve_been_muted_large_group))
+        callScreen.showCallToast(CallToast(getString(R.string.WebRtcCallView__youve_been_muted_large_group), R.drawable.ic_mic_off_solid_18))
       }
       is CallEvent.ShowVideoTooltip -> {
         if (isInPipMode()) return

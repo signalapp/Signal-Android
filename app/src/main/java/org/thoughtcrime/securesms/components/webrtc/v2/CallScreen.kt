@@ -138,7 +138,7 @@ fun CallScreen(
   onCallScreenDialogDismissed: () -> Unit = {},
   onWifiToCellularPopupDismissed: () -> Unit = {},
   onSwipeToSpeakerHintDismissed: () -> Unit = {},
-  onRemoteMuteToastDismissed: () -> Unit = {},
+  onCallToastDismissed: () -> Unit = {},
   isSelfAdmin: Boolean = false,
   isCallLink: Boolean = false,
   canRemoteMute: Boolean = false,
@@ -547,9 +547,9 @@ fun CallScreen(
       .fillMaxWidth()
   )
 
-  RemoteMuteToastPopup(
-    message = callScreenState.remoteMuteToastMessage,
-    onDismiss = onRemoteMuteToastDismissed,
+  CallToastPopup(
+    toast = callScreenState.callToast,
+    onDismiss = onCallToastDismissed,
     modifier = Modifier
       .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
       .fillMaxWidth()
