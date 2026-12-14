@@ -803,6 +803,14 @@
     <!-- ConversationListItemAction -->
     <string name="ConversationListItemAction_archived_conversations_d">Archived chats (%d)</string>
 
+    <!-- ChatListScreen -->
+    <!-- Accessibility description of the icon shown on a chat whose newest message is still sending -->
+    <string name="ChatListScreen__pending">Pending</string>
+    <!-- Accessibility description of the icon shown on a chat whose newest message was sent -->
+    <string name="ChatListScreen__sent">Sent</string>
+    <!-- Accessibility description of the icon shown on a chat with an unread message that mentions the user -->
+    <string name="ChatListScreen__unread_mention">Unread mention</string>
+
     <!-- ConversationTitleView -->
     <string name="ConversationTitleView_verified">Verified</string>
     <string name="ConversationTitleView_you">You</string>

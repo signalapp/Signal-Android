@@ -69,6 +69,7 @@ private const val RESIZE_SETTLE_MILLIS = 150L
  * @param fadeIn Fades the image in when it was not already in the memory cache.
  * @param onLoadCompleted Invoked once the load finishes, whether it succeeded or failed. Until it
  *   fires, this composable has drawn nothing.
+ * @param onLoadFailed Invoked just before [onLoadCompleted] when the load finished by failing.
  */
 @Composable
 fun <T> GlideImage(
@@ -84,7 +85,8 @@ fun <T> GlideImage(
   enableApngAnimation: Boolean = false,
   skipMemoryCache: Boolean = false,
   fadeIn: Boolean = false,
-  onLoadCompleted: (() -> Unit)? = null
+  onLoadCompleted: (() -> Unit)? = null,
+  onLoadFailed: (() -> Unit)? = null
 ) {
   // Glide has no disk-cache encoder for an arbitrary drawable, and there is nothing for it to load anyway.
   if (model is Drawable) {
@@ -120,6 +122,7 @@ fun <T> GlideImage(
   }
 
   val currentOnLoadCompleted by rememberUpdatedState(onLoadCompleted)
+  val currentOnLoadFailed by rememberUpdatedState(onLoadFailed)
   val currentFadeIn by rememberUpdatedState(fadeIn)
   val slot = remember {
     var created: GlideDrawSlot? = null
@@ -133,6 +136,10 @@ fun <T> GlideImage(
           }
 
           drawable = loaded
+          if (slot.failed) {
+            currentOnLoadFailed?.invoke()
+          }
+
           if (loaded != null || slot.failed) {
             currentOnLoadCompleted?.invoke()
           }
