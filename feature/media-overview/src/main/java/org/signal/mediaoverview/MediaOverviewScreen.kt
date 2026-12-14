@@ -10,6 +10,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,9 +34,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabIndicatorScope
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,11 +53,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -217,45 +222,74 @@ private fun MediaTabRow(
   enabled: Boolean
 ) {
   val coroutineScope = rememberCoroutineScope()
+  val titles = tabs.map { tabTitle(it) }
+  val titleStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+  val textMeasurer = rememberTextMeasurer()
+  val widestTitle = with(LocalDensity.current) {
+    titles.maxOfOrNull { textMeasurer.measure(text = it, style = titleStyle, maxLines = 1).size.width }?.toDp() ?: 0.dp
+  }
 
-  Box(modifier = Modifier.fillMaxWidth()) {
-    SecondaryTabRow(
-      selectedTabIndex = pagerState.currentPage,
-      containerColor = MaterialTheme.colorScheme.surface,
-      indicator = {
-        TabRowDefaults.SecondaryIndicator(
-          height = 3.dp,
-          color = MaterialTheme.colorScheme.onSurface,
-          modifier = Modifier
-            .tabIndicatorOffset(pagerState.currentPage, matchContentSize = false)
-            .wrapContentWidth()
-            .width(40.dp)
-            .clip(CircleShape)
-        )
-      },
-      divider = {},
+  val indicator: @Composable TabIndicatorScope.() -> Unit = {
+    TabRowDefaults.SecondaryIndicator(
+      height = 3.dp,
+      color = MaterialTheme.colorScheme.onSurface,
       modifier = Modifier
-        .align(Alignment.TopCenter)
-        .widthIn(max = MaxTabWidth * tabs.size)
-    ) {
-      tabs.forEachIndexed { index, tab ->
-        val selected = pagerState.currentPage == index
-        Tab(
-          selected = selected,
-          enabled = enabled,
-          onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-          text = {
-            Text(
-              text = tabTitle(tab),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-              color = MaterialTheme.colorScheme.onSurface,
-              maxLines = 1
-            )
-          },
-          modifier = Modifier.testTag(MediaOverviewTestTags.tab(tab))
-        )
-      }
+        .tabIndicatorOffset(pagerState.currentPage, matchContentSize = false)
+        .wrapContentWidth()
+        .width(40.dp)
+        .clip(CircleShape)
+    )
+  }
+
+  val tabContent: @Composable () -> Unit = {
+    tabs.forEachIndexed { index, tab ->
+      val selected = pagerState.currentPage == index
+      Tab(
+        selected = selected,
+        enabled = enabled,
+        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+        text = {
+          Text(
+            text = titles[index],
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false
+          )
+        },
+        modifier = Modifier.testTag(MediaOverviewTestTags.tab(tab))
+      )
+    }
+  }
+
+  BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    val fixedRowWidth = minOf(maxWidth, MaxTabWidth * tabs.size)
+    val fixedTabWidth = if (tabs.isNotEmpty()) fixedRowWidth / tabs.size else 0.dp
+    val titlesFit = widestTitle + TabTextPadding * 2 <= fixedTabWidth
+
+    if (titlesFit) {
+      SecondaryTabRow(
+        selectedTabIndex = pagerState.currentPage,
+        containerColor = MaterialTheme.colorScheme.surface,
+        indicator = indicator,
+        divider = {},
+        tabs = tabContent,
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .widthIn(max = MaxTabWidth * tabs.size)
+      )
+    } else {
+      SecondaryScrollableTabRow(
+        selectedTabIndex = pagerState.currentPage,
+        containerColor = MaterialTheme.colorScheme.surface,
+        edgePadding = 0.dp,
+        indicator = indicator,
+        divider = {},
+        minTabWidth = ScrollableMinTabWidth,
+        tabs = tabContent,
+        modifier = Modifier.align(Alignment.TopCenter)
+      )
     }
 
     HorizontalDivider(
@@ -576,6 +610,12 @@ private fun previewMedia(isAllThreads: Boolean = false): Map<MediaOverviewState.
 }
 
 private val MaxTabWidth = 100.dp
+
+/** The padding a [Tab] puts either side of its text. */
+private val TabTextPadding = 16.dp
+
+/** The narrowest a tab gets when the row scrolls, matching the legacy TabLayout. */
+private val ScrollableMinTabWidth = 72.dp
 
 /**
  * Whether [page] should start loading: the page the pager is on or heading to, and its neighbours

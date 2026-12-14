@@ -8,6 +8,7 @@ package org.signal.mediaoverview
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -15,8 +16,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
@@ -30,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.signal.core.ui.CoreUiDependenciesRule
 import org.signal.core.ui.compose.Dialogs
 import org.signal.core.ui.compose.theme.SignalTheme
@@ -66,6 +70,22 @@ class MediaOverviewScreenTest {
 
     assertThat(events).contains(MediaOverviewEvent.TabSelected(Tab.ALL))
     assertThat(collected).containsOnly(Tab.MEDIA, Tab.ALL)
+  }
+
+  @Test
+  @Config(qualifiers = "w200dp")
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `tabs keep their width and scroll when they cannot all fit`() {
+    setContent(MediaOverviewPreviewFixtures.state())
+
+    Tab.entries.filter { it != Tab.ALL }.forEach { tab ->
+      composeTestRule.onNodeWithTag(MediaOverviewTestTags.tab(tab)).assertWidthIsAtLeast(72.dp)
+    }
+
+    composeTestRule.onNodeWithTag(MediaOverviewTestTags.tab(Tab.LINKS)).performScrollTo().assertIsDisplayed().performClick()
+    composeTestRule.waitForIdle()
+
+    assertThat(events).contains(MediaOverviewEvent.TabSelected(Tab.LINKS))
   }
 
   @Test
