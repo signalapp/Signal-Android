@@ -7,6 +7,9 @@ package org.thoughtcrime.securesms.conversation.v2.items
 
 import android.util.TypedValue
 import android.view.View
+import androidx.constraintlayout.widget.ConstraintSet
+import org.signal.core.util.dp
+import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.QuoteView
 import org.thoughtcrime.securesms.conversation.v2.data.ConversationMessageElement
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
@@ -58,6 +61,14 @@ class V2ConversationItemMediaViewHolder<Model : MappingModel<Model>>(
       }
 
       this.constrainMaxWidth(binding.textBridge.bodyWrapper.id, maxBodyWidth)
+
+      if (!binding.textBridge.isIncoming) {
+        if (hasThumbnail()) {
+          this.connect(R.id.footer_start_pad, ConstraintSet.START, binding.textBridge.bodyWrapper.id, ConstraintSet.START, 0)
+        } else {
+          this.connect(R.id.footer_start_pad, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, 48.dp)
+        }
+      }
     }
   }
 

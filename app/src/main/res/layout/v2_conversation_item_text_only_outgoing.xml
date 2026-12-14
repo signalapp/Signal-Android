@@ -113,9 +113,12 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="4dp"
         android:layout_marginBottom="@dimen/message_bubble_footer_bottom_padding"
-        app:layout_constraintTop_toTopOf="@id/conversation_item_footer_date"
-        app:layout_constraintBottom_toBottomOf="@id/conversation_item_footer_date"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/conversation_item_footer_starred"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintStart_toEndOf="@id/footer_start_pad"
         android:visibility="gone"
         android:src="@drawable/symbol_pin_filled_12" />
 
@@ -125,9 +128,10 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="4dp"
         android:layout_marginBottom="@dimen/message_bubble_footer_bottom_padding"
-        app:layout_constraintTop_toTopOf="@id/conversation_item_footer_date"
-        app:layout_constraintBottom_toBottomOf="@id/conversation_item_footer_date"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/conversation_item_footer_date"
+        app:layout_constraintStart_toEndOf="@id/conversation_item_footer_pinned"
         android:visibility="gone"
         android:src="@drawable/symbol_star_filled_12" />
 
@@ -143,8 +147,10 @@
         android:maxLines="1"
         android:paddingBottom="@dimen/message_bubble_footer_bottom_padding"
         android:textColor="@color/signal_text_secondary"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="@id/conversation_item_body_wrapper"
         app:layout_constraintEnd_toStartOf="@id/conversation_item_expiration_timer"
+        app:layout_constraintStart_toEndOf="@id/conversation_item_footer_starred"
         tools:text="13:14pm" />
 
     <org.thoughtcrime.securesms.components.ExpirationTimerView
@@ -153,9 +159,9 @@
         android:layout_height="0dp"
         android:layout_marginEnd="4dp"
         android:paddingBottom="@dimen/message_bubble_footer_bottom_padding"
-        app:layout_constraintBottom_toBottomOf="@id/conversation_item_footer_date"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/conversation_item_delivery_status"
-        app:layout_constraintTop_toTopOf="@id/conversation_item_footer_date" />
+        app:layout_constraintTop_toTopOf="@id/footer_last_line" />
 
     <org.thoughtcrime.securesms.components.DeliveryStatusView
         android:id="@+id/conversation_item_delivery_status"
@@ -163,9 +169,29 @@
         android:layout_height="0dp"
         android:layout_gravity="center_vertical"
         android:paddingBottom="@dimen/message_bubble_footer_bottom_padding"
-        app:layout_constraintBottom_toBottomOf="@id/conversation_item_body_wrapper"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_end_pad"
-        app:layout_constraintTop_toTopOf="@id/conversation_item_footer_date" />
+        app:layout_constraintTop_toTopOf="@id/footer_last_line" />
+
+    <!-- One line of the footer date, so the footer icons line up with its last line -->
+    <TextView
+        android:id="@+id/footer_last_line"
+        style="@style/Signal.Text.Caption.MessageSent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingBottom="@dimen/message_bubble_footer_bottom_padding"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="@id/conversation_item_footer_date"
+        app:layout_constraintEnd_toEndOf="@id/conversation_item_footer_date" />
+
+    <!-- Start edge of the widest bubble, so a long footer wraps inside it -->
+    <Space
+        android:id="@+id/footer_start_pad"
+        android:layout_width="@dimen/message_bubble_horizontal_padding"
+        android:layout_height="0dp"
+        android:layout_marginStart="48dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
     <Space
         android:id="@+id/footer_end_pad"

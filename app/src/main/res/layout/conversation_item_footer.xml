@@ -54,8 +54,6 @@
         android:visibility="gone"
         app:backgroundTint="@color/transparent_white_20"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/footer_pinned"
-        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toEndOf="@id/footer_revealed_dot"
         app:layout_constraintTop_toTopOf="parent"
         tools:alpha="1"
@@ -66,9 +64,12 @@
         android:id="@+id/footer_pinned"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_starred"
+        app:layout_constraintHorizontal_bias="1"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintStart_toEndOf="@id/footer_revealed_dot"
         android:src="@drawable/symbol_pin_filled_12"
         android:visibility="gone"
         android:layout_marginEnd="4dp" />
@@ -79,9 +80,10 @@
         android:layout="@layout/conversation_item_footer_starred"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_date"
+        app:layout_constraintStart_toEndOf="@id/footer_pinned"
         android:layout_marginEnd="4dp" />
 
     <TextView
@@ -95,10 +97,22 @@
         android:linksClickable="false"
         android:maxLines="1"
         android:textColor="@color/signal_text_secondary"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/footer_expiration_timer"
+        app:layout_constraintStart_toEndOf="@id/footer_starred"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="13:14pm" />
+
+    <!-- One line of the footer date, so the footer icons line up with its last line -->
+    <TextView
+        android:id="@+id/footer_last_line"
+        style="@style/Signal.Text.Caption.MessageSent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="@id/footer_date"
+        app:layout_constraintEnd_toEndOf="@id/footer_date" />
 
     <org.thoughtcrime.securesms.components.ExpirationTimerView
         android:id="@+id/footer_expiration_timer"
@@ -107,9 +121,9 @@
         android:layout_gravity="center_vertical"
         android:layout_marginEnd="4dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_sim_info"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
         tools:visibility="visible" />
 
     <TextView
@@ -126,9 +140,9 @@
         android:maxWidth="140dp"
         android:maxLines="1"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_insecure_indicator"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
         tools:text="to SIM1"
         tools:visibility="visible" />
 
@@ -141,19 +155,19 @@
         android:contentDescription="@string/conversation_item__secure_message_description"
         android:src="@drawable/ic_unlocked_white_18dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toStartOf="@id/footer_delivery_status"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
         tools:visibility="visible" />
 
     <org.thoughtcrime.securesms.components.DeliveryStatusView
         android:id="@+id/footer_delivery_status"
         android:layout_width="@dimen/message_bubble_delivery_status_width"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
         android:layout_gravity="center_vertical"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/footer_last_line"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/footer_last_line"
         tools:visibility="visible" />
 
 </merge>

@@ -27,7 +27,8 @@ class V2FooterPositionDelegate private constructor(
   private val bodyContainer: View,
   private val body: EmojiTextView,
   private val footerSpacer: Space?,
-  private val thumbnailView: Stub<V2ConversationItemThumbnail>?
+  private val thumbnailView: Stub<V2ConversationItemThumbnail>?,
+  private val alert: View?
 ) : V2ConversationItemLayout.OnMeasureListener {
 
   constructor(binding: V2ConversationItemTextOnlyBindingBridge) : this(
@@ -43,7 +44,8 @@ class V2FooterPositionDelegate private constructor(
     binding.bodyWrapper,
     binding.body,
     binding.footerSpace,
-    null
+    null,
+    binding.alert
   )
 
   constructor(binding: V2ConversationItemMediaBindingBridge) : this(
@@ -58,7 +60,8 @@ class V2FooterPositionDelegate private constructor(
     binding.textBridge.bodyWrapper,
     binding.textBridge.body,
     binding.textBridge.footerSpace,
-    binding.thumbnailStub
+    binding.thumbnailStub,
+    binding.textBridge.alert
   )
 
   private val gutters = 48.dp + 16.dp
@@ -96,7 +99,7 @@ class V2FooterPositionDelegate private constructor(
     val maxWidth = if (thumbnailView?.isVisible == true) {
       thumbnailView.get().layoutParams.width
     } else {
-      root.measuredWidth - gutters
+      root.measuredWidth - gutters - (if (alert?.visible == true) alert.measuredWidth else 0)
     }
 
     val lastLineWidth = body.lastLineWidth

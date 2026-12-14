@@ -12,6 +12,7 @@ import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
+import android.text.TextUtils
 import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
 import android.text.style.ClickableSpan
@@ -747,6 +748,9 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     binding.footerDate.setTextColor(themeDelegate.getFooterForegroundColor(conversationMessage))
 
     val record = conversationMessage.messageRecord
+    binding.footerDate.maxLines = if (record.isFailed) Int.MAX_VALUE else 1
+    binding.footerDate.ellipsize = if (record.isFailed) null else TextUtils.TruncateAt.END
+
     if (record.isFailed) {
       val errorMessage = when {
         record.hasFailedWithNetworkFailures() -> R.string.ConversationItem_error_network_not_delivered
