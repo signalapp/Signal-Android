@@ -31,6 +31,39 @@ dependencies {
   implementation(files(testLibs.javaClass.superclass.protectionDomain.codeSource.location))
 }
 
+gradlePlugin {
+  plugins {
+    register("ktlint") {
+      id = "ktlint"
+      implementationClass = "KtlintPlugin"
+    }
+    register("signalLibrary") {
+      id = "signal-library"
+      implementationClass = "SignalLibraryPlugin"
+    }
+    register("signalSampleApp") {
+      id = "signal-sample-app"
+      implementationClass = "SignalSampleAppPlugin"
+    }
+    register("pseudoLocales") {
+      id = "pseudo-locales"
+      implementationClass = "PseudoLocalesPlugin"
+    }
+    register("licenses") {
+      id = "licenses"
+      implementationClass = "LicensesPlugin"
+    }
+    register("translations") {
+      id = "translations"
+      implementationClass = "TranslationsPlugin"
+    }
+    register("dependencyVerification") {
+      id = "dependency-verification"
+      implementationClass = "DependencyVerificationPlugin"
+    }
+  }
+}
+
 ktlint {
   filter {
     exclude { element ->
