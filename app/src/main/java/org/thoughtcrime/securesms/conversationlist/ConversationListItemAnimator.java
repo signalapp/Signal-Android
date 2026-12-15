@@ -66,16 +66,6 @@ public class ConversationListItemAnimator extends DefaultItemAnimator {
     setMoveDuration(0);
   }
 
-  @MainThread
-  public void disableChangeAnimations() {
-    setChangeDuration(0);
-  }
-
-  @MainThread
-  public void enableChangeAnimations() {
-    setChangeDuration(ANIMATION_DURATION);
-  }
-
   /**
    * We need to reasonably ensure that the animation has started before we disable things here, so we add a slight delay.
    */

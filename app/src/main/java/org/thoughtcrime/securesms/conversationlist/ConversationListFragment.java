@@ -1095,6 +1095,15 @@ public class ConversationListFragment extends MainFragment implements Conversati
       if (firstVisibleItem == 0) {
         list.scrollToPosition(0);
       }
+
+      if (list.getItemAnimator() == null) {
+        list.post(() -> {
+          if (list != null) {
+            list.setItemAnimator(itemAnimator);
+          }
+        });
+      }
+
       onPostSubmitList(conversations.size());
     });
   }
@@ -1713,34 +1722,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
       chatFolderList.getLayoutManager().startSmoothScroll(smoothScroller);
     }
 
-    // Manage change animations so we don't animate the list when switching folders
-    itemAnimator.disableChangeAnimations();
-    defaultAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
-      @Override
-      public void onChanged() {
-        defaultAdapter.unregisterAdapterDataObserver(this);
-        itemAnimator.enableChangeAnimations();
-      }
-
-      @Override
-      public void onItemRangeInserted(int positionStart, int itemCount) {
-        defaultAdapter.unregisterAdapterDataObserver(this);
-        itemAnimator.enableChangeAnimations();
-      }
-
-      @Override
-      public void onItemRangeChanged(int positionStart, int itemCount) {
-        defaultAdapter.unregisterAdapterDataObserver(this);
-        itemAnimator.enableChangeAnimations();
-      }
-
-      @Override
-      public void onItemRangeRemoved(int positionStart, int itemCount) {
-        defaultAdapter.unregisterAdapterDataObserver(this);
-        itemAnimator.enableChangeAnimations();
-      }
-    });
-
+    list.setItemAnimator(null);
     viewModel.select(chatFolder);
   }
 
