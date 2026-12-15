@@ -20,7 +20,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Canvas;
@@ -241,6 +240,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
   private SignalContextMenu                      activeContextMenu;
   private LifecycleDisposable                    lifecycleDisposable;
   private ChatFolderAdapter                      chatFolderAdapter;
+  private ChatFolderSelectionDecoration          chatFolderSelectionDecoration;
   private RecyclerView.SmoothScroller            smoothScroller;
 
   protected ConversationListArchiveItemDecoration archiveDecoration;
@@ -430,6 +430,9 @@ public class ConversationListFragment extends MainFragment implements Conversati
     chatFolderList.setAdapter(chatFolderAdapter);
     chatFolderList.setItemAnimator(chatFolderItemAnimator);
 
+    chatFolderSelectionDecoration = new ChatFolderSelectionDecoration(requireContext());
+    chatFolderSelectionDecoration.attachTo(chatFolderList);
+
     list.setLayoutManager(new LinearLayoutManager(requireActivity()));
     list.setItemAnimator(itemAnimator);
     list.addItemDecoration(archiveDecoration);
@@ -493,11 +496,8 @@ public class ConversationListFragment extends MainFragment implements Conversati
     }
 
     requireCallback().bindScrollHelper(list, getViewLifecycleOwner(), chatFolderList, color -> {
-      for (int i = 0; i < chatFolderList.getChildCount(); i++) {
-        View child = chatFolderList.getChildAt(i);
-        if (child != null && child.isSelected()) {
-          child.setBackgroundTintList(ColorStateList.valueOf(color));
-        }
+      if (chatFolderSelectionDecoration != null) {
+        chatFolderSelectionDecoration.setColor(color);
       }
       return Unit.INSTANCE;
     });
@@ -533,6 +533,11 @@ public class ConversationListFragment extends MainFragment implements Conversati
     voiceNotePlayerViewStub = null;
     snapToTopDataObserver   = null;
     itemAnimator            = null;
+
+    if (chatFolderSelectionDecoration != null) {
+      chatFolderSelectionDecoration.detach();
+      chatFolderSelectionDecoration = null;
+    }
 
     activeAdapter  = null;
     defaultAdapter = null;
@@ -1667,8 +1672,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
     pullViewAppBarLayout.setExpanded(false, true);
   }
 
-  @Override
-  public boolean isScrolled() {
+  private boolean isScrolled() {
     return list.canScrollVertically(-1);
   }
 

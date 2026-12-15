@@ -8,9 +8,7 @@
     android:gravity="center"
     android:paddingHorizontal="16dp"
     android:layout_marginVertical="8dp"
-    android:layout_marginEnd="16dp"
-    android:backgroundTint="@color/signal_colorSurfaceVariant"
-    android:background="@drawable/rounded_rectangle_surface_variant" >
+    android:layout_marginEnd="16dp">
 
     <org.thoughtcrime.securesms.components.emoji.EmojiTextView
         android:id="@+id/name"

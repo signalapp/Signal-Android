@@ -2,7 +2,6 @@ package org.thoughtcrime.securesms.conversationlist
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.content.res.ColorStateList
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -71,17 +70,8 @@ class ChatFolderAdapter(val callbacks: Callbacks) : MappingAdapter() {
         )
         true
       }
-      if (model.isSelected) {
-        itemView.backgroundTintList = if (callbacks.isScrolled()) {
-          ColorStateList.valueOf(ContextCompat.getColor(itemView.context, CoreUiR.color.signal_colorBackground))
-        } else {
-          ColorStateList.valueOf(ContextCompat.getColor(itemView.context, CoreUiR.color.signal_colorSurface2))
-        }
-        name.setTextColor(ContextCompat.getColor(itemView.context, CoreUiR.color.signal_colorOnSurface))
-      } else {
-        itemView.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.transparent))
-        name.setTextColor(ContextCompat.getColor(itemView.context, CoreUiR.color.signal_colorOnSurfaceVariant))
-      }
+      val textColor = if (model.isSelected) CoreUiR.color.signal_colorOnSurface else CoreUiR.color.signal_colorOnSurfaceVariant
+      name.setTextColor(ContextCompat.getColor(itemView.context, textColor))
     }
 
     /**
@@ -145,6 +135,5 @@ class ChatFolderAdapter(val callbacks: Callbacks) : MappingAdapter() {
     fun onUnmuteAll(chatFolder: ChatFolderRecord)
     fun onReadAll(chatFolder: ChatFolderRecord)
     fun onFolderSettings()
-    fun isScrolled(): Boolean
   }
 }
