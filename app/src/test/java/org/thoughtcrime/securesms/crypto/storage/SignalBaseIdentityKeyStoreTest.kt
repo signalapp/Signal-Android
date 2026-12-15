@@ -70,6 +70,27 @@ class SignalBaseIdentityKeyStoreTest {
   }
 
   @Test
+  fun `invalidateAll() evicts every cache entry`() {
+    val mockDb = mockk<IdentityTable>()
+    val subject = SignalBaseIdentityKeyStore(mockk<Context>(), mockDb)
+    val otherAddress = ServiceId.parseOrThrow(UUID.randomUUID().toString()).toString()
+    val identityKey = IdentityKey(ECPublicKey.fromPublicKeyBytes(ByteArray(32)))
+
+    every { mockDb.getIdentityStoreRecord(ADDRESS) } returns mockRecord(ADDRESS, identityKey)
+    every { mockDb.getIdentityStoreRecord(otherAddress) } returns mockRecord(otherAddress, identityKey)
+
+    subject.getIdentity(SignalProtocolAddress(ADDRESS, 1))
+    subject.getIdentity(SignalProtocolAddress(otherAddress, 1))
+
+    subject.invalidateAll()
+
+    subject.getIdentity(SignalProtocolAddress(ADDRESS, 1))
+    subject.getIdentity(SignalProtocolAddress(otherAddress, 1))
+    verify(exactly = 2) { mockDb.getIdentityStoreRecord(ADDRESS) }
+    verify(exactly = 2) { mockDb.getIdentityStoreRecord(otherAddress) }
+  }
+
+  @Test
   fun `isTrustedIdentity() treats any casing of the self aci as self`() {
     val selfAci = ServiceId.ACI.from(UUID.randomUUID())
     val selfIdentityKey = IdentityKeyPair.generate()

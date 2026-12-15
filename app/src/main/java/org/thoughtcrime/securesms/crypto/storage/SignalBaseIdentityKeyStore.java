@@ -231,6 +231,10 @@ public class SignalBaseIdentityKeyStore {
     cache.invalidate(addressName);
   }
 
+  public void invalidateAll() {
+    cache.invalidateAll();
+  }
+
   private boolean isTrustedForSending(@NonNull IdentityKey identityKey, @Nullable IdentityStoreRecord identityRecord) {
     if (identityRecord == null) {
       Log.w(TAG, "Nothing here, returning true...");
@@ -338,6 +342,10 @@ public class SignalBaseIdentityKeyStore {
       synchronized (this) {
         cache.remove(addressName);
       }
+    }
+
+    public synchronized void invalidateAll() {
+      cache.clear();
     }
 
     /**

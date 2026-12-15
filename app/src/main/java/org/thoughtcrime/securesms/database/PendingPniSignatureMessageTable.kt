@@ -114,6 +114,12 @@ class PendingPniSignatureMessageTable(context: Context, databaseHelper: SignalDa
     }
   }
 
+  fun clearCache() {
+    pendingPniSignaturesCacheLock.writeLock().withLock {
+      pendingPniSignaturesCache.clear()
+    }
+  }
+
   /**
    * Deletes all record of pending PNI verification messages. Should only be called after the user changes their number.
    */

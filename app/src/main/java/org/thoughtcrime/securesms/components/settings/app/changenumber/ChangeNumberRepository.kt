@@ -181,10 +181,12 @@ class ChangeNumberRepository(
     pniLastResortKyberPreKey: KyberPreKeyRecord?,
     pniRegistrationId: Int
   ) {
+    val previousE164 = SignalDatabase.recipients.getRecord(Recipient.self().id).e164
+
     SignalDatabase.recipients.updateSelfE164(e164, pni)
     AppDependencies.recipientCache.clear()
 
-    if (e164 != SignalStore.account.requireE164()) {
+    if (e164 != previousE164) {
       SignalDatabase.recipients.rotateStorageId(Recipient.self().fresh().id)
       StorageSyncHelper.scheduleSyncForDataChange()
     }

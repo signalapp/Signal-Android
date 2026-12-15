@@ -115,6 +115,27 @@ class IncomingMessageObserver(
     fun stopForegroundService(context: Context) {
       SafeForegroundService.stop(context, ForegroundService::class.java)
     }
+
+    /**
+     * Ids cached during a transaction may point at rows that a rollback removed, and those ids can be reused by new rows.
+     */
+    @VisibleForTesting
+    fun runInTransactionOrClearCaches(block: () -> Unit): Boolean {
+      var committed = false
+      try {
+        committed = SignalDatabase.tryRunInTransaction { block() }
+      } finally {
+        if (!committed) {
+          Log.w(TAG, "Message processing transaction rolled back, clearing recipient, thread, and identity caches.")
+          RecipientIds.clearCache()
+          SignalDatabase.threads.clearCache()
+          AppDependencies.recipientCache.clear()
+          SignalDatabase.pendingPniSignatureMessages.clearCache()
+          AppDependencies.protocolStore.aci().identities().invalidateAll()
+        }
+      }
+      return committed
+    }
   }
 
   private val connectionLock = ReentrantLock()
@@ -555,11 +576,12 @@ class IncomingMessageObserver(
                   val startTime = System.currentTimeMillis()
                   GroupsV2ProcessingLock.acquireAllGroupsProcessingLock(ALL_GROUPS_LOCK_TIMEOUT).use {
                     ReentrantSessionLock.INSTANCE.acquire().use {
+                      val pniAtBatchStart = SignalStore.account.pni
                       val batchCommitted = processBatchInTransaction(batch)
 
                       if (!batchCommitted) {
                         Log.w(TAG, "Batch transaction rolled back, falling back to per-message processing")
-                        processMessagesIndividually(batch)
+                        processMessagesIndividually(batch, pniAtBatchStart)
                       }
                     }
                   }
@@ -638,7 +660,7 @@ class IncomingMessageObserver(
       var processedCount = 0
       var networkResetRequired = false
 
-      val committed = SignalDatabase.tryRunInTransaction {
+      val committed = runInTransactionOrClearCaches {
         for (response in batch) {
           SignalTrace.beginSection("IncomingMessageObserver#perMessageTransaction")
           val result = when (response) {
@@ -692,17 +714,26 @@ class IncomingMessageObserver(
     /**
      * If something prevented us from processing the entire batch in a single transaction, we process each message individually.
      */
-    private fun processMessagesIndividually(batch: List<EnvelopeResponse>) {
-      val bufferedStore = BufferedProtocolStore.create()
-      val batchCache = ReusedBatchCache()
-
+    private fun processMessagesIndividually(batch: List<EnvelopeResponse>, pniAtBatchStart: ServiceId.PNI?) {
       for ((index, response) in batch.withIndex()) {
         SignalTrace.beginSection("IncomingMessageObserver#perMessageTransaction")
         val results = when (response) {
-          is EnvelopeResponse.Parsed -> SignalDatabase.runInTransaction {
-            val result = processEnvelope(bufferedStore, response.envelope, response.serverDeliveredTimestamp, batchCache)
-            bufferedStore.flushToDisk()
-            result
+          is EnvelopeResponse.Parsed -> {
+            val batchCache = ReusedBatchCache()
+            var result: ProcessingResult? = null
+            val committed = runInTransactionOrClearCaches {
+              val bufferedStore = BufferedProtocolStore.create()
+              result = processEnvelope(bufferedStore, response.envelope, response.serverDeliveredTimestamp, batchCache)
+              bufferedStore.flushToDisk()
+            }
+
+            if (committed) {
+              batchCache.flushAndClear()
+              result
+            } else {
+              Log.w(TAG, "Envelope ${index + 1} of ${batch.size} rolled back, discarding its follow-up work.")
+              ProcessingResult(followUpOperations = emptyList(), isNetworkResetRequired = result?.isNetworkResetRequired == true)
+            }
           }
           is EnvelopeResponse.Unparseable -> {
             Log.w(TAG, "Unparseable envelope. Nothing to process, but we'll still ack it.")
@@ -718,15 +749,13 @@ class IncomingMessageObserver(
 
         sendAckSafely(response, index, batch.size)
 
-        if (results?.isNetworkResetRequired == true) {
+        if (results?.isNetworkResetRequired == true || SignalStore.account.pni != pniAtBatchStart) {
           Log.w(TAG, "Self identity changed mid-batch after envelope ${index + 1} of ${batch.size}. Stopping individual processing; the remainder will be redelivered to the new connection.")
           AppDependencies.resetNetwork()
           AppDependencies.startNetwork()
           break
         }
       }
-
-      batchCache.flushAndClear()
     }
 
     /**

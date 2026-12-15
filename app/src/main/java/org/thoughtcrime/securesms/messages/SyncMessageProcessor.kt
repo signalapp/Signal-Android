@@ -1983,7 +1983,9 @@ object SyncMessageProcessor {
     SignalStore.misc.forcePniSignedPreKeyRotation = true
     AppDependencies.jobManager.add(PreKeysSyncJob.create(forceRotationRequested = true))
 
-    SignalStore.misc.lastAppliedPniChangeServerTimestamp = envelopeServerTimestamp
+    SignalDatabase.runPostSuccessfulTransaction {
+      SignalStore.misc.lastAppliedPniChangeServerTimestamp = envelopeServerTimestamp
+    }
   }
 
   private fun applyAttachmentData(
