@@ -1580,7 +1580,7 @@ object RemoteConfig {
   @JvmStatic
   @get:JvmName("startCallServiceWhileRinging")
   val startCallServiceWhileRinging: Boolean by remoteBoolean(
-    key = "android.calling.startServiceWhileRinging",
+    key = "android.calling.startServiceWhileRinging.2",
     defaultValue = false,
     hotSwappable = true
   )

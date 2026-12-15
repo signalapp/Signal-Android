@@ -47,6 +47,7 @@ import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.webrtc.v2.CallIntent
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.util.AvatarUtil
 import org.thoughtcrime.securesms.util.TelephonyUtil
 import org.thoughtcrime.securesms.webrtc.CallNotificationBuilder
 import org.thoughtcrime.securesms.webrtc.UncaughtExceptionHandlerManager
@@ -667,6 +668,10 @@ class ActiveCallManager(
       val recipient: Recipient = Recipient.resolved(IntentCompat.getParcelableExtra(intent, EXTRA_RECIPIENT_ID, RecipientId::class.java)!!)
       val isVideoCall = intent.getBooleanExtra(EXTRA_IS_VIDEO_CALL, false)
       val usesTelecom = intent.getBooleanExtra(EXTRA_USES_TELECOM, false)
+
+      if (AvatarUtil.isIconCompatContentUriBased()) {
+        return createNotification(type, recipient, isVideoCall, usesTelecom, skipAvatarLoad = false)
+      }
 
       if (asyncServiceNotification != null && lastAsyncServiceNotificationType == type) {
         return asyncServiceNotification!!
