@@ -41,7 +41,15 @@ object BenchmarkSetup {
     device.benchmarkCommandBroadcast("delete-thread")
   }
 
-  private fun UiDevice.benchmarkCommandBroadcast(command: String) {
-    executeShellCommand("am broadcast -a org.signal.benchmark.action.COMMAND -e command $command -n $TARGET_PACKAGE/$RECEIVER")
+  /**
+   * Starts the app process without showing any UI, the way a push or a job would.
+   */
+  fun wakeProcess(device: UiDevice) {
+    device.benchmarkCommandBroadcast("wake", "--include-stopped-packages")
+  }
+
+  private fun UiDevice.benchmarkCommandBroadcast(command: String, vararg flags: String) {
+    val extraFlags = flags.joinToString(separator = "") { " $it" }
+    executeShellCommand("am broadcast -a org.signal.benchmark.action.COMMAND -e command $command$extraFlags -n $TARGET_PACKAGE/$RECEIVER")
   }
 }
