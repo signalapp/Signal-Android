@@ -515,9 +515,9 @@
     <string name="DataAndStorageSettingsFragment__sent_media_quality">已发送媒体质量</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">发送高质量媒体将会使用更多数据。</string>
     <!-- Title of a toggle to autodownload large files -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">自动下载大文件</string>
     <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">允许自动下载超过 %1$s 的文件</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">语音消息和表情（小于 %1$s）始终自动下载。</string>
     <string name="DataAndStorageSettingsFragment__calls">通话</string>

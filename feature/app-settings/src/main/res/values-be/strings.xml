@@ -518,9 +518,9 @@
     <string name="DataAndStorageSettingsFragment__sent_media_quality">Якасць адпраўленага медыяфайла</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Для адпраўкі медыяфайла высокай якасці спатрэбіцца больш трафіка.</string>
     <!-- Title of a toggle to autodownload large files -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Аўтаматычна спампоўваць вялікія файлы</string>
     <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Дазволіць аўтаматычную спампоўку файлаў памерам больш за %1$s</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Галасавыя паведамленні і стыкеры (да %1$s) заўсёды cпампоўваюцца аўтаматычна.</string>
     <string name="DataAndStorageSettingsFragment__calls">Званкі</string>
@@ -928,7 +928,7 @@
     <!-- Shown when a username is too short or too long. %1$d is the minimum length and %2$d the maximum -->
     <string name="UsernameEditFragment_usernames_must_be_between_a_and_b_characters">Імя карыстальніка мусіць складаць ад %1$d да %2$d сімвалаў.</string>
     <!-- Explanation about what usernames provide, ending in a link to learn more. %1$s is that link, UsernameEditScreen__learn_more -->
-    <string name="UsernameEditScreen__usernames_let_others_message">Цяпер вам могуць адпраўляць паведамленні на ваша дадатковае імя карыстальніка, а даваць свой нумар тэлефона вам не патрэбна. Імёны карыстальнікаў заўсёды маюць набор лічбаў. %1$s</string>
+    <string name="UsernameEditScreen__usernames_let_others_message">Цяпер вам могуць адпраўляць паведамленні на ваша дадатковае імя карыстальніка, а даваць свой нумар тэлефона вам не патрэбна. Імёны карыстальнікаў заўсёды спалучаюцца з наборам лічбаў. %1$s</string>
     <!-- Displayed when the chosen discriminator is not available for the given nickname -->
     <string name="UsernameEditFragment__this_username_is_not_available_try_another_number">Гэта імя карыстальніка недаступнае, паспрабуйце іншы нумар.</string>
     <!-- Displayed when the chosen discriminator is too short -->

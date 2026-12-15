@@ -1715,7 +1715,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Hai rimosso %1$s ed eliminato i messaggi del gruppo dal suo dispositivo.</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s ha rimosso %2$s ed eliminato i messaggi del gruppo dal suo dispositivo.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s ti ha rimosso e ha eliminato i messaggi del gruppo dal tuo dispositivo.</string>
     <string name="MessageRecord_you_left_the_group">Hai abbandonato il gruppo.</string>
@@ -2642,11 +2642,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Serie artisti di Signal</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">Pacchetti di sticker nascosti</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
     <string name="StickerManagement_accessibility_expand_section">Espandi</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">Riduci</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Inoltra a</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2703,7 +2703,7 @@
     <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
     <string name="StickerManagement_menu_hide_pack">Nascondi</string>
     <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
-    <string name="StickerManagement_menu_unhide_pack">Rendi visibile</string>
+    <string name="StickerManagement_menu_unhide_pack">Mostra</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Seleziona pacchetti di adesivi</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -4109,15 +4109,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">Capito</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">Download file in corso.\nVuoi attivare il download automatico per i file più grandi?</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">Questo file non è stato scaricato in automatico perché è più grande di %1$s. Puoi scegliere se scaricare in automatico i prossimi file più grandi di %1$s.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Non scaricare in automatico</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Scarica in automatico i file più grandi</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">Download automatico attivato. Puoi cambiare questa opzione quando vuoi nelle Impostazioni.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Nuovo gruppo</string>

@@ -515,9 +515,9 @@
     <string name="DataAndStorageSettingsFragment__sent_media_quality">送信メディアの画質</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">高画質なメディアの送信には、より多くのデータを使用します。</string>
     <!-- Title of a toggle to autodownload large files -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">大きいファイルを自動ダウンロード</string>
     <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">%1$sより大きいファイルを自動でダウンロードします</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">ボイスメッセージとステッカー（%1$s未満）は常に自動でダウンロードされます。</string>
     <string name="DataAndStorageSettingsFragment__calls">通話</string>

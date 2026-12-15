@@ -1931,7 +1931,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">أزلتَ %1$s وحذفتَ رسائل المجموعة من جهازه(ها).</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">أزال %1$s %2$s وحذف رسائل المجموعة من جهازه(ها).</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">قام %1$s بإزالتك وحذف رسائل المجموعة على جهازك.</string>
     <string name="MessageRecord_you_left_the_group">غادرتَ المجموعة.</string>
@@ -3010,11 +3010,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">سلسلة فناني سيجنال</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">حزمات المُلصَقات المخفية</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
     <string name="StickerManagement_accessibility_expand_section">توسيع</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">الطيّ</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">إعادة التوجيه إلى</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -4569,15 +4569,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">تم</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">جارٍ تنزيل الملف.\nتفعيل التنزيل تلقائيًا بالنسبة للملفات الكبيرة؟</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">لم يتم تنزيل هذا الملف تلقائيًا لأن حجمه أكبر من %1$s. يمكنك اختيار ما إذا كنت تريد تنزيل الملفات التي يفوق حجمها %1$s تلقائيًا في المستقبل.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">لا تقم بالتنزيل تلقائيًا</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">التنزيل تلقائيًا</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">التنزيل التلقائي مفعل. يمكنك تغيير هذا في أي وقت في الإعدادات.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">مجموعة جديدة</string>

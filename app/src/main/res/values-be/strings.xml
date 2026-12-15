@@ -1823,7 +1823,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Вы выдалілі %1$s і прыбралі паведамленні ў групе на прыладзе гэтага ўдзельніка.</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s выдаліў(-ла) %2$s і прыбраў(-ла) паведамленні ў групе на прыладзе гэтага ўдзельніка.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s выдаліў(-ла) вас і прыбраў(-ла) паведамленні ў групе на вашай прыладзе.</string>
     <string name="MessageRecord_you_left_the_group">Вы пакінулі групу.</string>
@@ -2826,11 +2826,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Стыкеры ад мастакоў Signal</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">Схаваныя наборы стыкераў</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
-    <string name="StickerManagement_accessibility_expand_section">Expand</string>
+    <string name="StickerManagement_accessibility_expand_section">Разгарнуць</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">Згарнуць</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Пераслаць</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -3306,7 +3306,7 @@
     <!-- Dialog title shown when attempting to save media that has been offloaded from the device by the storage optimization feature. -->
     <string name="AttachmentSaver__cant_save_media">Немагчыма захаваць медыяфайлы</string>
     <!-- Dialog message explaining that media cannot be saved because it has been offloaded from the device by the storage optimization feature. -->
-    <string name="AttachmentSaver__media_offloaded_message">Гэты медыяфайл быў выгружаны з вашай прылады, бо ўключана опцыя «Зрабіць аптымізацыю сховішча Signal». Вы можаце запампаваць элементы па чарзе або адключыць опцыю «Зрабіць аптымізацыю сховішча Signal», каб спампаваць усе медыяфайлы на прыладу.</string>
+    <string name="AttachmentSaver__media_offloaded_message">Гэты медыяфайл быў выгружаны з вашай прылады, бо ўключана опцыя «Зрабіць аптымізацыю сховішча Signal». Вы можаце спампаваць элементы па чарзе або адключыць опцыю «Зрабіць аптымізацыю сховішча Signal», каб спампаваць усе медыяфайлы на прыладу.</string>
     <!-- Dialog title shown when attempting to save multiple media items, some of which have been offloaded from the device by the storage optimization feature. -->
     <string name="AttachmentSaver__cant_save_all_items">Немагчыма захаваць усе элементы</string>
     <!-- Dialog message explaining that some selected media cannot be saved because it has been offloaded from the device by the storage optimization feature. -->
@@ -4339,15 +4339,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">Зразумела</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">Спампоўка файла.\nУключыць аўтаматычную спампоўку вялікіх файлаў?</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">Гэты файл не быў аўтаматычна спампаваны, бо ён памерам больш за %1$s. Вы можаце выбраць, ці хочаце вы ў будучыні аўтаматычна спампоўваць файлы памерам больш за %1$s.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Не спампоўваць аўтаматычна</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Аўтаматычна спампоўваць вялікія файлы</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">Аўтаматычная спампоўка ўключана. Вы можаце ў любы момант змяніць гэта ў наладах.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Новая група</string>
@@ -7561,7 +7561,7 @@
     <!-- Sheet title when user does not have enough space to download their backup. Placeholder is formatted byte size, for example 12GB. -->
     <string name="BackupAlertBottomSheet__free_up_s_on_this_device">Вызваліце %1$s на гэтай прыладзе</string>
     <!-- Sheet body part 1 when user does not have enough space to download their backup. Placeholder is the amount of space needed. -->
-    <string name="BackupAlertBottomSheet__to_finish_downloading_your_signal_backup">Каб завяршыць пампаванне сваёй рэзервовай копіі Signal, вашай прыладзе патрабуецца %1$s памяці.</string>
+    <string name="BackupAlertBottomSheet__to_finish_downloading_your_signal_backup">Каб завяршыць спампоўку сваёй рэзервовай копіі Signal, вашай прыладзе патрабуецца %1$s памяці.</string>
     <!-- Sheet body part 2 when user does not have enough space to download their backup. -->
     <string name="BackupAlertBottomSheet__to_free_up_space_offload">Каб вызваліць месца, выгрузіце або выдаліце праграмы і змесціва вялікага памеру, што вы не выкарыстоўваеце.</string>
     <!-- Sheet title when user payment failed to process -->
@@ -7602,7 +7602,7 @@
     <!-- Primary action button text prompting user to download their media -->
     <string name="BackupAlertBottomSheet__download_backup_now">Спампаваць рэзервовую копію зараз</string>
     <!-- Secondary action button text to dismiss sheet, skipping media download -->
-    <string name="BackupAlertBottomSheet__dont_download_backup">Не пампаваць рэзервовую копію</string>
+    <string name="BackupAlertBottomSheet__dont_download_backup">Не спампоўваць рэзервовую копію</string>
     <!-- Secondary generic action button to dismiss sheet without performing an action -->
     <string name="BackupAlertBottomSheet__not_now">Не зараз</string>
     <!-- Secondary action button to dismiss could not complete backup sheet -->
@@ -7676,7 +7676,7 @@
 
     <!-- BackupStatusRow -->
     <!-- Content description for x icon at the end of the linear progress indicator -->
-    <string name="BackupStatusRow__cancel_download">Скасаваць пампаванне</string>
+    <string name="BackupStatusRow__cancel_download">Скасаваць спампоўку</string>
     <!-- Backup progress. Placeholders are size restored, size to restore, and percent, i.e. 50MB of 100MB (50%) -->
     <string name="BackupStatusRow__restoring_s_of_s_s">Iдзе аднаўленне: %1$s з %2$s (%3$s%%)</string>
     <!-- Text displayed under progress bar when restoring media pauses for Wi-Fi -->
@@ -7686,17 +7686,17 @@
     <!-- Text displayed under progress bar when restoring media pauses for low battery -->
     <string name="BackupStatusRow__restore_device_has_low_battery">Аднаўленне прыпынена: акумулятар разраджаны на прыладзе</string>
     <!-- Backup progress during deletion download. Placeholders are size restored, size to restore, and percent, i.e. 50MB of 100MB (50%) -->
-    <string name="BackupStatusRow__downloading_s_of_s_s">Пампуецца: %1$s з %2$s (%3$s%%)</string>
+    <string name="BackupStatusRow__downloading_s_of_s_s">Спампоўка: %1$s з %2$s (%3$s%%)</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for Wi-Fi -->
-    <string name="BackupStatusRow__download_waiting_for_wifi">Пампаванне прыпынена: чакаем Wi-Fi…</string>
+    <string name="BackupStatusRow__download_waiting_for_wifi">Спампоўка прыпынена: чакаем Wi-Fi…</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for internet -->
-    <string name="BackupStatusRow__download_no_internet">Пампаванне прыпынена: няма інтэрнэту…</string>
+    <string name="BackupStatusRow__download_no_internet">Спампоўка прыпынена: няма інтэрнэту…</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for low battery -->
-    <string name="BackupStatusRow__download_device_has_low_battery">Пампаванне прыпынена: акумулятар разраджаны на прыладзе</string>
+    <string name="BackupStatusRow__download_device_has_low_battery">Спампоўка прыпынена: акумулятар разраджаны на прыладзе</string>
     <!-- Notice that there is not enough free space to continue restore. Placeholder is required space, for example 1.6GB -->
-    <string name="BackupStatusRow__not_enough_space">Недастаткова месца для пампавання вашай рэзервовай копіі. Каб працягнуць, вызваліце %1$s.</string>
+    <string name="BackupStatusRow__not_enough_space">Недастаткова месца для спампоўкі вашай рэзервовай копіі. Каб працягнуць, вызваліце %1$s.</string>
     <!-- Text row label to skip download -->
-    <string name="BackupStatusRow__skip_download">Прапусціць спампаванне</string>
+    <string name="BackupStatusRow__skip_download">Прапусціць спампоўку</string>
     <!-- Text displayed when a backup could not be completed -->
     <string name="BackupStatusRow__your_last_backup">Не атрымалася выканаць апошняе рэзервовае капіраванне. Праверце, што ваш тэлефон падключаны да Wi-Fi, і націсніце «Пачаць рэзервовае капіраванне», каб паўтарыць спробу.</string>
     <!-- Text displayed when a backup could not be completed and to check that they are on the latest version of Signal -->
@@ -7869,7 +7869,7 @@
     <!-- Section header for backup information -->
     <string name="RemoteBackupsSettingsFragment__backup_details">Звесткі аб рэзервовым капіраванні</string>
     <!-- Row label to allow the restoration of a backup to occur while on cellular connection -->
-    <string name="RemoteBackupsSettingsFragment__resume_download">Працягнуць пампаванне</string>
+    <string name="RemoteBackupsSettingsFragment__resume_download">Працягнуць спампоўку</string>
     <!-- Row label for backup size -->
     <string name="RemoteBackupsSettingsFragment__backup_size">Памер рэзервовай копіі</string>
     <!-- Row description for backup size when waiting for it to load in from the database -->
@@ -7972,9 +7972,9 @@
     <!-- Notice displayed when backups have been disabled and deleted -->
     <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off">Рэзервовыя копіі былі адключаны, і вашы даныя былі выдалены сэрвісам бяспечнага захоўвання Signal.</string>
     <!-- Dialog title for dialog which alerts user their optimized media will be downloaded -->
-    <string name="RemoteBackupsSettingsFragment__downloading_your_backup">Пампуем вашу рэзервовую копію</string>
+    <string name="RemoteBackupsSettingsFragment__downloading_your_backup">Спампоўка вашай рэзервовай копіі</string>
     <!-- Dialog message for dialog which alerts user their optimized media will be downloaded -->
-    <string name="RemoteBackupsSettingsFragment__depending_on_the_size">У залежнасці ад памеру рэзервовай копіі гэта можа заняць пэўны час. Падчас пампавання вы можаце карыстацца тэлефонам як звычайна.</string>
+    <string name="RemoteBackupsSettingsFragment__depending_on_the_size">У залежнасці ад памеру рэзервовай копіі гэта можа заняць пэўны час. Падчас спампоўкі вы можаце карыстацца тэлефонам як звычайна.</string>
     <!-- Displayed in card when user has backups enabled but there is otherwise no subscription available. This can happen for example after a device transfer. -->
     <string name="RemoteBackupsSettingsFragment__your_subscription_was_not_found">На гэтай прыладзе ваша падпіска не знойдзена. Аднавіце яе, каб па-ранейшаму выкарыстоўваць бяспечнае рэзервовае капіраванне Signal.</string>
     <!-- Displayed in card when user has a signal subscription but the device doesn\'t see a google play billing subscription. Placeholder is days until subscription expiration. -->
@@ -8012,16 +8012,16 @@
     <!-- Displayed in row when backup is available for download to let user start download -->
     <string name="RemoteBackupsSettingsFragment__download">Спампаваць</string>
     <!-- Dialog title for skipping download of backed up media -->
-    <string name="RemoteBackupsSettingsFragment__skip_download_question">Прапусціць спампаванне?</string>
+    <string name="RemoteBackupsSettingsFragment__skip_download_question">Прапусціць спампоўку?</string>
     <!-- Dialog body for skipping download of backed up media -->
     <plurals name="RemoteBackupsSettingsFragment__if_you_skip_downloading">
-        <item quantity="one">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзень.</item>
-        <item quantity="few">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d днi.</item>
-        <item quantity="many">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
-        <item quantity="other">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
+        <item quantity="one">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзень.</item>
+        <item quantity="few">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d днi.</item>
+        <item quantity="many">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
+        <item quantity="other">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
     </plurals>
     <!-- Dialog body for skipping download of backed up media during deletion -->
-    <string name="RemoteBackupsSettingsFragment__if_you_skip_downloading_the_remaining">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены назаўсёды. Гэтыя даныя ўжо не атрымаецца аднавіць.</string>
+    <string name="RemoteBackupsSettingsFragment__if_you_skip_downloading_the_remaining">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены назаўсёды. Гэтыя даныя ўжо не атрымаецца аднавіць.</string>
     <!-- Dialog title for skipping download of in progress initial restore of backed up media -->
     <string name="RemoteBackupsSettingsFragment__skip_restore_question">Прапусціць аднаўленне?</string>
     <!-- Dialog message for skipping download of in progress initial restore of backed up media -->
@@ -8047,7 +8047,7 @@
     <!-- Text displayed as the body in a card when backup fails to delete -->
     <string name="RemoteBackupsSettingsFragment__an_error_occurred_please_contact_support">Адбылася памылка. Калі ласка, звярніцеся да службы падтрымкі.</string>
     <!-- Text displayed while we are processing a backup delete but are or need to download optimized media -->
-    <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_your_data_will_be">Рэзервовыя копіі былі адключаны, і вашы даныя будуць запампаваны на прыладу, а потым выдалены сэрвісам бяспечнага захоўвання Signal.</string>
+    <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_your_data_will_be">Рэзервовыя копіі былі адключаны, і вашы даныя будуць спампаваны на прыладу, а потым выдалены з сэрвісу бяспечнага захоўвання Signal.</string>
     <!-- Text displayed while we are processing a backup delete -->
     <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_and_your_data">Рэзервовыя копіі былі адключаны, і вашы даныя будуць выдалены сэрвісам бяспечнага захоўвання Signal.</string>
     <!-- Text displayed after we have deleted a user\'s backup -->

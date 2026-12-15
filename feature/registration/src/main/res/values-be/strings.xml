@@ -337,7 +337,7 @@
     <!-- Text placed in the body of the support email composed when the user contacts support about an unrecoverable backup. Used to route the request, so it is not translated. -->
   <!-- Removed by excludeNonTranslatables <string name="RemoteRestoreScreen__contact_support_email_filter" translatable="false">Android SignalBackups Import Permanent Failure</string> -->
     <!-- Shown while downloading the backup from the server -->
-    <string name="RemoteRestoreScreen__downloading_backup">Спампоўванне рэзервовай копіі…</string>
+    <string name="RemoteRestoreScreen__downloading_backup">Спампоўка рэзервовай копіі…</string>
     <!-- Shown while restoring messages from the downloaded backup -->
     <string name="RemoteRestoreScreen__restoring_messages">Аднаўленне паведамленняў…</string>
     <!-- Shown while finalizing the restore -->
@@ -480,7 +480,7 @@
     <!-- Subtitle shown while messages are syncing from the primary device, indicating it may take a while -->
     <string name="MessageSyncScreen__this_may_take_a_few_minutes">Гэта займае некалькі хвілін…</string>
     <!-- Progress label shown under the sync progress bar. %1$s is the amount downloaded so far (e.g. "1 MB"), %2$s is the total size to download (e.g. "3.2 MB") -->
-    <string name="MessageSyncScreen__downloading_s_of_s">Пампуецца: %1$s з %2$s</string>
+    <string name="MessageSyncScreen__downloading_s_of_s">Спампоўка: %1$s з %2$s</string>
     <!-- Progress label shown under the sync progress bar before the download size is known -->
     <string name="MessageSyncScreen__preparing">Падрыхтоўка…</string>
     <!-- Progress label shown under the sync progress bar while messages are being imported and the rest of the account is restored, after the download finishes -->
@@ -761,7 +761,7 @@
     <!-- Label/hint for the username field. -->
     <string name="AddUsernameScreen__username">Імя карыстальніка</string>
     <!-- Helper text below the username field. Followed by a "learn more" link. -->
-    <string name="AddUsernameScreen__usernames_are_always_paired_with_a_set_of_numbers">Імёны карыстальнікаў заўсёды маюць набор лічбаў.</string>
+    <string name="AddUsernameScreen__usernames_are_always_paired_with_a_set_of_numbers">Імёны карыстальнікаў заўсёды спалучаюцца з наборам лічбаў.</string>
     <!-- Link in the helper text that opens a support article about usernames. -->
     <string name="AddUsernameScreen__learn_more">Даведацца больш</string>
     <!-- Button that skips choosing a username. -->

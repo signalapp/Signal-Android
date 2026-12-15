@@ -1715,7 +1715,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Du har fjernet %1$s fra gruppen og slettet gruppebeskederne på personens enhed.</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s har fjernet %2$s fra gruppen og slettet gruppebeskederne på personens enhed.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s har fjernet dig fra gruppen og slettet gruppebeskederne på din enhed.</string>
     <string name="MessageRecord_you_left_the_group">Du forlod gruppen.</string>
@@ -2642,11 +2642,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal-kunstnerserie</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">Skjulte klistermærkepakker</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
     <string name="StickerManagement_accessibility_expand_section">Udvid</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">Fold sammen</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Videresend til</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -4109,15 +4109,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">Forstået</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">Downloader fil.\nVil du slå automatisk download af store filer til?</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">Filen blev ikke downloadet automatisk, fordi den er større end %1$s. Du kan fremover vælge, om filer, der er større end %1$s, skal downloades automatisk.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Brug ikke automatisk download</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Automatisk download af store filer</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">Automatisk download er slået til. Du kan ændre dette når som helst under indstillinger.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Ny gruppe</string>

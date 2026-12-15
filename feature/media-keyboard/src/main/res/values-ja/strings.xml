@@ -82,9 +82,9 @@
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">最近の履歴を消去</string>
   <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__clear_recents_question">Clear recents?</string>
+  <string name="MediaKeyboard__clear_recents_question">最近の使用履歴を消去しますか？</string>
   <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">最近使用したステッカーの一覧が消去されます。</string>
   <!-- Confirmation button to clear recently used stickers -->
   <string name="MediaKeyboard__clear">消去する</string>
 

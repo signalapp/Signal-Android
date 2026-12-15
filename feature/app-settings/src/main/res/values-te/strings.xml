@@ -516,9 +516,9 @@
     <string name="DataAndStorageSettingsFragment__sent_media_quality">పంపిన మీడియా నాణ్యత</string>
     <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">అధిక నాణ్యత కలిగిన మీడియాను పంపడం వల్ల మరింత డేటా ఉపయోగించబడుతుంది.</string>
     <!-- Title of a toggle to autodownload large files -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">Auto-download large files</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_title">పెద్ద ఫైల్స్ ను ఆటో-డౌన్ లోడ్ చేయండి</string>
     <!-- Body of a toggle to autodownload large files. Placeholder is the file size like "200 MB" -->
-    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">Allow auto-downloads for files over %1$s</string>
+    <string name="DataAndStorageSettingsFragment__autodownload_large_files_body">%1$s కంటే ఎక్కువ పరిమాణం ఉన్న ఫైల్స్ ను ఆటో-డౌన్ లోడ్ చేయడానికి అనుమతించండి</string>
     <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
     <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">స్వర సందేశలు మరియు స్టిక్కర్‌లు (%1$s క్రింద) ఎల్లప్పుడూ స్వయంచాలకంగా డౌన్‌లోడ్ చేయబడతాయి.</string>
     <string name="DataAndStorageSettingsFragment__calls">కాల్స్</string>

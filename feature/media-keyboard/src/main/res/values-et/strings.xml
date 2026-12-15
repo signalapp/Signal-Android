@@ -82,11 +82,11 @@
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">Kustuta hiljutised</string>
   <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__clear_recents_question">Clear recents?</string>
+  <string name="MediaKeyboard__clear_recents_question">Kas kustutada hiljutised?</string>
   <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">Sellega kustutad oma hiljuti kasutatud kleebised.</string>
   <!-- Confirmation button to clear recently used stickers -->
-  <string name="MediaKeyboard__clear">Eemalda</string>
+  <string name="MediaKeyboard__clear">Kustuta</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

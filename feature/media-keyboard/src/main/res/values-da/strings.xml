@@ -82,9 +82,9 @@
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">Fjern seneste</string>
   <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__clear_recents_question">Clear recents?</string>
+  <string name="MediaKeyboard__clear_recents_question">Vil du rydde de seneste?</string>
   <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">Dette vil rydde dine nyligt anvendte klistermærker.</string>
   <!-- Confirmation button to clear recently used stickers -->
   <string name="MediaKeyboard__clear">Fjern</string>
 

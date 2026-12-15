@@ -82,9 +82,9 @@
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">Εκκαθάριση πρόσφατων</string>
   <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__clear_recents_question">Clear recents?</string>
+  <string name="MediaKeyboard__clear_recents_question">Εκκαθάριση πρόσφατων;</string>
   <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
-  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">This will clear your recently used stickers.</string>
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">Αυτό θα εκκαθαρίσει τα αυτοκόλλητα που χρησιμοποιήθηκαν πρόσφατα.</string>
   <!-- Confirmation button to clear recently used stickers -->
   <string name="MediaKeyboard__clear">Εκκαθάριση</string>
 

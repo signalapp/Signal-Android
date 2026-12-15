@@ -1823,7 +1823,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Usuwasz z grupy tę osobę: %1$s. Wszystkie wiadomości grupowe zostały usunięte z jej urządzenia.</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s usuwa z grupy tę osobę: %2$s. Wszystkie wiadomości grupowe zostały usunięte z jej urządzenia.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s usuwa Cię z grupy. Wszystkie wiadomości grupowe zostały usunięte z Twojego urządzenia.</string>
     <string name="MessageRecord_you_left_the_group">Opuszczasz grupę.</string>
@@ -2826,11 +2826,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Sztuka w aplikacji Signal</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">Ukryte pakiety naklejek</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
     <string name="StickerManagement_accessibility_expand_section">Powiększ</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">Zwiń</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Przekaż</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -4339,15 +4339,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">Rozumiem</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">Trwa pobieranie pliku.\nWłączyć automatyczne pobieranie dużych plików?</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">Ten plik nie został pobrany automatycznie, ponieważ ma więcej niż %1$s. Możesz zdecydować, czy w przyszłości automatycznie pobierać pliki większe niż %1$s.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Nie pobieraj automatycznie</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Automatycznie pobieraj duże pliki</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">Automatyczne pobieranie włączone. Zawsze możesz to zmienić w ustawieniach.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Nowa grupa</string>

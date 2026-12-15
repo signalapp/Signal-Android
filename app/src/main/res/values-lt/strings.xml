@@ -1823,7 +1823,7 @@
     <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
     <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Jūs pašalinote %1$s ir ištrynėte grupės žinutes šio žmogaus įrenginyje.</string>
     <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
-    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s removed %2$s and deleted the group messages on their device.</string>
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s pašalino %2$s ir ištrynė grupės žinutes šio žmogaus įrenginyje.</string>
     <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
     <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s pašalino jus ir ištrynė grupės žinutes jūsų įrenginyje.</string>
     <string name="MessageRecord_you_left_the_group">Jūs išėjote iš grupės.</string>
@@ -2826,11 +2826,11 @@
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal menininkų serija</string>
     <!-- Sticker pack list section header for packs the user has hidden. -->
-    <string name="StickerManagement_hidden_header">Hidden sticker packs</string>
+    <string name="StickerManagement_hidden_header">Paslėpti lipdukų paketai</string>
     <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
     <string name="StickerManagement_accessibility_expand_section">Išskleisti</string>
     <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
-    <string name="StickerManagement_accessibility_collapse_section">Collapse</string>
+    <string name="StickerManagement_accessibility_collapse_section">Suskleisti</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Kam persiųsti</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -4339,15 +4339,15 @@
     <string name="DoubleTapEditEducationSheet__got_it">Supratau</string>
 
     <!-- Title for bottom sheet shown when downloading a large file -->
-    <string name="AutoDownloadLargeFileBottomSheet__title">Downloading file.\nTurn on auto-download for large files?</string>
+    <string name="AutoDownloadLargeFileBottomSheet__title">Atsisiunčiamas failas.\nĮjungti automatinį didelių failų atsisiuntimą?</string>
     <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
-    <string name="AutoDownloadLargeFileBottomSheet__body">This file wasn’t auto-downloaded because it’s larger than %1$s. You can choose if you want to auto-download files larger than %1$s in the future.</string>
+    <string name="AutoDownloadLargeFileBottomSheet__body">Šis failas nebuvo atsisiųstas automatiškai, nes jis yra didesnis kaip %1$s. Galite pasirinkti, ar norėsite automatiškai atsisiųsti didesnius kaip %1$s failus ateityje.</string>
     <!-- Button to disable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Don’t auto-download</string>
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Neatsisiųsti automatiškai</string>
     <!-- Button to enable auto-download of large files -->
-    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Auto-download large files</string>
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Didelius failus atsisiųsti automatiškai</string>
     <!-- Snackbar shown when enabling auto-download of large files -->
-    <string name="AutoDownloadLargeFile__enabled">Auto-download enabled. You can change this anytime in settings.</string>
+    <string name="AutoDownloadLargeFile__enabled">Automatinis atsisiuntimas įjungtas. Bet kada galėsite pakeisti pasirinkimą nustatymuose.</string>
 
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Nauja grupė</string>
