@@ -9,7 +9,10 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -33,17 +36,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -51,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.DropdownMenus
 import org.signal.core.ui.compose.SignalPreviewWrapper
@@ -62,10 +72,15 @@ import org.signal.core.ui.R as CoreUiR
 
 private const val UNREAD_COUNT_ANIMATION_MS = 250
 private const val MAX_UNREAD_COUNT = 99
-private const val STRIP_SCROLL_MS = 150
+private const val SELECTION_ANIMATION_MS = 350
+private const val SELECTION_EDGE_STAGGER = 0.25f
+
+/** Matches the decelerating settle of the `LinearSmoothScroller` that `ConversationListFragment` scrolls its folders with. */
+private const val STRIP_SCROLL_MS = 447
+private val StripScrollEasing = Easing { fraction -> 1f - (1f - fraction) * (1f - fraction) }
 
 /**
- * The chat folders as a row of chips above the chat list, with the selected one filled in.
+ * The chat folders as a row of chips above the chat list, with a pill behind the selected one.
  *
  * @param scrollTint The tint the top of the pane takes on as the chat list scrolls under it, shared with the toolbar.
  */
@@ -91,29 +106,152 @@ internal fun ChatListFolderStrip(
     }
   }
 
+  val selectedFolderId = folders.firstOrNull { it.isSelected }?.id
+  val selection = remember { FolderSelection() }
+  SideEffect { selection.select(selectedFolderId) }
+  LaunchedEffect(selectedFolderId) { selection.animate() }
+
   LazyRow(
     state = stripState,
     verticalAlignment = Alignment.CenterVertically,
     contentPadding = PaddingValues(start = 16.dp),
     modifier = modifier
       .fillMaxWidth()
-      .drawBehind { drawRect(scrollTint.barColor) }
+      .onGloballyPositioned { selection.strip = it }
+      .drawBehind {
+        drawRect(scrollTint.barColor)
+
+        selection.bounds()?.let { bounds ->
+          clipRect {
+            drawRoundRect(color = scrollTint.onBarColor, topLeft = bounds.topLeft, size = bounds.size, cornerRadius = CornerRadius(bounds.height / 2f))
+          }
+        }
+      }
       .heightIn(min = 52.dp)
       .testTag(ChatListTestTags.FOLDER_STRIP)
   ) {
     items(items = folders, key = { it.id }) { folder ->
+      DisposableEffect(folder.id) {
+        onDispose { selection.chips.remove(folder.id) }
+      }
+
       FolderChip(
         folder = folder,
         isMenuOpen = folder.id == menuFolderId,
-        selectedColor = scrollTint.onBarColor,
         onEvent = onEvent,
-        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, end = 16.dp)
+        modifier = Modifier
+          .padding(top = 8.dp, bottom = 8.dp, end = 16.dp)
+          .onGloballyPositioned { chip -> selection.place(folder.id, chip) }
       )
     }
   }
 }
 
 private class IndexHolder(var index: Int)
+
+/**
+ * The pill behind the selected folder. It slides to a newly selected chip from the previous one, or from wherever it
+ * had reached if it was already moving, and jumps when the previous chip is not on screen.
+ */
+private class FolderSelection {
+  val chips = mutableStateMapOf<Long, Rect>()
+  var strip: LayoutCoordinates? = null
+
+  private val progress = Animatable(1f)
+  private var selectedId by mutableStateOf<Long?>(null)
+  private var isStarting by mutableStateOf(false)
+  private var startId: Long? = null
+  private var startFromTarget: Rect? = null
+  private var drawn: Rect? = null
+
+  fun place(folderId: Long, chip: LayoutCoordinates) {
+    val strip = strip?.takeIf { it.isAttached } ?: return
+    if (!chip.isAttached) {
+      return
+    }
+
+    val bounds = strip.localBoundingBoxOf(chip, clipBounds = false)
+    if (chips[folderId] != bounds) {
+      chips[folderId] = bounds
+    }
+  }
+
+  /**
+   * Runs as the selection is applied rather than from [animate], so that the pill is right in the same frame as the
+   * chips are.
+   */
+  fun select(folderId: Long?) {
+    val previousId = selectedId
+    if (folderId == previousId) {
+      return
+    }
+
+    val target = folderId?.let { chips[it] }
+    val current = drawn
+    selectedId = folderId
+
+    when {
+      (isStarting || progress.value < 1f) && current != null && target != null -> {
+        startId = null
+        startFromTarget = current.translate(-target.left, -target.top)
+        isStarting = true
+      }
+      previousId != null && chips.containsKey(previousId) && folderId != null -> {
+        startId = previousId
+        startFromTarget = null
+        isStarting = true
+      }
+      else -> {
+        startId = null
+        startFromTarget = null
+        isStarting = false
+      }
+    }
+  }
+
+  suspend fun animate() {
+    if (isStarting) {
+      progress.snapTo(0f)
+      isStarting = false
+      progress.animateTo(1f, tween(durationMillis = SELECTION_ANIMATION_MS, easing = LinearEasing))
+    } else {
+      progress.snapTo(1f)
+    }
+  }
+
+  /** Read in the draw phase, so that animating and scrolling the strip only redraw it. */
+  fun bounds(): Rect? {
+    val target = selectedId?.let { chips[it] } ?: return null
+    val fraction = if (isStarting) 0f else progress.value
+    val startChip = startId?.let { chips[it] }
+    if (startChip != null) {
+      startFromTarget = startChip.translate(-target.left, -target.top)
+    }
+
+    val start = startChip ?: startFromTarget?.translate(target.left, target.top)
+
+    val bounds = if (fraction >= 1f || start == null) target else folderSelectionBounds(start, target, fraction)
+    drawn = bounds
+    return bounds
+  }
+}
+
+/**
+ * The leading edge sets off first and the trailing edge catches up, so the pill stretches toward its destination.
+ */
+internal fun folderSelectionBounds(start: Rect, target: Rect, fraction: Float): Rect {
+  val leading = FastOutSlowInEasing.transform((fraction / (1f - SELECTION_EDGE_STAGGER)).coerceIn(0f, 1f))
+  val trailing = FastOutSlowInEasing.transform(((fraction - SELECTION_EDGE_STAGGER) / (1f - SELECTION_EDGE_STAGGER)).coerceIn(0f, 1f))
+  val vertical = FastOutSlowInEasing.transform(fraction.coerceIn(0f, 1f))
+  val isMovingRight = target.center.x >= start.center.x
+
+  return Rect(
+    left = lerp(start.left, target.left, if (isMovingRight) trailing else leading),
+    top = lerp(start.top, target.top, vertical),
+    right = lerp(start.right, target.right, if (isMovingRight) leading else trailing),
+    bottom = lerp(start.bottom, target.bottom, vertical)
+  )
+}
 
 /**
  * Scrolls just far enough to bring the chip at [index] wholly into view, and not at all if it already is.
@@ -138,7 +276,7 @@ private suspend fun LazyListState.reveal(index: Int) {
 
     if (distance != 0f) {
       var scrolled = 0f
-      animate(initialValue = 0f, targetValue = distance, animationSpec = tween(durationMillis = STRIP_SCROLL_MS)) { value, _ ->
+      animate(initialValue = 0f, targetValue = distance, animationSpec = tween(durationMillis = STRIP_SCROLL_MS, easing = StripScrollEasing)) { value, _ ->
         scrolled += scrollBy(value - scrolled)
       }
     }
@@ -166,7 +304,6 @@ private fun LazyListState.distanceTo(index: Int, scrolledBy: Float = 0f): Float?
 private fun FolderChip(
   folder: ChatListFolder,
   isMenuOpen: Boolean,
-  selectedColor: Color,
   onEvent: (ChatListEvent) -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -176,9 +313,9 @@ private fun FolderChip(
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
-        .clip(RoundedCornerShape(30.dp))
-        .background(if (folder.isSelected) selectedColor else Color.Transparent)
         .combinedClickable(
+          interactionSource = null,
+          indication = null,
           onClick = { onEvent(ChatListEvent.FolderClicked(folder.id)) },
           onLongClick = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
