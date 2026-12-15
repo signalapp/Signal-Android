@@ -24,6 +24,7 @@ import org.signal.appsettings.routes.navigateBack
 import org.signal.appsettings.routes.navigateTo
 import org.signal.core.ui.compose.EventDrivenViewModel
 import org.signal.core.util.logging.Log
+import org.thoughtcrime.securesms.components.settings.app.notifications.NotificationsSettingsRepository.TroubleshootReason
 
 /**
  * Drives [NotificationsSettingsScreen].
@@ -47,10 +48,13 @@ class NotificationsSettingsViewModel(
   val state: StateFlow<NotificationsSettingsState> = _state.asStateFlow()
   val actions: Flow<NotificationsSettingsAction> = _actions.receiveAsFlow()
 
+  private var troubleshootReason: TroubleshootReason? = null
+
   init {
     viewModelScope.launch {
-      val troubleshoot = NotificationsSettingsRepository.isTroubleshootingRecommended()
-      _state.update { it.copy(messageNotificationsState = it.messageNotificationsState.copy(troubleshootNotifications = troubleshoot)) }
+      val reason = NotificationsSettingsRepository.getTroubleshootReason()
+      troubleshootReason = reason
+      _state.update { it.copy(messageNotificationsState = it.messageNotificationsState.copy(troubleshootNotifications = reason != null)) }
     }
 
     viewModelScope.launch {
@@ -77,7 +81,7 @@ class NotificationsSettingsViewModel(
       is NotificationsSettingsEvent.LedColorSelected -> changeSetting { setMessageNotificationLedColor(event.value) }
       is NotificationsSettingsEvent.LedBlinkSelected -> changeSetting { setMessageNotificationLedBlink(event.value) }
       is NotificationsSettingsEvent.InChatSoundsToggled -> changeSetting { setMessageNotificationInChatSoundsEnabled(event.enabled) }
-      NotificationsSettingsEvent.TroubleshootClicked -> _actions.send(NotificationsSettingsAction.ShowTroubleshootNotificationsDialog)
+      NotificationsSettingsEvent.TroubleshootClicked -> _actions.send(troubleshootAction())
       NotificationsSettingsEvent.PriorityClicked -> _actions.send(NotificationsSettingsAction.LaunchNotificationPrioritySettings)
       is NotificationsSettingsEvent.PrioritySelected -> changeSetting { setMessageNotificationPriority(event.value.toInt()) }
       is NotificationsSettingsEvent.CallNotificationsToggled -> changeSetting { setCallNotificationsEnabled(event.enabled) }
@@ -93,6 +97,15 @@ class NotificationsSettingsViewModel(
       }
       NotificationsSettingsEvent.DialogDismissed -> _state.update { it.copy(dialog = NotificationsSettingsState.Dialog.None) }
       NotificationsSettingsEvent.SnackbarDismissed -> _state.update { it.copy(snackbar = NotificationsSettingsState.Snackbar.None) }
+    }
+  }
+
+  private fun troubleshootAction(): NotificationsSettingsAction {
+    return when (troubleshootReason) {
+      TroubleshootReason.DATA_SAVER -> NotificationsSettingsAction.ShowDataSaverDialog
+      TroubleshootReason.BATTERY_OPTIMIZATION,
+      TroubleshootReason.DEVICE_SPECIFIC,
+      null -> NotificationsSettingsAction.ShowTroubleshootNotificationsDialog
     }
   }
 

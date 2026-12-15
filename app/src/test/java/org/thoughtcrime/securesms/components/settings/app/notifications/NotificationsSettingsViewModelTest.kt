@@ -41,6 +41,7 @@ import org.signal.appsettings.notifications.NotificationsSettingsEvent
 import org.signal.appsettings.notifications.NotificationsSettingsState
 import org.signal.appsettings.routes.AppSettingsNavigationEvent
 import org.signal.appsettings.routes.AppSettingsRoute
+import org.thoughtcrime.securesms.components.settings.app.notifications.NotificationsSettingsRepository.TroubleshootReason
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,7 +65,7 @@ class NotificationsSettingsViewModelTest {
 
     every { NotificationsSettingsRepository.syncFromNotificationChannel() } just Runs
     every { NotificationsSettingsRepository.observeSelfChanges() } returns selfChanges
-    coEvery { NotificationsSettingsRepository.isTroubleshootingRecommended() } returns false
+    coEvery { NotificationsSettingsRepository.getTroubleshootReason() } returns null
     every { NotificationsSettingsRepository.getState(any()) } answers {
       firstArg<NotificationsSettingsState>().copy(notifyWhenContactJoinsSignal = storedNotifyWhenContactJoinsSignal)
     }
@@ -105,7 +106,7 @@ class NotificationsSettingsViewModelTest {
 
   @Test
   fun `troubleshooting is offered once it is worked out to be recommended`() = runTest(testDispatcher) {
-    coEvery { NotificationsSettingsRepository.isTroubleshootingRecommended() } returns true
+    coEvery { NotificationsSettingsRepository.getTroubleshootReason() } returns TroubleshootReason.BATTERY_OPTIMIZATION
 
     val viewModel = createViewModel()
 
@@ -259,10 +260,24 @@ class NotificationsSettingsViewModelTest {
   )
 
   @Test
-  fun `TroubleshootClicked walks through what is delaying notifications`() = assertEventEmits(
-    NotificationsSettingsEvent.TroubleshootClicked,
-    NotificationsSettingsAction.ShowTroubleshootNotificationsDialog
-  )
+  fun `TroubleshootClicked walks through battery optimization when it is the most serious reason`() {
+    coEvery { NotificationsSettingsRepository.getTroubleshootReason() } returns TroubleshootReason.BATTERY_OPTIMIZATION
+
+    assertEventEmits(
+      NotificationsSettingsEvent.TroubleshootClicked,
+      NotificationsSettingsAction.ShowTroubleshootNotificationsDialog
+    )
+  }
+
+  @Test
+  fun `TroubleshootClicked explains Data Saver when it is the most serious reason`() {
+    coEvery { NotificationsSettingsRepository.getTroubleshootReason() } returns TroubleshootReason.DATA_SAVER
+
+    assertEventEmits(
+      NotificationsSettingsEvent.TroubleshootClicked,
+      NotificationsSettingsAction.ShowDataSaverDialog
+    )
+  }
 
   @Test
   fun `SoundPickerUnavailable shows a snackbar until it is dismissed`() = runTest(testDispatcher) {

@@ -24,6 +24,7 @@ import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.compose.CollectActions
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.components.PromptBatterySaverDialogFragment
+import org.thoughtcrime.securesms.components.compose.DataSaverNotificationBottomSheet
 import org.thoughtcrime.securesms.notifications.NotificationChannels
 import org.thoughtcrime.securesms.notifications.TurnOnNotificationsBottomSheet
 
@@ -69,6 +70,7 @@ fun NotificationsSettingsEntry(
       NotificationsSettingsAction.LaunchCallRingtonePicker -> callRingtonePicker.launchSoundPicker { viewModel.onEvent(NotificationsSettingsEvent.SoundPickerUnavailable) }
       NotificationsSettingsAction.LaunchNotificationPrioritySettings -> prioritySettings.launch(Unit)
       NotificationsSettingsAction.ShowTroubleshootNotificationsDialog -> activity.asFragmentActivity(action) { PromptBatterySaverDialogFragment.show(it.supportFragmentManager) }
+      NotificationsSettingsAction.ShowDataSaverDialog -> activity.asFragmentActivity(action) { DataSaverNotificationBottomSheet.show(it.supportFragmentManager) }
     }
   }
 

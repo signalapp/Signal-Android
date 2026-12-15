@@ -89,11 +89,15 @@ object NotificationsSettingsRepository {
     )
   }
 
-  /** Whether notifications look delayed enough to offer troubleshooting. Slow to work out, and not thread-safe. */
-  suspend fun isTroubleshootingRecommended(): Boolean {
+  /** The most serious reason notifications look delayed, or null if troubleshooting is not recommended. Slow to work out, and not thread-safe. */
+  suspend fun getTroubleshootReason(): TroubleshootReason? {
     return withContext(SignalDispatchers.Default) {
-      (SlowNotificationHeuristics.isBatteryOptimizationsOn() && SlowNotificationHeuristics.isHavingDelayedNotifications()) ||
-        SlowNotificationHeuristics.getDeviceSpecificShowCondition() == DeviceSpecificNotificationConfig.ShowCondition.ALWAYS
+      when {
+        SlowNotificationHeuristics.isDataSaverDelayingNotifications() -> TroubleshootReason.DATA_SAVER
+        SlowNotificationHeuristics.isBatteryOptimizationsOn() && SlowNotificationHeuristics.isHavingDelayedNotifications() -> TroubleshootReason.BATTERY_OPTIMIZATION
+        SlowNotificationHeuristics.getDeviceSpecificShowCondition() == DeviceSpecificNotificationConfig.ShowCondition.ALWAYS -> TroubleshootReason.DEVICE_SPECIFIC
+        else -> null
+      }
     }
   }
 
@@ -223,5 +227,11 @@ object NotificationsSettingsRepository {
         )
 
     return !areNotificationsDisabledBySystem
+  }
+
+  enum class TroubleshootReason {
+    DATA_SAVER,
+    BATTERY_OPTIMIZATION,
+    DEVICE_SPECIFIC
   }
 }

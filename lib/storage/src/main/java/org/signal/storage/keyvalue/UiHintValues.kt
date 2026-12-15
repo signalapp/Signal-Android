@@ -21,6 +21,8 @@ class UiHintValues(store: KeyValueStore, context: Context) : SignalStoreValues(s
     private const val LAST_NOTIFICATION_LOGS_PROMPT_TIME = "uihints.last_notification_logs_prompt"
     private const val DISMISSED_BATTERY_SAVER_PROMPT = "uihints.declined_battery_saver_prompt"
     private const val LAST_BATTERY_SAVER_PROMPT = "uihints.last_battery_saver_prompt"
+    private const val DISMISSED_DATA_SAVER_PROMPT = "uihints.dismissed_data_saver_prompt"
+    private const val LAST_DATA_SAVER_PROMPT = "uihints.last_data_saver_prompt"
     private const val LAST_CRASH_PROMPT = "uihints.last_crash_prompt"
     private const val HAS_COMPLETED_USERNAME_ONBOARDING = "uihints.has_completed_username_onboarding"
     private const val HAS_SEEN_DOUBLE_TAP_EDIT_EDUCATION_SHEET = "uihints.has_seen_double_tap_edit_education_sheet"
@@ -163,6 +165,10 @@ class UiHintValues(store: KeyValueStore, context: Context) : SignalStoreValues(s
   }
 
   var lastBatterySaverPrompt: Long by longValue(LAST_BATTERY_SAVER_PROMPT, 0)
+
+  var hasDismissedDataSaverPrompt: Boolean by booleanValue(DISMISSED_DATA_SAVER_PROMPT, false)
+
+  var lastDataSaverPrompt: Long by longValue(LAST_DATA_SAVER_PROMPT, 0)
 
   var lastCrashPrompt: Long by longValue(LAST_CRASH_PROMPT, 0)
 

@@ -30,4 +30,7 @@ sealed interface NotificationsSettingsAction {
 
   /** Walk the user through what's delaying their notifications. */
   data object ShowTroubleshootNotificationsDialog : NotificationsSettingsAction
+
+  /** Explain that Data Saver is delaying notifications and offer the system's unrestricted data setting. */
+  data object ShowDataSaverDialog : NotificationsSettingsAction
 }
