@@ -18,6 +18,7 @@ import android.text.style.ReplacementSpan
 import android.text.style.StyleSpan
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.text.PrecomputedTextCompat
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
@@ -115,6 +116,90 @@ class EmojiTextViewTest {
     view.measureAndLayout(atMost(300))
 
     view.assertEllipsizedWithinLimit(maxLines = 2, suffix = "$ELLIPSIS Read more")
+  }
+
+  @Test
+  @Config(sdk = [30])
+  fun whenWrappingWithEllipsizeEnd_noLineInheritsAStaleEllipsis() {
+    leaveEllipsisInSharedPlatformLayout()
+    val view = emojiTextView(maxLines = 15, text = LONG_TEXT)
+    view.ellipsize = TextUtils.TruncateAt.END
+
+    view.measureAndLayout(atMost(300))
+
+    assertThat(view.layout.lineCount).isGreaterThan(2)
+    for (line in 0 until view.layout.lineCount) {
+      assertThat(view.layout.getEllipsisCount(line)).isEqualTo(0)
+    }
+  }
+
+  @Test
+  @Config(sdk = [30])
+  fun whenHeightLimitedWithEllipsizeEnd_noLineInheritsAStaleEllipsis() {
+    leaveEllipsisInSharedPlatformLayout()
+    val view = emojiTextView(maxLines = null, text = LONG_TEXT)
+    view.maxHeight = 10_000
+    view.ellipsize = TextUtils.TruncateAt.END
+
+    view.measureAndLayout(atMost(300))
+
+    assertThat(view.layout.lineCount).isGreaterThan(2)
+    for (line in 0 until view.layout.lineCount) {
+      assertThat(view.layout.getEllipsisCount(line)).isEqualTo(0)
+    }
+  }
+
+  @Test
+  fun whenEllipsizeEndIsSetAgainOnWrappingText_keepsTheLayout() {
+    val view = emojiTextView(maxLines = 3, text = LONG_TEXT)
+    view.ellipsize = TextUtils.TruncateAt.END
+    view.measureAndLayout(atMost(300))
+    val layout = view.layout
+
+    view.ellipsize = TextUtils.TruncateAt.END
+
+    assertThat(view.layout).isSameInstanceAs(layout)
+    assertThat(view.isLayoutRequested).isFalse()
+  }
+
+  @Test
+  fun whenEllipsizeEndAndSingleLineFromXml_platformEllipsizes() {
+    val attrs = Robolectric.buildAttributeSet()
+      .addAttribute(android.R.attr.singleLine, "true")
+      .addAttribute(android.R.attr.ellipsize, "end")
+      .build()
+    val view = EmojiTextView(context, attrs).apply {
+      layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+      textSize = 16f
+      text = LONG_TEXT
+    }
+
+    view.measureAndLayout(atMost(300))
+
+    assertThat(view.layout.getEllipsisCount(0)).isGreaterThan(0)
+  }
+
+  @Test
+  fun whenWrappingTextBecomesSingleLine_platformEllipsizesAgain() {
+    val view = emojiTextView(maxLines = 3, text = LONG_TEXT)
+    view.ellipsize = TextUtils.TruncateAt.END
+    view.measureAndLayout(atMost(300))
+
+    view.setSingleLine(true)
+    view.measureAndLayout(atMost(300))
+
+    assertThat(view.layout.getEllipsisCount(0)).isGreaterThan(0)
+  }
+
+  @Test
+  fun whenEllipsizeEndAndSingleLine_platformStillEllipsizes() {
+    val view = emojiTextView(maxLines = null, text = LONG_TEXT)
+    view.ellipsize = TextUtils.TruncateAt.END
+    view.setSingleLine(true)
+
+    view.measureAndLayout(atMost(300))
+
+    assertThat(view.layout.getEllipsisCount(0)).isGreaterThan(0)
   }
 
   @Test
@@ -351,6 +436,18 @@ class EmojiTextViewTest {
   }
 
   private fun atMost(width: Int): Int = MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST)
+
+  /** Ellipsizes line 1 of spannable text in a plain TextView, leaving ellipsis data in the platform's shared layout. */
+  private fun leaveEllipsisInSharedPlatformLayout() {
+    val textView = TextView(context).apply {
+      textSize = 16f
+      ellipsize = TextUtils.TruncateAt.END
+      setHorizontallyScrolling(true)
+      setText(SpannableString("Line 0\n$LONG_TEXT"), TextView.BufferType.SPANNABLE)
+    }
+    textView.measure(MeasureSpec.makeMeasureSpec(300, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+    assertThat(textView.layout.getEllipsisCount(1)).isGreaterThan(0)
+  }
 
   private fun EmojiTextView.measureAndLayout(widthSpec: Int) {
     measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
