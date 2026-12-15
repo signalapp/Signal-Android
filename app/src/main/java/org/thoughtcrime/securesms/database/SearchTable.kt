@@ -64,7 +64,7 @@ class SearchTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       """,
       AFTER_MESSAGE_DELETE_TRIGGER,
       """
-        CREATE TRIGGER $TRIGGER_AFTER_UPDATE AFTER UPDATE ON ${MessageTable.TABLE_NAME} BEGIN
+        CREATE TRIGGER $TRIGGER_AFTER_UPDATE AFTER UPDATE OF ${MessageTable.ID}, ${MessageTable.BODY} ON ${MessageTable.TABLE_NAME} WHEN old.${MessageTable.ID} IS NOT new.${MessageTable.ID} OR old.${MessageTable.BODY} IS NOT new.${MessageTable.BODY} BEGIN
           INSERT INTO $FTS_TABLE_NAME($FTS_TABLE_NAME, $ID, $BODY, $THREAD_ID) VALUES('delete', old.${MessageTable.ID}, old.${MessageTable.BODY}, old.${MessageTable.THREAD_ID});
           INSERT INTO $FTS_TABLE_NAME($ID, $BODY, $THREAD_ID) VALUES (new.${MessageTable.ID}, new.${MessageTable.BODY}, new.${MessageTable.THREAD_ID});
         END;
