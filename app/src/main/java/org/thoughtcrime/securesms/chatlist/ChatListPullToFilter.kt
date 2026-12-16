@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.thoughtcrime.securesms.conversationlist.chatfilter.ConversationListFilterPullView
@@ -120,6 +121,12 @@ internal fun PullToFilter(
   val currentEnabled by rememberUpdatedState(enabled)
 
   var pullView by remember { mutableStateOf<ConversationListFilterPullView?>(null) }
+
+  // The latch's view is left out until the list is first pulled or the filter first turned on.
+  var isViewNeeded by remember { mutableStateOf(isFiltered) }
+  if (isFiltered) {
+    isViewNeeded = true
+  }
   var pullState by remember { mutableStateOf(FilterPullState.CLOSED) }
   var isFirstSync by remember { mutableStateOf(true) }
   var settling by remember { mutableStateOf<Job?>(null) }
@@ -149,7 +156,12 @@ internal fun PullToFilter(
           return Offset.Zero
         }
 
-        return Offset(0f, reveal.expandBy(available.y))
+        val expanded = reveal.expandBy(available.y)
+        if (expanded > 0f) {
+          isViewNeeded = true
+        }
+
+        return Offset(0f, expanded)
       }
 
       override suspend fun onPreFling(available: Velocity): Velocity {
@@ -171,10 +183,14 @@ internal fun PullToFilter(
   }
 
   LaunchedEffect(isFiltered, pullState, pullView) {
-    val view = pullView ?: return@LaunchedEffect
+    val view = pullView
+    if (view == null) {
+      isFirstSync = isFirstSync && isFiltered
+      return@LaunchedEffect
+    }
 
     if (isFiltered && pullState == FilterPullState.CLOSED) {
-      if (isFirstSync) view.openAfterNextLayout() else view.toggle()
+      if (isFirstSync) view.openAfterNextLayout() else view.doOnLayout { view.toggle() }
     } else if (!isFiltered && pullState == FilterPullState.OPEN) {
       view.toggle()
     }
@@ -199,26 +215,28 @@ internal fun PullToFilter(
         .background(MaterialTheme.colorScheme.background)
         .testTag(ChatListTestTags.PULL_TO_FILTER)
     ) {
-      AndroidView(
-        factory = { context -> ConversationListFilterPullView(context).also { pullView = it } },
-        update = { view ->
-          view.onFilterStateChanged = ConversationListFilterPullView.OnFilterStateChanged { state, source ->
-            when (state) {
-              FilterPullState.OPENING -> reveal.restPx = openPx
-              FilterPullState.CLOSE_APEX -> reveal.restPx = 0f
-              else -> Unit
-            }
+      if (isViewNeeded) {
+        AndroidView(
+          factory = { context -> ConversationListFilterPullView(context).also { pullView = it } },
+          update = { view ->
+            view.onFilterStateChanged = ConversationListFilterPullView.OnFilterStateChanged { state, source ->
+              when (state) {
+                FilterPullState.OPENING -> reveal.restPx = openPx
+                FilterPullState.CLOSE_APEX -> reveal.restPx = 0f
+                else -> Unit
+              }
 
-            if (state != pullState) {
-              pullState = state
-              currentOnEvent(ChatListEvent.FilterPullStateChanged(state, source))
+              if (state != pullState) {
+                pullState = state
+                currentOnEvent(ChatListEvent.FilterPullStateChanged(state, source))
+              }
+            }
+            view.onCloseClicked = ConversationListFilterPullView.OnCloseClicked {
+              currentOnEvent(ChatListEvent.ClearFilterClicked)
             }
           }
-          view.onCloseClicked = ConversationListFilterPullView.OnCloseClicked {
-            currentOnEvent(ChatListEvent.ClearFilterClicked)
-          }
-        }
-      )
+        )
+      }
     }
 
     Box(modifier = Modifier.weight(1f)) {
