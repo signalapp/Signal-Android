@@ -148,6 +148,8 @@ class LocalBackupRestoreViewModel(
     // reglock PIN) would see it still set and route back here to restore again.
     parentEventEmitter(RegistrationFlowEvent.PendingRestoreOptionSelected(null))
 
+    parentEventEmitter(RegistrationFlowEvent.BackupRestored)
+
     // V1 backups restore before registration, then the phone number screen registers with the restored data.
     // V2 backups only restore against a registered account, so completion always continues the post-registration flow.
     if (isPreRegistration && backupType == LocalBackupInfo.BackupType.V1) {

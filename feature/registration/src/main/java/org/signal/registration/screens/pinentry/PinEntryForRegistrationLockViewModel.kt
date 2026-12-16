@@ -186,7 +186,7 @@ class PinEntryForRegistrationLockViewModel(
             repository.restoreAccountRecord()
             parentEventEmitter.navigateTo(pendingRestore)
           }
-          response.reregistration && parentState.value.pendingRestoreOption == null && parentState.value.preExistingRegistrationData == null -> {
+          response.reregistration && parentState.value.pendingRestoreOption == null && !parentState.value.hasRestoredBackup && parentState.value.preExistingRegistrationData == null -> {
             parentEventEmitter.navigateTo(RegistrationRoute.ArchiveRestoreSelection.forPostRegisterWithPinKnown())
           }
           else -> {

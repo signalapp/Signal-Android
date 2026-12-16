@@ -123,6 +123,7 @@ class RegistrationViewModel(
       }
       is RegistrationFlowEvent.RecoveryPasswordInvalid -> state.copy(doNotAttemptRecoveryPassword = true)
       is RegistrationFlowEvent.PendingRestoreOptionSelected -> state.copy(pendingRestoreOption = event.option)
+      is RegistrationFlowEvent.BackupRestored -> state.copy(hasRestoredBackup = true)
       is RegistrationFlowEvent.RestoreMethodTokenReceived -> state.copy(restoreMethodToken = event.token)
       is RegistrationFlowEvent.UserSuppliedAepSubmitted -> state.copy(unverifiedRestoredAep = event.aep)
       is RegistrationFlowEvent.UserSuppliedAepVerified -> {
@@ -251,6 +252,7 @@ class RegistrationViewModel(
       is RegistrationFlowEvent.VerificationCodeRequested,
       is RegistrationFlowEvent.RecoveryPasswordInvalid,
       is RegistrationFlowEvent.PendingRestoreOptionSelected,
+      is RegistrationFlowEvent.BackupRestored,
       is RegistrationFlowEvent.RestoreMethodTokenReceived,
       is RegistrationFlowEvent.UserSuppliedAepSubmitted,
       is RegistrationFlowEvent.UserSuppliedAepVerified -> repository.saveFlowState(_state.value)

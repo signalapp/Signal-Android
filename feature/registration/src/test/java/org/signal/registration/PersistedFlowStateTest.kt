@@ -204,6 +204,7 @@ class PersistedFlowStateTest {
       isPhoneNumberlessAccount = true,
       temporaryMasterKey = MasterKey(ByteArray(32)),
       doNotAttemptRecoveryPassword = true,
+      hasRestoredBackup = true,
       lastSmsVerificationCodeRequest = VerificationCodeRequest("+15551234567", 12_345L),
       lastCallVerificationCodeRequest = VerificationCodeRequest("+15551234567", 23_456L)
     )
@@ -216,6 +217,7 @@ class PersistedFlowStateTest {
     assertThat(persisted.submittedVerificationCode).isEqualTo("123456")
     assertThat(persisted.aci).isEqualTo("3f8b6a90-8f9c-4a3e-9c7d-1f2e3a4b5c6d")
     assertThat(persisted.doNotAttemptRecoveryPassword).isEqualTo(true)
+    assertThat(persisted.hasRestoredBackup).isEqualTo(true)
     assertThat(persisted.storageCapable).isEqualTo(true)
     assertThat(persisted.phoneNumberlessAccount).isEqualTo(true)
     assertThat(persisted.smsVerificationCodeRequest).isEqualTo(VerificationCodeRequest("+15551234567", 12_345L))
@@ -241,6 +243,7 @@ class PersistedFlowStateTest {
       submittedVerificationCode = "123456",
       aci = "3f8b6a90-8f9c-4a3e-9c7d-1f2e3a4b5c6d",
       doNotAttemptRecoveryPassword = true,
+      hasRestoredBackup = true,
       storageCapable = true,
       phoneNumberlessAccount = true,
       smsVerificationCodeRequest = VerificationCodeRequest("+15551234567", 12_345L),
@@ -265,6 +268,7 @@ class PersistedFlowStateTest {
     assertThat(flowState.temporaryMasterKey).isEqualTo(masterKey)
     assertThat(flowState.preExistingRegistrationData).isNull()
     assertThat(flowState.doNotAttemptRecoveryPassword).isEqualTo(true)
+    assertThat(flowState.hasRestoredBackup).isEqualTo(true)
     assertThat(flowState.storageCapable).isEqualTo(true)
     assertThat(flowState.isPhoneNumberlessAccount).isEqualTo(true)
     assertThat(flowState.lastSmsVerificationCodeRequest).isEqualTo(VerificationCodeRequest("+15551234567", 12_345L))

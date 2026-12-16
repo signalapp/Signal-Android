@@ -518,6 +518,32 @@ class VerificationCodeViewModelTest {
   }
 
   @Test
+  fun `CodeEntered reregistration after a backup was already restored skips ArchiveRestoreSelection`() = runTest {
+    parentState.value = parentState.value.copy(hasRestoredBackup = true)
+
+    val sessionMetadata = createSessionMetadata(verified = true)
+    val initialState = VerificationCodeState(
+      sessionMetadata = sessionMetadata,
+      e164 = "+15551234567"
+    )
+
+    val registerResponse = createRegisterAccountResponse(storageCapable = true, reregistration = true)
+    val keyMaterial = mockk<KeyMaterial>(relaxed = true)
+
+    coEvery { mockRepository.submitVerificationCode(any(), any()) } returns
+      RequestResult.Success(sessionMetadata)
+    coEvery { mockRepository.registerAccountWithSession(any(), any(), any(), any(), any()) } returns
+      RequestResult.Success(RegisteredAccountData(registerResponse, keyMaterial, testAci))
+
+    viewModel.applyEvent(initialState, VerificationCodeScreenEvents.CodeEntered("123456"), stateEmitter)
+
+    assertThat(emittedEvents[2])
+      .isInstanceOf<RegistrationFlowEvent.NavigateToScreen>()
+      .prop(RegistrationFlowEvent.NavigateToScreen::route)
+      .isInstanceOf<RegistrationRoute.PinEntryForSvrRestore>()
+  }
+
+  @Test
   fun `CodeEntered re-registering the same number passes the pre-existing key material to the repository`() = runTest {
     val preExisting = createPreExistingRegistrationData(e164 = "+15551234567")
     parentState.value = parentState.value.copy(preExistingRegistrationData = preExisting)
