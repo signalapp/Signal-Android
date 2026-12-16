@@ -115,11 +115,11 @@ class StickerPackPreviewViewModelV2(
       }
 
       is StickerPackPreviewEvent.FavoriteClicked -> {
-        if (event.isFavorite) {
+        if (event.isFavorite && !isPackInstalled()) {
           showPrompt(UserPrompt.ConfirmRemoveFavorite(event.sticker))
         } else {
           showPrompt(null)
-          setFavorite(event.sticker, isFavorite = true)
+          setFavorite(event.sticker, isFavorite = !event.isFavorite)
         }
       }
 

@@ -51,10 +51,12 @@ class StickerPreviewViewModel(
       }
 
       StickerPreviewEvent.FavoriteClicked -> {
-        when (internalState.value.isFavorite) {
-          true -> internalState.update { it.copy(showRemoveFavoriteDialog = true) }
-          false -> setFavorite(true)
-          null -> Unit
+        val state = internalState.value
+        when {
+          state.isFavorite == null -> Unit
+          !state.isFavorite -> setFavorite(true)
+          state.isPackInstalled -> setFavorite(false)
+          else -> internalState.update { it.copy(showRemoveFavoriteDialog = true) }
         }
       }
 
@@ -101,7 +103,7 @@ class StickerPreviewViewModel(
         val pack = result.orNull()
         if (pack != null) {
           internalState.update {
-            it.copy(stickerManifest = pack.manifest)
+            it.copy(stickerManifest = pack.manifest, isPackInstalled = pack.isInstalled)
           }
         } else {
           Log.w(TAG, "Unable to load manifest")
@@ -114,6 +116,7 @@ class StickerPreviewViewModel(
 data class StickerPreviewState(
   val stickerManifest: StickerManifest? = null,
   val isFavorite: Boolean? = null,
+  val isPackInstalled: Boolean = false,
   val showRemoveFavoriteDialog: Boolean = false
 )
 

@@ -162,7 +162,11 @@ class StickerPageViewModel(
       }
 
       is StickerPageScreenEvents.RemoveStickerFromFavoritesClicked -> {
-        stateEmitter(state.copy(confirmRemoveFavorite = event.sticker))
+        if (event.sticker.isPackInstalled) {
+          emitAction(MediaKeyboardAction.RemoveStickerFromFavoritesConfirmed(event.sticker))
+        } else {
+          stateEmitter(state.copy(confirmRemoveFavorite = event.sticker))
+        }
       }
 
       is StickerPageScreenEvents.RemoveStickerFromFavoritesConfirmed -> {

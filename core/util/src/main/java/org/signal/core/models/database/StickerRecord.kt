@@ -15,7 +15,8 @@ data class StickerRecord(
   @JvmField val contentType: String,
   @JvmField val size: Long,
   @JvmField val isCover: Boolean,
-  @JvmField val favoritedAt: Long = 0
+  @JvmField val favoritedAt: Long = 0,
+  @JvmField val isPackInstalled: Boolean = false
 ) {
   @JvmField
   val uri: Uri = PartAuthorityUris.getStickerUri(rowId)

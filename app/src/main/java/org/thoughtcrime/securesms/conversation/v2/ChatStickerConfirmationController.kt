@@ -72,7 +72,7 @@ class ChatStickerConfirmationController(
 
   fun toggleFavorite() {
     val sticker = confirmation?.sticker ?: return
-    if (sticker.isFavorite) {
+    if (sticker.isFavorite && !sticker.isPackInstalled) {
       confirmingRemoveFavorite = true
     } else {
       onToggleFavorite(sticker)

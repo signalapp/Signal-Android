@@ -282,13 +282,24 @@ class StickerPageViewModelTest {
   }
 
   @Test
-  fun `remove from favorites clicked - prompts instead of removing`() {
+  fun `remove from favorites clicked - prompts instead of removing when the pack is not installed`() {
     val viewModel = createViewModel()
     viewModel.onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesClicked(sticker))
     testDispatcher.scheduler.advanceUntilIdle()
 
     assertThat(viewModel.state.value.confirmRemoveFavorite).isEqualTo(sticker)
     assertThat(actions).isEmpty()
+  }
+
+  @Test
+  fun `remove from favorites clicked - removes without prompting when the pack is installed`() {
+    val installedSticker = sticker.copy(isFavorite = true, isPackInstalled = true)
+    val viewModel = createViewModel()
+    viewModel.onEvent(StickerPageScreenEvents.RemoveStickerFromFavoritesClicked(installedSticker))
+    testDispatcher.scheduler.advanceUntilIdle()
+
+    assertThat(viewModel.state.value.confirmRemoveFavorite).isNull()
+    assertThat(actions).isEqualTo(listOf(MediaKeyboardAction.RemoveStickerFromFavoritesConfirmed(installedSticker)))
   }
 
   @Test

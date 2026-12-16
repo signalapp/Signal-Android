@@ -65,6 +65,7 @@ interface StickerKeyboardRepository {
  *   wherever it is opened. Carried on the sticker rather than the pack because recents mixes packs. Null for a sticker
  *   that belongs to no real pack, such as a featured one, which can then only be sent.
  * @param image A Glide-loadable model for the sticker image (e.g. a Uri or resource id), or a [ThemedStickerImage].
+ * @param isPackInstalled Whether the user has the sticker's pack installed.
  */
 data class KeyboardSticker(
   val packId: String,
@@ -72,7 +73,8 @@ data class KeyboardSticker(
   val stickerId: Long,
   val emoji: String?,
   val image: Any,
-  val isFavorite: Boolean = false
+  val isFavorite: Boolean = false,
+  val isPackInstalled: Boolean = false
 )
 
 /**

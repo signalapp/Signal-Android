@@ -1730,7 +1730,8 @@ class StickerTables(
         contentType = cursor.requireString(Sticker.CONTENT_TYPE) ?: MediaUtil.IMAGE_WEBP,
         size = cursor.requireLong(Sticker.FILE_LENGTH),
         isCover = cursor.requireBoolean(Sticker.COVER),
-        favoritedAt = cursor.requireLong(Sticker.FAVORITED_AT)
+        favoritedAt = cursor.requireLong(Sticker.FAVORITED_AT),
+        isPackInstalled = cursor.requireBoolean(Pack.INSTALLED)
       )
     }
 
