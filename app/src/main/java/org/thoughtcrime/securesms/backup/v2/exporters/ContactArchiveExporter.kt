@@ -69,6 +69,7 @@ class ContactArchiveExporter(private val cursor: Cursor, private val selfId: Lon
       return null
     }
 
+    val blocked = cursor.requireBoolean(RecipientTable.BLOCKED)
     val hiddenState = Recipient.HiddenState.deserialize(cursor.requireInt(RecipientTable.HIDDEN))
 
     val contactBuilder = Contact.Builder()
@@ -76,8 +77,8 @@ class ContactArchiveExporter(private val cursor: Cursor, private val selfId: Lon
       .pni(pni?.rawUuid?.toByteArray()?.toByteString())
       .username(cursor.requireString(RecipientTable.USERNAME)?.takeIf { it.isValidUsername() })
       .e164(cursor.requireString(RecipientTable.E164)?.e164ToLong())
-      .blocked(cursor.requireBoolean(RecipientTable.BLOCKED))
-      .blockedAtTimestamp(cursor.requireLong(RecipientTable.BLOCKED_AT))
+      .blocked(blocked)
+      .blockedAtTimestamp(if (blocked) cursor.requireLong(RecipientTable.BLOCKED_AT) else 0)
       .visibility(hiddenState.toRemote())
       .hiddenAtTimestamp(if (hiddenState == Recipient.HiddenState.NOT_HIDDEN) 0 else cursor.requireLong(RecipientTable.HIDDEN_AT))
       .profileKey(cursor.requireString(RecipientTable.PROFILE_KEY)?.let { ProfileKeyUtil.profileKeyOrNull(it)?.serialize()?.toByteString() })

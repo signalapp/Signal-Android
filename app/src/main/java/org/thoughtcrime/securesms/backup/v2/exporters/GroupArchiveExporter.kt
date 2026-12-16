@@ -52,14 +52,15 @@ class GroupArchiveExporter(private val selfAci: ServiceId.ACI, private val curso
 
     val isMember: Boolean = cursor.requireBoolean(GroupTable.IS_MEMBER)
     val decryptedGroup: DecryptedGroup? = cursor.requireBlob(GroupTable.V2_DECRYPTED_GROUP)?.let { DecryptedGroup.ADAPTER.decode(it) }
+    val blocked = cursor.requireBoolean(RecipientTable.BLOCKED)
 
     return ArchiveRecipient(
       id = cursor.requireLong(RecipientTable.ID),
       group = ArchiveGroup(
         masterKey = cursor.requireNonNullBlob(GroupTable.V2_MASTER_KEY).toByteString(),
         whitelisted = cursor.requireBoolean(RecipientTable.PROFILE_SHARING),
-        blocked = cursor.requireBoolean(RecipientTable.BLOCKED),
-        blockedAtTimestamp = cursor.requireLong(RecipientTable.BLOCKED_AT),
+        blocked = blocked,
+        blockedAtTimestamp = if (blocked) cursor.requireLong(RecipientTable.BLOCKED_AT) else 0,
         hideStory = extras?.hideStory() ?: false,
         storySendMode = showAsStoryState.toRemote(),
         snapshot = decryptedGroup?.toRemote(isMember, selfAci) ?: Group.GroupSnapshot(),

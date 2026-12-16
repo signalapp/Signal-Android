@@ -56,7 +56,7 @@ object ContactArchiveImporter {
     val profileKey = contact.profileKey?.toByteArray()
     val values = contentValuesOf(
       RecipientTable.BLOCKED to contact.blocked,
-      RecipientTable.BLOCKED_AT to contact.blockedAtTimestamp,
+      RecipientTable.BLOCKED_AT to if (contact.blocked) contact.blockedAtTimestamp else 0,
       RecipientTable.HIDDEN to contact.visibility.toLocal().serialize(),
       RecipientTable.HIDDEN_AT to if (contact.visibility == Contact.Visibility.VISIBLE) 0 else contact.hiddenAtTimestamp,
       RecipientTable.TYPE to RecipientTable.RecipientType.INDIVIDUAL.id,
