@@ -757,7 +757,7 @@
     <!-- Warning row in app settings shown when the user\'s backups subscription was already redeemed -->
     <string name="AppSettingsScreen__couldnt_redeem_your_backups_subscription">اشتراک نسخه‌های پشتیبان شما آزادسازی نشد</string>
     <!-- App settings row that opens donations -->
-    <string name="AppSettingsScreen__donate_to_signal">اهدای کمک مالی به سیگنال</string>
+    <string name="AppSettingsScreen__donate_to_signal">کمک مالی به سیگنال</string>
     <!-- App settings row that opens internal-only preferences -->
     <string name="AppSettingsScreen__internal_preferences">ترجیحات داخلی</string>
     <!-- App settings row that opens linked devices -->

@@ -3730,7 +3730,7 @@
     <string name="preferences__notifications">اعلان‌ها</string>
     <string name="preferences__led_color_unknown">ناشناخته</string>
     <string name="preferences__silent">بی‌صدا</string>
-    <string name="preferences__donate_to_signal">اهدای کمک مالی به سیگنال</string>
+    <string name="preferences__donate_to_signal">کمک مالی به سیگنال</string>
     <!-- Preference label for stories -->
     <string name="preferences__stories">استوری‌ها</string>
     <string name="preferences__payments">پرداخت‌ها</string>
@@ -5411,7 +5411,7 @@
     <string name="ThanksForYourSupportBottomSheetFragment__when_you_have_more">وقتی بیش از یک نشان دارید، می‌توانید یکی را برای نمایش روی نمایه‌تان انتخاب کنید تا دیگران ببینند.</string>
 
     <!-- Button label for creating a donation -->
-    <string name="ManageDonationsFragment__donate_to_signal">اهدای کمک مالی به سیگنال</string>
+    <string name="ManageDonationsFragment__donate_to_signal">کمک مالی به سیگنال</string>
     <!-- Heading for more area of manage subscriptions page -->
     <string name="ManageDonationsFragment__more">بیشتر</string>
     <!-- Heading for receipts area of manage subscriptions page -->
