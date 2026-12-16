@@ -46,7 +46,7 @@
     <!-- Title of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
     <string name="StickerFavorites__remove_from_favorites_question">મનપસંદમાંથી દૂર કરવું છે?</string>
     <!-- Body of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
-    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">જ્યાં સુધી તમારી પાસે પેક ઇન્સ્ટોલ કરેલું ન હોય અથવા તમારી પાસે લિંક કે સ્ટીકર મેસેજ ન હોય, ત્યાં સુધી તમે તેને ફરીથી મોકલી શકતા નથી કે મનપસંદમાં ઉમેરી શકતા નથી.</string>
+    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">You can\'t send it or add it to Favorites again unless you have a link or sticker message.</string>
     <!-- Button in the confirmation dialog that removes a sticker from the user\'s favorite stickers. Verb, imperative. -->
     <string name="StickerFavorites__remove">દૂર કરો</string>
     <!-- Text shown when no preference label has been selected -->

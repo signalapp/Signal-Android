@@ -46,7 +46,7 @@
     <!-- Title of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
     <string name="StickerFavorites__remove_from_favorites_question">Bain de na Ceanáin?</string>
     <!-- Body of the confirmation dialog shown before removing a sticker from the user\'s favorite stickers. -->
-    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">Ní bheidh tú in ann é a sheoladh ná a chur le Ceanáin arís ach amháin má tá an beart suiteáilte agat, nó má tá nasc nó teachtaireacht ghreamáin agat.</string>
+    <string name="StickerFavorites__you_cant_send_it_or_add_it_to_favorites_again">You can\'t send it or add it to Favorites again unless you have a link or sticker message.</string>
     <!-- Button in the confirmation dialog that removes a sticker from the user\'s favorite stickers. Verb, imperative. -->
     <string name="StickerFavorites__remove">Bain</string>
     <!-- Text shown when no preference label has been selected -->
