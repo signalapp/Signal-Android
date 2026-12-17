@@ -6,16 +6,20 @@ import androidx.annotation.AnyThread
 import androidx.annotation.WorkerThread
 import org.signal.core.util.ServiceUtil
 import org.signal.core.util.Stopwatch
+import org.signal.core.util.ThreadUtil
 import org.signal.core.util.logging.Log
+import org.signal.storage.keyvalue.isDecisionPending
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobmanager.JobTracker
 import org.thoughtcrime.securesms.jobmanager.JobTracker.JobListener
 import org.thoughtcrime.securesms.jobs.MarkerJob
 import org.thoughtcrime.securesms.jobs.PushProcessMessageJob
+import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.util.NetworkUtil
 import org.thoughtcrime.securesms.util.PowerManagerCompat
 import org.thoughtcrime.securesms.util.WakeLockUtil
+import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
@@ -34,9 +38,11 @@ object WebSocketDrainer {
 
   private val NO_NETWORK_WEBSOCKET_TIMEOUT = 5.seconds.inWholeMilliseconds
 
+  private val MAX_INLINE_COOLDOWN_WAIT = 15.seconds
+
   @JvmStatic
   @WorkerThread
-  fun blockUntilDrainedAndProcessed(): Boolean {
+  fun blockUntilDrainedAndProcessed(): DrainResult {
     return blockUntilDrainedAndProcessed(1.minutes.inWholeMilliseconds)
   }
 
@@ -46,8 +52,21 @@ object WebSocketDrainer {
    * Also, if it is discovered that it's unlikely that we'll be able to fetch messages (i.e. no network), then the timeout may be reduced.
    */
   @WorkerThread
-  fun blockUntilDrainedAndProcessed(requestedWebsocketDrainTimeoutMs: Long, keepAliveToken: String = KEEP_ALIVE_TOKEN): Boolean {
+  fun blockUntilDrainedAndProcessed(requestedWebsocketDrainTimeoutMs: Long, keepAliveToken: String = KEEP_ALIVE_TOKEN): DrainResult {
     Log.d(TAG, "blockUntilDrainedAndProcessed() requestedWebsocketDrainTimeout: $requestedWebsocketDrainTimeoutMs ms")
+
+    if (SignalStore.registration.restoreDecisionState.isDecisionPending) {
+      Log.i(TAG, "Restore decision pending. Messages are not processed until it is made, so skipping the drain.")
+      return DrainResult.DRAINED
+    }
+
+    waitOutShortCooldown()
+
+    val cooldown = ConnectionCooldown.deferConnectionStart(AppDependencies.application)
+    if (cooldown.isPositive()) {
+      Log.i(TAG, "Connection cooldown has $cooldown left (${ConnectionCooldown.describe()}). Skipping the drain and fetching when it ends instead.")
+      return DrainResult.DEFERRED
+    }
 
     val context = AppDependencies.application
     val powerManager = ServiceUtil.getPowerManager(context)
@@ -69,7 +88,26 @@ object WebSocketDrainer {
     val wakeLock = WakeLockUtil.acquire(AppDependencies.application, PowerManager.PARTIAL_WAKE_LOCK, requestedWebsocketDrainTimeoutMs + QUEUE_TIMEOUT, WAKELOCK_TAG)
 
     return try {
-      drainAndProcess(context, initialTimeout, requestedWebsocketDrainTimeoutMs, keepAliveToken)
+      if (drainAndProcess(context, initialTimeout, requestedWebsocketDrainTimeoutMs, keepAliveToken)) DrainResult.DRAINED else DrainResult.FAILED
+    } finally {
+      WakeLockUtil.release(wakeLock, WAKELOCK_TAG)
+    }
+  }
+
+  private fun waitOutShortCooldown() {
+    if (AppDependencies.authWebSocket.stateSnapshot == WebSocketConnectionState.CONNECTED) {
+      return
+    }
+
+    val cooldown = ConnectionCooldown.remaining()
+    if (!cooldown.isPositive() || cooldown > MAX_INLINE_COOLDOWN_WAIT) {
+      return
+    }
+
+    Log.i(TAG, "Waiting out the remaining $cooldown of the connection cooldown (${ConnectionCooldown.describe()}) before draining.")
+    val wakeLock = WakeLockUtil.acquire(AppDependencies.application, PowerManager.PARTIAL_WAKE_LOCK, cooldown.inWholeMilliseconds + 1.seconds.inWholeMilliseconds, WAKELOCK_TAG)
+    try {
+      ThreadUtil.interruptableSleep(cooldown.inWholeMilliseconds)
     } finally {
       WakeLockUtil.release(wakeLock, WAKELOCK_TAG)
     }
@@ -192,4 +230,12 @@ object WebSocketDrainer {
       }
     }
   }
+}
+
+enum class DrainResult {
+  DRAINED,
+  FAILED,
+
+  /** Skipped during a connection cooldown. A fetch is already scheduled for when it ends. */
+  DEFERRED
 }

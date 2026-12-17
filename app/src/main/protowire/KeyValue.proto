@@ -112,3 +112,8 @@ message BackupDownloadNotifierState {
 message IssueNotifyTimes {
     map<string, uint64> lastNotifyTimeByName = 1;
 }
+
+message ConnectionCooldownState {
+    uint32 consecutiveFailures = 1;
+    uint64 lastFailureTimestamp = 2;
+}

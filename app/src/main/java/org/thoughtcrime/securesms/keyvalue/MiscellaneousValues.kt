@@ -16,6 +16,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.PendingChangeNum
 import org.thoughtcrime.securesms.jobmanager.impl.ChangeNumberConstraintObserver
 import org.thoughtcrime.securesms.jobmanager.impl.SealedSenderConstraint
 import org.thoughtcrime.securesms.jobs.DeprecatedNotificationJob
+import org.thoughtcrime.securesms.keyvalue.protos.ConnectionCooldownState
 import org.thoughtcrime.securesms.keyvalue.protos.LeastActiveLinkedDevice
 
 class MiscellaneousValues internal constructor(store: KeyValueStore, context: Context) : SignalStoreValues(store) {
@@ -55,6 +56,7 @@ class MiscellaneousValues internal constructor(store: KeyValueStore, context: Co
     private const val LAST_NETWORK_RESET_TIME = "misc.last_network_reset_time"
     private const val LAST_WEBSOCKET_CONNECT_TIME = "misc.last_websocket_connect_time"
     private const val LAST_PROCESS_EXIT_TIMESTAMP_SEEN = "misc.last_process_exit_timestamp_seen"
+    private const val CONNECTION_COOLDOWN = "misc.connection_cooldown"
     private const val LAST_CONNECTIVITY_WARNING_TIME = "misc.last_connectivity_warning_time"
     private const val NEW_LINKED_DEVICE_ID = "misc.new_linked_device_id"
     private const val NEW_LINKED_DEVICE_CREATED_TIME = "misc.new_linked_device_created_time"
@@ -401,6 +403,8 @@ class MiscellaneousValues internal constructor(store: KeyValueStore, context: Co
 
   /** The timestamp of the newest process exit we have already logged, so each exit is only reported once. */
   var lastProcessExitTimestampSeen: Long by longValue(LAST_PROCESS_EXIT_TIMESTAMP_SEEN, 0)
+
+  var connectionCooldown: ConnectionCooldownState? by protoValue(CONNECTION_COOLDOWN, ConnectionCooldownState.ADAPTER)
 
   /**
    * The last time we prompted the user regarding a [org.thoughtcrime.securesms.util.ConnectivityWarning].

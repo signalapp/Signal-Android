@@ -48,6 +48,7 @@ import org.thoughtcrime.securesms.crypto.storage.SignalServiceDataStoreImpl
 import org.thoughtcrime.securesms.groups.GroupsV2Authorization
 import org.thoughtcrime.securesms.groups.GroupsV2AuthorizationMemoryValueCache
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.messages.ConnectionCooldown
 import org.thoughtcrime.securesms.messages.IncomingMessageObserver
 import org.thoughtcrime.securesms.payments.Payments
 import org.thoughtcrime.securesms.push.SignalServiceNetworkAccess
@@ -311,10 +312,15 @@ class NetworkDependenciesModule(
   }
 
   fun openConnections() {
-    try {
-      authWebSocket.connect()
-    } catch (e: WebSocketUnavailableException) {
-      Log.w(TAG, "Not allowed to start auth websocket", e)
+    val cooldown = ConnectionCooldown.deferConnectionStart(application)
+    if (cooldown.isPositive()) {
+      Log.w(TAG, "Not starting auth websocket during connection cooldown ($cooldown left)")
+    } else {
+      try {
+        authWebSocket.connect()
+      } catch (e: WebSocketUnavailableException) {
+        Log.w(TAG, "Not allowed to start auth websocket", e)
+      }
     }
 
     try {

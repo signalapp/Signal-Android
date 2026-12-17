@@ -1687,6 +1687,13 @@ object RemoteConfig {
     hotSwappable = true
   )
 
+  /** Turns off the persisted auth websocket connection cooldown and falls back to the old in-memory reconnect backoff. */
+  val connectionCooldownKilled: Boolean by remoteBoolean(
+    key = "android.connectionCooldown.kill",
+    defaultValue = false,
+    hotSwappable = true
+  )
+
   /** Whether admins can choose to delete messages when removing a member or ending a group. */
   val groupDeleteDataSend: Boolean by remoteBoolean(
     key = "android.groupDeleteData.send",

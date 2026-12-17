@@ -39,6 +39,9 @@ interface WebSocketConnection {
     disconnect()
   }
 
+  /** Waits for a disconnect in progress to finish. Returns false if it is still closing after [timeout]. */
+  fun awaitClosed(timeout: Duration): Boolean = true
+
   @Throws(IOException::class)
   fun sendRequest(request: WebSocketRequestMessage): Single<WebsocketResponse> {
     return sendRequest(request, DEFAULT_SEND_TIMEOUT.inWholeSeconds)

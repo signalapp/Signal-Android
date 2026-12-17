@@ -316,6 +316,11 @@ public final class SignalLocalMetrics {
       LocalMetrics.getInstance().end(timeoutId);
     }
 
+    public static void onDeferred(String metricId) {
+      LocalMetrics.getInstance().cancel(SUCCESS_EVENT + metricId);
+      LocalMetrics.getInstance().cancel(TIMEOUT_EVENT + metricId);
+    }
+
     public static void onDrained(String metricId) {
       LocalMetrics.getInstance().cancel(TIMEOUT_EVENT + metricId);
 

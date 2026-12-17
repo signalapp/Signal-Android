@@ -13,14 +13,15 @@ import io.reactivex.rxjava3.kotlin.subscribeBy
 import io.reactivex.rxjava3.schedulers.Schedulers
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.signal.core.util.SleepTimer
+import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.logging.Log
 import org.signal.core.util.orNull
 import org.signal.libsignal.internal.CompletableFuture
@@ -45,6 +46,9 @@ import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeoutException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 
 private typealias Listener = () -> Unit
 
@@ -65,6 +69,11 @@ sealed class SignalWebSocket(
     const val SERVER_DELIVERED_TIMESTAMP_HEADER = "X-Signal-Timestamp"
 
     const val FOREGROUND_KEEPALIVE = "Foregrounded"
+
+    private val PREVIOUS_CONNECTION_CLOSE_WAIT = 1.seconds
+    private val PREVIOUS_CONNECTION_CLOSE_LOG_THRESHOLD = 10.milliseconds
+    private val MAX_DISCONNECT_DEFERRAL = 2.minutes
+    private val DISCONNECT_DEFERRAL_CHECK_INTERVAL = 1.seconds
   }
 
   @Volatile
@@ -78,10 +87,14 @@ sealed class SignalWebSocket(
   private val keepAliveTokens: MutableSet<String> = CopyOnWriteArraySet()
   private val keepAliveChangeListeners: MutableSet<Listener> = CopyOnWriteArraySet()
 
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val scope = CoroutineScope(SupervisorJob() + SignalDispatchers.IO)
 
   @Volatile
   private var delayedDisconnectJob: Job? = null
+
+  private var closingConnection: WebSocketConnection? = null
+
+  private var connectionId = 0L
 
   val state: Observable<WebSocketConnectionState> = _state
   val stateSnapshot: WebSocketConnectionState
@@ -109,6 +122,7 @@ sealed class SignalWebSocket(
       disposable.dispose()
 
       connection!!.shutdown()
+      closingConnection = connection
       connection = null
 
       if (!_state.value!!.isFailure) {
@@ -130,7 +144,8 @@ sealed class SignalWebSocket(
     return keepAliveTokens.isNotEmpty()
   }
 
-  fun registerKeepAliveToken(token: String) {
+  @JvmOverloads
+  fun registerKeepAliveToken(token: String, connect: Boolean = true) {
     val changed = keepAliveTokens.add(token)
     if (changed) {
       Log.v(TAG, "$connectionName Adding keepAliveToken: $token, current: $keepAliveTokens")
@@ -139,16 +154,23 @@ sealed class SignalWebSocket(
     synchronized(this) {
       delayedDisconnectJob?.cancel()
       delayedDisconnectJob = null
+    }
 
-      if (canConnect.canConnect()) {
+    if (!connect) {
+      Log.v(TAG, "$connectionName Not connecting for keepAliveToken: $token")
+    } else if (canConnect.canConnect()) {
+      val callSite = IllegalStateException("Background connect for keepAliveToken $token failed")
+      scope.launch {
         try {
           connect()
         } catch (e: WebSocketUnavailableException) {
           Log.w(TAG, "$connectionName Keep alive requested, but connection not available", e)
+        } catch (e: RuntimeException) {
+          throw callSite.initCause(e)
         }
-      } else {
-        Log.w(TAG, "$connectionName Keep alive requested, but connection not available")
       }
+    } else {
+      Log.w(TAG, "$connectionName Keep alive requested, but connection not available")
     }
 
     if (changed) {
@@ -201,9 +223,18 @@ sealed class SignalWebSocket(
     return getWebSocket().sendRequestSuspend(request, timeout)
   }
 
+  /** Acks only on the delivering connection, since ack ids are per connection and would confirm a different envelope elsewhere. */
+  @Synchronized
   @Throws(IOException::class)
   fun sendAck(response: EnvelopeResponse) {
-    getWebSocket().sendResponse(response.websocketRequest.getWebSocketResponse())
+    val current = connection
+    val isDeliveringConnection = response.connectionId == connectionId
+
+    if (current != null && isDeliveringConnection && !current.isDead()) {
+      current.sendResponse(response.websocketRequest.getWebSocketResponse())
+    } else {
+      throw IOException("Connection that delivered the envelope is closed")
+    }
   }
 
   /**
@@ -231,6 +262,16 @@ sealed class SignalWebSocket(
     }
   }
 
+  @Synchronized
+  @Throws(WebSocketUnavailableException::class, IOException::class)
+  protected fun getExistingWebSocket(): Pair<WebSocketConnection, Long> {
+    if (!canConnect.canConnect()) {
+      throw WebSocketUnavailableException()
+    }
+
+    return (connection ?: throw IOException("No open connection")) to connectionId
+  }
+
   @Throws(WebSocketUnavailableException::class)
   protected fun getWebSocket(): WebSocketConnection {
     if (!canConnect.canConnect()) {
@@ -253,6 +294,12 @@ sealed class SignalWebSocket(
       connection?.shutdown()
       disposable.dispose()
 
+      val previous = connection ?: closingConnection
+      closingConnection = null
+      if (previous != null) {
+        awaitPreviousConnectionClosed(previous)
+      }
+
       disposable = CompositeDisposable()
       val newConnection = connectionFactory.createConnection()
 
@@ -264,11 +311,25 @@ sealed class SignalWebSocket(
         .addTo(disposable)
 
       this.connection = newConnection
+      connectionId++
+      onNewConnection()
 
       startDelayedDisconnectIfNecessary()
     }
 
     return connection!!
+  }
+
+  private fun awaitPreviousConnectionClosed(previous: WebSocketConnection) {
+    val startTime = System.nanoTime()
+    val closed = previous.awaitClosed(PREVIOUS_CONNECTION_CLOSE_WAIT)
+    val waited = (System.nanoTime() - startTime).nanoseconds
+
+    if (!closed) {
+      Log.w(TAG, "${previous.name} still closing after $PREVIOUS_CONNECTION_CLOSE_WAIT, connecting anyway")
+    } else if (waited >= PREVIOUS_CONNECTION_CLOSE_LOG_THRESHOLD) {
+      Log.i(TAG, "${previous.name} took $waited to finish closing before reconnecting")
+    }
   }
 
   private fun startDelayedDisconnectIfNecessary() {
@@ -277,12 +338,31 @@ sealed class SignalWebSocket(
       delayedDisconnectJob = scope.launch {
         Log.v(TAG, "$connectionName Disconnect scheduled in $disconnectTimeout")
         delay(disconnectTimeout)
-        if (!hasKeepAliveTokens()) {
-          disconnect()
+
+        if (isDeliveryInProgress()) {
+          Log.i(TAG, "$connectionName Deferring scheduled disconnect until delivered messages are drained and acked")
+          val drained = withTimeoutOrNull(MAX_DISCONNECT_DEFERRAL) {
+            while (isDeliveryInProgress()) {
+              delay(DISCONNECT_DEFERRAL_CHECK_INTERVAL)
+            }
+          }
+          if (drained == null) {
+            Log.w(TAG, "$connectionName Messages still in flight after $MAX_DISCONNECT_DEFERRAL, disconnecting anyway")
+          }
+        }
+
+        synchronized(this@SignalWebSocket) {
+          if (!hasKeepAliveTokens()) {
+            disconnect()
+          }
         }
       }
     }
   }
+
+  protected open fun isDeliveryInProgress(): Boolean = false
+
+  protected open fun onNewConnection() = Unit
 
   private fun restartDelayedDisconnectIfNecessary() {
     if (delayedDisconnectJob?.isActive != true) {
@@ -403,6 +483,12 @@ sealed class SignalWebSocket(
    */
   class AuthenticatedWebSocket(connectionFactory: WebSocketFactory, canConnect: CanConnect, sleepTimer: SleepTimer, disconnectTimeoutMs: Long) : SignalWebSocket(connectionFactory, canConnect, sleepTimer, disconnectTimeoutMs.milliseconds) {
 
+    @Volatile
+    private var batchInProgress = false
+
+    @Volatile
+    private var drained = false
+
     suspend fun <Result, Error : BadRequestError> runCatchingWithChatConnection(
       timeout: Duration = WebSocketConnection.DEFAULT_SEND_TIMEOUT,
       callback: (AuthenticatedChatConnection) -> CompletableFuture<RequestResult<Result, Error>>
@@ -432,7 +518,8 @@ sealed class SignalWebSocket(
       val responses: MutableList<EnvelopeResponse> = ArrayList()
       var hitEndOfQueue = false
 
-      val firstEnvelope: EnvelopeResponse? = waitForSingleMessage(timeout)
+      val (connection, connectionId) = getExistingWebSocket()
+      val firstEnvelope: EnvelopeResponse? = waitForSingleMessage(connection, connectionId, timeout)
 
       if (firstEnvelope != null) {
         responses.add(firstEnvelope)
@@ -442,11 +529,11 @@ sealed class SignalWebSocket(
 
       if (!hitEndOfQueue) {
         for (i in 1 until batchSize) {
-          val request = getWebSocket().readRequestIfAvailable().orNull()
+          val request = connection.readRequestIfAvailable().orNull()
 
           if (request != null) {
             if (request.isSignalServiceEnvelope()) {
-              responses.add(request.toEnvelopeResponse())
+              responses.add(request.toEnvelopeResponse(connectionId))
             } else if (request.isSocketEmptyRequest()) {
               hitEndOfQueue = true
               break
@@ -458,26 +545,43 @@ sealed class SignalWebSocket(
       }
 
       if (responses.size > 0) {
-        callback.onMessageBatch(responses)
+        batchInProgress = true
+        try {
+          callback.onMessageBatch(responses)
+        } finally {
+          batchInProgress = false
+        }
+      }
+
+      if (hitEndOfQueue) {
+        drained = true
       }
 
       return !hitEndOfQueue
     }
 
+    override fun isDeliveryInProgress(): Boolean {
+      return batchInProgress || !drained
+    }
+
+    override fun onNewConnection() {
+      drained = false
+    }
+
     @Throws(TimeoutException::class, WebSocketUnavailableException::class, IOException::class)
-    private fun waitForSingleMessage(timeout: Long): EnvelopeResponse? {
+    private fun waitForSingleMessage(connection: WebSocketConnection, connectionId: Long, timeout: Long): EnvelopeResponse? {
       while (true) {
-        val request = getWebSocket().readRequest(timeout)
+        val request = connection.readRequest(timeout)
 
         if (request.isSignalServiceEnvelope()) {
-          return request.toEnvelopeResponse()
+          return request.toEnvelopeResponse(connectionId)
         } else if (request.isSocketEmptyRequest()) {
           return null
         }
       }
     }
 
-    private fun WebSocketRequestMessage.toEnvelopeResponse(): EnvelopeResponse {
+    private fun WebSocketRequestMessage.toEnvelopeResponse(connectionId: Long): EnvelopeResponse {
       val timestamp = this.findHeader()
 
       if (timestamp == null) {
@@ -488,10 +592,10 @@ sealed class SignalWebSocket(
         Envelope.ADAPTER.decode(this.body!!.toByteArray())
       } catch (e: Exception) {
         Log.w(TAG, "Failed to parse envelope!", e)
-        return EnvelopeResponse.Unparseable(this)
+        return EnvelopeResponse.Unparseable(this, connectionId)
       }
 
-      return EnvelopeResponse.Parsed(envelope, timestamp ?: 0, this)
+      return EnvelopeResponse.Parsed(envelope, timestamp ?: 0, this, connectionId)
     }
 
     private fun WebSocketRequestMessage.findHeader(): Long? {

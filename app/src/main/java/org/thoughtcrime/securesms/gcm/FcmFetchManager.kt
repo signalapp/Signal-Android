@@ -18,6 +18,7 @@ import org.thoughtcrime.securesms.MainActivity
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobs.MessageFetchJob
+import org.thoughtcrime.securesms.messages.DrainResult
 import org.thoughtcrime.securesms.messages.WebSocketDrainer
 import org.thoughtcrime.securesms.notifications.NotificationChannels
 import org.thoughtcrime.securesms.notifications.NotificationIds
@@ -115,14 +116,20 @@ object FcmFetchManager {
     val hasHighPriorityContext = highPriority
 
     val metricId = SignalLocalMetrics.PushWebsocketFetch.startFetch()
-    val success = retrieveMessages(context)
-    if (success) {
-      SignalLocalMetrics.PushWebsocketFetch.onDrained(metricId)
-      cancelMayHaveMessagesNotification(context)
-    } else {
-      SignalLocalMetrics.PushWebsocketFetch.onTimedOut(metricId)
-      if (hasHighPriorityContext) {
-        postMayHaveMessagesNotification(context)
+    val result = retrieveMessages(context)
+    when (result) {
+      DrainResult.DRAINED -> {
+        SignalLocalMetrics.PushWebsocketFetch.onDrained(metricId)
+        cancelMayHaveMessagesNotification(context)
+      }
+      DrainResult.FAILED -> {
+        SignalLocalMetrics.PushWebsocketFetch.onTimedOut(metricId)
+        if (hasHighPriorityContext) {
+          postMayHaveMessagesNotification(context)
+        }
+      }
+      DrainResult.DEFERRED -> {
+        SignalLocalMetrics.PushWebsocketFetch.onDeferred(metricId)
       }
     }
 
@@ -161,11 +168,13 @@ object FcmFetchManager {
   }
 
   @JvmStatic
-  fun retrieveMessages(context: Context): Boolean {
-    val success = WebSocketDrainer.blockUntilDrainedAndProcessed(WEBSOCKET_DRAIN_TIMEOUT, KEEP_ALIVE_TOKEN)
+  fun retrieveMessages(context: Context): DrainResult {
+    val result = WebSocketDrainer.blockUntilDrainedAndProcessed(WEBSOCKET_DRAIN_TIMEOUT, KEEP_ALIVE_TOKEN)
 
-    if (success) {
+    if (result == DrainResult.DRAINED) {
       Log.i(TAG, "Successfully retrieved messages.")
+    } else if (result == DrainResult.DEFERRED) {
+      Log.i(TAG, "Fetch deferred until the connection cooldown ends.")
     } else {
       if (Build.VERSION.SDK_INT >= 26) {
         Log.w(TAG, "[API ${Build.VERSION.SDK_INT}] Failed to retrieve messages. Scheduling on the system JobScheduler (API " + Build.VERSION.SDK_INT + ").")
@@ -176,6 +185,6 @@ object FcmFetchManager {
       }
     }
 
-    return success
+    return result
   }
 }

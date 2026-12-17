@@ -124,6 +124,7 @@ dependencies {
   testImplementation(testLibs.assertk)
   testImplementation(testLibs.conscrypt.openjdk.uber)
   testImplementation(testLibs.mockk)
+  testImplementation(testLibs.kotlinx.coroutines.test)
   testImplementation(testFixtures(project(":core:serialization")))
 
   testFixturesImplementation(libs.libsignal.client)

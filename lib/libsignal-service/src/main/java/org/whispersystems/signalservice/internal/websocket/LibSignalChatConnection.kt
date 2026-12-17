@@ -106,6 +106,9 @@ class LibSignalChatConnection(
   private var chatConnection: ChatConnection? = null
   private var chatConnectionFuture: CompletableFuture<out ChatConnection>? = null
 
+  @Volatile
+  private var displaced = false
+
   // pendingCallbacks should only have contents when we are transitioning to, out of, or are
   // in the CONNECTING state.
   private val pendingCallbacks = mutableListOf<PendingAction>()
@@ -159,6 +162,10 @@ class LibSignalChatConnection(
         stateChangedOrMessageReceivedCondition.signalAll()
       }
     }
+
+  private fun closedException(): IOException {
+    return if (displaced) NonSuccessfulResponseCodeException(4409, "Connected elsewhere") else IOException("Connection closed!")
+  }
 
   private fun cleanup() {
     Log.i(TAG, "$name [cleanup]")
@@ -229,6 +236,7 @@ class LibSignalChatConnection(
         return state
       }
       Log.i(TAG, "$name Connecting...")
+      displaced = false
       chatConnectionFuture = if (credentialsProvider == null) {
         network.connectUnauthChat(listener)
       } else {
@@ -378,6 +386,24 @@ class LibSignalChatConnection(
     listener.shutdown()
   }
 
+  override fun awaitClosed(timeout: Duration): Boolean {
+    val deadline = System.nanoTime() + timeout.inWholeNanoseconds
+    CHAT_SERVICE_LOCK.withLock {
+      while (state.value == WebSocketConnectionState.DISCONNECTING) {
+        val remaining = deadline - System.nanoTime()
+        if (remaining <= 0) {
+          return false
+        }
+        try {
+          stateChangedOrMessageReceivedCondition.awaitNanos(remaining)
+        } catch (_: InterruptedException) {
+          return false
+        }
+      }
+      return true
+    }
+  }
+
   override fun sendRequest(request: WebSocketRequestMessage, timeoutSeconds: Long): Single<WebsocketResponse> {
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
@@ -521,7 +547,7 @@ class LibSignalChatConnection(
 
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        throw IOException("Connection closed!")
+        throw closedException()
       }
 
       var remainingTimeoutMillis = timeoutMillis
@@ -548,7 +574,7 @@ class LibSignalChatConnection(
       if (!incomingRequestQueue.isEmpty()) {
         return incomingRequestQueue.poll()
       } else if (!couldGetRequest()) {
-        throw IOException("Connection closed!")
+        throw closedException()
       } else {
         //  This happens if we somehow break out of the loop but incomingRequestQueue is empty
         //    and we were still in a state where we could get a request.
@@ -677,6 +703,7 @@ class LibSignalChatConnection(
         } else {
           Log.i(TAG, "$name connection unexpectedly closed", disconnectReason)
         }
+        displaced = disconnectReason is ConnectedElsewhereException
         chatConnection = null
         state.onNext(WebSocketConnectionState.DISCONNECTED)
       }
