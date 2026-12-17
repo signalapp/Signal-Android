@@ -13,6 +13,7 @@ import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.GroupRecord
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.gcm.FcmFetchManager
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobs.GroupCallPeekJob
@@ -90,6 +91,7 @@ abstract class BatchCache {
   }
 
   protected fun flushDeliveryReceipt(recipientId: RecipientId, timestamp: Long, messageId: MessageId) {
+    FcmFetchManager.holdForDeliveryReceipts()
     SendDeliveryReceiptJob.create(recipientId, listOf(timestamp), listOf(messageId)).forEach { flushJob(it) }
   }
 
@@ -182,6 +184,9 @@ class ReusedBatchCache : BatchCache() {
   override fun flushAndClear() {
     super.flushAndClear()
 
+    if (deliveryReceipts.isNotEmpty()) {
+      FcmFetchManager.holdForDeliveryReceipts()
+    }
     deliveryReceipts.flatMapTo(batchedJobs) { (key, accumulator) ->
       SendDeliveryReceiptJob.create(key.first, accumulator.timestamps, accumulator.messageIds)
     }

@@ -204,7 +204,8 @@ object CallMessageProcessor {
           senderServiceId.rawUuid,
           data,
           metadata.sourceDeviceId,
-          messageAgeSeconds
+          messageAgeSeconds,
+          opaque.urgency == Opaque.Urgency.HANDLE_IMMEDIATELY
         )
       )
   }

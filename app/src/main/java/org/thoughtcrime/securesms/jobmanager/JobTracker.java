@@ -1,8 +1,8 @@
 package org.thoughtcrime.securesms.jobmanager;
 
-import androidx.annotation.AnyThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 
 
 import org.signal.core.util.concurrent.SignalExecutors;
@@ -112,7 +112,7 @@ public class JobTracker {
   }
 
   public interface JobListener {
-    @AnyThread
+    @WorkerThread
     void onStateChanged(@NonNull Job job, @NonNull JobState jobState);
   }
 

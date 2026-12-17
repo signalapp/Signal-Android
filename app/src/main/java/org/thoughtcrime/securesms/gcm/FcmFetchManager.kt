@@ -7,10 +7,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.signal.core.util.PendingIntentFlags.mutable
+import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import org.signal.remoteconfig.RemoteConfig
@@ -18,6 +24,7 @@ import org.thoughtcrime.securesms.MainActivity
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobs.MessageFetchJob
+import org.thoughtcrime.securesms.jobs.SendDeliveryReceiptJob
 import org.thoughtcrime.securesms.messages.DrainResult
 import org.thoughtcrime.securesms.messages.WebSocketDrainer
 import org.thoughtcrime.securesms.notifications.NotificationChannels
@@ -25,6 +32,7 @@ import org.thoughtcrime.securesms.notifications.NotificationIds
 import org.thoughtcrime.securesms.util.SignalLocalMetrics
 import org.thoughtcrime.securesms.util.concurrent.SerialMonoLifoExecutor
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Our goals with FCM processing are as follows:
@@ -49,6 +57,9 @@ object FcmFetchManager {
 
   private val KEEP_ALIVE_TOKEN = "FcmFetch"
 
+  private const val DELIVERY_RECEIPTS_KEY = "delivery-receipts"
+  private val DELIVERY_RECEIPTS_TIMEOUT = 15.seconds
+
   val WEBSOCKET_DRAIN_TIMEOUT: Long
     get() {
       return if (AppDependencies.signalServiceNetworkAccess.isCensored()) {
@@ -59,10 +70,19 @@ object FcmFetchManager {
     }
 
   @Volatile
-  private var activeCount = 0
+  @VisibleForTesting
+  internal var activeCount = 0
 
   @Volatile
   private var highPriority = false
+
+  private val holds = mutableMapOf<String, Long>()
+
+  private val holdScope = CoroutineScope(SupervisorJob())
+
+  private val deliveryReceiptListener by lazy {
+    AppDependencies.jobManager.addFactoryEmptyListener(SendDeliveryReceiptJob.KEY) { release(DELIVERY_RECEIPTS_KEY) }
+  }
 
   @JvmStatic
   fun startBackgroundService(context: Context) {
@@ -135,12 +155,78 @@ object FcmFetchManager {
 
     synchronized(this) {
       activeCount--
+      stopIfIdle(context)
+    }
+  }
 
-      if (activeCount <= 0) {
-        Log.i(TAG, "No more active. Stopping.")
-        context.stopService(Intent(context, FcmFetchBackgroundService::class.java))
-        FcmFetchForegroundService.stopServiceIfNecessary(context)
-        highPriority = false
+  private fun stopIfIdle(context: Context) {
+    if (activeCount > 0) {
+      return
+    }
+
+    if (holds.isNotEmpty()) {
+      Log.i(TAG, "No more active, but waiting on holds: ${holds.keys}")
+      return
+    }
+
+    Log.i(TAG, "No more active. Stopping.")
+    context.stopService(Intent(context, FcmFetchBackgroundService::class.java))
+    FcmFetchForegroundService.stopServiceIfNecessary(context)
+    highPriority = false
+  }
+
+  /**
+   * Keeps the fetch services running until [key] is released or [timeoutMs] passes. Ignored when nothing is running.
+   */
+  @JvmStatic
+  fun hold(key: String, timeoutMs: Long): Boolean {
+    synchronized(this) {
+      if (activeCount <= 0 && holds.isEmpty()) {
+        return false
+      }
+
+      val expiresAt = System.currentTimeMillis() + timeoutMs
+      val previous = holds[key]
+      if (previous == null || previous < expiresAt) {
+        holds[key] = expiresAt
+        holdScope.launch(SignalDispatchers.Default) {
+          delay(timeoutMs)
+          expire(key, expiresAt)
+        }
+      }
+
+      if (previous == null) {
+        Log.i(TAG, "Holding for $key. Holds: ${holds.size}")
+      }
+      return previous == null
+    }
+  }
+
+  @JvmStatic
+  fun release(key: String) {
+    synchronized(this) {
+      if (holds.remove(key) != null) {
+        Log.i(TAG, "Released hold $key. Holds: ${holds.size}")
+        stopIfIdle(AppDependencies.application)
+      }
+    }
+  }
+
+  /**
+   * Must be called before enqueuing the receipts, since the hold is released whenever no receipt jobs remain.
+   */
+  @JvmStatic
+  fun holdForDeliveryReceipts() {
+    deliveryReceiptListener
+    hold(DELIVERY_RECEIPTS_KEY, DELIVERY_RECEIPTS_TIMEOUT.inWholeMilliseconds)
+  }
+
+  private fun expire(key: String, expiresAt: Long) {
+    synchronized(this) {
+      if (holds[key] == expiresAt) {
+        holds.remove(key)
+        Log.w(TAG, "Hold $key timed out. Holds: ${holds.size}")
+        stopIfIdle(AppDependencies.application)
       }
     }
   }
