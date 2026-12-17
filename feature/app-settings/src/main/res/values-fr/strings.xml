@@ -631,7 +631,7 @@
     <string name="ApplicationPreferencesActivity_this_will_permanently_unlock_signal_and_message_notifications">L\'accès à Signal et aux notifications de message sera toujours déverrouillé.</string>
     <string name="PrivacySettingsFragment__app_security">Sécurité de l\'appli</string>
     <!-- This refers to the multi-tasking overview (recent apps) from the Android operating system.-->
-    <string name="PrivacySettingsFragment__block_screenshots_in_the_recents_list_and_inside_the_app">Interdire les captures d\'écran dans Signal et dans la liste des applications ouvertes récemment.</string>
+    <string name="PrivacySettingsFragment__block_screenshots_in_the_recents_list_and_inside_the_app">Interdire les captures d\'écran dans Signal et dans la liste des applications récemment ouvertes.</string>
     <string name="PrivacySettingsFragment__blocked">Utilisateurs bloqués</string>
     <!-- Alert dialog description to setup screen lock or fingerprint in phone settings -->
     <string name="PrivacySettingsFragment__cant_enable_description">Pour utiliser la fonctionnalité de verrouillage des paiements, vous devez d\'abord activer l\'authentification biométrique (empreinte digitale ou reconnaissance faciale), ou une autre méthode de déverrouillage de l\'écran dans les paramètres de votre téléphone.</string>

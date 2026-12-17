@@ -1292,9 +1292,9 @@
     <!-- Message in bottom sheet asking the user to allow Signal unrestricted data so Data Saver stops delaying notifications. "Unrestricted data" is the name of the Android system setting. -->
     <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Data Saver can block Signal from using data while it is in the background. Turning on “Unrestricted data” for Signal may help prevent delayed message notifications.</string>
     <!-- Button to dismiss the Data Saver notification prompt -->
-    <string name="DataSaverNotificationBottomSheet__no_thanks">No thanks</string>
+    <string name="DataSaverNotificationBottomSheet__no_thanks">Ayaw ko</string>
     <!-- Button that opens the system settings screen where the user can allow Signal unrestricted data -->
-    <string name="DataSaverNotificationBottomSheet__open_settings">Open settings</string>
+    <string name="DataSaverNotificationBottomSheet__open_settings">Buksan ang settings</string>
 
     <!-- Title of a bottom sheet that is shown when the user is having connectivity issues -->
     <string name="ConnectivityWarningBottomSheet_title">Maaaring hindi ka nakatatanggap ng messages</string>
@@ -2146,7 +2146,7 @@
 
     <!-- ChatReactionOverlay -->
     <!-- Content description for the last slot of the long press reaction bar, which opens the full emoji picker -->
-    <string name="ChatReactionOverlay__more_reactions">More reactions</string>
+    <string name="ChatReactionOverlay__more_reactions">Iba pang reactions</string>
     <!-- Content description for an emoji in the long press reaction bar. %1$s is the emoji -->
     <string name="ChatReactionOverlay__react_with">React with %1$s</string>
     <!-- Content description for the emoji in the long press reaction bar that the user already reacted with; activating it removes the reaction. %1$s is the emoji -->
