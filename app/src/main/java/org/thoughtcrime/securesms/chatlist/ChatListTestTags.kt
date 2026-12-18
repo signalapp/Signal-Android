@@ -31,7 +31,6 @@ object ChatListTestTags {
   const val FOLDER_STRIP = "folder-strip"
   const val SEARCH_RESULTS = "search-results"
   const val PULL_TO_FILTER = "pull-to-filter"
-  const val SWIPE_TO_ARCHIVE = "swipe-to-archive"
   const val SELECTED_MARK = "selected-mark"
   const val UNSELECTED_MARK = "unselected-mark"
   const val SELECTION_BAR = "selection-bar"

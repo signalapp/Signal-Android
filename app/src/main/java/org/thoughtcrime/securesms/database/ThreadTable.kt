@@ -1320,25 +1320,10 @@ class ThreadTable(context: Context, databaseHelper: SignalDatabase) : DatabaseTa
       }
   }
 
-  fun restorePins(threadIds: Collection<Long>) {
-    Log.d(TAG, "Restoring pinned threads " + StringUtil.join(threadIds, ","))
-    pinConversations(threadIds, true)
-  }
-
   fun pinConversations(threadIds: Collection<Long>) {
     Log.d(TAG, "Pinning threads " + StringUtil.join(threadIds, ","))
-    pinConversations(threadIds, false)
-  }
 
-  private fun pinConversations(threadIds: Collection<Long>, clearFirst: Boolean) {
     writableDatabase.withinTransaction { db ->
-      if (clearFirst) {
-        db.update(TABLE_NAME)
-          .values(PINNED_ORDER to null)
-          .where("$PINNED_ORDER NOT NULL")
-          .run()
-      }
-
       val maxPinnedOrder = db.select("MAX($PINNED_ORDER)")
         .from(TABLE_NAME)
         .run()

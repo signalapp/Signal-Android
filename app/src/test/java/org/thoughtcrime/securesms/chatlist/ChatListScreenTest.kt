@@ -27,13 +27,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
-import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import org.junit.Rule
 import org.junit.Test
@@ -324,46 +321,6 @@ class ChatListScreenTest {
     state.value = state.value.copy(folders = state.value.folders.map { it.copy(isSelected = it.id == 2L) })
 
     composeTestRule.onNodeWithTag(ChatListTestTags.thread(1)).assertIsDisplayed()
-  }
-
-  @Test
-  fun `swiping a chat most of the way towards the end emits ThreadSwiped`() {
-    setContent(thread(1), thread(2))
-
-    composeTestRule.onNodeWithTag(ChatListTestTags.thread(2)).performTouchInput { swipeRight(startX = left + 20f, endX = right - 20f, durationMillis = 400) }
-    composeTestRule.waitForIdle()
-
-    assertThat(interactions).containsExactly(ChatListEvent.ThreadSwiped(2))
-  }
-
-  @Test
-  fun `a short swipe lets the chat settle back`() {
-    setContent(thread(1), thread(2))
-
-    composeTestRule.onNodeWithTag(ChatListTestTags.thread(2)).performTouchInput { swipeRight(startX = left + 20f, endX = left + width * 0.25f, durationMillis = 1500) }
-    composeTestRule.waitForIdle()
-
-    assertThat(interactions).isEmpty()
-  }
-
-  @Test
-  fun `swiping towards the start does not swipe the chat away`() {
-    setContent(thread(1), thread(2))
-
-    composeTestRule.onNodeWithTag(ChatListTestTags.thread(2)).performTouchInput { swipeLeft(startX = right - 20f, endX = left + 20f, durationMillis = 400) }
-    composeTestRule.waitForIdle()
-
-    assertThat(interactions).doesNotContain(ChatListEvent.ThreadSwiped(2))
-  }
-
-  @Test
-  fun `chats cannot be swiped away while selecting`() {
-    setContent(ChatListState(isLoaded = true, rows = listOf(thread(1), thread(2)), selection = setOf(1L)))
-
-    composeTestRule.onNodeWithTag(ChatListTestTags.thread(2)).performTouchInput { swipeRight(startX = left + 20f, endX = right - 20f, durationMillis = 400) }
-    composeTestRule.waitForIdle()
-
-    assertThat(interactions).doesNotContain(ChatListEvent.ThreadSwiped(2))
   }
 
   @Test

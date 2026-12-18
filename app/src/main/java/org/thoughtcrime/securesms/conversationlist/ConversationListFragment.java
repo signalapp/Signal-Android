@@ -21,10 +21,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.graphics.Canvas;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -37,27 +33,19 @@ import android.widget.FrameLayout;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.ColorInt;
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
-import androidx.core.content.ContextCompat;
-import androidx.core.view.ViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DefaultItemAnimator;
-import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.airbnb.lottie.SimpleColorFilter;
 import com.bumptech.glide.Glide;
-import com.google.android.material.animation.ArgbEvaluatorCompat;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -175,7 +163,6 @@ import org.thoughtcrime.securesms.util.adapter.mapping.PagingMappingAdapter;
 import org.thoughtcrime.securesms.verify.SelfVerificationFailureSheet;
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -188,7 +175,6 @@ import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Completable;
-import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import kotlin.Unit;
 
@@ -231,7 +217,6 @@ public class ConversationListFragment extends MainFragment implements Conversati
     }
   };
   private SnapToTopDataObserver                  snapToTopDataObserver;
-  private Drawable                               archiveDrawable;
   private AppForegroundObserver.Listener         appForegroundObserver;
   private VoiceNoteMediaControllerOwner          mediaControllerOwner;
   private Stub<FrameLayout>                      voiceNotePlayerViewStub;
@@ -243,12 +228,11 @@ public class ConversationListFragment extends MainFragment implements Conversati
   private ChatFolderSelectionDecoration          chatFolderSelectionDecoration;
   private RecyclerView.SmoothScroller            smoothScroller;
 
-  protected ConversationListArchiveItemDecoration archiveDecoration;
-  protected ConversationListItemAnimator          itemAnimator;
-  private   Stopwatch                             startupStopwatch;
-  private   ContactSearchViewModel                contactSearchViewModel;
-  private   MainToolbarViewModel                  mainToolbarViewModel;
-  private   ChatListBackHandler                   chatListBackHandler;
+  private ConversationListItemAnimator itemAnimator;
+  private Stopwatch                    startupStopwatch;
+  private ContactSearchViewModel       contactSearchViewModel;
+  private MainToolbarViewModel         mainToolbarViewModel;
+  private ChatListBackHandler          chatListBackHandler;
 
   private   SearchFilter                   activeSearchFilter = SearchFilter.EMPTY;
   private   ActivityResultLauncher<Intent> searchFilterContactPickerLauncher;
@@ -420,8 +404,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
       pullView.onUserDrag(progress);
     });
 
-    archiveDecoration = new ConversationListArchiveItemDecoration(new ColorDrawable(getResources().getColor(R.color.conversation_list_archive_background_end)));
-    itemAnimator      = new ConversationListItemAnimator();
+    itemAnimator = new ConversationListItemAnimator();
 
     chatFolderAdapter = new ChatFolderAdapter(this);
     DefaultItemAnimator chatFolderItemAnimator = getChatFolderItemAnimator();
@@ -435,13 +418,9 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
     list.setLayoutManager(new LinearLayoutManager(requireActivity()));
     list.setItemAnimator(itemAnimator);
-    list.addItemDecoration(archiveDecoration);
     CachedInflater.from(list.getContext()).cacheUntilLimit(R.layout.conversation_list_item_view, list, 10);
 
     snapToTopDataObserver = new SnapToTopDataObserver(list);
-
-    new ItemTouchHelper(new ArchiveListenerCallback(getResources().getColor(R.color.conversation_list_archive_background_start),
-                                                    getResources().getColor(R.color.conversation_list_archive_background_end))).attachToRecyclerView(list);
 
     initializeViewModel();
     initializeListAdapters();
@@ -1629,52 +1608,6 @@ public class ConversationListFragment extends MainFragment implements Conversati
     return ((Callback) requireActivity());
   }
 
-  protected @DrawableRes int getArchiveIconRes() {
-    return R.drawable.symbol_archive_24;
-  }
-
-  @SuppressLint("StaticFieldLeak")
-  protected void onItemSwiped(long threadId, int unreadCount, int unreadSelfMentionsCount) {
-    archiveDecoration.onArchiveStarted();
-    itemAnimator.enable();
-
-    lifecycleDisposable.add(
-        Single
-            .fromCallable(() -> {
-              List<Long> pinnedThreadIds = SignalDatabase.threads().getPinnedThreadIds();
-              SignalDatabase.threads().archiveConversation(threadId);
-
-              ConversationUtil.refreshRecipientShortcuts();
-
-              return pinnedThreadIds;
-            })
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(pinnedThreadIds -> {
-              mainNavigationViewModel.getSnackbarRegistry().emit(new SnackbarState(
-                  getResources().getQuantityString(R.plurals.ConversationListFragment_conversations_archived, 1, 1),
-                  new SnackbarState.ActionState(
-                      getString(R.string.ConversationListFragment_undo),
-                      R.color.amber_500,
-                      () -> {
-                        SignalExecutors.BOUNDED_IO.execute(() -> {
-                          SignalDatabase.threads().unarchiveConversation(threadId);
-                          SignalDatabase.threads().restorePins(pinnedThreadIds);
-
-                          ConversationUtil.refreshRecipientShortcuts();
-                        });
-
-                        return Unit.INSTANCE;
-                      }
-                  ),
-                  Snackbars.Duration.LONG,
-                  MainSnackbarHostKey.MainChrome.INSTANCE,
-                  null
-              ));
-            })
-    );
-  }
-
   @Override
   public void onClearFilterClick() {
     pullView.toggle();
@@ -1799,181 +1732,6 @@ public class ConversationListFragment extends MainFragment implements Conversati
         if (list != null) {
           setAdapter(defaultAdapter);
         }
-      }
-    }
-  }
-
-  private class ArchiveListenerCallback extends ItemTouchHelper.SimpleCallback {
-
-    private static final long SWIPE_ANIMATION_DURATION = 175;
-
-    private static final float MIN_ICON_SCALE = 0.85f;
-    private static final float MAX_ICON_SCALE = 1f;
-
-    private final int archiveColorStart;
-    private final int archiveColorEnd;
-
-    private final float ESCAPE_VELOCITY    = ViewUtil.dpToPx(1000);
-    private final float VELOCITY_THRESHOLD = ViewUtil.dpToPx(1000);
-
-    private WeakReference<RecyclerView.ViewHolder> lastTouched;
-
-    ArchiveListenerCallback(@ColorInt int archiveColorStart, @ColorInt int archiveColorEnd) {
-      super(0, ItemTouchHelper.END);
-      this.archiveColorStart = archiveColorStart;
-      this.archiveColorEnd   = archiveColorEnd;
-    }
-
-    @Override
-    public boolean onMove(@NonNull RecyclerView recyclerView,
-                          @NonNull RecyclerView.ViewHolder viewHolder,
-                          @NonNull RecyclerView.ViewHolder target)
-    {
-      return false;
-    }
-
-    @Override
-    public float getSwipeEscapeVelocity(float defaultValue) {
-      return Math.min(ESCAPE_VELOCITY, VELOCITY_THRESHOLD);
-    }
-
-    @Override
-    public float getSwipeVelocityThreshold(float defaultValue) {
-      return VELOCITY_THRESHOLD;
-    }
-
-    @Override
-    public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-      if (viewHolder.itemView instanceof ConversationListItemAction ||
-          viewHolder instanceof ConversationListAdapter.HeaderViewHolder ||
-          viewHolder instanceof ClearFilterViewHolder ||
-          viewHolder instanceof ConversationListAdapter.EmptyFolderViewHolder ||
-          mainToolbarViewModel.isInActionMode() ||
-          viewHolder.itemView.isSelected() ||
-          activeAdapter == searchAdapter)
-      {
-        return 0;
-      }
-
-      lastTouched = new WeakReference<>(viewHolder);
-
-      return super.getSwipeDirs(recyclerView, viewHolder);
-    }
-
-    @Override
-    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-      if (lastTouched != null) {
-        Log.w(TAG, "Falling back to slower onSwiped() event.");
-        onTrueSwipe(viewHolder);
-        lastTouched = null;
-      }
-    }
-
-    @Override
-    public long getAnimationDuration(@NonNull RecyclerView recyclerView, int animationType, float animateDx, float animateDy) {
-      if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_SUCCESS && lastTouched != null && lastTouched.get() != null) {
-        onTrueSwipe(lastTouched.get());
-        lastTouched = null;
-      } else if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_CANCEL) {
-        lastTouched = null;
-      }
-
-      return SWIPE_ANIMATION_DURATION;
-    }
-
-    private void onTrueSwipe(RecyclerView.ViewHolder viewHolder) {
-      ThreadWithRecipient thread = ((ConversationListItem) viewHolder.itemView).getThread();
-
-      onItemSwiped(thread.getThreadId(), thread.getUnreadCount(), thread.getUnreadSelfMentionsCount());
-    }
-
-    @Override
-    public void onChildDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView,
-                            @NonNull RecyclerView.ViewHolder viewHolder,
-                            float dX, float dY, int actionState,
-                            boolean isCurrentlyActive)
-    {
-      float absoluteDx = Math.abs(dX);
-
-      if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-        View itemView = viewHolder.itemView;
-
-        if (!itemView.isAttachedToWindow()) {
-          itemView.setTranslationX(0);
-          ViewCompat.setElevation(itemView, 0);
-          return;
-        }
-
-        Resources resources       = getResources();
-        float     percentDx       = absoluteDx / viewHolder.itemView.getWidth();
-        int       color           = ArgbEvaluatorCompat.getInstance().evaluate(Math.min(1f, percentDx * (1 / 0.25f)), archiveColorStart, archiveColorEnd);
-        float     scaleStartPoint = DimensionUnit.DP.toPixels(48f);
-        float     scaleEndPoint   = DimensionUnit.DP.toPixels(96f);
-
-        float scale;
-        if (absoluteDx < scaleStartPoint) {
-          scale = MIN_ICON_SCALE;
-        } else if (absoluteDx > scaleEndPoint) {
-          scale = MAX_ICON_SCALE;
-        } else {
-          scale = Math.min(MAX_ICON_SCALE, MIN_ICON_SCALE + ((absoluteDx - scaleStartPoint) / (scaleEndPoint - scaleStartPoint)) * (MAX_ICON_SCALE - MIN_ICON_SCALE));
-        }
-
-        if (absoluteDx > 0) {
-          if (archiveDrawable == null) {
-            archiveDrawable = Objects.requireNonNull(AppCompatResources.getDrawable(requireContext(), getArchiveIconRes()));
-            archiveDrawable.setColorFilter(new SimpleColorFilter(ContextCompat.getColor(requireContext(), org.signal.core.ui.R.color.signal_colorOnPrimary)));
-            archiveDrawable.setBounds(0, 0, archiveDrawable.getIntrinsicWidth(), archiveDrawable.getIntrinsicHeight());
-          }
-
-          canvas.save();
-          canvas.clipRect(itemView.getLeft(), itemView.getTop(), itemView.getRight(), itemView.getBottom());
-
-          canvas.drawColor(color);
-
-          float gutter = resources.getDimension(R.dimen.dsl_settings_gutter);
-          float extra  = resources.getDimension(R.dimen.conversation_list_fragment_archive_padding);
-
-          if (ViewUtil.isLtr(requireContext())) {
-            canvas.translate(itemView.getLeft() + gutter + extra,
-                             itemView.getTop() + (itemView.getBottom() - itemView.getTop() - archiveDrawable.getIntrinsicHeight()) / 2f);
-          } else {
-            canvas.translate(itemView.getRight() - gutter - extra - archiveDrawable.getIntrinsicWidth(),
-                             itemView.getTop() + (itemView.getBottom() - itemView.getTop() - archiveDrawable.getIntrinsicHeight()) / 2f);
-          }
-
-          canvas.scale(scale, scale, archiveDrawable.getIntrinsicWidth() / 2f, archiveDrawable.getIntrinsicHeight() / 2f);
-
-          archiveDrawable.draw(canvas);
-          canvas.restore();
-
-          ViewCompat.setElevation(viewHolder.itemView, DimensionUnit.DP.toPixels(4f));
-        } else if (absoluteDx == 0) {
-          ViewCompat.setElevation(viewHolder.itemView, DimensionUnit.DP.toPixels(0f));
-        }
-
-        viewHolder.itemView.setTranslationX(dX);
-      } else {
-        super.onChildDraw(canvas, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
-      }
-    }
-
-    @Override
-    public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-      super.clearView(recyclerView, viewHolder);
-
-      if (itemAnimator == null) {
-        return;
-      }
-
-      ViewCompat.setElevation(viewHolder.itemView, 0);
-      lastTouched = null;
-
-      View view = getView();
-      if (view != null) {
-        itemAnimator.postDisable(view.getHandler());
-      } else {
-        itemAnimator.disable();
       }
     }
   }

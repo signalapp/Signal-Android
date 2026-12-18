@@ -64,16 +64,6 @@ sealed interface ChatListAction {
   /** Tell the user that chats were moved back to the chat list, with a way to undo it. */
   data class ShowUnarchivedNotice(val threadIds: Set<Long>) : ChatListAction
 
-  /**
-   * Tell the user that the chat they swiped away was archived, with a way to undo it.
-   *
-   * @param pinnedThreadIds The chats that were pinned beforehand, as archiving a pinned chat unpins it.
-   */
-  data class ShowSwipeArchivedNotice(val threadId: Long, val pinnedThreadIds: List<Long>) : ChatListAction
-
-  /** Tell the user that the chat they swiped away was moved back to the chat list, with a way to undo it. */
-  data class ShowSwipeUnarchivedNotice(val threadId: Long) : ChatListAction
-
   /** Tell the user that no more chats can be pinned. */
   data class ShowPinLimitNotice(val limit: Int) : ChatListAction
 
