@@ -16,12 +16,14 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.jobmanager.JobManager
 import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 
 class FcmFetchManagerHoldTest {
@@ -31,6 +33,7 @@ class FcmFetchManagerHoldTest {
   }
 
   private val testDispatcher = StandardTestDispatcher()
+  private val jobManager = mockk<JobManager>(relaxed = true)
 
   @get:Rule
   val coroutineDispatcherRule = CoroutineDispatcherRule(testDispatcher)
@@ -40,6 +43,7 @@ class FcmFetchManagerHoldTest {
     mockkObject(AppDependencies)
     mockkStatic(AppDependencies::class)
     every { AppDependencies.application } returns application
+    every { AppDependencies.jobManager } returns jobManager
     every { AppDependencies.signalServiceNetworkAccess } returns mockk(relaxed = true)
     FcmFetchManager.activeCount = 1
   }
@@ -48,6 +52,7 @@ class FcmFetchManagerHoldTest {
   fun tearDown() {
     FcmFetchManager.release("a")
     FcmFetchManager.release("b")
+    FcmFetchManager.release(FcmFetchManager.DELIVERY_RECEIPTS_KEY)
     FcmFetchManager.activeCount = 0
     unmockkStatic(AppDependencies::class)
     unmockkObject(AppDependencies)
@@ -139,6 +144,93 @@ class FcmFetchManagerHoldTest {
 
     testDispatcher.scheduler.advanceTimeBy(1000)
     testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `delivery receipt hold is released once receipts stay empty through the settle delay`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns true
+    FcmFetchManager.holdForDeliveryReceipts()
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceTimeBy(999)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+
+    testDispatcher.scheduler.advanceTimeBy(1)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 1) { application.stopService(any()) }
+    verifyOrder {
+      jobManager.flush()
+      jobManager.areFactoriesEmpty(any())
+    }
+  }
+
+  @Test
+  fun `a receipt batch submitted while flushing keeps the hold`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns true
+    every { jobManager.flush() } answers { FcmFetchManager.holdForDeliveryReceipts() }
+    FcmFetchManager.holdForDeliveryReceipts()
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceTimeBy(5_000)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `a new receipt batch cancels a pending release from an earlier completion`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns true
+    FcmFetchManager.holdForDeliveryReceipts()
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    FcmFetchManager.holdForDeliveryReceipts()
+    testDispatcher.scheduler.advanceTimeBy(5_000)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `an empty event racing a new batch does not release once the batch is stored`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns false
+    FcmFetchManager.holdForDeliveryReceipts()
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceTimeBy(5_000)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `a later empty event restarts the settle delay`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns true
+    FcmFetchManager.holdForDeliveryReceipts()
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceTimeBy(800)
+    testDispatcher.scheduler.runCurrent()
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceTimeBy(800)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 0) { application.stopService(any()) }
+
+    testDispatcher.scheduler.advanceTimeBy(200)
+    testDispatcher.scheduler.runCurrent()
+    verify(exactly = 1) { application.stopService(any()) }
+  }
+
+  @Test
+  fun `an empty event without a receipt hold does nothing`() {
+    every { jobManager.areFactoriesEmpty(any()) } returns true
+    FcmFetchManager.activeCount = 0
+
+    FcmFetchManager.onDeliveryReceiptsEmpty()
+    testDispatcher.scheduler.advanceUntilIdle()
     verify(exactly = 0) { application.stopService(any()) }
   }
 }

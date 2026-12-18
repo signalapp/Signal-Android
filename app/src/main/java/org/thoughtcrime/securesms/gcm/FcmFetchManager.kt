@@ -12,8 +12,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.signal.core.util.PendingIntentFlags.mutable
 import org.signal.core.util.concurrent.SignalDispatchers
@@ -57,8 +59,10 @@ object FcmFetchManager {
 
   private val KEEP_ALIVE_TOKEN = "FcmFetch"
 
-  private const val DELIVERY_RECEIPTS_KEY = "delivery-receipts"
+  @VisibleForTesting
+  internal const val DELIVERY_RECEIPTS_KEY = "delivery-receipts"
   private val DELIVERY_RECEIPTS_TIMEOUT = 15.seconds
+  private val DELIVERY_RECEIPTS_SETTLE = 1.seconds
 
   val WEBSOCKET_DRAIN_TIMEOUT: Long
     get() {
@@ -80,8 +84,10 @@ object FcmFetchManager {
 
   private val holdScope = CoroutineScope(SupervisorJob())
 
+  private var deliveryReceiptsSettle: Job? = null
+
   private val deliveryReceiptListener by lazy {
-    AppDependencies.jobManager.addFactoryEmptyListener(SendDeliveryReceiptJob.KEY) { release(DELIVERY_RECEIPTS_KEY) }
+    AppDependencies.jobManager.addFactoryEmptyListener(SendDeliveryReceiptJob.KEY) { onDeliveryReceiptsEmpty() }
   }
 
   @JvmStatic
@@ -218,7 +224,35 @@ object FcmFetchManager {
   @JvmStatic
   fun holdForDeliveryReceipts() {
     deliveryReceiptListener
-    hold(DELIVERY_RECEIPTS_KEY, DELIVERY_RECEIPTS_TIMEOUT.inWholeMilliseconds)
+    synchronized(this) {
+      deliveryReceiptsSettle?.cancel()
+      deliveryReceiptsSettle = null
+      hold(DELIVERY_RECEIPTS_KEY, DELIVERY_RECEIPTS_TIMEOUT.inWholeMilliseconds)
+    }
+  }
+
+  /**
+   * Rechecks after a delay because a new batch extends the hold before its receipts reach job storage.
+   */
+  @VisibleForTesting
+  internal fun onDeliveryReceiptsEmpty() {
+    synchronized(this) {
+      if (DELIVERY_RECEIPTS_KEY !in holds) {
+        return
+      }
+
+      deliveryReceiptsSettle?.cancel()
+      deliveryReceiptsSettle = holdScope.launch(SignalDispatchers.IO) {
+        delay(DELIVERY_RECEIPTS_SETTLE)
+        AppDependencies.jobManager.flush()
+        synchronized(this@FcmFetchManager) {
+          if (isActive && AppDependencies.jobManager.areFactoriesEmpty(setOf(SendDeliveryReceiptJob.KEY))) {
+            deliveryReceiptsSettle = null
+            release(DELIVERY_RECEIPTS_KEY)
+          }
+        }
+      }
+    }
   }
 
   private fun expire(key: String, expiresAt: Long) {

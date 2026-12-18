@@ -15,7 +15,6 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import org.signal.core.models.ServiceId
@@ -68,7 +67,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -96,8 +94,6 @@ class IncomingMessageObserver(
     private const val WEB_SOCKET_KEEP_ALIVE_TOKEN = "MessageRetrieval"
 
     private val ALL_GROUPS_LOCK_TIMEOUT = 30.seconds
-
-    private val OFFLINE_DISCONNECT_GRACE = 5.seconds
 
     private val COOLDOWN_ALARM_CHECK_INTERVAL = 5.seconds
 
@@ -165,12 +161,15 @@ class IncomingMessageObserver(
       internetConnection = state
       if (state.isAssumedOnline) {
         // Staying online through a transport swap only resets backoff; we rely on the OS to tear down sockets on the interface that went away.
-        offlineDisconnectVersion.incrementAndGet()
         AppDependencies.libsignalNetwork.onNetworkChange()
         AppDependencies.signalServiceNetworkAccess.onNetworkChange()
       } else {
-        Log.w(TAG, "Lost network connection.")
-        disconnectIfStillOffline()
+        Log.w(TAG, "Lost network connection. Resetting the drained state.")
+        decryptionDrained = false
+        disconnectedForNetworkLoss = true
+        authWebSocket.disconnect()
+        // TODO [no-more-rest] Move the connection listener to a neutral location so this isn't passed in
+        unauthWebSocket.disconnect()
       }
       notifyConnectionConditionsChanged()
     },
@@ -192,7 +191,9 @@ class IncomingMessageObserver(
 
   private var webSocketStateDisposable = Disposable.disposed()
   private val scope = CoroutineScope(Dispatchers.Default)
-  private val offlineDisconnectVersion = AtomicLong(0)
+
+  @Volatile
+  private var disconnectedForNetworkLoss = false
 
   @Volatile
   private var terminated = false
@@ -359,20 +360,6 @@ class IncomingMessageObserver(
       }
     } catch (e: InterruptedException) {
       throw AssertionError(e)
-    }
-  }
-
-  private fun disconnectIfStillOffline() {
-    val version = offlineDisconnectVersion.incrementAndGet()
-    scope.launch {
-      delay(OFFLINE_DISCONNECT_GRACE)
-      if (offlineDisconnectVersion.get() == version && !internetConnection.isAssumedOnline) {
-        Log.w(TAG, "Still offline after $OFFLINE_DISCONNECT_GRACE, disconnecting and resetting the drained state.")
-        decryptionDrained = false
-        authWebSocket.disconnect()
-        // TODO [no-more-rest] Move the connection listener to a neutral location so this isn't passed in
-        unauthWebSocket.disconnect()
-      }
     }
   }
 
@@ -598,6 +585,7 @@ class IncomingMessageObserver(
           }
         }
 
+        disconnectedForNetworkLoss = false
         val connectedAt = SystemClock.elapsedRealtime()
         var drainedQueue = false
 
@@ -688,15 +676,16 @@ class IncomingMessageObserver(
           }
         } catch (e: Throwable) {
           val uptime = (SystemClock.elapsedRealtime() - connectedAt).milliseconds
-          if (!ClockSkewDetector.isDetected) {
+          val networkLost = disconnectedForNetworkLoss
+          if (!ClockSkewDetector.isDetected && !networkLost) {
             attempts++
           }
 
           if (drainedQueue && !isDisplacement(e)) {
             ConnectionCooldown.recordSuccess()
             Log.w(TAG, "Connection ended after $uptime, having drained the queue.", e)
-          } else if (terminated || ClockSkewDetector.isDetected) {
-            Log.w(TAG, "Connection ended by termination or clock skew after $uptime. Not counting as a failure.", e)
+          } else if (terminated || ClockSkewDetector.isDetected || networkLost) {
+            Log.w(TAG, "Connection ended by termination, clock skew, or network loss after $uptime. Not counting as a failure.", e)
           } else {
             ConnectionCooldown.recordCrashOrConnectionFailure()
             Log.w(TAG, "Connection failed after $uptime (drained: $drainedQueue, attempts: $attempts), ${ConnectionCooldown.describe()}", e)
