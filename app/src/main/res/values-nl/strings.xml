@@ -1292,7 +1292,7 @@
     <!-- Message in bottom sheet asking the user to allow Signal unrestricted data so Data Saver stops delaying notifications. "Unrestricted data" is the name of the Android system setting. -->
     <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Data Saver can block Signal from using data while it is in the background. Turning on “Unrestricted data” for Signal may help prevent delayed message notifications.</string>
     <!-- Button to dismiss the Data Saver notification prompt -->
-    <string name="DataSaverNotificationBottomSheet__no_thanks">Nee bedankt</string>
+    <string name="DataSaverNotificationBottomSheet__no_thanks">Nee, bedankt</string>
     <!-- Button that opens the system settings screen where the user can allow Signal unrestricted data -->
     <string name="DataSaverNotificationBottomSheet__open_settings">Instellingen openen</string>
 

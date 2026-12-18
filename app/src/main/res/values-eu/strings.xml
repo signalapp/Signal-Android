@@ -807,7 +807,7 @@
     <!-- Accessibility description of the icon shown on a chat whose newest message was sent -->
     <string name="ChatListScreen__sent">Bidalita</string>
     <!-- Accessibility description of the icon shown on a chat with an unread message that mentions the user -->
-    <string name="ChatListScreen__unread_mention">Unread mention</string>
+    <string name="ChatListScreen__unread_mention">Irakurri gabeko aipamena</string>
 
     <!-- ConversationTitleView -->
     <string name="ConversationTitleView_verified">Egiaztatua</string>
@@ -1288,9 +1288,9 @@
     <string name="DeviceSpecificNotificationBottomSheet__continue">Jarraitu</string>
 
     <!-- Title in bottom sheet that states that notifications may be delayed because the system Data Saver setting is restricting Signal -->
-    <string name="DataSaverNotificationBottomSheet__notifications_may_be_delayed">Notifications may be delayed due to Data Saver</string>
+    <string name="DataSaverNotificationBottomSheet__notifications_may_be_delayed">Datu-aurreztailea dela eta, baliteke jakinarazpena atzeratzea</string>
     <!-- Message in bottom sheet asking the user to allow Signal unrestricted data so Data Saver stops delaying notifications. "Unrestricted data" is the name of the Android system setting. -->
-    <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Data Saver can block Signal from using data while it is in the background. Turning on “Unrestricted data” for Signal may help prevent delayed message notifications.</string>
+    <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Baliteke Datu-aurreztaileak Signal-i datuak erabiltzea galaraztea atzeko planoan dagoenean. Signal-entzat \"Mugatu gabeko datuak\" aktibatzen badituzu, mezuen jakinarazpen atzeratuak saihestu ahalko dituzu.</string>
     <!-- Button to dismiss the Data Saver notification prompt -->
     <string name="DataSaverNotificationBottomSheet__no_thanks">Ez eskerrik asko</string>
     <!-- Button that opens the system settings screen where the user can allow Signal unrestricted data -->
@@ -2148,9 +2148,9 @@
     <!-- Content description for the last slot of the long press reaction bar, which opens the full emoji picker -->
     <string name="ChatReactionOverlay__more_reactions">Erreakzio gehiago</string>
     <!-- Content description for an emoji in the long press reaction bar. %1$s is the emoji -->
-    <string name="ChatReactionOverlay__react_with">React with %1$s</string>
+    <string name="ChatReactionOverlay__react_with">Erreakzionatu %1$s emojiarekin</string>
     <!-- Content description for the emoji in the long press reaction bar that the user already reacted with; activating it removes the reaction. %1$s is the emoji -->
-    <string name="ChatReactionOverlay__remove_reaction">Remove %1$s reaction</string>
+    <string name="ChatReactionOverlay__remove_reaction">Kendu %1$s erreakzioa</string>
 
     <!-- ReactionsBottomSheetDialogFragment -->
     <string name="ReactionsBottomSheetDialogFragment_all">Denak - %1$d</string>
@@ -2399,7 +2399,7 @@
     <!-- A clickable button to stop sharing your screen in a call -->
     <string name="CallOverflowPopupWindow__stop_screen_share">Utzi partekatzeari</string>
     <!-- Toast shown when the user starts sharing their screen while the Screen security privacy setting is on -->
-    <string name="WebRtcCallActivity__screen_security_share_notice">Screen security hides Signal while sharing</string>
+    <string name="WebRtcCallActivity__screen_security_share_notice">Pantailaren segurtasunak ezkutatu egiten du Signal partekatu bitartean</string>
     <!-- A button to take you to a list of participants with raised hands -->
     <string name="CallOverflowPopupWindow__view">Ikusi</string>
 
@@ -3077,7 +3077,7 @@
     <!-- Notification channel name for showing call status information (like connection, ongoing, etc.) Not ringing. -->
     <string name="NotificationChannel_call_status">Deiaren egoera</string>
     <!-- Notification channel name for alerts related to a call, like a missing microphone permission or a safety number change during a group call. Not ringing. -->
-    <string name="NotificationChannel_call_alerts">Call alerts</string>
+    <string name="NotificationChannel_call_alerts">Deien alertak</string>
     <!-- Notification channel name for occasional alerts to the user. Will appear in the system notification settings as the title of this notification channel. -->
     <string name="NotificationChannel_critical_app_alerts">Funtsezko aplikazioen alertak</string>
     <!-- Notification channel name for other notifications related to messages. Will appear in the system notification settings as the title of this notification channel. -->
