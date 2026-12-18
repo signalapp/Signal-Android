@@ -179,16 +179,20 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import kotlin.Unit;
 
@@ -1818,6 +1822,8 @@ public class ConversationListFragment extends MainFragment implements Conversati
 
     private WeakReference<RecyclerView.ViewHolder> lastTouched;
 
+    private final Map<RecyclerView.ViewHolder, Disposable> pendingArchives = new HashMap<>();
+
     ArchiveListenerCallback(@ColorInt int archiveColorStart, @ColorInt int archiveColorEnd) {
       super(0, ItemTouchHelper.END);
       this.archiveColorStart = archiveColorStart;
@@ -1861,6 +1867,17 @@ public class ConversationListFragment extends MainFragment implements Conversati
     }
 
     @Override
+    public void onSelectedChanged(@Nullable RecyclerView.ViewHolder viewHolder, int actionState) {
+      super.onSelectedChanged(viewHolder, actionState);
+
+      // A touch can grab a row that is still swiping out. Its archive then waits for that touch.
+      Disposable pendingArchive = pendingArchives.remove(viewHolder);
+      if (pendingArchive != null) {
+        pendingArchive.dispose();
+      }
+    }
+
+    @Override
     public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
       if (lastTouched != null) {
         Log.w(TAG, "Falling back to slower onSwiped() event.");
@@ -1872,7 +1889,7 @@ public class ConversationListFragment extends MainFragment implements Conversati
     @Override
     public long getAnimationDuration(@NonNull RecyclerView recyclerView, int animationType, float animateDx, float animateDy) {
       if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_SUCCESS && lastTouched != null && lastTouched.get() != null) {
-        onTrueSwipe(lastTouched.get());
+        onTrueSwipeAfterAnimation(lastTouched.get());
         lastTouched = null;
       } else if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_CANCEL) {
         lastTouched = null;
@@ -1885,6 +1902,25 @@ public class ConversationListFragment extends MainFragment implements Conversati
       ThreadWithRecipient thread = ((ConversationListItem) viewHolder.itemView).getThread();
 
       onItemSwiped(thread.getThreadId(), thread.getUnreadCount(), thread.getUnreadSelfMentionsCount());
+    }
+
+    private void onTrueSwipeAfterAnimation(RecyclerView.ViewHolder viewHolder) {
+      ThreadWithRecipient thread = ((ConversationListItem) viewHolder.itemView).getThread();
+
+      // ItemTouchHelper keeps the row from being recycled until its swipe animation ends. If the
+      // archive removes the row before then, RecyclerView never removes its view, and onChildDraw
+      // keeps painting the archive background where the row was.
+      Disposable pendingArchive = Completable
+          .timer(SWIPE_ANIMATION_DURATION, TimeUnit.MILLISECONDS, AndroidSchedulers.mainThread())
+          .subscribe(() -> {
+            pendingArchives.remove(viewHolder);
+            onItemSwiped(thread.getThreadId(),
+                         thread.getUnreadCount(),
+                         thread.getUnreadSelfMentionsCount());
+          });
+
+      pendingArchives.put(viewHolder, pendingArchive);
+      lifecycleDisposable.add(pendingArchive);
     }
 
     @Override
