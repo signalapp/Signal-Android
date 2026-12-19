@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.v2.items.V2ConversationItemUtils.isThumbnailAtBottomOfBubble
+import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.util.hasNoBubble
 import org.signal.core.ui.R as CoreUiR
 
@@ -22,6 +23,19 @@ class V2ConversationItemTheme(
   private val context: Context,
   private val conversationContext: V2ConversationContext
 ) {
+
+  fun isEInk(): Boolean {
+    return conversationContext.getChatColorsData().chatColors?.isEInk() == true
+  }
+
+  @ColorInt
+  fun getIncomingGroupSenderColor(recipient: Recipient): Int {
+    return if (isEInk()) {
+      Color.BLACK
+    } else {
+      conversationContext.getColorizer().getIncomingGroupSenderColor(context, recipient)
+    }
+  }
 
   @ColorInt
   fun getReplyIconBackgroundColor(): Int {
@@ -36,6 +50,10 @@ class V2ConversationItemTheme(
   fun getFooterForegroundColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (isEInk()) {
+      return Color.BLACK
+    }
+
     if (conversationMessage.messageRecord.isThumbnailAtBottomOfBubble(context)) {
       return ContextCompat.getColor(context, CoreUiR.color.signal_colorOnCustom)
     }
@@ -59,6 +77,10 @@ class V2ConversationItemTheme(
   fun getBodyTextColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (isEInk()) {
+      return Color.BLACK
+    }
+
     if (!conversationMessage.messageRecord.isOutgoing && conversationMessage.threadRecipient.isReleaseNotes) {
       return ContextCompat.getColor(context, R.color.release_notes_bubble_text)
     }
@@ -84,6 +106,10 @@ class V2ConversationItemTheme(
   fun getFooterBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
+    if (isEInk()) {
+      return if (conversationMessage.messageRecord.isOutgoing) Color.TRANSPARENT else Color.WHITE
+    }
+
     return if (conversationMessage.messageRecord.isOutgoing) {
       Color.TRANSPARENT
     } else if (conversationMessage.threadRecipient.isReleaseNotes) {

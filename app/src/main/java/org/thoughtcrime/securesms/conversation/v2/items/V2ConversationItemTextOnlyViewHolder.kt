@@ -452,7 +452,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
 
     if (conversationMessage.hasStyleLinks()) {
       val isReleaseNotes = conversationMessage.threadRecipient.isReleaseNotes
-      val linkColor = if (isReleaseNotes) {
+      val linkColor = if (isReleaseNotes || themeDelegate.isEInk()) {
         themeDelegate.getBodyTextColor(conversationMessage)
       } else {
         ContextCompat.getColor(getContext(), CoreUiR.color.signal_accent_primary)
@@ -642,7 +642,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     }
 
     val sender = conversationMessage.messageRecord.fromRecipient
-    val tintColor = conversationContext.getColorizer().getIncomingGroupSenderColor(context, sender)
+    val tintColor = themeDelegate.getIncomingGroupSenderColor(sender)
 
     nameWithLabelView.apply {
       bind(sender.getDisplayName(context), tintColor, conversationMessage.memberLabel)

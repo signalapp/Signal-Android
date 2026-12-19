@@ -65,7 +65,15 @@ class ChatColorSelectionAdapter(
     override fun bind(model: ChatColorMappingModel) {
       itemView.isSelected = model.isSelected
 
-      auto.visibility = if (model.isAuto) View.VISIBLE else View.GONE
+      if (model.chatColors.isEInk()) {
+        auto.visibility = View.VISIBLE
+        auto.setText(R.string.ChatColorSelectionFragment__eink)
+        auto.setTextColor(Color.BLACK)
+      } else {
+        auto.visibility = if (model.isAuto) View.VISIBLE else View.GONE
+        auto.setText(R.string.ChatColorSelectionFragment__auto)
+        auto.setTextColor(ContextCompat.getColor(context, CoreUiR.color.core_white))
+      }
       edit.visibility = if (model.isCustom && model.isSelected) View.VISIBLE else View.GONE
 
       preview.setOnClickListener {

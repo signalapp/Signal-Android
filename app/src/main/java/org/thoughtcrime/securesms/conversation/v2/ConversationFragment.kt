@@ -2498,11 +2498,11 @@ class ConversationFragment :
 
   private fun presentChatColors(chatColors: ChatColors) {
     recyclerViewColorizer.setChatColors(chatColors)
-    stickerConfirmation.sendColor = ComposeColor(chatColors.asSingleColor())
-    binding.scrollToMention.setUnreadCountBackgroundTint(chatColors.asSingleColor())
-    binding.scrollToBottom.setUnreadCountBackgroundTint(chatColors.asSingleColor())
+    stickerConfirmation.sendColor = ComposeColor(chatColors.asForegroundColor())
+    binding.scrollToMention.setUnreadCountBackgroundTint(chatColors.asForegroundColor())
+    binding.scrollToBottom.setUnreadCountBackgroundTint(chatColors.asForegroundColor())
     binding.conversationInputPanel.buttonToggle.background.apply {
-      colorFilter = PorterDuffColorFilter(chatColors.asSingleColor(), PorterDuff.Mode.MULTIPLY)
+      colorFilter = PorterDuffColorFilter(chatColors.asForegroundColor(), PorterDuff.Mode.MULTIPLY)
       invalidateSelf()
     }
   }

@@ -1,5 +1,6 @@
 package org.thoughtcrime.securesms.conversation.colors
 
+import android.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import org.signal.core.ui.compose.theme.NameColors
 
@@ -62,6 +63,9 @@ object ChatColorsPalette {
       ChatColors.Id.BuiltIn,
       0xFF71717F.toInt()
     )
+
+    @JvmField
+    val EINK = ChatColors.forColor(ChatColors.Id.BuiltIn, Color.WHITE)
 
     // endregion
 
@@ -180,7 +184,8 @@ object ChatColorsPalette {
       VIOLET,
       PLUM,
       TAUPE,
-      STEEL
+      STEEL,
+      EINK
     )
     val gradients =
       listOf(EMBER, MIDNIGHT, INFRARED, LAGOON, FLUORESCENT, BASIL, SUBLIME, SEA, TANGERINE)
