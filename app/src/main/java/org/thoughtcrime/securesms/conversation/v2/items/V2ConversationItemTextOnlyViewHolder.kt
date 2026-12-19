@@ -298,7 +298,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     bodyBubbleDrawable.setCorners(shapeDelegate.cornersLTR)
     if (binding.body.isJumbomoji) {
       bodyBubbleDrawable.setLocalChatColors(transparentChatColors)
-    } else if (binding.isIncoming) {
+    } else if (binding.isIncoming || themeDelegate.isEInk()) {
       bodyBubbleDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getBodyBubbleColor(conversationMessage)))
     } else {
       bodyBubbleDrawable.clearLocalChatColors()
@@ -728,7 +728,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     binding.footerBackground.visible = true
     footerDrawable.setCorners(footerCorners)
 
-    if (binding.isIncoming) {
+    if (binding.isIncoming || themeDelegate.isEInk()) {
       footerDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getFooterBubbleColor(conversationMessage)))
     } else {
       footerDrawable.clearLocalChatColors()

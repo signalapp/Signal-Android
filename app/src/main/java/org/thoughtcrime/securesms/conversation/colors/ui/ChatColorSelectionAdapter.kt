@@ -66,13 +66,13 @@ class ChatColorSelectionAdapter(
       itemView.isSelected = model.isSelected
 
       if (model.chatColors.isEInk()) {
-        auto.visibility = View.VISIBLE
-        auto.setText(R.string.ChatColorSelectionFragment__eink)
-        auto.setTextColor(Color.BLACK)
+        auto.visibility = View.GONE
+        preview.contentDescription = context.getString(R.string.ChatColorSelectionFragment__white)
       } else {
         auto.visibility = if (model.isAuto) View.VISIBLE else View.GONE
         auto.setText(R.string.ChatColorSelectionFragment__auto)
         auto.setTextColor(ContextCompat.getColor(context, CoreUiR.color.core_white))
+        preview.contentDescription = null
       }
       edit.visibility = if (model.isCustom && model.isSelected) View.VISIBLE else View.GONE
 

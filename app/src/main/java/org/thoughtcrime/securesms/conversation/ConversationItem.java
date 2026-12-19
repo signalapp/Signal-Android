@@ -1013,6 +1013,14 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
       footer.setOnlyShowSendingStatus(false, messageRecord);
     }
 
+    if (recipient.getChatColors().isEInk()) {
+      bodyText.setTextColor(Color.BLACK);
+      bodyText.setLinkTextColor(Color.BLACK);
+      footer.setTextColor(Color.BLACK);
+      footer.setIconColor(Color.BLACK);
+      footer.setRevealDotColor(Color.BLACK);
+    }
+
     outliner.setColor(ContextCompat.getColor(context, R.color.signal_text_secondary));
 
     pulseOutliner.setColor(ContextCompat.getColor(getContext(), R.color.signal_inverse_transparent));
@@ -1926,6 +1934,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
                          quote.getGroupRecipientId() != null ? Recipient.live(quote.getGroupRecipientId()).get() : null);
 
       quoteView.setWallpaperEnabled(hasWallpaper);
+      quoteView.setEInkEnabled(conversationRecipient.get().getChatColors().isEInk());
       quoteView.setVisibility(View.VISIBLE);
       quoteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, SignalStore.settings().getMessageQuoteFontSize(context));
       quoteView.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;

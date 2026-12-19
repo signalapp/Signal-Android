@@ -50,7 +50,7 @@ class ChatColors(
   fun isGradient(): Boolean = linearGradient != null
   fun isSolid(): Boolean = singleColor != null
 
-  /** E-ink mode is a white bubble with a black outline and black text. */
+  /** E-ink mode is a white bubble with black text. */
   fun isEInk(): Boolean = singleColor == Color.WHITE
 
   /** Accent color used for icons and tints; white would be invisible on a light background. */

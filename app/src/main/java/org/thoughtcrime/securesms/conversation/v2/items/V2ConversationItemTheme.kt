@@ -107,7 +107,7 @@ class V2ConversationItemTheme(
     conversationMessage: ConversationMessage
   ): Int {
     if (isEInk()) {
-      return if (conversationMessage.messageRecord.isOutgoing) Color.TRANSPARENT else Color.WHITE
+      return Color.WHITE
     }
 
     return if (conversationMessage.messageRecord.isOutgoing) {

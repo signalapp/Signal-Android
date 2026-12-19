@@ -6,10 +6,8 @@
 package org.thoughtcrime.securesms.conversation.v2.items
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Outline
-import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.PointF
@@ -21,7 +19,6 @@ import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
-import org.signal.core.util.dp
 import org.thoughtcrime.securesms.conversation.colors.ChatColors
 import org.thoughtcrime.securesms.conversation.v2.items.ChatColorsDrawable.ChatColorsItemDecoration
 import org.thoughtcrime.securesms.util.Projection
@@ -55,13 +52,6 @@ class ChatColorsDrawable(
   private val path = Path()
   private val rect = RectF()
 
-  private val strokeWidth = 1.dp.toFloat()
-  private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    style = Paint.Style.STROKE
-    color = Color.BLACK
-    this.strokeWidth = strokeWidth
-  }
-
   private var corners: FloatArray = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
 
   private var localChatColors: ChatColors? = null
@@ -79,16 +69,11 @@ class ChatColorsDrawable(
       }
     } else {
       path.reset()
-      val inset = if (chatColors.isEInk()) strokeWidth / 2 else 0f
-      rect.set(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
+      rect.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
       path.addRoundRect(rect, corners, Path.Direction.CW)
       canvas.withClip(path) {
         canvas.drawColor(chatColors.asSingleColor())
       }
-    }
-
-    if (chatColors.isEInk()) {
-      canvas.drawPath(path, outlinePaint)
     }
   }
 
