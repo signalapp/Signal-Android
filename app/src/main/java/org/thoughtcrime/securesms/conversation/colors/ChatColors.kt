@@ -50,7 +50,6 @@ class ChatColors(
   fun isGradient(): Boolean = linearGradient != null
   fun isSolid(): Boolean = singleColor != null
 
-  /** Returns whether this chat color uses a light background. */
   fun isLightChatColor(): Boolean = singleColor == Color.WHITE
 
   /** Accent color used for icons and tints; white would be invisible on a light background. */

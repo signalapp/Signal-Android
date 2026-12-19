@@ -51,7 +51,12 @@ enum class QuoteViewColorTheme(
 
   companion object {
     @JvmStatic
-    fun resolveTheme(isOutgoing: Boolean, isPreview: Boolean, hasWallpaper: Boolean, isLightChatColor: Boolean = false): QuoteViewColorTheme {
+    fun resolveTheme(
+      isOutgoing: Boolean,
+      isPreview: Boolean,
+      hasWallpaper: Boolean,
+      isLightChatColor: Boolean = false
+    ): QuoteViewColorTheme {
       if (isLightChatColor) return LIGHT_CHAT_COLOR
 
       return when {

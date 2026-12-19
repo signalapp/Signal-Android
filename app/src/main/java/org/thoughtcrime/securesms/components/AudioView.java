@@ -458,7 +458,9 @@ public final class AudioView extends FrameLayout {
     }
   }
 
-  public void setWaveformColors(@ColorInt int playedBarsColor, @ColorInt int unplayedBarsColor, @ColorInt int thumbTint) {
+  public void setWaveformColors(@ColorInt int playedBarsColor,
+                                @ColorInt int unplayedBarsColor,
+                                @ColorInt int thumbTint) {
     waveFormPlayedBarsColor   = playedBarsColor;
     waveFormUnplayedBarsColor = unplayedBarsColor;
     waveFormThumbTint         = thumbTint;

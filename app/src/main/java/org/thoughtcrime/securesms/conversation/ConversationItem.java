@@ -1058,7 +1058,10 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
       } else {
         if (conversationRecipient.get().getChatColors().isLightChatColor()) {
           audioViewStub.get().setTint(Color.BLACK);
-          audioViewStub.get().setWaveformColors(Color.BLACK, Color.argb(96, 0, 0, 0), Color.BLACK);
+          audioViewStub.get().setWaveformColors(
+              Color.BLACK,
+              Color.argb(96, 0, 0, 0),
+              Color.BLACK);
         } else {
           audioViewStub.get().setTint(getContext().getResources().getColor(R.color.conversation_item_outgoing_audio_foreground_tint));
         }
@@ -1940,7 +1943,8 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
                          quote.getGroupRecipientId() != null ? Recipient.live(quote.getGroupRecipientId()).get() : null);
 
       quoteView.setWallpaperEnabled(hasWallpaper);
-      quoteView.setLightChatColorEnabled(conversationRecipient.get().getChatColors().isLightChatColor() && current.isOutgoing());
+      quoteView.setLightChatColorEnabled(
+          conversationRecipient.get().getChatColors().isLightChatColor() && current.isOutgoing());
       quoteView.setVisibility(View.VISIBLE);
       quoteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, SignalStore.settings().getMessageQuoteFontSize(context));
       quoteView.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
