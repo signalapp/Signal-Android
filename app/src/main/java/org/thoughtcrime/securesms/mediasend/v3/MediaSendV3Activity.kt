@@ -156,7 +156,7 @@ class MediaSendV3Activity :
         },
         LocalChatColorProvider provides { id ->
           rememberRecipientField(RecipientId.from(id)) {
-            Color(chatColors.asSingleColor())
+            Color(chatColors.asForegroundColor())
           }
         }
       ) {

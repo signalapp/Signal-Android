@@ -112,6 +112,7 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
   private           CornerMask        cornerMask;
   private           QuoteModel.Type   quoteType;
   private           boolean           isWallpaperEnabled;
+  private           boolean           isLightChatColorEnabled;
   @Nullable private MemberLabel       memberLabel;
   @Nullable private Recipient         group;
   private           QuoteMissingState missingState = QuoteMissingState.None;
@@ -283,6 +284,11 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
 
   public void setWallpaperEnabled(boolean isWallpaperEnabled) {
     this.isWallpaperEnabled = isWallpaperEnabled;
+    applyColorTheme();
+  }
+
+  public void setLightChatColorEnabled(boolean isLightChatColorEnabled) {
+    this.isLightChatColorEnabled = isLightChatColorEnabled;
     applyColorTheme();
   }
 
@@ -621,6 +627,6 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
   private @NonNull QuoteViewColorTheme getColorTheme() {
     boolean isOutgoing = messageType != MessageType.INCOMING && messageType != MessageType.STORY_REPLY_INCOMING;
     boolean isPreview  = messageType == MessageType.PREVIEW || messageType == MessageType.STORY_REPLY_PREVIEW;
-    return QuoteViewColorTheme.resolveTheme(isOutgoing, isPreview, isWallpaperEnabled);
+    return QuoteViewColorTheme.resolveTheme(isOutgoing, isPreview, isWallpaperEnabled, isLightChatColorEnabled);
   }
 }

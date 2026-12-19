@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.conversation.colors
 
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.TileMode
 import com.google.common.base.Objects
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
+import org.signal.core.util.dp
 import org.thoughtcrime.securesms.components.RotatableGradientDrawable
 import org.thoughtcrime.securesms.database.model.databaseprotos.ChatColor
 import org.thoughtcrime.securesms.util.customizeOnDraw
@@ -47,6 +49,11 @@ class ChatColors(
 
   fun isGradient(): Boolean = linearGradient != null
   fun isSolid(): Boolean = singleColor != null
+
+  fun isLightChatColor(): Boolean = singleColor == Color.WHITE
+
+  /** Accent color used for icons and tints; white would be invisible on a light background. */
+  fun asForegroundColor(): Int = if (isLightChatColor()) Color.BLACK else asSingleColor()
 
   /**
    * Returns the Drawable to render the linear gradient, or null if this ChatColors is a single color.
@@ -136,19 +143,28 @@ class ChatColors(
   fun asCircle(): Drawable {
     val toWrap: Drawable = chatBubbleMask
     val path = Path()
+    val strokeWidth = 1.dp.toFloat()
+    val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      color = Color.BLACK
+      this.strokeWidth = strokeWidth
+    }
 
     return toWrap.customizeOnDraw { wrapped, canvas ->
+      val centerX = wrapped.bounds.exactCenterX()
+      val centerY = wrapped.bounds.exactCenterY()
+      val radius = min(centerX, centerY)
+
       canvas.save()
       path.rewind()
-      path.addCircle(
-        wrapped.bounds.exactCenterX(),
-        wrapped.bounds.exactCenterY(),
-        min(wrapped.bounds.exactCenterX(), wrapped.bounds.exactCenterY()),
-        Path.Direction.CW
-      )
+      path.addCircle(centerX, centerY, radius, Path.Direction.CW)
       canvas.clipPath(path)
       wrapped.draw(canvas)
       canvas.restore()
+
+      if (isLightChatColor()) {
+        canvas.drawCircle(centerX, centerY, radius - strokeWidth / 2, outlinePaint)
+      }
     }
   }
 

@@ -69,7 +69,7 @@ class ChatColorsDrawable(
       }
     } else {
       path.reset()
-      rect.set(bounds)
+      rect.set(bounds.left.toFloat(), bounds.top.toFloat(), bounds.right.toFloat(), bounds.bottom.toFloat())
       path.addRoundRect(rect, corners, Path.Direction.CW)
       canvas.withClip(path) {
         canvas.drawColor(chatColors.asSingleColor())

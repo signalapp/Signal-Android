@@ -116,6 +116,9 @@ class V2ConversationItemMediaViewHolder<Model : MappingModel<Model>>(
     )
 
     quoteView.setWallpaperEnabled(conversationContext.hasWallpaper())
+    quoteView.setLightChatColorEnabled(
+      themeDelegate.isLightChatColor() && conversationMessage.messageRecord.isOutgoing
+    )
     quoteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, SignalStore.settings.getMessageQuoteFontSize(context).toFloat())
 
     val isOutgoing = conversationMessage.messageRecord.isOutgoing
