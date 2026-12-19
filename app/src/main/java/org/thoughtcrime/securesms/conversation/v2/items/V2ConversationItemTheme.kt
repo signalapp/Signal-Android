@@ -24,8 +24,8 @@ class V2ConversationItemTheme(
   private val conversationContext: V2ConversationContext
 ) {
 
-  fun isEInk(): Boolean {
-    return conversationContext.getChatColorsData().chatColors?.isEInk() == true
+  fun isLightChatColor(): Boolean {
+    return conversationContext.getChatColorsData().chatColors?.isLightChatColor() == true
   }
 
   @ColorInt
@@ -46,7 +46,7 @@ class V2ConversationItemTheme(
   fun getFooterForegroundColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
+    if (isLightChatColor() && conversationMessage.messageRecord.isOutgoing) {
       return Color.BLACK
     }
 
@@ -73,7 +73,7 @@ class V2ConversationItemTheme(
   fun getBodyTextColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
+    if (isLightChatColor() && conversationMessage.messageRecord.isOutgoing) {
       return Color.BLACK
     }
 
@@ -102,7 +102,7 @@ class V2ConversationItemTheme(
   fun getFooterBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
+    if (isLightChatColor() && conversationMessage.messageRecord.isOutgoing) {
       return Color.WHITE
     }
 

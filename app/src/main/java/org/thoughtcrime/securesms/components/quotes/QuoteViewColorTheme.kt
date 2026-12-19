@@ -37,7 +37,7 @@ enum class QuoteViewColorTheme(
     R.color.quote_view_foreground_outgoing_normal,
     R.color.quote_view_label_background_outgoing_normal
   ),
-  EINK(
+  LIGHT_CHAT_COLOR(
     CoreUiR.color.core_white,
     CoreUiR.color.core_black,
     CoreUiR.color.core_black,
@@ -51,8 +51,8 @@ enum class QuoteViewColorTheme(
 
   companion object {
     @JvmStatic
-    fun resolveTheme(isOutgoing: Boolean, isPreview: Boolean, hasWallpaper: Boolean, isEInk: Boolean = false): QuoteViewColorTheme {
-      if (isEInk) return EINK
+    fun resolveTheme(isOutgoing: Boolean, isPreview: Boolean, hasWallpaper: Boolean, isLightChatColor: Boolean = false): QuoteViewColorTheme {
+      if (isLightChatColor) return LIGHT_CHAT_COLOR
 
       return when {
         isPreview && hasWallpaper -> INCOMING_WALLPAPER

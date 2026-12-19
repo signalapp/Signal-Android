@@ -50,11 +50,11 @@ class ChatColors(
   fun isGradient(): Boolean = linearGradient != null
   fun isSolid(): Boolean = singleColor != null
 
-  /** E-ink mode is a white bubble with black text. */
-  fun isEInk(): Boolean = singleColor == Color.WHITE
+  /** Returns whether this chat color uses a light background. */
+  fun isLightChatColor(): Boolean = singleColor == Color.WHITE
 
   /** Accent color used for icons and tints; white would be invisible on a light background. */
-  fun asForegroundColor(): Int = if (isEInk()) Color.BLACK else asSingleColor()
+  fun asForegroundColor(): Int = if (isLightChatColor()) Color.BLACK else asSingleColor()
 
   /**
    * Returns the Drawable to render the linear gradient, or null if this ChatColors is a single color.
@@ -163,7 +163,7 @@ class ChatColors(
       wrapped.draw(canvas)
       canvas.restore()
 
-      if (isEInk()) {
+      if (isLightChatColor()) {
         canvas.drawCircle(centerX, centerY, radius - strokeWidth / 2, outlinePaint)
       }
     }

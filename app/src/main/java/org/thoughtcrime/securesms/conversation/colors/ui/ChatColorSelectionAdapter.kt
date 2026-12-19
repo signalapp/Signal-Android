@@ -65,7 +65,7 @@ class ChatColorSelectionAdapter(
     override fun bind(model: ChatColorMappingModel) {
       itemView.isSelected = model.isSelected
 
-      if (model.chatColors.isEInk()) {
+      if (model.chatColors.isLightChatColor()) {
         auto.visibility = View.GONE
         preview.contentDescription = context.getString(R.string.ChatColorSelectionFragment__white)
       } else {

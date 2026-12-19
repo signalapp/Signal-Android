@@ -65,7 +65,7 @@ object ChatColorsPalette {
     )
 
     @JvmField
-    val EINK = ChatColors.forColor(ChatColors.Id.BuiltIn, Color.WHITE)
+    val WHITE = ChatColors.forColor(ChatColors.Id.BuiltIn, Color.WHITE)
 
     // endregion
 
@@ -185,7 +185,7 @@ object ChatColorsPalette {
       PLUM,
       TAUPE,
       STEEL,
-      EINK
+      WHITE
     )
     val gradients =
       listOf(EMBER, MIDNIGHT, INFRARED, LAGOON, FLUORESCENT, BASIL, SUBLIME, SEA, TANGERINE)

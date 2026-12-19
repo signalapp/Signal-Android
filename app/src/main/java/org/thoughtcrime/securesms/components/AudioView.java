@@ -74,9 +74,9 @@ public final class AudioView extends FrameLayout {
   @Nullable private final TextView duration;
   @Nullable private final TextView fileName;
 
-  @ColorInt private final int waveFormPlayedBarsColor;
-  @ColorInt private final int waveFormUnplayedBarsColor;
-  @ColorInt private final int waveFormThumbTint;
+  @ColorInt private       int waveFormPlayedBarsColor;
+  @ColorInt private       int waveFormUnplayedBarsColor;
+  @ColorInt private       int waveFormThumbTint;
 
   @Nullable private SlideClickListener downloadListener;
             private int                backwardsCounter;
@@ -455,6 +455,16 @@ public final class AudioView extends FrameLayout {
 
     if (this.seekBar.getThumb() != null) {
       this.seekBar.getThumb().setColorFilter(foregroundTint, PorterDuff.Mode.SRC_IN);
+    }
+  }
+
+  public void setWaveformColors(@ColorInt int playedBarsColor, @ColorInt int unplayedBarsColor, @ColorInt int thumbTint) {
+    waveFormPlayedBarsColor   = playedBarsColor;
+    waveFormUnplayedBarsColor = unplayedBarsColor;
+    waveFormThumbTint         = thumbTint;
+
+    if (seekBar instanceof WaveFormSeekBarView) {
+      ((WaveFormSeekBarView) seekBar).setColors(playedBarsColor, unplayedBarsColor, thumbTint);
     }
   }
 

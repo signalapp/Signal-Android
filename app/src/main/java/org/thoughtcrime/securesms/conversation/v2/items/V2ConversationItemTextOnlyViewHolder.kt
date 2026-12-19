@@ -298,7 +298,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     bodyBubbleDrawable.setCorners(shapeDelegate.cornersLTR)
     if (binding.body.isJumbomoji) {
       bodyBubbleDrawable.setLocalChatColors(transparentChatColors)
-    } else if (binding.isIncoming || themeDelegate.isEInk()) {
+    } else if (binding.isIncoming || themeDelegate.isLightChatColor()) {
       bodyBubbleDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getBodyBubbleColor(conversationMessage)))
     } else {
       bodyBubbleDrawable.clearLocalChatColors()
@@ -452,7 +452,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
 
     if (conversationMessage.hasStyleLinks()) {
       val isReleaseNotes = conversationMessage.threadRecipient.isReleaseNotes
-      val linkColor = if (isReleaseNotes || themeDelegate.isEInk()) {
+      val linkColor = if (isReleaseNotes || themeDelegate.isLightChatColor()) {
         themeDelegate.getBodyTextColor(conversationMessage)
       } else {
         ContextCompat.getColor(getContext(), CoreUiR.color.signal_accent_primary)
@@ -728,7 +728,7 @@ open class V2ConversationItemTextOnlyViewHolder<Model : MappingModel<Model>>(
     binding.footerBackground.visible = true
     footerDrawable.setCorners(footerCorners)
 
-    if (binding.isIncoming || themeDelegate.isEInk()) {
+    if (binding.isIncoming || themeDelegate.isLightChatColor()) {
       footerDrawable.setLocalChatColors(ChatColors.forColor(ChatColors.Id.NotSet, themeDelegate.getFooterBubbleColor(conversationMessage)))
     } else {
       footerDrawable.clearLocalChatColors()

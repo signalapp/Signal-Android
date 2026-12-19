@@ -1013,7 +1013,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
       footer.setOnlyShowSendingStatus(false, messageRecord);
     }
 
-    if (recipient.getChatColors().isEInk() && messageRecord.isOutgoing()) {
+    if (recipient.getChatColors().isLightChatColor() && messageRecord.isOutgoing()) {
       bodyText.setTextColor(Color.BLACK);
       bodyText.setLinkTextColor(Color.BLACK);
       footer.setTextColor(Color.BLACK);
@@ -1056,7 +1056,12 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
           audioViewStub.get().setProgressAndPlayBackgroundTint(getContext().getResources().getColor(R.color.conversation_item_incoming_audio_play_pause_background_tint_normal));
         }
       } else {
-        audioViewStub.get().setTint(getContext().getResources().getColor(R.color.conversation_item_outgoing_audio_foreground_tint));
+        if (conversationRecipient.get().getChatColors().isLightChatColor()) {
+          audioViewStub.get().setTint(Color.BLACK);
+          audioViewStub.get().setWaveformColors(Color.BLACK, Color.argb(96, 0, 0, 0), Color.BLACK);
+        } else {
+          audioViewStub.get().setTint(getContext().getResources().getColor(R.color.conversation_item_outgoing_audio_foreground_tint));
+        }
         audioViewStub.get().setProgressAndPlayBackgroundTint(getContext().getResources().getColor(org.signal.core.ui.R.color.signal_colorTransparent2));
       }
     }
@@ -1474,6 +1479,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
       paymentViewStub.setVisibility(View.GONE);
 
       audioViewStub.get().setAudio(Objects.requireNonNull(((MmsMessageRecord) messageRecord).getSlideDeck().getAudioSlide()), new AudioViewCallbacks(), showControls, true);
+      setAudioViewTint(messageRecord);
       audioViewStub.get().setDownloadClickListener(singleDownloadClickListener);
       audioViewStub.get().setOnLongClickListener(passthroughClickListener);
 
@@ -1934,7 +1940,7 @@ public final class ConversationItem extends RelativeLayout implements BindableCo
                          quote.getGroupRecipientId() != null ? Recipient.live(quote.getGroupRecipientId()).get() : null);
 
       quoteView.setWallpaperEnabled(hasWallpaper);
-      quoteView.setEInkEnabled(conversationRecipient.get().getChatColors().isEInk() && current.isOutgoing());
+      quoteView.setLightChatColorEnabled(conversationRecipient.get().getChatColors().isLightChatColor() && current.isOutgoing());
       quoteView.setVisibility(View.VISIBLE);
       quoteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, SignalStore.settings().getMessageQuoteFontSize(context));
       quoteView.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
