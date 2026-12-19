@@ -30,11 +30,7 @@ class V2ConversationItemTheme(
 
   @ColorInt
   fun getIncomingGroupSenderColor(recipient: Recipient): Int {
-    return if (isEInk()) {
-      Color.BLACK
-    } else {
-      conversationContext.getColorizer().getIncomingGroupSenderColor(context, recipient)
-    }
+    return conversationContext.getColorizer().getIncomingGroupSenderColor(context, recipient)
   }
 
   @ColorInt
@@ -50,7 +46,7 @@ class V2ConversationItemTheme(
   fun getFooterForegroundColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk()) {
+    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
       return Color.BLACK
     }
 
@@ -77,7 +73,7 @@ class V2ConversationItemTheme(
   fun getBodyTextColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk()) {
+    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
       return Color.BLACK
     }
 
@@ -106,7 +102,7 @@ class V2ConversationItemTheme(
   fun getFooterBubbleColor(
     conversationMessage: ConversationMessage
   ): Int {
-    if (isEInk()) {
+    if (isEInk() && conversationMessage.messageRecord.isOutgoing) {
       return Color.WHITE
     }
 
