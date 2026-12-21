@@ -113,13 +113,6 @@ class TotpSetupScreenTest {
   }
 
   @Test
-  fun givenAKeyCopiedSnackbar_whenIDisplayScreen_thenIExpectTheMessage() {
-    setContent(TotpSetupState(setupKey = SETUP_KEY, loading = false, snackbar = TotpSetupState.Snackbar.KeyCopied))
-
-    composeTestRule.onNodeWithText("Copied to clipboard").assertIsDisplayed()
-  }
-
-  @Test
   fun givenANoTotpAppSnackbar_whenIDisplayScreen_thenIExpectTheMessage() {
     setContent(TotpSetupState(setupKey = SETUP_KEY, loading = false, snackbar = TotpSetupState.Snackbar.NoTotpAppFound))
 

@@ -5,6 +5,7 @@
 
 package org.signal.appsettings.totpsetup
 
+import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.Image
@@ -224,7 +225,7 @@ fun TotpSetupScreen(
 private fun TotpSetupState.Snackbar.message(): String? {
   return when (this) {
     TotpSetupState.Snackbar.None -> null
-    TotpSetupState.Snackbar.KeyCopied -> stringResource(R.string.TotpSetupScreen__copied_to_clipboard)
+    TotpSetupState.Snackbar.KeyCopied -> if (Build.VERSION.SDK_INT <= 32) stringResource(R.string.TotpSetupScreen__copied_to_clipboard) else null
     TotpSetupState.Snackbar.NoTotpAppFound -> stringResource(R.string.TotpSetupScreen__no_authenticator_app_found)
   }
 }

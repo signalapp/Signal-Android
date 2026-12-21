@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.components.settings.conversation
 
 import android.graphics.Bitmap
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -118,7 +119,9 @@ class InternalConversationSettingsFragment : ComposeFragment(), InternalConversa
 
   override fun copyToClipboard(data: String) {
     Util.copyToClipboard(requireContext(), data)
-    Toast.makeText(requireContext(), "Copied to clipboard", Toast.LENGTH_SHORT).show()
+    if (Build.VERSION.SDK_INT <= 32) {
+      Toast.makeText(requireContext(), "Copied to clipboard", Toast.LENGTH_SHORT).show()
+    }
   }
 
   override fun triggerThreadUpdate(threadId: Long?) {

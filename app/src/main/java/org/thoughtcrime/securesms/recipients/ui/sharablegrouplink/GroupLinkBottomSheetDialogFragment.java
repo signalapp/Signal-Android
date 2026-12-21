@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.recipients.ui.sharablegrouplink;
 
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -96,7 +97,9 @@ public final class GroupLinkBottomSheetDialogFragment extends BottomSheetDialogF
       copyButton.setOnClickListener(v -> {
         Context context = requireContext();
         Util.copyToClipboard(context, groupLink.getUrl());
-        Toast.makeText(context, R.string.GroupLinkBottomSheet_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        if (Build.VERSION.SDK_INT <= 32) {
+          Toast.makeText(context, R.string.GroupLinkBottomSheet_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        }
         dismiss();
       });
 

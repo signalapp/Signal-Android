@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.payments.preferences.addmoney;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -67,6 +68,8 @@ public final class PaymentsAddMoneyFragment extends LoggingFragment {
 
     clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.app_name), base58));
 
-    Toast.makeText(context, R.string.PaymentsAddMoneyFragment__copied_to_clipboard, Toast.LENGTH_SHORT).show();
+    if (Build.VERSION.SDK_INT <= 32) {
+      Toast.makeText(context, R.string.PaymentsAddMoneyFragment__copied_to_clipboard, Toast.LENGTH_SHORT).show();
+    }
   }
 }

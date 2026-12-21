@@ -5,6 +5,7 @@
 
 package org.thoughtcrime.securesms.shakereport
 
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +75,9 @@ class ShakeToReportDialogFragment : ComposeDialogFragment() {
       }
       is ShakeToReportAction.CopyUrl -> {
         Util.copyToClipboard(requireContext(), action.url)
-        Toast.makeText(requireContext(), R.string.ShakeToReport_copied, Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT <= 32) {
+          Toast.makeText(requireContext(), R.string.ShakeToReport_copied, Toast.LENGTH_SHORT).show()
+        }
         dismissAllowingStateLoss()
       }
       is ShakeToReportAction.ShareUrl -> {

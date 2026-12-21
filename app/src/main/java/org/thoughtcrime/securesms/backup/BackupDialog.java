@@ -101,7 +101,9 @@ public class BackupDialog {
 
     dialog.findViewById(R.id.number_table).setOnClickListener(v -> {
       Util.copyToClipboardSensitive(context, Util.join(password, " "));
-      Toast.makeText(context, R.string.BackupDialog_copied_to_clipboard, Toast.LENGTH_LONG).show();
+      if (Build.VERSION.SDK_INT <= 32) {
+        Toast.makeText(context, R.string.BackupDialog_copied_to_clipboard, Toast.LENGTH_LONG).show();
+      }
     });
 
 

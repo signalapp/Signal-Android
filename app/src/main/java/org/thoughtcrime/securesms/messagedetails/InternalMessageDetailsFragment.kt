@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.messagedetails
 
 import android.content.Context
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -213,7 +214,9 @@ private fun ClickToCopyRow(name: String, value: String, valueToCopy: String = va
     value = value,
     onClick = {
       Util.copyToClipboard(context, valueToCopy)
-      Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+      if (Build.VERSION.SDK_INT <= 32) {
+        Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+      }
     }
   )
 }

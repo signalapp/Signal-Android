@@ -7,6 +7,7 @@ package org.thoughtcrime.securesms.calls.links.create
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -177,7 +178,9 @@ class CreateCallLinkBottomSheetDialogFragment : ComposeBottomSheetDialogFragment
       when (it) {
         is EnsureCallLinkCreatedResult.Success -> {
           Util.copyToClipboard(requireContext(), CallLinks.url(viewModel.linkKeyBytes))
-          Toast.makeText(requireContext(), R.string.CreateCallLinkBottomSheetDialogFragment__copied_to_clipboard, Toast.LENGTH_LONG).show()
+          if (Build.VERSION.SDK_INT <= 32) {
+            Toast.makeText(requireContext(), R.string.CreateCallLinkBottomSheetDialogFragment__copied_to_clipboard, Toast.LENGTH_LONG).show()
+          }
         }
 
         is EnsureCallLinkCreatedResult.Failure -> handleCreateCallLinkFailure(it.failure)
