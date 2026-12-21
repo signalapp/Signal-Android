@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.stories.viewer.reply.group
 
 import android.content.ClipData
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -289,7 +290,9 @@ class StoryGroupReplyFragment :
   private fun onCopyClick(textToCopy: CharSequence) {
     val clipData = ClipData.newPlainText(requireContext().getString(R.string.app_name), textToCopy)
     ServiceUtil.getClipboardManager(requireContext()).setPrimaryClip(clipData)
-    Toast.makeText(requireContext(), R.string.StoryGroupReplyFragment__copied_to_clipboard, Toast.LENGTH_SHORT).show()
+    if (Build.VERSION.SDK_INT <= 32) {
+      Toast.makeText(requireContext(), R.string.StoryGroupReplyFragment__copied_to_clipboard, Toast.LENGTH_SHORT).show()
+    }
   }
 
   private fun onDeleteClick(messageRecord: MessageRecord) {

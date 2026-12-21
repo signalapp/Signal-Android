@@ -7,6 +7,7 @@ package org.thoughtcrime.securesms.calls.links.details
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -140,7 +141,9 @@ class DefaultCallLinkDetailsCallback(
 
   override fun onCopyClicked() {
     Util.copyToClipboard(activity, CallLinks.url(viewModel.rootKeySnapshot))
-    Toast.makeText(activity, R.string.CreateCallLinkBottomSheetDialogFragment__copied_to_clipboard, Toast.LENGTH_LONG).show()
+    if (Build.VERSION.SDK_INT <= 32) {
+      Toast.makeText(activity, R.string.CreateCallLinkBottomSheetDialogFragment__copied_to_clipboard, Toast.LENGTH_LONG).show()
+    }
   }
 
   override fun onShareLinkViaSignalClicked() {

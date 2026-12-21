@@ -5,6 +5,7 @@
 
 package org.signal.appsettings.help
 
+import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -136,7 +137,7 @@ fun HelpSettingsScreen(
 private fun HelpSettingsState.Snackbar.message(): String? {
   return when (this) {
     HelpSettingsState.Snackbar.None -> null
-    HelpSettingsState.Snackbar.VersionCopied -> stringResource(R.string.HelpSettingsFragment__copied_to_clipboard)
+    HelpSettingsState.Snackbar.VersionCopied -> if (Build.VERSION.SDK_INT <= 32) stringResource(R.string.HelpSettingsFragment__copied_to_clipboard) else null
   }
 }
 
