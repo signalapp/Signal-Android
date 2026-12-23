@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -46,18 +48,25 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import org.signal.core.ui.compose.CollectActions
+import org.signal.core.ui.compose.DayNightPreviews
+import org.signal.core.ui.compose.IconButtons
 import org.signal.core.ui.compose.SignalIcons
+import org.signal.core.ui.compose.SignalPreviewWrapper
 import org.signal.core.ui.compose.keyboard.KeyboardSheetDragRegion
 import org.signal.core.ui.compose.keyboard.LocalKeyboardSheetController
 import org.signal.mediakeyboard.data.MediaKeyboardRepository
 import org.signal.mediakeyboard.screens.LocalMediaKeyboardExpanded
 import org.signal.mediakeyboard.screens.emoji.EmojiPageScreen
+import org.signal.mediakeyboard.screens.emoji.EmojiPageScreenEvents
 import org.signal.mediakeyboard.screens.emoji.EmojiPageViewModel
+import org.signal.mediakeyboard.screens.emoji.VariationSelectorScrim
 import org.signal.mediakeyboard.screens.gif.GifPageScreen
 import org.signal.mediakeyboard.screens.gif.GifPageViewModel
 import org.signal.mediakeyboard.screens.sticker.StickerPageScreen
@@ -90,7 +99,7 @@ fun MediaKeyboard(
   tabs: Set<MediaKeyboardTab>? = null,
   initialTab: MediaKeyboardTab? = null
 ) {
-  val host = LocalKeyboardSheetController.current
+  val host = checkNotNull(LocalKeyboardSheetController.current) { "Not inside a KeyboardSheetScaffold's keyboard content." }
   val viewModel: MediaKeyboardViewModel = viewModel(factory = MediaKeyboardViewModel.Factory(repository, host.isEnteringText, initialTab))
   val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -150,6 +159,7 @@ fun MediaKeyboard(
               repository = repository,
               parentStateFlow = viewModel.state,
               onAction = onAction,
+              searching = searching,
               onSearchClicked = host::beginTextEntry,
               onSearchFieldRevealedChange = { searchFieldRevealed = it }
             )
@@ -197,7 +207,7 @@ private fun MediaKeyboardTopBar(
       label = "searchAlpha"
     )
 
-    IconButton(
+    IconButtons.IconButton(
       onClick = {
         if (searchAction != null) {
           onAction(searchAction)
@@ -206,7 +216,7 @@ private fun MediaKeyboardTopBar(
         }
       },
       enabled = searchAlpha > 0f,
-      modifier = Modifier.graphicsLayer { alpha = searchAlpha }
+      modifier = Modifier.size(40.dp).graphicsLayer { alpha = searchAlpha }
     ) {
       Icon(
         imageVector = SignalIcons.Search.imageVector,
@@ -220,7 +230,10 @@ private fun MediaKeyboardTopBar(
       modifier = Modifier.weight(1f)
     ) {
       if (state.availableTabs.size > 1) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+          modifier = Modifier.horizontalScroll(rememberScrollState())
+        ) {
           state.availableTabs.forEach { tab ->
             TabPill(
               tab = tab,
@@ -237,7 +250,7 @@ private fun MediaKeyboardTopBar(
 
     when (state.selectedTab) {
       MediaKeyboardTab.EMOJI -> {
-        IconButton(onClick = { onAction(MediaKeyboardAction.Backspace) }) {
+        IconButtons.IconButton(modifier = Modifier.size(40.dp), onClick = { onAction(MediaKeyboardAction.Backspace) }) {
           Icon(
             imageVector = Icons.AutoMirrored.Outlined.Backspace,
             contentDescription = stringResource(R.string.MediaKeyboard__backspace),
@@ -246,7 +259,7 @@ private fun MediaKeyboardTopBar(
         }
       }
       MediaKeyboardTab.STICKER -> {
-        IconButton(onClick = { onAction(MediaKeyboardAction.StickerManagementClicked) }) {
+        IconButtons.IconButton(modifier = Modifier.size(40.dp), onClick = { onAction(MediaKeyboardAction.StickerManagementClicked) }) {
           Icon(
             imageVector = SignalIcons.StickerPackPlus.imageVector,
             contentDescription = stringResource(R.string.MediaKeyboard__manage_stickers),
@@ -255,10 +268,26 @@ private fun MediaKeyboardTopBar(
         }
       }
       MediaKeyboardTab.GIF -> {
-        Box(modifier = Modifier.size(48.dp))
+        Box(modifier = Modifier.size(40.dp))
       }
     }
   }
+}
+
+@PreviewWrapper(SignalPreviewWrapper::class)
+@DayNightPreviews
+@Composable
+private fun MediaKeyboardTopBarPreview() {
+  MediaKeyboardTopBar(
+    state = MediaKeyboardState(
+      offeredTabs = MediaKeyboardTab.entries,
+      initialized = true
+    ),
+    onEvent = {},
+    onAction = {},
+    onOpenSearch = {},
+    searchFieldRevealed = false
+  )
 }
 
 @Composable
@@ -278,7 +307,7 @@ private fun TabPill(
       .clip(CircleShape)
       .background(background)
       .clickable(onClick = onClick)
-      .padding(horizontal = 14.dp, vertical = 8.dp)
+      .padding(horizontal = 16.dp, vertical = 4.dp)
   )
 }
 
@@ -287,24 +316,42 @@ private fun EmojiTab(
   repository: MediaKeyboardRepository,
   parentStateFlow: StateFlow<MediaKeyboardState>,
   onAction: (MediaKeyboardAction) -> Unit,
+  searching: Boolean,
   onSearchClicked: () -> Unit,
   onSearchFieldRevealedChange: (Boolean) -> Unit
 ) {
+  val searchQuery = remember(parentStateFlow) {
+    parentStateFlow.map { parent ->
+      parent.searchQuery.takeIf { parent.searchActive && parent.selectedTab == MediaKeyboardTab.EMOJI }
+    }
+  }
+
   val viewModel: EmojiPageViewModel = viewModel(
     key = "media-keyboard-emoji",
-    factory = EmojiPageViewModel.Factory(repository.emoji, parentStateFlow)
+    factory = EmojiPageViewModel.Factory(
+      repository = repository.emoji,
+      searchQuery = searchQuery
+    )
   )
   val state by viewModel.state.collectAsStateWithLifecycle()
 
+  // The view model outlives the keyboard being hidden, so pick up whatever was used since it was last shown.
+  LaunchedEffect(viewModel) {
+    viewModel.onEvent(EmojiPageScreenEvents.RefreshRecents)
+  }
+
   CollectActions(viewModel.actions, onAction)
 
-  EmojiPageScreen(
-    state = state,
-    onEvent = viewModel::onEvent,
-    getEmojiDrawable = repository.emoji::getEmojiDrawable,
-    onSearchClicked = onSearchClicked,
-    onSearchFieldRevealedChange = onSearchFieldRevealedChange
-  )
+  VariationSelectorScrim(state = state, onEvent = viewModel::onEvent) {
+    EmojiPageScreen(
+      state = state,
+      onEvent = viewModel::onEvent,
+      getEmojiDrawable = repository.emoji::getEmojiDrawable,
+      onSearchClicked = onSearchClicked,
+      onSearchFieldRevealedChange = onSearchFieldRevealedChange,
+      searchFieldFocused = searching
+    )
+  }
 }
 
 @Composable

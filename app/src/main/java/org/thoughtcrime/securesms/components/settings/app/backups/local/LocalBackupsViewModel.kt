@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.components.settings.app.backups.local
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -79,6 +80,22 @@ class LocalBackupsViewModel : ViewModel(), BackupKeyCredentialManagerHandler {
     }
   }
 
+  /**
+   * Keeps access to [uri], the folder the user picked for on-device backups, and makes it the backup location. A null
+   * [uri] means the picker was cancelled.
+   */
+  fun onBackupDirectorySelected(context: Context, uri: Uri?) {
+    if (uri == null) {
+      Log.w(TAG, "Unified backup location selection cancelled or failed")
+      return
+    }
+
+    Log.i(TAG, "Backup location selected: $uri")
+    val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    context.contentResolver.takePersistableUriPermission(uri, takeFlags)
+    SignalStore.backup.newLocalBackupsDirectory = uri.toString()
+  }
+
   fun refreshSettingsState() {
     val context = AppDependencies.application
     val backupTime = LocalTime.of(SignalStore.settings.backupHour, SignalStore.settings.backupMinute).formatHours(context)
@@ -86,7 +103,7 @@ class LocalBackupsViewModel : ViewModel(), BackupKeyCredentialManagerHandler {
     val userUnregistered = SignalStore.account.isUnauthorizedReceived || !SignalStore.account.isRegistered
     val clientDeprecated = SignalStore.misc.isClientDeprecated
     val legacyLocalBackupsEnabled = SignalStore.settings.isBackupEnabled && BackupUtil.canUserAccessBackupDirectory(context)
-    val canTurnOn = legacyLocalBackupsEnabled || (!userUnregistered && !clientDeprecated)
+    val canTurnOn = !userUnregistered && (legacyLocalBackupsEnabled || !clientDeprecated)
 
     if (SignalStore.backup.newLocalBackupsEnabled) {
       if (!BackupUtil.canUserAccessUnifiedBackupDirectory(context)) {
@@ -101,6 +118,7 @@ class LocalBackupsViewModel : ViewModel(), BackupKeyCredentialManagerHandler {
     internalSettingsState.update {
       it.copy(
         canTurnOn = canTurnOn,
+        canViewKey = !userUnregistered,
         scheduleTimeLabel = backupTime,
         optimizeStorageEnabled = SignalStore.backup.optimizeStorage
       )

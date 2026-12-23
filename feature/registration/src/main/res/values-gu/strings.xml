@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">ડિવાઇસ લિંક કરો</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">વધુ જાણો</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">તમારો ચકાસણી પ્રતિસાદ સ્વીકારવામાં આવ્યો ન હતો. કૃપા કરીને ફરી પ્રયાસ કરો અથવા જો સમસ્યા ચાલુ રહે તો સપોર્ટનો સંપર્ક કરો.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">સપોર્ટનો સંપર્ક કરો</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Signal રજિસ્ટ્રેશન - Android માટે કેપ્ચા સ્વીકારવામાં આવતા નથી</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">કોઈ બેકઅપ મળ્યું નથી</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">તમારી રિકવરી કી સાચી છે, પરંતુ આ એકાઉન્ટ માટે કોઈ Signal બેકઅપ નથી. રિસ્ટોર કરવાની બીજી રીત પસંદ કરવા માટે પાછા જાઓ અથવા રિસ્ટોર કર્યા વિના ચાલુ રાખો.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">ખોટી રિકવરી કી</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">ખાતરી કરો કે તમે Signal બેકઅપને સક્ષમ કરતી વખતે સેવ કરેલો હોય તે જ ફોન નંબર અને 64-અક્ષરની રિકવરી કી સાથે રજિસ્ટર કરી રહ્યાં છો. આ કી વિના બેકઅપ રિકવર કરી શકાતું નથી.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">ફરીથી પ્રયત્ન કરો</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">અન્ય પદ્ધતિ અજમાવો</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">રિકવરી કી મદદ</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">SMS કોડ વડે વેરિફાય કરવું છે?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Signal તમને જે SMS કોડ મોકલશે તેના દ્વારા વેરિફાય કરીને તમે તમારું એકાઉન્ટ રજિસ્ટર કરી શકો છો. કોડ દાખલ કર્યા પછી, તમે તમારી રિકવરી કી વડે તમારો બેકઅપ ફરીથી રિસ્ટોર કરવાનો પ્રયાસ કરી શકો છો.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">કોડ મોકલો</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">રિસ્ટોર તૈયાર થાય છે…</string>
     <!-- Title shown while restore is in progress -->
@@ -649,7 +673,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">પાસવર્ડ મેનેજરમાં સેવ કરો</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">તમારી પાસે પાસવર્ડ મેનેજર સેટઅપ કરેલું નથી.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">તમારા ઓળખપત્રો ફક્ત એવા પાસવર્ડ મેનેજરમાં સ્ટોર કરો જેના પર તમને વિશ્વાસ હોય કે તે સુરક્ષિત છે. Signal તમારા માટે કયું પાસવર્ડ મેનેજર યોગ્ય છે તેની ભલામણ કરતું નથી.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">જાતે સેવ કરો</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -718,6 +744,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">લૉગ ઇન માહિતી ફરી બતાવો</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">તે તમને બતાવવામાં આવેલ Signal Login સાથે મેચ થતું નથી</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">તમારું Signal Login દાખલ કરો જેથી વેરિફાય કરી શકાય કે તમે હજી તેને જાણો છો.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -800,4 +828,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">તમારી પ્રમાણીકરણ ઍપમાંથી જનરેટ થયેલ એક-વખતનો કોડ દાખલ કરો.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">રદ કરો</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">તમારી પાસકી બનાવવામાં કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો અથવા અન્ય પદ્ધતિ પસંદ કરો.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">બે-પગલાંની ખાતરી</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">ચાલુ રાખવા માટે, તમારી પાસકી સાથે તમારું એકાઉન્ટ વેરિફાય કરો.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">ચાલુ રાખો</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">રદ કરો</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">તમારી પાસકી બનાવવામાં કંઈક ખોટું થયું. કૃપા કરીને ફરીથી પ્રયાસ કરો.</string>
 </resources>

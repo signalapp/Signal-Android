@@ -50,7 +50,7 @@ public final class GroupChangeUtil_resolveConflict_Test {
    */
   @Test
   public void ensure_resolveConflict_knows_about_all_fields_of_DecryptedGroupChange() {
-    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class);
+    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class, ProtobufTestUtils.IGNORED_DECRYPTED_GROUP_CHANGE_TAGS);
 
     assertEquals("GroupChangeUtil#resolveConflict and its tests need updating to account for new fields on " + DecryptedGroupChange.class.getName(),
                  28, maxFieldFound);

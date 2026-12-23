@@ -301,3 +301,43 @@ message UnreadReminderJobData {
   uint64 threadId = 1;
   uint64 lastReminderTime = 2;
 }
+
+message MultiDeviceSyncRequestJobData {
+  uint32 type = 1;
+}
+
+message DeleteThreadMessagesJobData {
+  uint64 threadId = 1;
+}
+
+message DeleteGroupDataAfterSendJobData {
+  bytes groupId = 1;
+}
+
+message ContactDeleteJobData {
+  uint64 recipientId = 1;
+  optional bytes aci = 2;
+  optional bytes pni = 3;
+  optional string e164 = 4;
+  uint64 maxMessageId = 5;
+}
+
+message RetrieveProfileJobV2Data {
+  enum Mode {
+    DEBOUNCED = 0;
+    SKIP_DEBOUNCE = 1;
+    FORCE_FULL_REFRESH = 2;
+  }
+
+  repeated uint64 recipientIds = 1;
+  Mode mode = 2;
+}
+
+message RetrieveCapabilitiesJobData {
+  repeated uint64 recipientIds = 1;
+}
+
+message IdentityCheckJobData {
+  repeated uint64 recipientIds = 1;
+  bool syncConfirmedIdentityKey = 2;
+}

@@ -8,9 +8,11 @@ package org.thoughtcrime.securesms.contactshare.screens.share
 import android.content.Context
 import androidx.core.net.toUri
 import kotlinx.coroutines.withContext
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.logging.Log
 import org.signal.core.util.nullIfBlank
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.contactshare.ADDRESS_PREFIX
 import org.thoughtcrime.securesms.contactshare.Contact
@@ -31,10 +33,10 @@ import org.thoughtcrime.securesms.contactshare.labelText
 import org.thoughtcrime.securesms.contactshare.resolveSignalRecipient
 import org.thoughtcrime.securesms.contactshare.screens.editname.ContactNameParts
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.profiles.AvatarHelper
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.RemoteConfig
+import org.thoughtcrime.securesms.util.SignalE164Util
 import java.io.IOException
 import java.util.Locale
 
@@ -65,21 +67,14 @@ class ShareContactRepository(
   /**
    * Builds a shareable card for a Signal connection that has no address book entry.
    *
-   * Everything comes from the profile, so there are no emails, addresses, or organization to offer.
+   * Everything comes from the recipient, so there are no emails, addresses, or organization to offer.
    * A card with no name cannot be rendered by the receiver, so a recipient without one has nothing
    * worth sharing and yields null.
    */
   private fun Recipient.toSharedContact(): Contact? {
-    val name = Contact.Name(
-      profileName.givenName.nullIfBlank(),
-      profileName.familyName.nullIfBlank(),
-      null,
-      null,
-      null,
-      null
-    )
+    val name = toSharedContactName()
 
-    if (name.givenName.isNullOrBlank() && name.familyName.isNullOrBlank()) {
+    if (name == null) {
       Log.w(TAG, "Recipient has no name to share.")
       return null
     }
@@ -91,6 +86,17 @@ class ShareContactRepository(
     val avatar = profilePhotoBlobUri(id)?.let { Contact.Avatar(it.toUri(), true) }
 
     return Contact(name, null, phoneNumbers, emptyList(), emptyList(), avatar).withSignalIdentity(this)
+  }
+
+  private fun Recipient.toSharedContactName(): Contact.Name? {
+    sharedContactName?.let { return Contact.Name(it.givenName.nullIfBlank(), it.familyName.nullIfBlank(), null, null, null, null) }
+
+    val fallback = username.orElse(null).nullIfBlank()
+      ?: e164.orElse(null)?.nullIfBlank()?.let { SignalE164Util.prettyPrint(it) }
+      ?: email.orElse(null).nullIfBlank()
+      ?: return null
+
+    return Contact.Name(fallback, null, null, null, null, null)
   }
 
   /**
@@ -180,7 +186,8 @@ class ShareContactRepository(
           displayName = displayName,
           isSelected = true,
           isEditable = true,
-          isToggleable = false
+          isToggleable = false,
+          isOrgOnly = contact.isOrgOnly
         ),
         details = contact.buildDetails(displayName)
       )
@@ -249,41 +256,38 @@ class ShareContactRepository(
     return details
   }
 
-  /**
-   * Address book photo first per the design, Signal profile photo as the alternative, and sharing no
-   * photo as the last choice. The last one is only offered when there is a photo to decline, since a
-   * card with no photo has nothing to choose between.
-   */
+  /** The first option is the default. Sharing no photo is only offered when there is a photo to decline. */
   private fun Contact.resolvePhotoOptions(signalRecipient: RecipientId?): List<ShareContactState.PhotoOption> {
-    val options = mutableListOf<ShareContactState.PhotoOption>()
     val sharedAvatar = this.avatar
 
-    if (sharedAvatar != null && !sharedAvatar.isProfile) {
-      sharedAvatar.attachment?.uri?.let { uri ->
-        options += ShareContactState.PhotoOption(
-          id = PHOTO_ID_ADDRESS_BOOK,
-          photo = ShareContactState.ContactPhoto(uri = uri.toString(), isProfile = false)
-        )
-      }
+    val addressBookOption = sharedAvatar?.takeUnless { it.isProfile }?.attachment?.uri?.let { uri ->
+      ShareContactState.PhotoOption(
+        id = PHOTO_ID_ADDRESS_BOOK,
+        photo = ShareContactState.ContactPhoto(uri = uri.toString(), isProfile = false)
+      )
     }
 
     // A card built from a Signal profile already blobbed that photo, so blobbing again would offer
     // the same image twice.
     val alreadyBlobbed = sharedAvatar?.takeIf { it.isProfile }?.attachment?.uri?.toString()
-    val profileUri = alreadyBlobbed ?: signalRecipient?.let { profilePhotoBlobUri(it) }
-
-    if (profileUri != null) {
-      options += ShareContactState.PhotoOption(
+    val profileOption = (alreadyBlobbed ?: signalRecipient?.let { profilePhotoBlobUri(it) })?.let { uri ->
+      ShareContactState.PhotoOption(
         id = PHOTO_ID_SIGNAL_PROFILE,
-        photo = ShareContactState.ContactPhoto(uri = profileUri, isProfile = true)
+        photo = ShareContactState.ContactPhoto(uri = uri, isProfile = true)
       )
     }
 
-    if (options.isNotEmpty()) {
-      options += ShareContactState.PhotoOption(id = PHOTO_ID_NONE, photo = null)
+    val options = if (SignalStore.settings.isPreferSystemContactPhotos) {
+      listOfNotNull(addressBookOption, profileOption)
+    } else {
+      listOfNotNull(profileOption, addressBookOption)
     }
 
-    return options
+    return if (options.isNotEmpty()) {
+      options + ShareContactState.PhotoOption(id = PHOTO_ID_NONE, photo = null)
+    } else {
+      options
+    }
   }
 
   /** Blobs the stored profile avatar so it uploads as an ordinary attachment. */

@@ -22,6 +22,7 @@ import org.signal.libsignal.protocol.state.SignedPreKeyRecord
 import org.signal.libsignal.protocol.util.KeyHelper
 import org.signal.libsignal.protocol.util.Medium
 import org.signal.network.NetworkResult
+import org.signal.storage.keyvalue.CertificateType
 import org.thoughtcrime.securesms.crypto.PreKeyUtil
 import org.thoughtcrime.securesms.database.IdentityTable
 import org.thoughtcrime.securesms.database.SignalDatabase
@@ -30,7 +31,6 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.jobmanager.impl.BackoffUtil
 import org.thoughtcrime.securesms.jobs.RefreshAttributesJob
 import org.thoughtcrime.securesms.jobs.RotateCertificateJob
-import org.thoughtcrime.securesms.keyvalue.CertificateType
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.net.SignalNetwork
 import org.thoughtcrime.securesms.pin.SvrRepository
@@ -181,10 +181,12 @@ class ChangeNumberRepository(
     pniLastResortKyberPreKey: KyberPreKeyRecord?,
     pniRegistrationId: Int
   ) {
+    val previousE164 = SignalDatabase.recipients.getRecord(Recipient.self().id).e164
+
     SignalDatabase.recipients.updateSelfE164(e164, pni)
     AppDependencies.recipientCache.clear()
 
-    if (e164 != SignalStore.account.requireE164()) {
+    if (e164 != previousE164) {
       SignalDatabase.recipients.rotateStorageId(Recipient.self().fresh().id)
       StorageSyncHelper.scheduleSyncForDataChange()
     }

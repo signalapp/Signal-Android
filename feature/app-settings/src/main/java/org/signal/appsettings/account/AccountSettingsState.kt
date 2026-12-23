@@ -14,8 +14,11 @@ data class AccountSettingsState(
   val clientDeprecated: Boolean = false,
   val canTransferWhileUnregistered: Boolean = true,
   val isPhoneNumberless: Boolean = false,
+  val arePasskeysSupported: Boolean = false,
   val signalLogin: SignalLogin? = null,
-  val dialog: Dialog = Dialog.None
+  val dialog: Dialog = Dialog.None,
+  /** The snackbar to show, or [Snackbar.None]. */
+  val snackbar: Snackbar = Snackbar.None
 ) {
 
   val isNotDeprecatedOrUnregistered: Boolean
@@ -33,15 +36,15 @@ data class AccountSettingsState(
     /** How many authenticator apps the account is allowed to have at once. */
     val maxTotpApps: Int = 0,
     /** How many second factors of every kind the account is allowed at once, authenticator apps included. */
-    val maxMfaKeys: Int = 0
+    val maxTwoFactorMethods: Int = 0
   ) {
 
     val atMaxTotpApps: Boolean
       get() = twoFactorMethods.count { it.kind == TwoFactorMethod.Kind.AUTHENTICATOR_APP } >= maxTotpApps
 
     /** Whether the account is out of room for second factors of any kind, which stops another app being added too. */
-    val atMaxMfaKeys: Boolean
-      get() = twoFactorMethods.size >= maxMfaKeys
+    val atMaxTwoFactorMethods: Boolean
+      get() = twoFactorMethods.size >= maxTwoFactorMethods
   }
 
   /** How the last attempt to read the account's second factors went, since an empty list can't say on its own. */
@@ -53,6 +56,38 @@ data class AccountSettingsState(
 
     /** We couldn't reach the service, which is worth another try. */
     NETWORK_FAILURE
+  }
+
+  /** Whichever snackbar the screen is showing, if any. */
+  sealed interface Snackbar {
+    data object None : Snackbar
+
+    /** A PIN was just created. */
+    data object PinCreated : Snackbar
+
+    /** The user didn't confirm it was them, so the action that needed it didn't happen. */
+    data object AuthenticationRequired : Snackbar
+
+    /** A second factor of [kind] was removed. */
+    data class MethodRemoved(val kind: TwoFactorMethod.Kind) : Snackbar
+
+    /** A second factor of [kind] was just set up and named. */
+    data class MethodSetUp(val kind: TwoFactorMethod.Kind) : Snackbar
+
+    /** A second factor of [kind] was renamed. */
+    data class MethodRenamed(val kind: TwoFactorMethod.Kind) : Snackbar
+
+    /** A second factor of [kind] couldn't be removed. */
+    data class MethodRemovalFailed(val kind: TwoFactorMethod.Kind) : Snackbar
+
+    /** Deleting all of the app's data didn't work. */
+    data object DeleteAllDataFailed : Snackbar
+
+    /** Turning registration lock on didn't work. */
+    data object RegistrationLockEnableFailed : Snackbar
+
+    /** Turning registration lock off didn't work. */
+    data object RegistrationLockDisableFailed : Snackbar
   }
 
   /** Whichever dialog the screen is showing, if any. Only one is ever up at a time. */
@@ -81,13 +116,13 @@ data class AccountSettingsState(
       val inProgress: Boolean = false
     ) : Dialog
 
-    /** Confirms removing [appId], which still has to be backed up by a code from the app itself. */
-    data class ConfirmRemoveTotpApp(val appId: Long) : Dialog
+    /** Confirms removing [method] from the account. */
+    data class ConfirmRemoveMethod(val method: TwoFactorMethod) : Dialog
 
     /** Explains that the account already has as many authenticator apps as it's allowed. */
     data object MaxTotpAppsReached : Dialog
 
     /** Explains that the account already has as many second factors of all kinds as it's allowed. */
-    data object MaxMfaKeysReached : Dialog
+    data object MaxTwoFactorMethodsReached : Dialog
   }
 }

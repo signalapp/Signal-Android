@@ -31,9 +31,12 @@ import com.google.android.gms.common.GoogleApiAvailability
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx3.asFlowable
+import org.signal.core.ui.biometrics.rememberBiometricsAuthentication
 import org.signal.core.ui.compose.CollectActions
 import org.signal.core.ui.compose.ComposeFragment
 import org.signal.core.ui.compose.Dialogs
+import org.signal.core.ui.viewModel
+import org.signal.core.util.PlayStoreUtil
 import org.signal.core.util.Result
 import org.signal.core.util.Util
 import org.signal.core.util.concurrent.SignalDispatchers
@@ -51,8 +54,6 @@ import org.thoughtcrime.securesms.database.InAppPaymentTable
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.util.CommunicationActions
-import org.thoughtcrime.securesms.util.PlayStoreUtil
-import org.thoughtcrime.securesms.util.viewModel
 import org.signal.signallogin.R as SignalLoginR
 
 /**
@@ -84,7 +85,10 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
   }
 
   private val signalLoginDetailsViewModel: MessageBackupsSignalLoginDetailsViewModel by viewModel {
-    MessageBackupsSignalLoginDetailsViewModel(isPasswordManagerAvailable = SignalCredentialManager.isSupported(requireContext()))
+    MessageBackupsSignalLoginDetailsViewModel(
+      isPasswordManagerAvailable = SignalCredentialManager.isSupported(requireContext()),
+      isGooglePasswordManagerDefault = SignalCredentialManager.isGooglePasswordManagerDefault(requireContext())
+    )
   }
 
   private val savePdfLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument(PDF_MIME_TYPE)) { uri: Uri? ->
@@ -157,9 +161,24 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
       startDestination = state.startScreen.name
     ) {
       composable(route = MessageBackupsStage.Route.EDUCATION.name) {
+        val context = LocalContext.current
+        val biometrics = rememberBiometricsAuthentication(
+          promptTitle = stringResource(R.string.MessageBackupsFlowFragment__unlock_to_set_up_secure_backups),
+          educationSheetMessage = stringResource(R.string.MessageBackupsFlowFragment__to_set_up_secure_backups_confirm_its_you),
+          onAuthenticationFailed = {
+            Toast.makeText(context, R.string.MessageBackupsFlowFragment__authentication_required, Toast.LENGTH_SHORT).show()
+          }
+        )
+
         MessageBackupsEducationScreen(
           onNavigationClick = viewModel::goToPreviousStage,
-          onEnableBackups = viewModel::goToNextStage,
+          onEnableBackups = {
+            if (state.isPhoneNumberless) {
+              biometrics.withBiometricsAuthentication(viewModel::goToNextStage)
+            } else {
+              viewModel.goToNextStage()
+            }
+          },
           onNotNow = viewModel::goToPreviousStage
         )
       }
@@ -179,11 +198,13 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
       composable(route = MessageBackupsStage.Route.BACKUP_KEY_RECORD.name) {
         val context = LocalContext.current
         val passwordManagerSettingsIntent = SignalCredentialManager.getSettingsIntent(requireContext())
+        val isGooglePasswordManagerDefault = remember { SignalCredentialManager.isGooglePasswordManagerDefault(requireContext()) }
 
         MessageBackupsKeyRecordScreen(
           backupKey = state.accountEntropyPool.displayValue,
           keySaveState = state.backupKeySaveState,
           canOpenPasswordManagerSettings = passwordManagerSettingsIntent != null,
+          isGooglePasswordManagerDefault = isGooglePasswordManagerDefault,
           onNavigationClick = viewModel::goToPreviousStage,
           mode = remember {
             MessageBackupsKeyRecordMode.Passkey(
@@ -205,11 +226,13 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
       composable(route = MessageBackupsStage.Route.BACKUP_KEY_RECORD_MANUALLY.name) {
         val context = LocalContext.current
         val passwordManagerSettingsIntent = SignalCredentialManager.getSettingsIntent(requireContext())
+        val isGooglePasswordManagerDefault = remember { SignalCredentialManager.isGooglePasswordManagerDefault(requireContext()) }
 
         MessageBackupsKeyRecordScreen(
           backupKey = state.accountEntropyPool.displayValue,
           keySaveState = state.backupKeySaveState,
           canOpenPasswordManagerSettings = passwordManagerSettingsIntent != null,
+          isGooglePasswordManagerDefault = isGooglePasswordManagerDefault,
           onNavigationClick = viewModel::goToPreviousStage,
           mode = remember { MessageBackupsKeyRecordMode.Next(viewModel::goToNextStage) },
           onCopyToClipboardClick = { Util.copyToClipboardSensitive(context, it) },
@@ -324,7 +347,7 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
     }
   }
 
-  private fun handleSignalLoginViewDetailsAction(action: SignalLoginViewDetailsAction.Shared) {
+  private fun handleSignalLoginViewDetailsAction(action: SignalLoginViewDetailsAction) {
     when (action) {
       SignalLoginViewDetailsAction.NavigateBack -> viewModel.goToPreviousStage()
       SignalLoginViewDetailsAction.LaunchSaveToPasswordManager -> {
@@ -336,10 +359,13 @@ class MessageBackupsFlowFragment : ComposeFragment(), InAppPaymentCheckoutDelega
           )
         }
       }
+
       SignalLoginViewDetailsAction.ShowNoPasswordManagerAvailable -> {
         Toast.makeText(requireContext(), SignalLoginR.string.SignalLoginViewDetailsScreen__no_password_manager_available, Toast.LENGTH_LONG).show()
       }
+
       SignalLoginViewDetailsAction.LaunchSaveAsPdf -> savePdfLauncher.launch(SignalLoginPdfRenderer.suggestedFileName(requireContext()))
+      SignalLoginViewDetailsAction.OpenDoNotShareLearnMoreArticle -> CommunicationActions.openBrowserLink(requireContext(), getString(R.string.recovery_key_phishing_support_url))
       is SignalLoginViewDetailsAction.CopyTextToClipboard -> Util.copyToClipboardSensitive(requireContext(), action.text)
     }
   }

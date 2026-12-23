@@ -5,8 +5,10 @@
 
 package org.signal.core.ui.compose.keyboard
 
+import android.os.Build
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -15,9 +17,9 @@ import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -53,29 +55,39 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.signal.core.ui.compose.BottomSheets
+import org.signal.core.ui.compose.LEGACY_INSET_SDK
 import org.signal.core.ui.compose.safeDrawingCompat
 import org.signal.core.ui.compose.systemBarsCompat
 import org.signal.core.ui.getWindowSizeClass
@@ -116,9 +128,6 @@ private enum class SheetAnchor {
   Expanded
 }
 
-/** How far an expandable sheet dims what is behind it once at full height. */
-private const val EXPANDED_SCRIM_ALPHA = 0.32f
-
 /** How much taller than a keyboard an expandable sheet grows, short of what it is allowed to cover. */
 private const val EXPANDED_HEIGHT_MULTIPLIER = 2f
 
@@ -129,8 +138,9 @@ private const val EXPANDED_HEIGHT_MULTIPLIER = 2f
  * handing [content] an already-inset space to lay out in.
  *
  * A keyboard declared expandable can be dragged past keyboard height to fill the window; the
- * scaffold gives it a drag handle and dims [content] behind it as it grows. [content] keeps the size
- * it had at keyboard height throughout, so nothing reflows while the sheet moves.
+ * scaffold gives it a drag handle, and [content] behind it stays interactive. [content] keeps the
+ * size it had at keyboard height throughout, so nothing reflows while the sheet moves. Once expanded, a
+ * downward drag the keyboard's own scrolling content has no room for brings it back to keyboard height.
  *
  * @param controller Requests which keyboard is up. Stable, so view code may hold one.
  * @param onAction Receives everything the host may need to act on.
@@ -169,15 +179,25 @@ fun KeyboardSheetScaffold(
 
   val activeKey = controller.current?.takeIf { registry.isEnabled(it) }
 
+  // Legacy APIs only deliver the IME target here, measured from the window bottom rather than ours.
+  val isLegacyInsets = Build.VERSION.SDK_INT <= LEGACY_INSET_SDK
+  val view = LocalView.current
+  var windowBottomGapPx by remember { mutableIntStateOf(0) }
+  val imeInsetMissing = { isLegacyInsets && imeInsets.getBottom(density) == 0 }
+  val imeTargetBottomPx = {
+    val gapPx = if (isLegacyInsets) windowBottomGapPx else 0
+    (imeAnimationTarget.getBottom(density) - gapPx).coerceAtLeast(0)
+  }
+
   // The target, so a hide reads as gone the moment it is asked for rather than a whole animation later.
-  val systemKeyboardVisible = imeAnimationTarget.getBottom(density) > 0
+  val systemKeyboardVisible = imeTargetBottomPx() > 0
 
   // Whether the live inset has yet to catch up with the target. Deliberately not imeAnimationSource,
   // which the platform leaves behind whenever an animation ends without a duration to run down, and
   // which would then read as animating until the next keyboard came and went. Derived, so the frames
   // the live inset walks through are not each a recomposition.
   val systemKeyboardAnimating by remember(imeInsets, imeAnimationTarget, density) {
-    derivedStateOf { imeInsets.getBottom(density) != imeAnimationTarget.getBottom(density) }
+    derivedStateOf { !imeInsetMissing() && imeInsets.getBottom(density) != imeAnimationTarget.getBottom(density) }
   }
 
   SideEffect {
@@ -213,7 +233,7 @@ fun KeyboardSheetScaffold(
       return@LaunchedEffect
     }
 
-    snapshotFlow { imeAnimationTarget.getBottom(density) }
+    snapshotFlow { imeTargetBottomPx() }
       .filter { it > minimumHeightPx }
       .distinctUntilChanged()
       .collect {
@@ -355,12 +375,6 @@ fun KeyboardSheetScaffold(
     }
   }
 
-  /** 0 at keyboard height, 1 at full height. */
-  val expansionFraction = {
-    val travelPx = sheetHeightPx - heightPx
-    if (!expandable || travelPx <= 0) 0f else ((visibleSheetHeightPx() - heightPx).toFloat() / travelPx).coerceIn(0f, 1f)
-  }
-
   /**
    * Where the sheet belongs, from what has been asked for rather than from where it happens to be.
    * Every request folds into this one value: a keyboard shown, swapped or put away, and an expansion
@@ -373,7 +387,9 @@ fun KeyboardSheetScaffold(
   }
 
   // The one place the sheet is driven from. Keyed on the target, so every change comes through here
-  // in order and a new one cancels its own predecessor rather than queueing behind it.
+  // in order and a new one cancels its own predecessor rather than queueing behind it. A drag can
+  // also take the sheet over mid-settle; that is not this effect's cancellation, so the arrival is
+  // still seen through to the end.
   LaunchedEffect(sheetTarget, activeKey) {
     val key = activeKey
 
@@ -384,6 +400,13 @@ fun KeyboardSheetScaffold(
 
       // A gesture may already have carried it off screen; hold that until the hide completes.
       handingOverFromSystemKeyboard = false
+
+      // An expanded sheet comes down to where the system keyboard is expected first, so the content
+      // above it eases into place rather than dropping there.
+      if (controller.awaitingSystemKeyboard && sheetState.offset < sheetState.anchors.positionOf(SheetAnchor.PartiallyExpanded)) {
+        sheetState.animateTo(SheetAnchor.PartiallyExpanded, SHEET_MOTION)
+      }
+
       sheetState.animateTo(SheetAnchor.Hidden, SHEET_HIDE_MOTION)
       backProgress.snapTo(0f)
       visibleKey = null
@@ -403,11 +426,15 @@ fun KeyboardSheetScaffold(
     }
 
     if (sheetTarget == SheetAnchor.Expanded && sheetState.anchors.hasPositionFor(SheetAnchor.Expanded)) {
-      sheetState.animateTo(SheetAnchor.Expanded, SHEET_MOTION)
+      sheetState.settleUnlessDragged(SheetAnchor.Expanded, SHEET_MOTION)
     } else {
-      sheetState.animateTo(SheetAnchor.PartiallyExpanded, SHEET_MOTION)
+      sheetState.settleUnlessDragged(SheetAnchor.PartiallyExpanded, SHEET_MOTION)
     }
 
+    // Reached whether the settle ran its course or a drag cut it short. Skipping this on a drag
+    // would hold the space flat at keyboard height for as long as the keyboard stayed up, so a sheet
+    // dragged up from under a closing system keyboard would grow over the content instead of
+    // pushing it up, and the host would never hear that its keyboard was shown.
     if (arriving) {
       handingOverFromSystemKeyboard = false
       currentOnAction(KeyboardSheetAction.KeyboardShown(key))
@@ -463,11 +490,14 @@ fun KeyboardSheetScaffold(
     }
   }
 
-  val systemKeyboardTakingOverSpace = activeKey == null &&
-    (controller.awaitingSystemKeyboard || (systemKeyboardVisible && systemKeyboardAnimating))
+  val systemKeyboardTakingOverSpace = activeKey == null && controller.awaitingSystemKeyboard
 
   val claimedBottomPx = {
-    if (systemKeyboardTakingOverSpace || handingOverFromSystemKeyboard) {
+    if (activeKey == null && systemKeyboardVisible && imeInsetMissing()) {
+      imeTargetBottomPx()
+    } else if (systemKeyboardTakingOverSpace) {
+      maxOf(heightPx, visibleSheetHeightPx())
+    } else if (handingOverFromSystemKeyboard) {
       heightPx
     } else if (activeKey != null || visibleKey != null) {
       // Tracks the sheet rather than its resting height, so content rides along with a drag.
@@ -487,28 +517,86 @@ fun KeyboardSheetScaffold(
   }
 
   val containerColor = registry.containerColorFor(visibleKey).takeOrElse { MaterialTheme.colorScheme.surfaceContainerLow }
-  val scrimColor = MaterialTheme.colorScheme.scrim
   val sheetShape = if (expandable) {
     MaterialTheme.shapes.extraLarge.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
   } else {
     RectangleShape
   }
-  // Keyed, because expansionFraction closes over this composition's heights and visible key; an
-  // unkeyed remember would hold the first composition's, from before anything was up.
   val dragRegion = if (expandable) {
     Modifier.anchoredDraggable(state = sheetState, orientation = Orientation.Vertical, flingBehavior = sheetFlingBehavior)
   } else {
     Modifier
   }
 
-  val scrimShowing by remember(expandable, heightPx, sheetHeightPx, layoutHeightPx, visibleKey) {
-    derivedStateOf { expansionFraction() > 0f }
+  // Never past keyboard height, and never while entering text, whose results scroll with the system keyboard up.
+  val collapseThroughContent = remember(sheetState, controller, sheetFlingBehavior) {
+    object : NestedScrollConnection {
+      fun collapseRange(): ClosedFloatingPointRange<Float>? {
+        val expandedOffset = sheetState.anchors.positionOf(SheetAnchor.Expanded)
+        val partialOffset = sheetState.anchors.positionOf(SheetAnchor.PartiallyExpanded)
+        return if (expandedOffset.isNaN() || partialOffset.isNaN()) null else expandedOffset..partialOffset
+      }
+
+      fun dragWithin(range: ClosedFloatingPointRange<Float>, delta: Float): Float {
+        val offset = sheetState.offset
+        return sheetState.dispatchRawDelta((offset + delta).coerceIn(range) - offset)
+      }
+
+      override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        val range = collapseRange() ?: return Offset.Zero
+        if (available.y >= 0f || source != NestedScrollSource.UserInput || sheetState.offset <= range.start) {
+          return Offset.Zero
+        }
+
+        return Offset(0f, dragWithin(range, available.y))
+      }
+
+      override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        val range = collapseRange() ?: return Offset.Zero
+        val enteringText = controller.isEnteringText.value
+        if (available.y <= 0f || source != NestedScrollSource.UserInput || enteringText || sheetState.offset >= range.endInclusive) {
+          return Offset.Zero
+        }
+
+        return Offset(0f, dragWithin(range, available.y))
+      }
+
+      override suspend fun onPreFling(available: Velocity): Velocity {
+        val range = collapseRange() ?: return Velocity.Zero
+        if (sheetState.offset <= range.start || sheetState.offset >= range.endInclusive) {
+          return Velocity.Zero
+        }
+
+        var leftoverVelocity = available.y
+        sheetState.anchoredDrag {
+          val scrollScope = object : ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+              val newOffset = (sheetState.offset + pixels).coerceIn(range)
+              val consumed = newOffset - sheetState.offset
+              dragTo(newOffset)
+              return consumed
+            }
+          }
+          with(sheetFlingBehavior) {
+            leftoverVelocity = scrollScope.performFling(available.y)
+          }
+        }
+        return Velocity(0f, available.y - leftoverVelocity)
+      }
+    }
   }
 
   Box(
     modifier = modifier
       .fillMaxSize()
       .onSizeChanged { scaffoldHeightPx = it.height }
+      .then(
+        if (isLegacyInsets) {
+          Modifier.onGloballyPositioned { windowBottomGapPx = (view.rootView.height - it.boundsInWindow().bottom.roundToInt()).coerceAtLeast(0) }
+        } else {
+          Modifier
+        }
+      )
   ) {
     Box(
       modifier = Modifier
@@ -528,25 +616,6 @@ fun KeyboardSheetScaffold(
         }
     ) {
       content()
-    }
-
-    if (expandable) {
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .drawBehind { drawRect(color = scrimColor, alpha = EXPANDED_SCRIM_ALPHA * expansionFraction()) }
-          .then(
-            if (scrimShowing) {
-              // Collapses rather than dismisses: the dim means the sheet has grown past keyboard
-              // height, and keyboard height is where it belongs the rest of the time, so undoing
-              // the growth is what the gesture is for. Dismissing would also be indiscriminate,
-              // since this covers the whole of [content] -- a host's own text field included.
-              Modifier.pointerInput(Unit) { detectTapGestures { controller.collapse() } }
-            } else {
-              Modifier
-            }
-          )
-      )
     }
 
     Box(
@@ -570,8 +639,9 @@ fun KeyboardSheetScaffold(
       Box(
         modifier = Modifier.layout { measurable, constraints ->
           // Only the part of the sheet the window shows is worth laying content out in, and
-          // never less than a keyboard: below that the sheet is on its way out, not resizing.
-          val visible = visibleSheetHeightPx().coerceIn(heightPx, constraints.maxHeight)
+          // never less than a keyboard: below that the sheet is on its way out, not resizing. A
+          // window shorter than a keyboard caps it, though, since the sheet cannot outgrow it.
+          val visible = visibleSheetHeightPx().coerceAtLeast(heightPx).coerceAtMost(constraints.maxHeight)
           val placeable = measurable.measure(constraints.copy(minHeight = visible, maxHeight = visible))
           layout(constraints.maxWidth, constraints.maxHeight) {
             placeable.place(0, 0)
@@ -607,6 +677,7 @@ fun KeyboardSheetScaffold(
             modifier = Modifier
               .weight(1f)
               .fillMaxWidth()
+              .then(if (expandable) Modifier.nestedScroll(collapseThroughContent) else Modifier)
           ) {
             CompositionLocalProvider(
               LocalKeyboardSheetController provides controller,
@@ -624,6 +695,22 @@ fun KeyboardSheetScaffold(
         }
       }
     }
+  }
+}
+
+/**
+ * Animates to [anchor], returning normally if a drag takes the sheet over part way there.
+ *
+ * A drag and an animation share the sheet's drag mutex at the same priority, so the drag cancels the
+ * animation with a [CancellationException] that would otherwise unwind the caller too, leaving
+ * whatever bookkeeping follows the settle undone. Only that interruption is absorbed: if the calling
+ * coroutine itself has been cancelled, the exception is rethrown.
+ */
+private suspend fun AnchoredDraggableState<SheetAnchor>.settleUnlessDragged(anchor: SheetAnchor, motion: AnimationSpec<Float>) {
+  try {
+    animateTo(anchor, motion)
+  } catch (cancelled: CancellationException) {
+    currentCoroutineContext().ensureActive()
   }
 }
 

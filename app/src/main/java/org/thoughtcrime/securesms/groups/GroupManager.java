@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import org.signal.core.models.ServiceId;
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.groups.GroupChangeBusyException;
 import org.signal.core.util.groups.GroupChangeFailedException;
 import org.signal.core.util.groups.GroupInsufficientRightsException;
@@ -24,9 +25,9 @@ import org.thoughtcrime.securesms.database.model.GroupRecord;
 import org.thoughtcrime.securesms.groups.v2.GroupInviteLinkUrl;
 import org.thoughtcrime.securesms.groups.v2.GroupLinkPassword;
 import org.thoughtcrime.securesms.groups.v2.processing.GroupUpdateResult;
+import org.thoughtcrime.securesms.groups.v2.processing.TriggeringMessage;
 import org.thoughtcrime.securesms.jobs.ConversationShortcutUpdateJob;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.whispersystems.signalservice.api.groupsv2.GroupLinkNotActiveException;
 
 import java.io.IOException;
@@ -81,11 +82,11 @@ public final class GroupManager {
   }
 
   @WorkerThread
-  public static void terminateGroup(@NonNull Context context, @NonNull GroupId.V2 groupId)
+  public static void terminateGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, boolean deleteData)
       throws GroupChangeBusyException, GroupChangeFailedException, IOException
   {
     try (GroupManagerV2.GroupEditor edit = new GroupManagerV2(context).edit(groupId.requireV2())) {
-      edit.terminateGroup();
+      edit.terminateGroup(deleteData);
       SignalDatabase.groups().setTerminatedBy(groupId, Recipient.self().getId());
       ConversationShortcutUpdateJob.enqueue();
       Log.i(TAG, "Terminated group " + groupId);
@@ -130,7 +131,9 @@ public final class GroupManager {
       return;
     }
 
-    leaveGroup(context, groupId.requireV2(), true);
+    boolean sendToMembers = Recipient.externalGroupExact(groupId).resolve().isProfileSharing();
+
+    leaveGroup(context, groupId.requireV2(), sendToMembers);
   }
 
   @WorkerThread
@@ -145,11 +148,11 @@ public final class GroupManager {
   }
 
   @WorkerThread
-  public static void ejectAndBanFromGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, @NonNull Recipient recipient)
+  public static void ejectAndBanFromGroup(@NonNull Context context, @NonNull GroupId.V2 groupId, @NonNull Recipient recipient, boolean deleteData)
       throws GroupChangeBusyException, GroupChangeFailedException, GroupInsufficientRightsException, GroupNotAMemberException, IOException
   {
     try (GroupManagerV2.GroupEditor edit = new GroupManagerV2(context).edit(groupId.requireV2())) {
-      edit.ejectMember(recipient.requireAci(), false, true, true);
+      edit.ejectMember(recipient.requireAci(), false, true, true, deleteData);
       Log.i(TAG, "Member removed from group " + groupId);
     }
   }
@@ -180,12 +183,11 @@ public final class GroupManager {
                                                         int revision,
                                                         long timestamp,
                                                         @Nullable byte[] signedGroupChange,
-                                                        @Nullable String serverGuid,
-                                                        @Nullable Long receivedTime)
+                                                        @Nullable TriggeringMessage triggeringMessage)
       throws GroupChangeBusyException, IOException, GroupNotAMemberException
   {
     try (GroupManagerV2.GroupUpdater updater = new GroupManagerV2(context).updater(groupMasterKey)) {
-      return updater.updateLocalToServerRevision(revision, timestamp, groupRecord, groupSecretParams, signedGroupChange, serverGuid, receivedTime);
+      return updater.updateLocalToServerRevision(revision, timestamp, groupRecord, groupSecretParams, signedGroupChange, triggeringMessage);
     }
   }
 

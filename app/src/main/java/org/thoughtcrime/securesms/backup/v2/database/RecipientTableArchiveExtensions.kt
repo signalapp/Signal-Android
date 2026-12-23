@@ -7,12 +7,13 @@ package org.thoughtcrime.securesms.backup.v2.database
 
 import android.content.ContentValues
 import org.signal.archive.proto.AccountData
+import org.signal.core.database.select
+import org.signal.core.database.update
 import org.signal.core.models.ServiceId
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.logging.Log
 import org.signal.core.util.nullIfBlank
-import org.signal.core.util.select
-import org.signal.core.util.update
 import org.thoughtcrime.securesms.backup.v2.exporters.ContactArchiveExporter
 import org.thoughtcrime.securesms.backup.v2.exporters.GroupArchiveExporter
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
@@ -21,8 +22,8 @@ import org.thoughtcrime.securesms.database.IdentityTable
 import org.thoughtcrime.securesms.database.RecipientTable
 import org.thoughtcrime.securesms.database.model.databaseprotos.RecipientExtras
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl
 import org.thoughtcrime.securesms.profiles.ProfileName
-import org.thoughtcrime.securesms.recipients.RecipientId
 
 /**
  * Fetches all individual contacts for backups and returns the result as an iterator.
@@ -40,6 +41,7 @@ fun RecipientTable.getContactsForBackup(selfId: Long): ContactArchiveExporter {
       "${RecipientTable.TABLE_NAME}.${RecipientTable.BLOCKED}",
       "${RecipientTable.TABLE_NAME}.${RecipientTable.BLOCKED_AT}",
       "${RecipientTable.TABLE_NAME}.${RecipientTable.HIDDEN}",
+      "${RecipientTable.TABLE_NAME}.${RecipientTable.HIDDEN_AT}",
       "${RecipientTable.TABLE_NAME}.${RecipientTable.REGISTERED}",
       "${RecipientTable.TABLE_NAME}.${RecipientTable.UNREGISTERED_TIMESTAMP}",
       "${RecipientTable.TABLE_NAME}.${RecipientTable.PROFILE_KEY}",
@@ -129,7 +131,7 @@ fun RecipientTable.restoreSelfFromBackup(accountData: AccountData, selfId: Recip
     put(RecipientTable.PROFILE_GIVEN_NAME, accountData.givenName.nullIfBlank())
     put(RecipientTable.PROFILE_FAMILY_NAME, accountData.familyName.nullIfBlank())
     put(RecipientTable.PROFILE_JOINED_NAME, ProfileName.fromParts(accountData.givenName, accountData.familyName).toString().nullIfBlank())
-    put(RecipientTable.PROFILE_AVATAR, accountData.avatarUrlPath.nullIfBlank())
+    put(RecipientTable.PROFILE_AVATAR, ProfileAvatarUrl.resolve(accountData.avatarUrl, accountData.avatarUrlPath).nullIfBlank())
     put(RecipientTable.REGISTERED, RecipientTable.RegisteredState.REGISTERED.id)
     put(RecipientTable.PROFILE_SHARING, true)
     put(RecipientTable.UNREGISTERED_TIMESTAMP, 0)

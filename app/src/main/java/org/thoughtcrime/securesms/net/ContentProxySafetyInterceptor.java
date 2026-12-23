@@ -58,6 +58,6 @@ public class ContentProxySafetyInterceptor implements Interceptor {
 
     return url != null                      &&
            "https".equals(url.scheme())     &&
-           ContentProxySelector.WHITELISTED_DOMAINS.contains(url.topPrivateDomain());
+           ContentProxySelector.isWhitelisted(url.host());
   }
 }

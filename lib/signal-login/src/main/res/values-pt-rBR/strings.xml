@@ -36,11 +36,23 @@
     <!-- Suggested file name prefilled in the system save dialog when saving the Signal Login as a PDF. Keep the .pdf extension. -->
     <string name="SignalLoginViewDetailsScreen__signal_login_pdf">Signal Login.pdf</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">Você não tem um gerenciador de senhas configurado.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginViewDetailsScreen__only_store_your_credentials">Armazene suas credenciais apenas em um gerenciador de senhas em que você confie. O Signal não recomenda nenhum gerenciador de senhas para você.</string>
     <!-- Toast shown when saving the Signal Login PDF fails. -->
     <string name="SignalLoginViewDetailsScreen__unable_to_save_pdf">Não foi possível salvar o PDF. Tente novamente.</string>
     <!-- Toast shown when the location the user picked for the Signal Login PDF refuses the write. -->
     <string name="SignalLoginViewDetailsScreen__cant_save_pdf_to_the_selected_location">Não foi possível salvar o PDF no local selecionado.</string>
+
+    <!-- Do not share warning sheet, shown before the user copies or saves their Signal Login -->
+    <!-- Title of the sheet warning the user not to share their Signal Login. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login">Não compartilhe seu Signal Login</string>
+    <!-- Body of the warning sheet. The text inside the <b> tags is shown in bold; keep the tags around the equivalent phrase. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login_with_anyone">Não compartilhe seu Signal Login com ninguém. Sua conta pode ser hackeada. <b>O Signal nunca enviará uma mensagem para você</b> solicitando seu ID da conta ou chave de recuperação. Nunca responda a uma conversa de alguém tentando se passar pelo Signal.</string>
+    <!-- Button acknowledging the warning and continuing with the copy or save the user started. -->
+    <string name="DoNotShareLoginBottomSheet__got_it">Entendi</string>
+    <!-- Button opening a help article with more information about keeping the Signal Login safe. -->
+    <string name="DoNotShareLoginBottomSheet__learn_more">Saiba mais</string>
 
     <!-- Signal Login PDF -->
     <!-- Title at the top of the PDF that holds the user\'s Signal Login. -->
@@ -51,4 +63,6 @@
     <string name="SignalLoginPdf__account_id">ID da conta</string>
     <!-- Section header above the recovery key in the PDF. -->
     <string name="SignalLoginPdf__recovery_key">Chave de recuperação</string>
+    <!-- Footer at the bottom of the PDF that holds the user\'s Signal Login. Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
+    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">O Signal é uma organização sem fins lucrativos</string>
 </resources>

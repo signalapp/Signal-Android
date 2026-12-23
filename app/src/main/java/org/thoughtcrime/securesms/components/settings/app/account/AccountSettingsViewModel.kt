@@ -21,25 +21,36 @@ import org.signal.appsettings.account.AccountSettingsState.Dialog
 import org.signal.appsettings.account.AccountSettingsState.LoadState
 import org.signal.appsettings.account.AccountSettingsState.SignalLogin
 import org.signal.appsettings.account.TwoFactorMethod
-import org.signal.appsettings.totp.TotpApp
+import org.signal.appsettings.routes.AppSettingsNavigationEvent
+import org.signal.appsettings.routes.AppSettingsRoute
+import org.signal.appsettings.routes.navigateBack
+import org.signal.appsettings.routes.navigateTo
 import org.signal.core.ui.compose.EventDrivenViewModel
 import org.signal.core.util.logging.Log
+import org.signal.libsignal.net.MfaKeyKind
+import org.signal.libsignal.net.RequestResult
+import org.signal.network.service.TwoFactorMethodService
 import org.thoughtcrime.securesms.lock.v2.PinKeyboardType
 import org.thoughtcrime.securesms.lock.v2.SvrConstants
+import org.thoughtcrime.securesms.net.SignalNetwork
+import org.signal.network.service.TwoFactorMethodService.TwoFactorMethod as ServiceTwoFactorMethod
 
 /**
  * Drives the account settings screen shown on a primary device, which is where PIN, registration lock, and account
  * deletion all live.
  */
 class AccountSettingsViewModel(
-  private val repository: AccountSettingsRepository = AccountSettingsRepository()
+  private val parentEventEmitter: (AppSettingsNavigationEvent) -> Unit,
+  private val accountRepository: AccountSettingsRepository,
+  arePasskeysSupported: Boolean,
+  private val twoFactorMethodService: TwoFactorMethodService = SignalNetwork.twoFactorMethodService
 ) : EventDrivenViewModel<AccountSettingsEvent>(TAG, shouldLogEvents = true) {
 
   companion object {
     private val TAG = Log.tag(AccountSettingsViewModel::class)
   }
 
-  private val _state = MutableStateFlow(AccountSettingsState())
+  private val _state = MutableStateFlow(AccountSettingsState(arePasskeysSupported = arePasskeysSupported))
   private val _actions = Channel<AccountSettingsAction>(Channel.BUFFERED)
 
   val state: StateFlow<AccountSettingsState> = _state.asStateFlow()
@@ -55,14 +66,14 @@ class AccountSettingsViewModel(
         refresh()
       }
       AccountSettingsEvent.NavigateBackClicked -> {
-        _actions.send(AccountSettingsAction.NavigateBack)
+        parentEventEmitter.navigateBack()
       }
       AccountSettingsEvent.ModifyPinClicked -> {
         _actions.send(if (_state.value.hasPin) AccountSettingsAction.LaunchChangePinFlow else AccountSettingsAction.LaunchCreatePinFlow)
       }
       AccountSettingsEvent.PinCreated -> {
         refresh()
-        _actions.send(AccountSettingsAction.ShowPinCreatedConfirmation)
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.PinCreated) }
       }
       is AccountSettingsEvent.PinRemindersToggled -> {
         applyPinRemindersToggled(event.enabled)
@@ -86,16 +97,32 @@ class AccountSettingsViewModel(
         _actions.send(AccountSettingsAction.AuthenticateToViewSignalLoginDetails)
       }
       AccountSettingsEvent.SignalLoginDetailsAuthenticated -> {
-        _actions.send(AccountSettingsAction.NavigateToSignalLoginDetails)
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.SignalLoginDetails)
       }
       AccountSettingsEvent.AddTotpAppClicked -> {
         applyAddTotpAppClicked()
+      }
+      AccountSettingsEvent.AddTotpAppAuthenticated -> {
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.TotpSetup)
+      }
+      AccountSettingsEvent.AddPasskeyClicked -> {
+        applyAddPasskeyClicked()
+      }
+      AccountSettingsEvent.AddPasskeyAuthenticated -> {
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.PasskeySetup)
       }
       is AccountSettingsEvent.LearnMoreClicked -> {
         _actions.send(AccountSettingsAction.OpenSupportArticle(event.url))
       }
       is AccountSettingsEvent.RenameMethodClicked -> {
-        applyRenameMethodClicked(event.method)
+        parentEventEmitter.navigateTo(
+          AppSettingsRoute.AccountRoute.RenameTwoFactorMethod(
+            methodId = event.method.id,
+            methodKind = event.method.kind,
+            methodName = event.method.name,
+            methodCreatedAt = event.method.createdAt
+          )
+        )
       }
       is AccountSettingsEvent.RemoveMethodClicked -> {
         _actions.send(AccountSettingsAction.AuthenticateToRemoveMethod(event.method))
@@ -104,22 +131,22 @@ class AccountSettingsViewModel(
         applyMethodRemovalAuthenticated(event.method)
       }
       AccountSettingsEvent.AuthenticationFailed -> {
-        _actions.send(AccountSettingsAction.ShowAuthenticationFailed)
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.AuthenticationRequired) }
       }
-      is AccountSettingsEvent.RemoveTotpAppConfirmed -> {
-        applyRemoveTotpAppConfirmed(event.appId)
+      is AccountSettingsEvent.RemoveMethodConfirmed -> {
+        applyRemoveMethodConfirmed(event.method)
       }
       AccountSettingsEvent.AdvancedPinSettingsClicked -> {
-        _actions.send(AccountSettingsAction.NavigateToAdvancedPinSettings)
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.AdvancedPinSettings)
       }
       AccountSettingsEvent.ChangePhoneNumberClicked -> {
-        _actions.send(AccountSettingsAction.NavigateToChangePhoneNumber)
+        parentEventEmitter.navigateTo(AppSettingsRoute.ChangeNumberRoute.Start)
       }
       AccountSettingsEvent.TransferAccountClicked -> {
-        _actions.send(AccountSettingsAction.NavigateToDeviceTransfer)
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.OldDeviceTransfer)
       }
       AccountSettingsEvent.RequestAccountDataClicked -> {
-        _actions.send(AccountSettingsAction.NavigateToExportAccountData)
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.ExportAccountData)
       }
       AccountSettingsEvent.UpdateSignalClicked -> {
         _actions.send(AccountSettingsAction.OpenPlayStore)
@@ -135,26 +162,33 @@ class AccountSettingsViewModel(
         _actions.send(AccountSettingsAction.WipeAllData)
       }
       AccountSettingsEvent.DataWipeFailed -> {
-        _actions.send(AccountSettingsAction.ShowDataWipeFailed)
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.DeleteAllDataFailed) }
       }
       AccountSettingsEvent.DeleteAccountClicked -> {
         _actions.send(AccountSettingsAction.AuthenticateToDeleteAccount)
       }
       AccountSettingsEvent.DeleteAccountAuthenticated -> {
-        _actions.send(AccountSettingsAction.NavigateToDeleteAccount)
+        parentEventEmitter.navigateTo(AppSettingsRoute.AccountRoute.DeleteAccount)
       }
       AccountSettingsEvent.DialogDismissed -> {
         _state.update { it.copy(dialog = Dialog.None) }
+      }
+      is AccountSettingsEvent.MethodNamed -> {
+        val kind = event.result.kind
+        _state.update { it.copy(snackbar = if (event.result.renamed) AccountSettingsState.Snackbar.MethodRenamed(kind) else AccountSettingsState.Snackbar.MethodSetUp(kind)) }
+      }
+      AccountSettingsEvent.SnackbarDismissed -> {
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.None) }
       }
     }
   }
 
   private suspend fun applyPinRemindersToggled(enabled: Boolean) {
     if (enabled) {
-      repository.setPinRemindersEnabled(true)
+      accountRepository.setPinRemindersEnabled(true)
       refresh()
     } else {
-      val keyboardType = repository.getPinKeyboardType()
+      val keyboardType = accountRepository.getPinKeyboardType()
       _state.update { it.copy(dialog = Dialog.ConfirmPinToDisableReminders(isAlphanumericKeyboard = keyboardType == PinKeyboardType.ALPHA_NUMERIC)) }
     }
   }
@@ -162,8 +196,8 @@ class AccountSettingsViewModel(
   private suspend fun applyDisablePinRemindersConfirmed() {
     val dialog = _state.value.dialog as? Dialog.ConfirmPinToDisableReminders ?: return
 
-    if (repository.verifyLocalPin(dialog.pin)) {
-      repository.setPinRemindersEnabled(false)
+    if (accountRepository.verifyLocalPin(dialog.pin)) {
+      accountRepository.setPinRemindersEnabled(false)
       _state.update { it.copy(dialog = Dialog.None) }
       refresh()
     } else {
@@ -175,14 +209,13 @@ class AccountSettingsViewModel(
     val dialog = _state.value.dialog as? Dialog.ConfirmRegistrationLock ?: return
 
     _state.update { it.copy(dialog = dialog.copy(inProgress = true)) }
-    val success = repository.setRegistrationLockEnabled(dialog.enable)
+    val success = accountRepository.setRegistrationLockEnabled(dialog.enable)
     _state.update { it.copy(dialog = Dialog.None) }
     refresh()
 
     if (!success) {
-      _actions.send(
-        if (dialog.enable) AccountSettingsAction.ShowRegistrationLockEnableFailed else AccountSettingsAction.ShowRegistrationLockDisableFailed
-      )
+      val snackbar = if (dialog.enable) AccountSettingsState.Snackbar.RegistrationLockEnableFailed else AccountSettingsState.Snackbar.RegistrationLockDisableFailed
+      _state.update { it.copy(snackbar = snackbar) }
     }
   }
 
@@ -190,63 +223,54 @@ class AccountSettingsViewModel(
     val signalLogin = _state.value.signalLogin
     when {
       signalLogin?.atMaxTotpApps == true -> _state.update { it.copy(dialog = Dialog.MaxTotpAppsReached) }
-      signalLogin?.atMaxMfaKeys == true -> _state.update { it.copy(dialog = Dialog.MaxMfaKeysReached) }
-      else -> _actions.send(AccountSettingsAction.NavigateToTotpSetup)
+      signalLogin?.atMaxTwoFactorMethods == true -> _state.update { it.copy(dialog = Dialog.MaxTwoFactorMethodsReached) }
+      else -> _actions.send(AccountSettingsAction.AuthenticateToAddTotpApp)
     }
   }
 
-  private suspend fun applyRenameMethodClicked(method: TwoFactorMethod) {
-    when (method.kind) {
-      TwoFactorMethod.Kind.AUTHENTICATOR_APP -> {
-        val app = TotpApp(id = method.id, name = method.name, createdAt = method.createdAt)
-        _actions.send(AccountSettingsAction.NavigateToRenameTotpApp(app))
-      }
-      TwoFactorMethod.Kind.PASSKEY -> {
-        Log.w(TAG, "Passkey renaming isn't implemented yet.")
-      }
+  private suspend fun applyAddPasskeyClicked() {
+    if (_state.value.signalLogin?.atMaxTwoFactorMethods == true) {
+      _state.update { it.copy(dialog = Dialog.MaxTwoFactorMethodsReached) }
+    } else {
+      _actions.send(AccountSettingsAction.AuthenticateToAddPasskey)
     }
   }
 
   private fun applyMethodRemovalAuthenticated(method: TwoFactorMethod) {
-    when (method.kind) {
-      TwoFactorMethod.Kind.AUTHENTICATOR_APP -> {
-        _state.update { it.copy(dialog = Dialog.ConfirmRemoveTotpApp(method.id)) }
-      }
-      TwoFactorMethod.Kind.PASSKEY -> {
-        Log.w(TAG, "Passkey removal isn't implemented yet.")
-      }
-    }
+    _state.update { it.copy(dialog = Dialog.ConfirmRemoveMethod(method)) }
   }
 
-  private suspend fun applyRemoveTotpAppConfirmed(appId: Long) {
+  /** A method the service has already forgotten counts as removed, since that's the outcome the user asked for. */
+  private suspend fun applyRemoveMethodConfirmed(method: TwoFactorMethod) {
     _state.update { it.copy(dialog = Dialog.None) }
-    removeTotpApp(appId)
-  }
 
-  private suspend fun removeTotpApp(appId: Long) {
-    if (repository.removeTotpApp(appId)) {
-      _actions.send(AccountSettingsAction.ShowTotpAppRemoved)
-      refreshTwoFactorMethods()
-    } else {
-      Log.w(TAG, "Couldn't remove the authenticator app. Leaving it in the list, where it still is.")
-      _actions.send(AccountSettingsAction.ShowTotpAppRemovalFailed)
+    when (val result = twoFactorMethodService.removeMethod(method.id)) {
+      is RequestResult.Success -> {
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.MethodRemoved(method.kind)) }
+        refreshTwoFactorMethods()
+      }
+      is RequestResult.RetryableNetworkError, is RequestResult.ApplicationError -> {
+        Log.w(TAG, "Couldn't remove the second factor. Leaving it in the list, where it still is.")
+        _state.update { it.copy(snackbar = AccountSettingsState.Snackbar.MethodRemovalFailed(method.kind)) }
+      }
+      is RequestResult.NonSuccess -> error("Code branch is unreachable")
     }
   }
 
   private suspend fun refresh() {
-    val isPhoneNumberless = repository.isPhoneNumberless()
+    val isPhoneNumberless = accountRepository.isPhoneNumberless()
 
     _state.update {
       it.copy(
-        hasPin = repository.hasPin(),
-        hasRestoredAep = repository.hasRestoredAep(),
-        pinRemindersEnabled = repository.arePinRemindersEnabled(),
-        registrationLockEnabled = repository.isRegistrationLockEnabled(),
-        userUnregistered = repository.isUserUnregistered(),
-        clientDeprecated = repository.isClientDeprecated(),
+        hasPin = accountRepository.hasPin(),
+        hasRestoredAep = accountRepository.hasRestoredAep(),
+        pinRemindersEnabled = accountRepository.arePinRemindersEnabled(),
+        registrationLockEnabled = accountRepository.isRegistrationLockEnabled(),
+        userUnregistered = accountRepository.isUserUnregistered(),
+        clientDeprecated = accountRepository.isClientDeprecated(),
         isPhoneNumberless = isPhoneNumberless,
         // Held onto across refreshes so a resume doesn't drop the list back to its loading state.
-        signalLogin = if (isPhoneNumberless) it.signalLogin ?: SignalLogin(maxTotpApps = repository.getMaxTotpApps(), maxMfaKeys = repository.getMaxMfaKeys()) else null
+        signalLogin = if (isPhoneNumberless) it.signalLogin ?: SignalLogin(maxTotpApps = accountRepository.getMaxTotpApps(), maxTwoFactorMethods = accountRepository.getMaxTwoFactorMethods()) else null
       )
     }
 
@@ -256,17 +280,47 @@ class AccountSettingsViewModel(
   }
 
   private suspend fun refreshTwoFactorMethods() {
-    val (methods, loadState) = when (val result = repository.getTwoFactorMethods()) {
-      is AccountSettingsRepository.TwoFactorMethodsResult.Success -> result.methods to LoadState.LOADED
-      AccountSettingsRepository.TwoFactorMethodsResult.NetworkFailure -> {
+    val (methods, loadState) = when (val result = twoFactorMethodService.getMethods(accountRepository.masterKey())) {
+      is RequestResult.Success -> {
+        accountRepository.setHasTwoFactorMethods(result.result.isNotEmpty())
+        result.result.map { it.toTwoFactorMethod() }.sortedBy { it.kind.sortRank() } to LoadState.LOADED
+      }
+      is RequestResult.RetryableNetworkError, is RequestResult.ApplicationError -> {
         Log.w(TAG, "Couldn't reach the service to list the account's second factors.")
         emptyList<TwoFactorMethod>() to LoadState.NETWORK_FAILURE
       }
+      is RequestResult.NonSuccess -> error("Code branch is unreachable")
     }
 
     _state.update { state ->
       val signalLogin = state.signalLogin ?: return@update state
       state.copy(signalLogin = signalLogin.copy(twoFactorMethods = methods, loadState = loadState))
+    }
+  }
+
+  /**
+   * A kind we don't recognize still gets a row, since the user needs to be able to see and remove a second factor
+   * whether or not we can make sense of it.
+   */
+  private fun ServiceTwoFactorMethod.toTwoFactorMethod(): TwoFactorMethod {
+    return TwoFactorMethod(
+      id = id,
+      kind = when (kind) {
+        MfaKeyKind.TOTP -> TwoFactorMethod.Kind.AUTHENTICATOR_APP
+        MfaKeyKind.WEB_AUTHN -> TwoFactorMethod.Kind.PASSKEY
+        MfaKeyKind.UNKNOWN -> TwoFactorMethod.Kind.OTHER
+      },
+      name = name,
+      createdAt = createdAt?.toEpochMilli()
+    )
+  }
+
+  /** The settings list leads with authenticator apps, whatever order the service reports them in. */
+  private fun TwoFactorMethod.Kind.sortRank(): Int {
+    return when (this) {
+      TwoFactorMethod.Kind.AUTHENTICATOR_APP -> 0
+      TwoFactorMethod.Kind.PASSKEY -> 1
+      TwoFactorMethod.Kind.OTHER -> 2
     }
   }
 

@@ -12,12 +12,14 @@ import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.greenrobot.eventbus.EventBus;
 import org.signal.core.models.ServiceId.ACI;
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.AppForegroundObserver;
+import org.signal.core.util.Stopwatch;
 import org.signal.core.util.Util;
 import org.signal.core.util.concurrent.KeyedSerialMonoLifoExecutor;
 import org.signal.core.util.concurrent.SignalExecutors;
+import org.signal.core.util.eventbus.EventBus;
 import org.signal.core.util.logging.Log;
 import org.signal.libsignal.protocol.NoSessionException;
 import org.signal.libsignal.zkgroup.GenericServerPublicParams;
@@ -27,6 +29,8 @@ import org.signal.libsignal.zkgroup.calllinks.CallLinkAuthCredentialPresentation
 import org.signal.libsignal.zkgroup.calllinks.CallLinkSecretParams;
 import org.signal.libsignal.zkgroup.groups.GroupIdentifier;
 import org.signal.network.NetworkResult;
+import org.signal.network.crypto.SealedSenderAccess;
+import org.signal.ringrtc.AudioConfig;
 import org.signal.ringrtc.CallException;
 import org.signal.ringrtc.CallId;
 import org.signal.ringrtc.CallLinkRootKey;
@@ -38,8 +42,10 @@ import org.signal.ringrtc.HttpHeader;
 import org.signal.ringrtc.NetworkRoute;
 import org.signal.ringrtc.PeekInfo;
 import org.signal.ringrtc.Remote;
+import org.signal.ringrtc.VideoConfig;
 import org.signal.storageservice.storage.protos.groups.ExternalGroupCredential;
 import org.thoughtcrime.securesms.calls.quality.CallQuality;
+import org.thoughtcrime.securesms.components.webrtc.EglBaseWrapper;
 import org.thoughtcrime.securesms.components.webrtc.v2.CallIntent;
 import org.thoughtcrime.securesms.crypto.SealedSenderAccessUtil;
 import org.thoughtcrime.securesms.crypto.storage.SignalServiceAccountDataStoreImpl;
@@ -52,6 +58,7 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.events.CallParticipant;
 import org.thoughtcrime.securesms.events.GroupCallPeekEvent;
 import org.thoughtcrime.securesms.events.WebRtcViewModel;
+import org.thoughtcrime.securesms.gcm.FcmFetchManager;
 import org.thoughtcrime.securesms.groups.GroupId;
 import org.thoughtcrime.securesms.groups.GroupManager;
 import org.thoughtcrime.securesms.jobmanager.JobManager;
@@ -64,7 +71,7 @@ import org.thoughtcrime.securesms.net.SignalNetwork;
 import org.thoughtcrime.securesms.notifications.v2.ConversationId;
 import org.thoughtcrime.securesms.ratelimit.ProofRequiredExceptionHandler;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
+import org.thoughtcrime.securesms.recipients.RecipientIds;
 import org.thoughtcrime.securesms.recipients.RecipientUtil;
 import org.thoughtcrime.securesms.ringrtc.CameraEventListener;
 import org.thoughtcrime.securesms.ringrtc.CameraState;
@@ -78,9 +85,9 @@ import org.thoughtcrime.securesms.util.rx.RxStore;
 import org.thoughtcrime.securesms.webrtc.CallNotificationBuilder;
 import org.thoughtcrime.securesms.webrtc.audio.SignalAudioManager;
 import org.thoughtcrime.securesms.webrtc.locks.LockManager;
+import org.webrtc.EglBase;
 import org.webrtc.PeerConnection;
 import org.whispersystems.signalservice.api.NetworkResultUtil;
-import org.whispersystems.signalservice.api.crypto.SealedSenderAccess;
 import org.whispersystems.signalservice.api.crypto.UntrustedIdentityException;
 import org.whispersystems.signalservice.api.messages.SendMessageResult;
 import org.whispersystems.signalservice.api.messages.calls.CallingResponse;
@@ -108,6 +115,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -134,6 +142,11 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
 
   public static final int BUSY_TONE_LENGTH = 2000;
 
+  private static final String FCM_HOLD_KEY             = "incoming-call";
+  private static final long   FCM_HOLD_SETUP_TIMEOUT   = TimeUnit.SECONDS.toMillis(30);
+  private static final long   FCM_HOLD_RINGING_TIMEOUT = TimeUnit.MINUTES.toMillis(2);
+  private static final long   FCM_HOLD_OPAQUE_TIMEOUT  = TimeUnit.SECONDS.toMillis(5);
+
   @Nullable private final CallManager callManager;
 
   private final Context                     context;
@@ -149,6 +162,8 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   private RxStore<Map<RecipientId, CallLinkPeekInfo>> linkPeekInfoStore;
 
   public SignalCallManager(@NonNull Application application) {
+    Stopwatch stopwatch = new Stopwatch("call-manager-init");
+
     this.context             = application.getApplicationContext();
     this.lockManager         = new LockManager(this.context);
     this.serviceExecutor     = Executors.newSingleThreadExecutor();
@@ -156,13 +171,23 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
     this.ephemeralStateStore = new RxStore<>(new WebRtcEphemeralState(), Schedulers.from(serviceExecutor));
     this.linkPeekInfoStore   = new RxStore<>(new HashMap<>(), Schedulers.from(serviceExecutor));
 
+    EglBase eglBase = null;
+    try {
+      eglBase = EglBaseWrapper.pinRootEglBase().require();
+    } catch (RuntimeException e) {
+      Log.w(TAG, "Unable to create root EglBase, falling back to software codecs", e);
+    }
+    stopwatch.split("egl");
+
     CallManager callManager = null;
     try {
-      callManager = CallManager.createCallManager(this);
+      AudioConfig audioConfig = RingRtcDynamicConfiguration.getAudioConfig();
+      callManager = CallManager.createCallManager(this, eglBase, audioConfig);
     } catch (CallException e) {
       Log.w(TAG, "Unable to create CallManager", e);
     }
     this.callManager = callManager;
+    stopwatch.split("call-manager");
 
     this.serviceState = new WebRtcServiceState(new IdleActionProcessor(new WebRtcInteractor(this.context,
                                                                                             this,
@@ -170,6 +195,8 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
                                                                                             this,
                                                                                             this,
                                                                                             this)));
+
+    Log.i(TAG, stopwatch.stopAndGetLogString() + " on " + Thread.currentThread().getName());
   }
 
   public @NonNull Flowable<WebRtcEphemeralState> ephemeralStates() {
@@ -215,6 +242,14 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
       Log.v(TAG, "Processing action: " + caller + ", handler: " + serviceState.getActionProcessor().getTag());
       WebRtcServiceState previous = serviceState;
       serviceState = action.process(previous, previous.getActionProcessor());
+
+      boolean wasIncoming = previous.getCallInfoState().getCallState() == CALL_INCOMING;
+      boolean isIncoming  = serviceState.getCallInfoState().getCallState() == CALL_INCOMING;
+      if (!wasIncoming && isIncoming) {
+        holdFcmForIncomingCall(FCM_HOLD_RINGING_TIMEOUT);
+      } else if (wasIncoming && !isIncoming) {
+        FcmFetchManager.release(FCM_HOLD_KEY);
+      }
 
       if (previous != serviceState) {
         if (serviceState.getCallInfoState().getCallState() != WebRtcViewModel.State.IDLE) {
@@ -340,7 +375,14 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
                             @NonNull WebRtcData.OfferMetadata offerMetadata,
                             @NonNull WebRtcData.ReceivedOfferMetadata receivedOfferMetadata)
   {
-    process((s, p) -> p.handleReceivedOffer(s, callMetadata, offerMetadata, receivedOfferMetadata));
+    holdFcmForIncomingCall(FCM_HOLD_SETUP_TIMEOUT);
+    process((s, p) -> {
+      WebRtcServiceState result = p.handleReceivedOffer(s, callMetadata, offerMetadata, receivedOfferMetadata);
+      if (result.getCallInfoState().getPeerByCallId(callMetadata.getCallId()) == null) {
+        releaseFcmHoldIfNotRinging(result);
+      }
+      return result;
+    });
   }
 
   public void receivedAnswer(@NonNull WebRtcData.CallMetadata callMetadata,
@@ -363,6 +405,9 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void receivedOpaqueMessage(@NonNull WebRtcData.OpaqueMessageMetadata opaqueMessageMetadata) {
+    if (opaqueMessageMetadata.isUrgent()) {
+      holdFcmForIncomingCall(FCM_HOLD_OPAQUE_TIMEOUT);
+    }
     process((s, p) -> p.handleReceivedOpaqueMessage(s, opaqueMessageMetadata));
   }
 
@@ -403,7 +448,11 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void dropCall(long callId) {
-    process((s, p) -> p.handleDropCall(s, callId));
+    dropCall(callId, false);
+  }
+
+  public void dropCall(long callId, boolean busy) {
+    process((s, p) -> p.handleDropCall(s, callId, busy));
   }
 
   public void setCallLinkJoinRequestAccepted(@NonNull RecipientId participant) {
@@ -424,6 +473,16 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
 
   public void blockFromCallLink(@NonNull CallParticipant participant) {
     process((s, p) -> p.handleBlockFromCallLink(s, participant));
+  }
+
+  public void logBookmarkMessage() {
+    if (callManager == null) {
+      Log.w(TAG, "Unable to log bookmark message, call manager is null");
+      return;
+    }
+
+    Log.i(TAG, "Logging bookmark message");
+    callManager.logBookmarkMessage();
   }
 
   public void peekCallLinkCall(@NonNull RecipientId id) {
@@ -797,7 +856,11 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
 
     RemotePeer remotePeer = (RemotePeer) remote;
     Log.i(TAG, "onCallConcluded: call_id: " + remotePeer.getCallId());
-    process((s, p) -> p.handleCallConcluded(s, remotePeer));
+    process((s, p) -> {
+      WebRtcServiceState result = p.handleCallConcluded(s, remotePeer);
+      releaseFcmHoldIfNotRinging(result);
+      return result;
+    });
   }
 
   @Override
@@ -902,7 +965,7 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
     SignalServiceCallMessage callMessage   = SignalServiceCallMessage.forOpaque(opaqueMessage, null);
 
     SignalExecutors.BOUNDED_IO.execute(() -> {
-      Recipient recipient = Recipient.resolved(RecipientId.from(ACI.from(aciUuid)));
+      Recipient recipient = Recipient.resolved(RecipientIds.from(ACI.from(aciUuid)));
       if (recipient.isBlocked()) {
         return;
       }
@@ -1031,6 +1094,9 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
           group.memberLevel(senderRecipient).isInGroup() &&
           (!group.isAnnouncementGroup() || group.isAdmin(senderRecipient)))
       {
+        if (ringUpdate == CallManager.RingUpdate.REQUESTED) {
+          holdFcmForIncomingCall(FCM_HOLD_SETUP_TIMEOUT);
+        }
         process((s, p) -> p.handleGroupCallRingUpdate(s, new RemotePeer(group.getRecipientId()), groupId, ringId, senderAci, ringUpdate));
       } else {
         Log.w(TAG, "Unable to ring unknown/inactive/blocked group, or sender is not a current member of the group.");
@@ -1145,10 +1211,10 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void insertMissedCall(@NonNull RemotePeer remotePeer, long timestamp, boolean isVideoOffer, @NonNull CallTable.Event missedEvent) {
-    CallTable.Call call = SignalDatabase.calls()
-                                        .updateOneToOneCall(remotePeer.getCallId().longValue(), missedEvent);
+    CallTable.OneToOneCallUpdate update = SignalDatabase.calls()
+                                                        .updateOneToOneCall(remotePeer.getCallId().longValue(), missedEvent);
 
-    if (call == null) {
+    if (update instanceof CallTable.OneToOneCallUpdate.NotFound) {
       CallTable.Type type = isVideoOffer ? CallTable.Type.VIDEO_CALL : CallTable.Type.AUDIO_CALL;
 
       SignalDatabase.calls()
@@ -1157,10 +1223,10 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void insertReceivedCall(@NonNull RemotePeer remotePeer, boolean isVideoOffer) {
-    CallTable.Call call = SignalDatabase.calls()
-                                        .updateOneToOneCall(remotePeer.getCallId().longValue(), CallTable.Event.ACCEPTED);
+    CallTable.OneToOneCallUpdate update = SignalDatabase.calls()
+                                                        .updateOneToOneCall(remotePeer.getCallId().longValue(), CallTable.Event.ACCEPTED);
 
-    if (call == null) {
+    if (update instanceof CallTable.OneToOneCallUpdate.NotFound) {
       CallTable.Type type = isVideoOffer ? CallTable.Type.VIDEO_CALL : CallTable.Type.AUDIO_CALL;
 
       SignalDatabase.calls()
@@ -1360,6 +1426,16 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
     });
   }
 
+  private void releaseFcmHoldIfNotRinging(@NonNull WebRtcServiceState state) {
+    if (state.getCallInfoState().getCallState() != CALL_INCOMING) {
+      FcmFetchManager.release(FCM_HOLD_KEY);
+    }
+  }
+
+  private void holdFcmForIncomingCall(long timeoutMs) {
+    FcmFetchManager.hold(FCM_HOLD_KEY, timeoutMs);
+  }
+
   private void archiveSessions(@NonNull RecipientId recipientId) {
     AppDependencies.getProtocolStore().aci().sessions().archiveSessions(recipientId);
 
@@ -1370,9 +1446,13 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void sendAcceptedCallEventSyncMessage(@NonNull RemotePeer remotePeer, boolean isOutgoing, boolean isVideoCall) {
-    SignalDatabase
-        .calls()
-        .updateOneToOneCall(remotePeer.getCallId().longValue(), CallTable.Event.ACCEPTED);
+    long                         callId = remotePeer.getCallId().longValue();
+    CallTable.OneToOneCallUpdate update = SignalDatabase.calls().updateOneToOneCall(callId, CallTable.Event.ACCEPTED);
+
+    if (update instanceof CallTable.OneToOneCallUpdate.Rejected rejected) {
+      Log.i(TAG, "Call " + callId + " is " + rejected.getCall().getEvent() + ", not sending accepted sync message");
+      return;
+    }
 
     if (SignalStore.account().isMultiDevice()) {
       SignalExecutors.BOUNDED_IO.execute(() -> {
@@ -1387,9 +1467,13 @@ public final class SignalCallManager implements CallManager.Observer, GroupCall.
   }
 
   public void sendNotAcceptedCallEventSyncMessage(@NonNull RemotePeer remotePeer, boolean isOutgoing, boolean isVideoCall) {
-    SignalDatabase
-        .calls()
-        .updateOneToOneCall(remotePeer.getCallId().longValue(), CallTable.Event.NOT_ACCEPTED);
+    long                         callId = remotePeer.getCallId().longValue();
+    CallTable.OneToOneCallUpdate update = SignalDatabase.calls().updateOneToOneCall(callId, CallTable.Event.NOT_ACCEPTED);
+
+    if (update instanceof CallTable.OneToOneCallUpdate.Rejected rejected) {
+      Log.i(TAG, "Call " + callId + " is " + rejected.getCall().getEvent() + ", not sending not accepted sync message");
+      return;
+    }
 
     if (SignalStore.account().isMultiDevice()) {
       SignalExecutors.BOUNDED_IO.execute(() -> {

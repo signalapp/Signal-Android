@@ -3,7 +3,29 @@ package org.thoughtcrime.securesms.keyvalue
 import android.app.Application
 import androidx.annotation.VisibleForTesting
 import androidx.preference.PreferenceDataStore
-import org.thoughtcrime.securesms.database.KeyValueDatabase
+import org.signal.remoteconfig.RemoteConfig
+import org.signal.storage.keyvalue.ApkUpdateValues
+import org.signal.storage.keyvalue.CallQualityValues
+import org.signal.storage.keyvalue.CertificateValues
+import org.signal.storage.keyvalue.EmojiValues
+import org.signal.storage.keyvalue.ImageEditorValues
+import org.signal.storage.keyvalue.KeyValueDatabase
+import org.signal.storage.keyvalue.KeyValueStore
+import org.signal.storage.keyvalue.LabsValues
+import org.signal.storage.keyvalue.NotificationProfileValues
+import org.signal.storage.keyvalue.OnboardingValues
+import org.signal.storage.keyvalue.PhoneNumberPrivacyValues
+import org.signal.storage.keyvalue.PinValues
+import org.signal.storage.keyvalue.ProxyValues
+import org.signal.storage.keyvalue.RegistrationValues
+import org.signal.storage.keyvalue.ReleaseChannelValues
+import org.signal.storage.keyvalue.RemoteConfigValues
+import org.signal.storage.keyvalue.SignalPreferenceDataStore
+import org.signal.storage.keyvalue.StorageServiceValues
+import org.signal.storage.keyvalue.SvrValues
+import org.signal.storage.keyvalue.TooltipValues
+import org.signal.storage.keyvalue.UiHintValues
+import org.thoughtcrime.securesms.lock.RegistrationLockReminders
 
 /**
  * Simple, encrypted key-value store.
@@ -11,11 +33,14 @@ import org.thoughtcrime.securesms.database.KeyValueDatabase
 class SignalStore(context: Application, private val store: KeyValueStore) {
 
   val accountValues = AccountValues(store, context)
-  val svrValues = SvrValues(store)
+  val svrValues = SvrValues(
+    store = store,
+    deriveMasterKey = { account.accountEntropyPool.deriveMasterKey() }
+  )
   val registrationValues = RegistrationValues(store, context)
-  val pinValues = PinValues(store, context)
+  val pinValues = PinValues(store, context, RegistrationLockReminders.INITIAL_INTERVAL)
   val remoteConfigValues = RemoteConfigValues(store)
-  val storageServiceValues = StorageServiceValues(store)
+  val storageServiceValues = StorageServiceValues(store, svrValues)
   val uiHintValues = UiHintValues(store, context)
   val tooltipValues = TooltipValues(store, context)
   val miscValues = MiscellaneousValues(store, context)
@@ -23,7 +48,7 @@ class SignalStore(context: Application, private val store: KeyValueStore) {
   val emojiValues = EmojiValues(store)
   val settingsValues = SettingsValues(store, context)
   val certificateValues = CertificateValues(store, context)
-  val phoneNumberPrivacyValues = PhoneNumberPrivacyValues(store)
+  val phoneNumberPrivacyValues = PhoneNumberPrivacyValues(store) { account.isPhoneNumberless }
   val onboardingValues = OnboardingValues(store)
   val wallpaperValues = WallpaperValues(store)
   val paymentsValues = PaymentsValues(store)
@@ -38,7 +63,11 @@ class SignalStore(context: Application, private val store: KeyValueStore) {
   val apkUpdateValues = ApkUpdateValues(store, context)
   val backupValues = BackupValues(store, context)
   val callQualityValues = CallQualityValues(store)
-  val labsValues = LabsValues(store)
+  val labsValues = LabsValues(store) { RemoteConfig.internalUser }
+
+  init {
+    SignalStoreChangeListeners.register(this)
+  }
 
   companion object {
 

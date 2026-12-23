@@ -13,7 +13,8 @@ class GroupInfo(
   val membersPreview: List<Recipient> = emptyList(),
   val isMember: Boolean = false,
   val isTerminated: Boolean = false,
-  val nameVerified: Boolean = false
+  val nameVerified: Boolean = false,
+  val isDataDeleted: Boolean = false
 ) {
   companion object {
     @JvmField

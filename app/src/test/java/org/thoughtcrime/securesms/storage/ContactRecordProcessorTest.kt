@@ -17,13 +17,14 @@ import org.junit.Test
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.logging.Log
 import org.thoughtcrime.securesms.database.RecipientTable
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.jobs.RetrieveProfileJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.releasechannel.ReleaseChannel
 import org.thoughtcrime.securesms.testutil.EmptyLogger
 import org.whispersystems.signalservice.api.storage.SignalContactRecord
 import org.whispersystems.signalservice.api.storage.StorageId
@@ -137,6 +138,42 @@ class ContactRecordProcessorTest {
     val record = buildRecord(
       record = ContactRecord(
         aciBinary = ACI_A.toByteString()
+      )
+    )
+
+    // WHEN
+    val result = subject.isInvalid(record)
+
+    // THEN
+    assertTrue(result)
+  }
+
+  @Test
+  fun `isInvalid, aci is desktop release notes chat, true`() {
+    // GIVEN
+    val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
+
+    val record = buildRecord(
+      record = ContactRecord(
+        aciBinary = ReleaseChannel.DESKTOP_RELEASE_NOTES_ACI.toByteString()
+      )
+    )
+
+    // WHEN
+    val result = subject.isInvalid(record)
+
+    // THEN
+    assertTrue(result)
+  }
+
+  @Test
+  fun `isInvalid, aci is deleted contact placeholder, true`() {
+    // GIVEN
+    val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
+
+    val record = buildRecord(
+      record = ContactRecord(
+        aciBinary = ACI.DELETED_CONTACT.toByteString()
       )
     )
 
@@ -915,6 +952,38 @@ class ContactRecordProcessorTest {
 
     // THEN
     assertEquals(OptionalBool.DISABLED, result.proto.showUnreadReminders)
+  }
+
+  @Test
+  fun `merge, hiddenAtTimestamp set remotely and locally, useRemote`() {
+    // GIVEN
+    val subject = ContactRecordProcessor(ACI_A, PNI_A, E164_A, recipientTable, mutableSetOf())
+
+    val local = buildRecord(
+      STORAGE_ID_A,
+      record = ContactRecord(
+        aciBinary = ACI_A.toByteString(),
+        e164 = E164_A,
+        hidden = true,
+        hiddenAtTimestamp = 1000
+      )
+    )
+
+    val remote = buildRecord(
+      STORAGE_ID_B,
+      record = ContactRecord(
+        aciBinary = ACI_A.toByteString(),
+        e164 = E164_A,
+        hidden = true,
+        hiddenAtTimestamp = 2000
+      )
+    )
+
+    // WHEN
+    val result = subject.merge(remote, local, TestKeyGenerator(STORAGE_ID_C))
+
+    // THEN
+    assertEquals(2000L, result.proto.hiddenAtTimestamp)
   }
 
   private fun buildRecord(id: StorageId = STORAGE_ID_A, record: ContactRecord): SignalContactRecord {

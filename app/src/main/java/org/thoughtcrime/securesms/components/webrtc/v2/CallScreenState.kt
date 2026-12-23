@@ -7,7 +7,7 @@ package org.thoughtcrime.securesms.components.webrtc.v2
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.signal.core.models.recipients.RecipientId
 
 /**
  * This contains higher level information that would have traditionally been directly
@@ -27,7 +27,7 @@ data class CallScreenState(
   val displayVideoTooltip: Boolean = false,
   val swipeHint: SwipeHintType = SwipeHintType.NONE,
   val displayWifiToCellularPopup: Boolean = false,
-  val remoteMuteToastMessage: String? = null,
+  val callToast: CallToast? = null,
   val displayAdditionalActionsDialog: Boolean = false,
   val displayMissingPermissionsNotice: Boolean = false,
   val pendingParticipantsState: PendingParticipantsState? = null,

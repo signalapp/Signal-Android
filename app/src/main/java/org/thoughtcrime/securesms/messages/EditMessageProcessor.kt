@@ -1,6 +1,7 @@
 package org.thoughtcrime.securesms.messages
 
 import android.content.Context
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.UuidUtil
 import org.signal.core.util.orNull
 import org.thoughtcrime.securesms.database.MessageTable.InsertResult
@@ -23,12 +24,11 @@ import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.notifications.v2.ConversationId.Companion.forConversation
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.util.EarlyMessageCacheEntry
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.MessageConstraintsUtil
-import org.thoughtcrime.securesms.util.hasAudio
 import org.thoughtcrime.securesms.util.hasSharedContact
+import org.thoughtcrime.securesms.util.hasVoiceNote
 import org.whispersystems.signalservice.api.crypto.EnvelopeMetadata
 import org.whispersystems.signalservice.internal.push.Content
 import org.whispersystems.signalservice.internal.push.DataMessage
@@ -73,7 +73,7 @@ object EditMessageProcessor {
     val validTiming = MessageConstraintsUtil.isValidEditMessageReceive(originalMessage, senderRecipient, envelope.serverTimestamp!!)
     val validAuthor = senderRecipient.id == originalMessage.fromRecipient.id
     val validGroup = groupId == targetThreadRecipient.groupId.orNull()
-    val validTarget = !originalMessage.isViewOnce && !originalMessage.hasAudio() && !originalMessage.hasSharedContact()
+    val validTarget = !originalMessage.isViewOnce && !originalMessage.hasVoiceNote() && !originalMessage.hasSharedContact()
 
     if (!validTiming || !validAuthor || !validGroup || !validTarget) {
       warn(envelope.clientTimestamp!!, "[handleEditMessage] Invalid message edit! editTime: ${envelope.serverTimestamp}, targetTime: ${originalMessage.serverTimestamp}, editAuthor: ${senderRecipient.id}, targetAuthor: ${originalMessage.fromRecipient.id}, editThread: ${threadRecipient.id}, targetThread: ${targetThreadRecipient.id}, validity: (timing: $validTiming, author: $validAuthor, group: $validGroup, target: $validTarget)")
@@ -130,14 +130,15 @@ object EditMessageProcessor {
     val targetQuote = targetMessage.quote
     val quote: QuoteModel? = if (targetQuote != null && (message.quote != null || (targetMessage.parentStoryId != null && message.storyContext != null))) {
       QuoteModel(
-        targetQuote.id,
-        targetQuote.author,
-        targetQuote.displayText.toString(),
-        targetQuote.isOriginalMissing,
-        null,
-        null,
-        targetQuote.quoteType,
-        null
+        id = targetQuote.id,
+        author = targetQuote.author,
+        text = targetQuote.displayText.toString(),
+        missingState = targetQuote.missingState,
+        attachment = null,
+        mentions = null,
+        type = targetQuote.quoteType,
+        bodyRanges = null,
+        groupRecipientId = targetQuote.groupRecipientId
       )
     } else {
       null
@@ -152,7 +153,6 @@ object EditMessageProcessor {
       serverTimeMillis = envelope.serverTimestamp!!,
       receivedTimeMillis = targetMessage.dateReceived,
       expiresIn = targetMessage.expiresIn,
-      isViewOnce = message.isViewOnce == true,
       isUnidentified = metadata.sealedSender,
       body = message.body,
       groupId = groupId,

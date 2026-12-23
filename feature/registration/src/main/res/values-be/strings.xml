@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">Звязаць прыладу</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">Даведацца больш</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">Ваш адказ наконт праверкі не быў прыняты. Паспрабуйце яшчэ раз або звярніцеся да службы падтрымкі, калі праблема не вырашаецца.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">Звярнуцца да службы падтрымкі</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Рэгістрацыя ў Signal — капча не прынята для Android</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">Рэзервовая копія не знойдзена</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">Ваш код для аднаўлення правільны, але для гэтага ўліковага запісу няма рэзервовай копіі Signal. Вярніцеся, каб выбраць іншы спосаб для аднаўлення, або працягвайце без аднаўлення.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">Няправільны код для аднаўлення</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">Праверце падчас рэгістрацыі, што вы ўжываеце той жа нумар тэлефона і 64-значны код для аднаўлення, які вы захавалі, калі ўключалі рэзервовыя копіі Signal. Без гэтага кода немагчыма аднавіць рэзервовыя копіі.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">Паўтарыць спробу</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">Паспрабуйце іншы спосаб</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">Падтрымка па коду для аднаўлення</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">Праверыць з SMS-кодам?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Вы можаце зарэгістраваць свой уліковы запіс, пацвердзіўшы яго з дапамогай SMS-кода, які дашле вам Signal. Пасля ўводу кода вы можаце зноў паспрабаваць аднавіць рэзервовую копію з дапамогай кода для аднаўлення.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">Адправіць код</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">Падрыхтоўка аднаўлення…</string>
     <!-- Title shown while restore is in progress -->
@@ -313,7 +337,7 @@
     <!-- Text placed in the body of the support email composed when the user contacts support about an unrecoverable backup. Used to route the request, so it is not translated. -->
   <!-- Removed by excludeNonTranslatables <string name="RemoteRestoreScreen__contact_support_email_filter" translatable="false">Android SignalBackups Import Permanent Failure</string> -->
     <!-- Shown while downloading the backup from the server -->
-    <string name="RemoteRestoreScreen__downloading_backup">Спампоўванне рэзервовай копіі…</string>
+    <string name="RemoteRestoreScreen__downloading_backup">Спампоўка рэзервовай копіі…</string>
     <!-- Shown while restoring messages from the downloaded backup -->
     <string name="RemoteRestoreScreen__restoring_messages">Аднаўленне паведамленняў…</string>
     <!-- Shown while finalizing the restore -->
@@ -456,7 +480,7 @@
     <!-- Subtitle shown while messages are syncing from the primary device, indicating it may take a while -->
     <string name="MessageSyncScreen__this_may_take_a_few_minutes">Гэта займае некалькі хвілін…</string>
     <!-- Progress label shown under the sync progress bar. %1$s is the amount downloaded so far (e.g. "1 MB"), %2$s is the total size to download (e.g. "3.2 MB") -->
-    <string name="MessageSyncScreen__downloading_s_of_s">Пампуецца: %1$s з %2$s</string>
+    <string name="MessageSyncScreen__downloading_s_of_s">Спампоўка: %1$s з %2$s</string>
     <!-- Progress label shown under the sync progress bar before the download size is known -->
     <string name="MessageSyncScreen__preparing">Падрыхтоўка…</string>
     <!-- Progress label shown under the sync progress bar while messages are being imported and the rest of the account is restored, after the download finishes -->
@@ -653,7 +677,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">Захаваць у менеджары пароляў</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">Вы яшчэ не наладзiлi менеджар пароляў.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">Захоўвайце свае ўліковыя даныя толькі ў надзейным менеджары пароляў. Signal не раіць вам адносна таго, які менеджар пароляў падыходзіць менавіта вам.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">Захаваць уручную</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -722,6 +748,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">Зноў паказаць звесткі лагіна</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">Гэта не адпавядае паказанаму вам Signal Login</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">Увядзіце свой Signal Login, каб праверыць, што вы ведаеце яго.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -733,7 +761,7 @@
     <!-- Label/hint for the username field. -->
     <string name="AddUsernameScreen__username">Імя карыстальніка</string>
     <!-- Helper text below the username field. Followed by a "learn more" link. -->
-    <string name="AddUsernameScreen__usernames_are_always_paired_with_a_set_of_numbers">Імёны карыстальнікаў заўсёды маюць набор лічбаў.</string>
+    <string name="AddUsernameScreen__usernames_are_always_paired_with_a_set_of_numbers">Імёны карыстальнікаў заўсёды спалучаюцца з наборам лічбаў.</string>
     <!-- Link in the helper text that opens a support article about usernames. -->
     <string name="AddUsernameScreen__learn_more">Даведацца больш</string>
     <!-- Button that skips choosing a username. -->
@@ -804,4 +832,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">Увядзіце аднаразовы код, што вы згенеравалi з праграмы аўтэнтыфікацыі.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">Скасаваць</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">Штосьці не так з вашым ключом доступу. Паспрабуйце яшчэ раз або выберыце іншы метад.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">Двухфактарная аўтэнтыфікацыя</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">Праверце свой улiковы запiс з дапамогай ключа доступу, каб працягнуць далей.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">Працягнуць</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">Скасаваць</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">Штосьці не так з вашым ключом доступу. Паўтарыце спробу.</string>
 </resources>

@@ -24,11 +24,14 @@ import org.signal.core.util.isNotNullOrBlank
 import org.signal.core.util.logging.Log
 import org.signal.core.util.logging.logW
 import org.signal.libsignal.messagebackup.BackupForwardSecrecyToken
+import org.signal.libsignal.net.RequestResult
 import org.signal.libsignal.net.SvrBStoreResponse
-import org.signal.network.NetworkResult
+import org.signal.network.api.CdnApi
 import org.signal.network.api.SvrBApi
 import org.signal.network.service.ArchiveError
 import org.signal.protos.resumableuploads.ResumableUpload
+import org.signal.remoteconfig.RemoteConfig
+import org.signal.storage.keyvalue.isDecisionPending
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.attachments.AttachmentUploadUtil
 import org.thoughtcrime.securesms.backup.ArchiveUploadProgress
@@ -47,7 +50,6 @@ import org.thoughtcrime.securesms.jobmanager.impl.BackupMessagesConstraint
 import org.thoughtcrime.securesms.jobs.protos.BackupMessagesJobData
 import org.thoughtcrime.securesms.keyvalue.BackupValues
 import org.thoughtcrime.securesms.keyvalue.SignalStore
-import org.thoughtcrime.securesms.keyvalue.isDecisionPending
 import org.thoughtcrime.securesms.logsubmit.SubmitDebugLogActivity
 import org.thoughtcrime.securesms.net.SignalNetwork
 import org.thoughtcrime.securesms.notifications.NotificationChannels
@@ -55,10 +57,8 @@ import org.thoughtcrime.securesms.notifications.NotificationIds
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
 import org.thoughtcrime.securesms.util.MediaUtil
-import org.thoughtcrime.securesms.util.RemoteConfig
 import org.whispersystems.signalservice.api.messages.AttachmentTransferProgress
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachment
-import org.whispersystems.signalservice.api.push.exceptions.ResumeLocationInvalidException
 import org.whispersystems.signalservice.internal.push.AttachmentUploadForm
 import java.io.File
 import java.io.FileInputStream
@@ -255,10 +255,13 @@ class BackupMessagesJob private constructor(
       if (svrbReInitRan) {
         Log.i(TAG, "[svrb-restore] First backup of re-registered account without remote restore, read remote data if available to re-init")
 
+        var noRemoteSvrbChain = false
+
         val forwardSecrecyMetadata: ByteArray? = when (val result = BackupRepository.getRemoteBackupForwardSecrecyMetadata()) {
           is Either.Right -> {
             if (result.value == null) {
               Log.w(TAG, "[svrb-restore] Read the remote backup header, but it contained no forward secrecy metadata!", true)
+              noRemoteSvrbChain = true
             }
             result.value
           }
@@ -267,6 +270,7 @@ class BackupMessagesJob private constructor(
             is ArchiveError.EntitlementError.NotEntitled,
             is ArchiveError.CredentialError.NotFound -> {
               Log.i(TAG, "[svrb-restore] No backup data found (${error::class.simpleName}), continuing.", true)
+              noRemoteSvrbChain = true
               null
             }
             is ArchiveError.CredentialError.ZkVerificationFailed -> {
@@ -320,6 +324,9 @@ class BackupMessagesJob private constructor(
               return Result.fatalFailure(RuntimeException(result.throwable))
             }
           }
+        } else if (noRemoteSvrbChain && SignalStore.backup.nextBackupSecretData != null) {
+          Log.w(TAG, "[svrb-restore] No remote backup exists for this backup key, but we have local secret data. It can't belong to this key. Discarding it so we start a new chain.", true)
+          SignalStore.backup.nextBackupSecretData = null
         } else {
           Log.w(TAG, "[svrb-restore] No remote forward secrecy metadata to restore from, skipping the SVRB restore.", true)
         }
@@ -429,7 +436,7 @@ class BackupMessagesJob private constructor(
     }
 
     val uploadResult = FileInputStream(tempBackupFile).use { fileStream ->
-      SignalNetwork.archiveApi.uploadBackupFile(
+      SignalNetwork.cdnService.uploadBackupFile(
         uploadForm = form,
         data = fileStream,
         dataLength = tempBackupFile.length(),
@@ -442,33 +449,39 @@ class BackupMessagesJob private constructor(
       )
     }
     when (uploadResult) {
-      is NetworkResult.Success -> Unit
-      is NetworkResult.NetworkError -> {
-        Log.i(TAG, "Network failure", uploadResult.getCause(), true)
-        if (uploadResult.exception is ResumeLocationInvalidException) {
-          Log.w(TAG, "Resume location is invalid. Clearing upload spec before retrying.")
-          resumableMessagesBackupUploadSpec = null
-        }
+      is RequestResult.Success -> Unit
+      is RequestResult.RetryableNetworkError -> {
+        Log.i(TAG, "Network failure", uploadResult.networkError, true)
         return if (isCanceled) Result.failure() else Result.retry(defaultBackoff())
       }
-      is NetworkResult.StatusCodeError -> {
-        when (uploadResult.code) {
-          400 -> {
+      is RequestResult.NonSuccess -> {
+        when (val error = uploadResult.error) {
+          is CdnApi.UploadError.ResumeLocationInvalid -> {
+            Log.w(TAG, "Resume location is invalid. Clearing upload spec before retrying.")
+            resumableMessagesBackupUploadSpec = null
+            return if (isCanceled) Result.failure() else Result.retry(defaultBackoff())
+          }
+          is CdnApi.UploadError.InvalidRequest -> {
             Log.w(TAG, "400 likely means bad resumable state. Resetting the upload spec before retrying.", true)
             resumableMessagesBackupUploadSpec = null
             return Result.retry(defaultBackoff())
           }
-          429 -> {
-            Log.w(TAG, "Rate limited when uploading backup file.", uploadResult.getCause(), true)
-            return Result.retry(uploadResult.retryAfter()?.inWholeMilliseconds ?: defaultBackoff())
+          is CdnApi.UploadError.RateLimited -> {
+            Log.w(TAG, "Rate limited when uploading backup file.", true)
+            return Result.retry(error.retryAfter?.inWholeMilliseconds ?: defaultBackoff())
           }
-          else -> {
-            Log.i(TAG, "Status code failure (${uploadResult.code})", uploadResult.getCause(), true)
+          is CdnApi.UploadError.ChecksumMismatch -> {
+            Log.w(TAG, "Upload failed due to a checksum mismatch. Resetting the upload spec before retrying.", true)
+            resumableMessagesBackupUploadSpec = null
+            return Result.retry(defaultBackoff())
+          }
+          is CdnApi.UploadError.TooLarge -> {
+            Log.i(TAG, "Upload rejected: $error", true)
             return Result.retry(defaultBackoff())
           }
         }
       }
-      is NetworkResult.ApplicationError -> throw uploadResult.throwable
+      is RequestResult.ApplicationError -> throw uploadResult.cause
     }
 
     Log.i(TAG, "Successfully uploaded backup file.", true)

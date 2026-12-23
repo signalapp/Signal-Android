@@ -11,18 +11,22 @@ import org.thoughtcrime.securesms.jobs.EmojiSearchIndexDownloadJob
 import org.thoughtcrime.securesms.jobs.FontDownloaderJob
 import org.thoughtcrime.securesms.jobs.GroupRingCleanupJob
 import org.thoughtcrime.securesms.jobs.GroupV2UpdateSelfProfileKeyJob
+import org.thoughtcrime.securesms.jobs.IdentityCheckJob
 import org.thoughtcrime.securesms.jobs.LinkedDeviceInactiveCheckJob
 import org.thoughtcrime.securesms.jobs.MultiDeviceProfileKeyUpdateJob
 import org.thoughtcrime.securesms.jobs.PostRegistrationBackupRedemptionJob
 import org.thoughtcrime.securesms.jobs.PreKeysSyncJob
 import org.thoughtcrime.securesms.jobs.ProfileUploadJob
+import org.thoughtcrime.securesms.jobs.ProfileUploadJobV2
 import org.thoughtcrime.securesms.jobs.RefreshAttributesJob
 import org.thoughtcrime.securesms.jobs.RefreshSvrCredentialsJob
 import org.thoughtcrime.securesms.jobs.RequestGroupV2InfoJob
 import org.thoughtcrime.securesms.jobs.ResetSvrGuessCountJob
 import org.thoughtcrime.securesms.jobs.RestoreOptimizedMediaJob
+import org.thoughtcrime.securesms.jobs.RetrieveCapabilitiesJob
 import org.thoughtcrime.securesms.jobs.RetrieveProfileAvatarJob
 import org.thoughtcrime.securesms.jobs.RetrieveProfileJob
+import org.thoughtcrime.securesms.jobs.RetrieveProfileJobV2
 import org.thoughtcrime.securesms.jobs.RetrieveRemoteAnnouncementsJob
 import org.thoughtcrime.securesms.jobs.RotateCertificateJob
 import org.thoughtcrime.securesms.jobs.StickerPackDownloadJob
@@ -59,18 +63,22 @@ class NoOpJob(parameters: Parameters) : Job(parameters) {
       FontDownloaderJob.KEY,
       GroupRingCleanupJob.KEY,
       GroupV2UpdateSelfProfileKeyJob.KEY,
+      IdentityCheckJob.KEY,
       LinkedDeviceInactiveCheckJob.KEY,
       MultiDeviceProfileKeyUpdateJob.KEY,
       PostRegistrationBackupRedemptionJob.KEY,
       PreKeysSyncJob.KEY,
       ProfileUploadJob.KEY,
+      ProfileUploadJobV2.KEY,
       RefreshAttributesJob.KEY,
       RefreshSvrCredentialsJob.KEY,
       RequestGroupV2InfoJob.KEY,
       ResetSvrGuessCountJob.KEY,
       RestoreOptimizedMediaJob.KEY,
+      RetrieveCapabilitiesJob.KEY,
       RetrieveProfileAvatarJob.KEY,
       RetrieveProfileJob.KEY,
+      RetrieveProfileJobV2.KEY,
       RetrieveRemoteAnnouncementsJob.KEY,
       RotateCertificateJob.KEY,
       StickerPackDownloadJob.KEY,

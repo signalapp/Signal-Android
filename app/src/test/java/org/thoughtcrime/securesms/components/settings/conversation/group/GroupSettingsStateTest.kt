@@ -85,4 +85,24 @@ class GroupSettingsStateTest {
   fun `isAnnouncementGroupRestricted is false for a normal group`() {
     assertFalse(createState(isAnnouncementGroup = false, isSelfAdmin = false).isAnnouncementGroupRestricted)
   }
+
+  @Test
+  fun `isClosed is true when the group's data was deleted`() {
+    assertTrue(GroupSettingsState(groupId = v2GroupId, isDataDeleted = true).isClosed)
+  }
+
+  @Test
+  fun `isClosed is true when the group was terminated`() {
+    assertTrue(GroupSettingsState(groupId = v2GroupId, isTerminated = true).isClosed)
+  }
+
+  @Test
+  fun `isClosed is false for an inactive group that still has its data`() {
+    assertFalse(createState(isActive = false).isClosed)
+  }
+
+  @Test
+  fun `membership count is not shown as the subhead once the group's data was deleted`() {
+    assertFalse(GroupSettingsState(groupId = v2GroupId, isDataDeleted = true).showMembershipCountAsSubhead)
+  }
 }

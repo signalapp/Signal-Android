@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">Enllaça un dispositiu</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">Més informació</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">La teva resposta de verificació no s\'ha acceptat. Torneu-ho a provar o posa\'t en contacte amb Assistència si el problema continua.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">Contacta amb el servei d\'assistència</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Registre de Signal: Captcha no acceptat per a Android</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">No s\'ha trobat cap còpia de seguretat</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">La teva clau de recuperació és correcta, però no hi ha cap còpia de seguretat de Signal per a aquest compte. Torna enrere i selecciona una altra forma de restauració, o continua sense restaurar.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">Clau de recuperació incorrecta</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">Assegura\'t de registrar-te amb el mateix número de telèfon i la clau de recuperació de 64 caràcters que has guardat en activar les còpies de seguretat de Signal. Sense aquesta clau, no es poden recuperar les còpies de seguretat.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">Torna a provar-ho</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">Provar un altre mètode</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">Ajuda amb la clau de recuperació</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">Verificar amb codi SMS?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Pots registrar el teu compte verificant-lo amb un codi SMS que t\'enviarà Signal. Un cop introdueixis el codi, pots tornar a provar de restaurar la teva còpia de seguretat amb la teva clau de recuperació</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">Enviar codi</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">Preparant per restaurar…</string>
     <!-- Title shown while restore is in progress -->
@@ -649,7 +673,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">Guardar al gestor de contrasenyes</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">No tens un gestor de contrasenyes configurat.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">Guarda les teves credencials només en un gestor de contrasenyes que sàpigues que és segur. Signal no pot fer-te recomanacions sobre quin gestor de contrasenyes és adequat per a tu.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">Guardar manualment</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -718,6 +744,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">Tornar a mostrar la informació d\'inici de sessió</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">Això no coincideix amb el Signal Login que se\'t va mostrar</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">Introdueix el teu Signal Login per verificar que encara te\'l saps.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -800,4 +828,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">Introdueix la clau d\'un sol ús que ha generat la teva app d\'autenticació.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">Cancel·lar</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">Alguna cosa ha anat malament amb la teva clau d\'accés. Torna-ho a provar o tria un altre mètode.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">Autenticació de dos factors</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">Per continuar, verifica el teu compte amb la teva clau d\'accés.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">Continuar</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">Cancel·lar</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">Alguna cosa ha anat malament amb la teva clau d\'accés. Torna-ho a provar.</string>
 </resources>

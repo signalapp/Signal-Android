@@ -37,23 +37,24 @@ import org.signal.libsignal.protocol.state.PreKeyBundle;
 import org.signal.libsignal.protocol.state.SessionRecord;
 import org.signal.libsignal.zkgroup.groupsend.GroupSendFullToken;
 import org.signal.network.NetworkResult;
+import org.signal.network.crypto.SealedSenderAccess;
+import org.signal.network.crypto.UnidentifiedAccess;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.signal.network.exceptions.PushNetworkException;
 import org.signal.network.util.Preconditions;
 import org.whispersystems.signalservice.api.crypto.AttachmentCipherStreamUtil;
 import org.whispersystems.signalservice.api.crypto.ContentHint;
 import org.whispersystems.signalservice.api.crypto.EnvelopeContent;
-import org.whispersystems.signalservice.api.crypto.SealedSenderAccess;
 import org.whispersystems.signalservice.api.crypto.SignalGroupSessionBuilder;
 import org.whispersystems.signalservice.api.crypto.SignalServiceCipher;
 import org.whispersystems.signalservice.api.crypto.SignalSessionBuilder;
-import org.whispersystems.signalservice.api.crypto.UnidentifiedAccess;
 import org.whispersystems.signalservice.api.crypto.UntrustedIdentityException;
 import org.whispersystems.signalservice.api.groupsv2.GroupSendEndorsements;
 import org.whispersystems.signalservice.api.keys.KeysApi;
 import org.whispersystems.signalservice.api.keys.PreKeyRepository;
 import org.whispersystems.signalservice.api.message.MessageApi;
 import org.whispersystems.signalservice.api.message.MessageApiKt;
+import org.whispersystems.signalservice.api.messages.AttachmentUploader;
 import org.whispersystems.signalservice.api.messages.SendMessageResult;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachment;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentPointer;
@@ -185,9 +186,10 @@ public class SignalServiceMessageSender {
   private final Optional<EventListener>       eventListener;
   private final @Nullable IdentityKeyPair     localPniIdentity;
 
-  private final MessageApi       messageApi;
-  private final KeysApi          keysApi;
-  private final PreKeyRepository preKeyRepository;
+  private final MessageApi         messageApi;
+  private final KeysApi            keysApi;
+  private final PreKeyRepository   preKeyRepository;
+  private final AttachmentUploader attachmentUploader;
 
   private final Scheduler       scheduler;
   private final long            maxEnvelopeSize;
@@ -204,7 +206,8 @@ public class SignalServiceMessageSender {
                                     long maxEnvelopeSize,
                                     int maxIncrementalMacsPerEnvelope,
                                     BooleanSupplier useRestFallback,
-                                    PreKeyRepository preKeyRepository)
+                                    PreKeyRepository preKeyRepository,
+                                    AttachmentUploader attachmentUploader)
   {
     CredentialsProvider credentialsProvider = pushServiceSocket.getCredentialsProvider();
 
@@ -224,6 +227,7 @@ public class SignalServiceMessageSender {
     this.keysApi                       = keysApi;
     this.preKeyRepository              = preKeyRepository;
     this.useRestFallback               = useRestFallback;
+    this.attachmentUploader            = attachmentUploader;
   }
 
   private static @Nullable IdentityKeyPair localPniIdentity(SignalServiceDataStore store) {
@@ -842,7 +846,7 @@ public class SignalServiceMessageSender {
   }
 
   private SignalServiceAttachmentPointer uploadAttachmentV4(SignalServiceAttachmentStream attachment, byte[] attachmentKey, PushAttachmentData attachmentData) throws IOException {
-    AttachmentDigest digest = socket.uploadAttachment(attachmentData);
+    AttachmentDigest digest = attachmentUploader.uploadAttachmentBlocking(attachmentData);
     return new SignalServiceAttachmentPointer(attachmentData.getResumableUploadSpec().getCdnNumber(),
                                               new SignalServiceAttachmentRemoteId.V4(attachmentData.getResumableUploadSpec().getCdnKey()),
                                               attachment.getContentType(),
@@ -1073,7 +1077,8 @@ public class SignalServiceMessageSender {
                                                                 .id(message.getQuote().get().getId())
                                                                 .text(message.getQuote().get().getText())
                                                                 .authorAciBinary(message.getQuote().get().getAuthor().toByteString())
-                                                                .type(message.getQuote().get().getType().getProtoType());
+                                                                .type(message.getQuote().get().getType().getProtoType())
+                                                                .groupId(message.getQuote().get().getGroupId());
 
       List<SignalServiceDataMessage.Mention> mentions = message.getQuote().get().getMentions();
       if (mentions != null && !mentions.isEmpty()) {
@@ -1837,6 +1842,7 @@ public class SignalServiceMessageSender {
     byte[] signedGroupChange = group.getSignedGroupChange();
     if (signedGroupChange != null && signedGroupChange.length <= 2048) {
       builder.groupChange(ByteString.of(signedGroupChange));
+      builder.deleteData(group.getDeleteData());
     }
 
     return builder.build();

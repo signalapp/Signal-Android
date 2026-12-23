@@ -19,4 +19,20 @@ object SignalTrace {
     }
     AndroidTrace.endSection()
   }
+
+  @JvmStatic
+  fun beginAsyncSection(methodName: String, cookie: Int) {
+    if (!BuildConfig.TRACING_ENABLED) {
+      return
+    }
+    AndroidTrace.beginAsyncSection(methodName, cookie)
+  }
+
+  @JvmStatic
+  fun endAsyncSection(methodName: String, cookie: Int) {
+    if (!BuildConfig.TRACING_ENABLED) {
+      return
+    }
+    AndroidTrace.endAsyncSection(methodName, cookie)
+  }
 }

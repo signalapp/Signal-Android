@@ -9,6 +9,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.UuidUtil
 import org.signal.core.util.groups.GroupNotAMemberException
 import org.signal.core.util.logging.Log
@@ -18,6 +19,7 @@ import org.signal.libsignal.zkgroup.VerificationFailedException
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
 import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.network.NetworkResult
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroupChange
 import org.thoughtcrime.securesms.database.GroupTable
@@ -30,10 +32,12 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupMutation
 import org.thoughtcrime.securesms.groups.GroupProtoUtil
+import org.thoughtcrime.securesms.groups.v2.GroupChangeDeleteData
 import org.thoughtcrime.securesms.groups.v2.ProfileKeySet
 import org.thoughtcrime.securesms.groups.v2.processing.GroupsV2StateProcessor.Companion.LATEST
 import org.thoughtcrime.securesms.jobs.AvatarGroupsV2DownloadJob
 import org.thoughtcrime.securesms.jobs.ConversationShortcutUpdateJob
+import org.thoughtcrime.securesms.jobs.DeleteThreadMessagesJob
 import org.thoughtcrime.securesms.jobs.DirectoryRefreshJob
 import org.thoughtcrime.securesms.jobs.LeaveGroupV2Job
 import org.thoughtcrime.securesms.jobs.RequestGroupV2InfoJob
@@ -43,7 +47,7 @@ import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.MmsException
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
 import org.whispersystems.signalservice.api.groupsv2.DecryptedGroupUtil
 import org.whispersystems.signalservice.api.groupsv2.GroupChangeReconstruct
@@ -114,7 +118,7 @@ class GroupsV2StateProcessor private constructor(
   @Throws(IOException::class, GroupNotAMemberException::class)
   fun forceSanityUpdateFromServer(timestamp: Long): GroupUpdateResult {
     val groupRecord = SignalDatabase.groups.getGroup(groupId).orNull()
-    val currentLocalState: DecryptedGroup? = groupRecord?.takeIf { it.hasV2GroupProperties }?.requireV2GroupProperties()?.decryptedGroup?.let { if (it.isEmptyPlaceholder()) null else it }
+    val currentLocalState: DecryptedGroup? = groupRecord?.takeIf { it.hasV2GroupProperties }?.requireV2GroupProperties()?.decryptedGroup?.let { if (it.isEmptyPlaceholder() || it.isDeletedDataTombstone) null else it }
 
     if (currentLocalState == null) {
       Log.i(TAG, "$logPrefix No local state to force update")
@@ -177,24 +181,23 @@ class GroupsV2StateProcessor private constructor(
     timestamp: Long,
     signedGroupChange: DecryptedGroupChange? = null,
     groupRecord: Optional<GroupRecord> = SignalDatabase.groups.getGroup(groupId),
-    serverGuid: String? = null,
-    receivedTime: Long? = null
+    triggeringMessage: TriggeringMessage? = null
   ): GroupUpdateResult {
     if (localIsAtLeast(groupRecord, targetRevision)) {
       return GroupUpdateResult(GroupUpdateResult.UpdateStatus.GROUP_CONSISTENT_OR_AHEAD, null)
     }
 
-    val currentLocalState: DecryptedGroup? = groupRecord.filter { it.hasV2GroupProperties }.map { it.requireV2GroupProperties().decryptedGroup }.orNull()?.let { if (it.isEmptyPlaceholder()) null else it }
+    val currentLocalState: DecryptedGroup? = groupRecord.filter { it.hasV2GroupProperties }.map { it.requireV2GroupProperties().decryptedGroup }.orNull()?.let { if (it.isEmptyPlaceholder() || it.isDeletedDataTombstone) null else it }
 
     if (signedGroupChange != null && canApplyP2pChange(targetRevision, signedGroupChange, currentLocalState, groupRecord)) {
-      when (val p2pUpdateResult = updateViaPeerGroupChange(timestamp, serverGuid, signedGroupChange, currentLocalState!!, forceApply = false, receivedTime = receivedTime)) {
+      when (val p2pUpdateResult = updateViaPeerGroupChange(timestamp, triggeringMessage, signedGroupChange, currentLocalState!!, forceApply = false)) {
         InternalUpdateResult.NoUpdateNeeded -> return GroupUpdateResult.CONSISTENT_OR_AHEAD
         is InternalUpdateResult.Updated -> return GroupUpdateResult.updated(p2pUpdateResult.updatedLocalState)
         else -> Log.w(TAG, "$logPrefix P2P update was not successfully processed, falling back to server update")
       }
     }
 
-    val serverUpdateResult = updateViaServer(targetRevision, timestamp, serverGuid, groupRecord, receivedTime)
+    val serverUpdateResult = updateViaServer(targetRevision, timestamp, triggeringMessage, groupRecord)
 
     when (serverUpdateResult) {
       InternalUpdateResult.NoUpdateNeeded -> return GroupUpdateResult.CONSISTENT_OR_AHEAD
@@ -210,8 +213,14 @@ class GroupsV2StateProcessor private constructor(
         Log.w(TAG, "$logPrefix Server says we're not a member. Ignoring P2P group change because this change doesn't add or remove us.")
       } else {
         Log.i(TAG, "$logPrefix Server says we're not a member. Force applying P2P group change because it adds or removes us.")
-        when (val forcedP2pUpdateResult = updateViaPeerGroupChange(timestamp, serverGuid, signedGroupChange, currentLocalState, forceApply = true, receivedTime = receivedTime)) {
-          is InternalUpdateResult.Updated -> return GroupUpdateResult.updated(forcedP2pUpdateResult.updatedLocalState)
+        when (val forcedP2pUpdateResult = updateViaPeerGroupChange(timestamp, triggeringMessage, signedGroupChange, currentLocalState, forceApply = true)) {
+          is InternalUpdateResult.Updated -> {
+            if (forcedP2pUpdateResult.updatedLocalState.needsServerSnapshot) {
+              Log.i(TAG, "$logPrefix Scheduling server update for force applied P2P group change")
+              AppDependencies.jobManager.add(RequestGroupV2InfoJob(groupId))
+            }
+            return GroupUpdateResult.updated(forcedP2pUpdateResult.updatedLocalState)
+          }
           InternalUpdateResult.NoUpdateNeeded -> return GroupUpdateResult.CONSISTENT_OR_AHEAD
           is InternalUpdateResult.NotAMember, is InternalUpdateResult.UpdateFailed -> Log.w(TAG, "$logPrefix Unable to apply P2P group change when not a member: $forcedP2pUpdateResult")
         }
@@ -273,15 +282,19 @@ class GroupsV2StateProcessor private constructor(
 
   private fun updateViaPeerGroupChange(
     timestamp: Long,
-    serverGuid: String?,
+    triggeringMessage: TriggeringMessage?,
     signedGroupChange: DecryptedGroupChange,
     currentLocalState: DecryptedGroup,
-    forceApply: Boolean,
-    receivedTime: Long? = null
+    forceApply: Boolean
   ): InternalUpdateResult {
     val updatedGroupState = try {
       if (forceApply) {
-        DecryptedGroupUtil.applyWithoutRevisionCheck(currentLocalState, signedGroupChange)
+        val forcedState = DecryptedGroupUtil.applyWithoutRevisionCheck(currentLocalState, signedGroupChange)
+        if (GroupProtoUtil.isMember(serviceIds.aci, forcedState.members)) {
+          forcedState.newBuilder().needsServerSnapshot(true).build()
+        } else {
+          forcedState
+        }
       } else {
         DecryptedGroupUtil.apply(currentLocalState, signedGroupChange)
       }
@@ -290,34 +303,60 @@ class GroupsV2StateProcessor private constructor(
       return InternalUpdateResult.UpdateFailed(e)
     }
 
-    val groupStateDiff = GroupStateDiff(currentLocalState, updatedGroupState, signedGroupChange)
+    val peerGroupChange = GroupChangeDeleteData.applyFromPeer(signedGroupChange, triggeringMessage?.sender, triggeringMessage?.deleteData)
+    val groupStateDiff = GroupStateDiff(currentLocalState, updatedGroupState, peerGroupChange)
 
-    return saveGroupUpdate(
+    val result = saveGroupUpdate(
       timestamp = timestamp,
-      serverGuid = serverGuid,
+      triggeringMessage = triggeringMessage,
       groupStateDiff = groupStateDiff,
       groupSendEndorsements = null,
       forceSave = forceApply,
-      persistProfileKeys = !forceApply,
-      receivedTime = receivedTime
+      persistProfileKeys = !forceApply
     )
+
+    if (result is InternalUpdateResult.Updated && GroupChangeDeleteData.shouldDeleteSelfData(peerGroupChange, result.updatedLocalState, serviceIds)) {
+      Log.i(TAG, "$logPrefix Peer change requested deleting group data, deleting")
+      SignalDatabase.groups.deleteGroupData(groupId)
+    }
+
+    return result
   }
 
   private fun updateViaServer(
     targetRevision: Int,
     timestamp: Long,
-    serverGuid: String?,
-    groupRecord: Optional<GroupRecord> = SignalDatabase.groups.getGroup(groupId),
-    receivedTime: Long? = null
+    triggeringMessage: TriggeringMessage?,
+    groupRecord: Optional<GroupRecord> = SignalDatabase.groups.getGroup(groupId)
   ): InternalUpdateResult {
-    var currentLocalState: DecryptedGroup? = groupRecord.filter { it.hasV2GroupProperties }.map { it.requireV2GroupProperties().decryptedGroup }.orNull()?.let { if (it.isEmptyPlaceholder()) null else it }
+    val currentLocalState: DecryptedGroup? = groupRecord.filter { it.hasV2GroupProperties }.map { it.requireV2GroupProperties().decryptedGroup }.orNull()?.let { if (it.isEmptyPlaceholder() || it.isDeletedDataTombstone) null else it }
 
     if (targetRevision == LATEST && (currentLocalState == null || currentLocalState.revision == RESTORE_PLACEHOLDER_REVISION)) {
       Log.i(TAG, "$logPrefix Latest revision only, update to latest directly")
-      return updateToLatestViaServer(timestamp, currentLocalState, reconstructChange = false, forceUpdate = false, receivedTime = receivedTime)
+      return updateToLatestViaServer(timestamp, currentLocalState, reconstructChange = false, forceUpdate = false, triggeringMessage = triggeringMessage)
     }
 
     Log.i(TAG, "$logPrefix Paging from server targetRevision: ${if (targetRevision == LATEST) "latest" else targetRevision}")
+
+    if (currentLocalState != null && canPageFromLocalRevision(currentLocalState)) {
+      // The server's log range is inclusive and we already have the change at our current revision.
+      val result = updateViaServerChangeLogs(
+        targetRevision = targetRevision,
+        timestamp = timestamp,
+        triggeringMessage = triggeringMessage,
+        groupRecord = groupRecord,
+        initialLocalState = currentLocalState,
+        initialLogsNeededFrom = currentLocalState.revision + 1,
+        initialIncludeFirstState = false,
+        allowJoinedAtFallback = true
+      )
+
+      if (result !is InternalUpdateResult.NotAMember) {
+        return result
+      }
+
+      Log.i(TAG, "$logPrefix Unable to page from local revision, falling back to joined at revision")
+    }
 
     val joinedAtResult = groupsApi.getGroupJoinedAt(groupsV2Authorization.getAuthorizationForToday(serviceIds, groupSecretParams))
 
@@ -325,7 +364,7 @@ class GroupsV2StateProcessor private constructor(
       val joinedAtFailure = InternalUpdateResult.from(joinedAtResult.getCause()!!)
       if (joinedAtFailure is InternalUpdateResult.NotAMember) {
         Log.i(TAG, "$logPrefix Not a member, try to update to latest directly")
-        return updateToLatestViaServer(timestamp, currentLocalState, reconstructChange = currentLocalState != null, forceUpdate = true, receivedTime = receivedTime)
+        return updateToLatestViaServer(timestamp, currentLocalState, reconstructChange = currentLocalState != null, forceUpdate = true, triggeringMessage = triggeringMessage)
       } else {
         return joinedAtFailure
       }
@@ -333,17 +372,52 @@ class GroupsV2StateProcessor private constructor(
 
     val joinedAtRevision = joinedAtResult.result
 
-    val sendEndorsementExpiration = groupRecord.map { it.groupSendEndorsementExpiration }.orElse(0L)
-
-    var includeFirstState = currentLocalState == null ||
+    val includeFirstState = currentLocalState == null ||
       currentLocalState.revision < 0 ||
-      currentLocalState.revision == joinedAtRevision ||
+      currentLocalState.revision <= joinedAtRevision ||
       currentLocalState.isPlaceholderGroup ||
+      currentLocalState.needsServerSnapshot ||
       !GroupProtoUtil.isMember(serviceIds.aci, currentLocalState.members)
+
+    val logsNeededFrom = when {
+      currentLocalState == null -> joinedAtRevision
+      includeFirstState -> max(currentLocalState.revision, joinedAtRevision)
+      else -> currentLocalState.revision + 1
+    }
+
+    return updateViaServerChangeLogs(
+      targetRevision = targetRevision,
+      timestamp = timestamp,
+      triggeringMessage = triggeringMessage,
+      groupRecord = groupRecord,
+      initialLocalState = currentLocalState,
+      initialLogsNeededFrom = logsNeededFrom,
+      initialIncludeFirstState = includeFirstState,
+      allowJoinedAtFallback = false
+    )
+  }
+
+  /**
+   * Returns [InternalUpdateResult.NotAMember] only when [allowJoinedAtFallback] is set and the server rejects the first page, so the caller can retry from joined at.
+   */
+  private fun updateViaServerChangeLogs(
+    targetRevision: Int,
+    timestamp: Long,
+    triggeringMessage: TriggeringMessage?,
+    groupRecord: Optional<GroupRecord>,
+    initialLocalState: DecryptedGroup?,
+    initialLogsNeededFrom: Int,
+    initialIncludeFirstState: Boolean,
+    allowJoinedAtFallback: Boolean
+  ): InternalUpdateResult {
+    var currentLocalState = initialLocalState
+    val sendEndorsementExpiration = groupRecord.map { it.groupSendEndorsementExpiration }.orElse(0L)
 
     val profileKeys = ProfileKeySet()
     val addMessagesForAllUpdates = currentLocalState == null || currentLocalState.revision != RESTORE_PLACEHOLDER_REVISION
-    var logsNeededFrom = if (currentLocalState != null) max(currentLocalState.revision, joinedAtRevision) else joinedAtRevision
+    var includeFirstState = initialIncludeFirstState
+    var logsNeededFrom = initialLogsNeededFrom
+    var canFallBackToJoinedAt = allowJoinedAtFallback
     var hasMore = true
     var runningTimestamp = timestamp
     var performCdsLookup = false
@@ -352,7 +426,16 @@ class GroupsV2StateProcessor private constructor(
     while (hasMore) {
       Log.i(TAG, "$logPrefix Requesting change logs from server, currentRevision=${currentLocalState?.revision ?: "null"} logsNeededFrom=$logsNeededFrom includeFirstState=$includeFirstState sendEndorsementExpiration=${sendEndorsementExpiration > 0}")
 
-      val (remoteGroupStateDiff, pagingData) = getGroupChangeLogs(currentLocalState, logsNeededFrom, includeFirstState, sendEndorsementExpiration)
+      val (remoteGroupStateDiff, pagingData) = try {
+        getGroupChangeLogs(currentLocalState, logsNeededFrom, includeFirstState, sendEndorsementExpiration)
+      } catch (e: NonSuccessfulResponseCodeException) {
+        if (canFallBackToJoinedAt && (e is NotInGroupException || e is GroupNotFoundException)) {
+          Log.w(TAG, "$logPrefix Not able to request change logs from revision $logsNeededFrom", e)
+          return InternalUpdateResult.from(e)
+        }
+        throw e
+      }
+      canFallBackToJoinedAt = false
       val applyGroupStateDiffResult: AdvanceGroupStateResult = GroupStatePatcher.applyGroupStateDiff(remoteGroupStateDiff, targetRevision)
       val updatedGroupState: DecryptedGroup? = applyGroupStateDiffResult.updatedGroupState
 
@@ -375,11 +458,11 @@ class GroupsV2StateProcessor private constructor(
 
       Log.i(TAG, "$logPrefix Saving updated group state at revision: ${updatedGroupState.revision}")
 
-      saveGroupState(remoteGroupStateDiff, updatedGroupState, groupOperations.receiveGroupSendEndorsements(serviceIds.aci, updatedGroupState, remoteGroupStateDiff.groupSendEndorsementsResponse))
+      saveGroupState(remoteGroupStateDiff, updatedGroupState, groupOperations.receiveGroupSendEndorsements(serviceIds.aci, updatedGroupState, remoteGroupStateDiff.groupSendEndorsementsResponse), triggeringMessage)
 
       if (addMessagesForAllUpdates) {
         Log.d(TAG, "$logPrefix Inserting group changes into chat history")
-        runningTimestamp = profileAndMessageHelper.insertUpdateMessages(runningTimestamp, currentLocalState, applyGroupStateDiffResult.processedLogEntries, serverGuid, receivedTime)
+        runningTimestamp = profileAndMessageHelper.insertUpdateMessages(runningTimestamp, currentLocalState, applyGroupStateDiffResult.processedLogEntries, triggeringMessage?.serverGuid, triggeringMessage?.receivedTime)
       }
 
       remoteGroupStateDiff
@@ -410,7 +493,7 @@ class GroupsV2StateProcessor private constructor(
 
     if (!addMessagesForAllUpdates) {
       Log.i(TAG, "$logPrefix Inserting single update message for restore placeholder")
-      profileAndMessageHelper.insertUpdateMessages(runningTimestamp, null, setOf(AppliedGroupChangeLog(currentLocalState!!, null)), serverGuid, receivedTime)
+      profileAndMessageHelper.insertUpdateMessages(runningTimestamp, null, setOf(AppliedGroupChangeLog(currentLocalState!!, null)), triggeringMessage?.serverGuid, triggeringMessage?.receivedTime)
     }
 
     profileAndMessageHelper.persistLearnedProfileKeys(profileKeys)
@@ -427,7 +510,7 @@ class GroupsV2StateProcessor private constructor(
     return InternalUpdateResult.Updated(currentLocalState!!)
   }
 
-  private fun updateToLatestViaServer(timestamp: Long, currentLocalState: DecryptedGroup?, reconstructChange: Boolean, forceUpdate: Boolean, receivedTime: Long? = null): InternalUpdateResult {
+  private fun updateToLatestViaServer(timestamp: Long, currentLocalState: DecryptedGroup?, reconstructChange: Boolean, forceUpdate: Boolean, triggeringMessage: TriggeringMessage? = null): InternalUpdateResult {
     val result = groupsApi.getGroupAsResult(groupSecretParams, groupsV2Authorization.getAuthorizationForToday(serviceIds, groupSecretParams))
 
     val groupResponse = if (result is NetworkResult.Success) {
@@ -441,11 +524,10 @@ class GroupsV2StateProcessor private constructor(
 
     return saveGroupUpdate(
       timestamp = timestamp,
-      serverGuid = null,
+      triggeringMessage = triggeringMessage?.copy(serverGuid = null),
       groupStateDiff = remoteGroupStateDiff,
       groupSendEndorsements = groupOperations.receiveGroupSendEndorsements(serviceIds.aci, groupResponse.group, groupResponse.groupSendEndorsementsResponse),
-      forceSave = forceUpdate && groupResponse.group.members.asSequence().mapNotNull { ACI.parseOrNull(it.aciBytes) }.any { serviceIds.matches(it) },
-      receivedTime = receivedTime
+      forceSave = forceUpdate && groupResponse.group.members.asSequence().mapNotNull { ACI.parseOrNull(it.aciBytes) }.any { serviceIds.matches(it) }
     )
   }
 
@@ -458,6 +540,13 @@ class GroupsV2StateProcessor private constructor(
     }
 
     return revision <= groupRecord.get().requireV2GroupProperties().groupRevision
+  }
+
+  private fun canPageFromLocalRevision(localState: DecryptedGroup): Boolean {
+    return localState.revision >= 0 &&
+      !localState.isPlaceholderGroup &&
+      !localState.needsServerSnapshot &&
+      GroupProtoUtil.isMember(serviceIds.aci, localState.members)
   }
 
   private fun DecryptedGroup.isEmptyPlaceholder(): Boolean {
@@ -573,12 +662,11 @@ class GroupsV2StateProcessor private constructor(
 
   private fun saveGroupUpdate(
     timestamp: Long,
-    serverGuid: String?,
+    triggeringMessage: TriggeringMessage?,
     groupStateDiff: GroupStateDiff,
     groupSendEndorsements: ReceivedGroupSendEndorsements?,
     forceSave: Boolean,
-    persistProfileKeys: Boolean = true,
-    receivedTime: Long? = null
+    persistProfileKeys: Boolean = true
   ): InternalUpdateResult {
     val currentLocalState: DecryptedGroup? = groupStateDiff.previousGroupState
     val applyGroupStateDiffResult = GroupStatePatcher.applyGroupStateDiff(groupStateDiff, GroupStatePatcher.LATEST)
@@ -599,15 +687,15 @@ class GroupsV2StateProcessor private constructor(
       Log.i(TAG, "$logPrefix Local state (revision: ${currentLocalState?.revision}) does not match, updating to ${updatedGroupState.revision}")
     }
 
-    saveGroupState(groupStateDiff, updatedGroupState, groupSendEndorsements)
+    saveGroupState(groupStateDiff, updatedGroupState, groupSendEndorsements, triggeringMessage)
 
     if (currentLocalState == null || currentLocalState.revision == RESTORE_PLACEHOLDER_REVISION) {
       if (!updatedGroupState.terminated) {
         Log.i(TAG, "$logPrefix Inserting single update message for no local state or restore placeholder")
-        profileAndMessageHelper.insertUpdateMessages(timestamp, null, setOf(AppliedGroupChangeLog(updatedGroupState, null)), null, receivedTime)
+        profileAndMessageHelper.insertUpdateMessages(timestamp, null, setOf(AppliedGroupChangeLog(updatedGroupState, null)), null, triggeringMessage?.receivedTime)
       }
     } else {
-      profileAndMessageHelper.insertUpdateMessages(timestamp, currentLocalState, applyGroupStateDiffResult.processedLogEntries, serverGuid, receivedTime)
+      profileAndMessageHelper.insertUpdateMessages(timestamp, currentLocalState, applyGroupStateDiffResult.processedLogEntries, triggeringMessage?.serverGuid, triggeringMessage?.receivedTime)
     }
 
     if (persistProfileKeys) {
@@ -631,7 +719,8 @@ class GroupsV2StateProcessor private constructor(
   private fun saveGroupState(
     groupStateDiff: GroupStateDiff,
     updatedGroupState: DecryptedGroup,
-    groupSendEndorsements: ReceivedGroupSendEndorsements?
+    groupSendEndorsements: ReceivedGroupSendEndorsements?,
+    triggeringMessage: TriggeringMessage?
   ) {
     val previousGroupState = groupStateDiff.previousGroupState
 
@@ -647,7 +736,7 @@ class GroupsV2StateProcessor private constructor(
         .mapNotNull { it.change }
         .firstOrNull { it.terminateGroup }
         ?.let { ServiceId.parseOrNull(it.editorServiceIdBytes) }
-        ?.let { RecipientId.from(it) }
+        ?.let { RecipientIds.from(it) }
     } else {
       null
     }
@@ -705,13 +794,13 @@ class GroupsV2StateProcessor private constructor(
       profileAndMessageHelper.scheduleStorageServiceSync()
     }
 
-    profileAndMessageHelper.setProfileSharing(groupStateDiff, updatedGroupState, needsAvatarFetch)
+    profileAndMessageHelper.setProfileSharing(groupStateDiff, updatedGroupState, needsAvatarFetch, triggeringMessage?.sentBySelf == true)
   }
 
   @VisibleForTesting
   internal class ProfileAndMessageHelper(private val aci: ACI, private val masterKey: GroupMasterKey, private val groupId: GroupId.V2) {
 
-    fun setProfileSharing(groupStateDiff: GroupStateDiff, newLocalState: DecryptedGroup, needsAvatarFetch: Boolean) {
+    fun setProfileSharing(groupStateDiff: GroupStateDiff, newLocalState: DecryptedGroup, needsAvatarFetch: Boolean, sentBySelf: Boolean = false) {
       val previousGroupState = groupStateDiff.previousGroupState
 
       if (previousGroupState != null && DecryptedGroupUtil.findMemberByAci(previousGroupState.members, aci).isPresent) {
@@ -744,8 +833,10 @@ class GroupsV2StateProcessor private constructor(
             Log.i(TAG, "Added by a blocked user. Leaving group.")
             AppDependencies.jobManager.add(LeaveGroupV2Job(groupId))
             return
-          } else if ((addedBy.isSystemContact || addedBy.isProfileSharing) && !addedBy.isHidden) {
-            Log.i(TAG, "Group 'adder' is trusted. contact: " + addedBy.isSystemContact + ", profileSharing: " + addedBy.isProfileSharing)
+          } else if (addedBy.isSelf && !sentBySelf) {
+            Log.i(TAG, "Group 'adder' is self. Not using self to auto-enable profile sharing.")
+          } else if (addedBy.isSelf || ((addedBy.isSystemContact || addedBy.isProfileSharing) && !addedBy.isHidden)) {
+            Log.i(TAG, "Group 'adder' is trusted. self: " + addedBy.isSelf + ", contact: " + addedBy.isSystemContact + ", profileSharing: " + addedBy.isProfileSharing)
             Log.i(TAG, "Added to a group and auto-enabling profile sharing and redownloading avatar if needed")
             SignalDatabase.recipients.setProfileSharing(Recipient.externalGroupExact(groupId).id, true)
             if (needsAvatarFetch) {
@@ -973,11 +1064,8 @@ class GroupsV2StateProcessor private constructor(
       val updated = SignalDatabase.recipients.persistProfileKeySet(profileKeys)
 
       if (updated.isNotEmpty()) {
-        Log.i(TAG, "Learned ${updated.size} new profile keys, fetching profiles")
-
-        for (job in RetrieveProfileJob.forRecipients(updated)) {
-          AppDependencies.jobManager.runSynchronously(job, 5000)
-        }
+        Log.i(TAG, "Learned ${updated.size} new profile keys, enqueuing profile fetches")
+        RetrieveProfileJob.enqueue(updated, skipDebounce = false)
       }
     }
 
@@ -987,6 +1075,7 @@ class GroupsV2StateProcessor private constructor(
 
       val serviceIds = SignalStore.account.getServiceIds()
       val outgoing = editor.isEmpty || aci == editor.get()
+      val deleteMessages = shouldDeleteMessages(decryptedGroupV2Context, serviceIds)
 
       val updateDescription = GV2UpdateDescription(
         gv2ChangeDescription = decryptedGroupV2Context,
@@ -1006,10 +1095,21 @@ class GroupsV2StateProcessor private constructor(
           val recipient = Recipient.resolved(recipientId)
           val outgoingMessage = OutgoingMessage.groupUpdateMessage(recipient, updateDescription, timestamp, isSelfGroupAdd)
           val threadId = SignalDatabase.threads.getOrCreateThreadIdFor(recipient)
-          val messageId = SignalDatabase.messages.insertMessageOutbox(outgoingMessage, threadId, false, null).messageId
 
-          SignalDatabase.messages.markAsSent(messageId)
+          SignalDatabase.runInTransaction {
+            val messageId = SignalDatabase.messages.insertMessageOutbox(outgoingMessage, threadId, false, null).messageId
+            SignalDatabase.messages.markAsSent(messageId)
+
+            if (deleteMessages) {
+              setPendingMessageDelete(threadId, messageId)
+            }
+          }
+
           SignalDatabase.threads.update(threadId, unarchive = false, allowDeletion = false)
+
+          if (deleteMessages) {
+            DeleteThreadMessagesJob.enqueue(threadId)
+          }
         } catch (e: MmsException) {
           Log.w(TAG, "Failed to insert outgoing update message!", e)
         }
@@ -1022,15 +1122,32 @@ class GroupsV2StateProcessor private constructor(
             .mapNotNull { it.groupMemberAddedUpdate }
             .any { serviceIds.matches(it.newMemberAci) }
 
+          val isSelfRemoved = updates
+            .asSequence()
+            .mapNotNull { it.groupMemberRemovedUpdate }
+            .any { serviceIds.matches(it.removedAci) }
+
           val isGroupTerminate = updates.any { it.groupTerminateChangeUpdate != null }
 
-          val isNotifiable = isGroupAdd || isGroupTerminate
+          val isNotifiable = isGroupAdd || isSelfRemoved || isGroupTerminate
 
-          val groupMessage = IncomingMessage.groupUpdate(RecipientId.from(editor.get()), timestamp, groupId, updateDescription, isNotifiable, serverGuid, receivedTime)
-          val insertResult = SignalDatabase.messages.insertMessageInbox(groupMessage)
+          val groupMessage = IncomingMessage.groupUpdate(RecipientIds.from(editor.get()), timestamp, groupId, updateDescription, isNotifiable, serverGuid, receivedTime)
+          val insertResult = SignalDatabase.runInTransaction {
+            val result = SignalDatabase.messages.insertMessageInbox(groupMessage)
+
+            if (deleteMessages && result.isPresent) {
+              setPendingMessageDelete(result.get().threadId, result.get().messageId)
+            }
+
+            result
+          }
 
           if (insertResult.isPresent) {
             SignalDatabase.threads.update(insertResult.get().threadId, unarchive = false, allowDeletion = false)
+
+            if (deleteMessages) {
+              DeleteThreadMessagesJob.enqueue(insertResult.get().threadId)
+            }
 
             if (isNotifiable) {
               AppDependencies.messageNotifier.updateNotification(AppDependencies.application)
@@ -1042,6 +1159,29 @@ class GroupsV2StateProcessor private constructor(
           Log.w(TAG, "Failed to insert incoming update message!", e)
         }
       }
+    }
+
+    private fun shouldDeleteMessages(decryptedGroupV2Context: DecryptedGroupV2Context, serviceIds: ServiceIds): Boolean {
+      val change = decryptedGroupV2Context.change ?: return false
+      val groupState = decryptedGroupV2Context.groupState ?: return false
+
+      return GroupChangeDeleteData.shouldDeleteSelfData(change, groupState, serviceIds)
+    }
+
+    private fun setPendingMessageDelete(threadId: Long, insertedUpdateMessageId: Long) {
+      var dateReceived = SignalDatabase.messages.getMessageRecordOrNull(insertedUpdateMessageId)?.dateReceived
+      if (dateReceived == null) {
+        Log.w(TAG, "Unable to find inserted update message, falling back to the latest message in thread $threadId")
+        dateReceived = SignalDatabase.messages.getLatestDateReceived(threadId)
+      }
+
+      if (dateReceived == null) {
+        Log.w(TAG, "No messages in thread $threadId, nothing to delete")
+        return
+      }
+
+      Log.i(TAG, "Group change requested deleting messages, marking thread $threadId for message delete")
+      SignalDatabase.threads.setPendingMessageDelete(threadId, dateReceived)
     }
 
     private fun getEditor(decryptedGroupV2Context: DecryptedGroupV2Context): Optional<ServiceId> {

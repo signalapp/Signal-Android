@@ -683,7 +683,8 @@ object GroupsV2UpdateMessageConverter {
           GroupChangeChatUpdate.Update(
             groupMemberRemovedUpdate = GroupMemberRemovedUpdate(
               removerAci = if (editorUnknown) null else change.editorServiceIdBytes,
-              removedAci = member
+              removedAci = member,
+              deleteData = change.deleteMembersDeleteData.contains(member)
             )
           )
         )
@@ -698,7 +699,8 @@ object GroupsV2UpdateMessageConverter {
       updates.add(
         GroupChangeChatUpdate.Update(
           groupTerminateChangeUpdate = GroupTerminateChangeUpdate(
-            updaterAci = editorAci
+            updaterAci = editorAci,
+            deleteData = change.terminateGroupDeleteData
           )
         )
       )

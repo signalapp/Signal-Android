@@ -9,6 +9,8 @@ import android.content.Context
 import android.database.Cursor
 import com.google.protobuf.InvalidProtocolBufferException
 import org.signal.core.models.ServiceId
+import org.signal.core.models.badges.Badge
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.Bitmask
 import org.signal.core.util.Util
@@ -27,7 +29,6 @@ import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.profiles.ExpiringProfileKeyCredential
 import org.signal.libsignal.zkgroup.profiles.ProfileKey
 import org.thoughtcrime.securesms.badges.Badges
-import org.thoughtcrime.securesms.badges.models.Badge
 import org.thoughtcrime.securesms.conversation.colors.AvatarColor
 import org.thoughtcrime.securesms.conversation.colors.ChatColors
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
@@ -44,7 +45,6 @@ import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.profiles.AvatarHelper
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.service.webrtc.links.CallLinkRoomId
 import org.thoughtcrime.securesms.util.GroupUtil
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaper
@@ -166,6 +166,7 @@ object RecipientTableCursorUtil {
       badges = parseBadgeList(cursor.requireBlob(RecipientTable.BADGES)),
       needsPniSignature = cursor.requireBoolean(RecipientTable.NEEDS_PNI_SIGNATURE),
       hiddenState = Recipient.HiddenState.deserialize(cursor.requireInt(RecipientTable.HIDDEN)),
+      hiddenAt = cursor.requireLong(RecipientTable.HIDDEN_AT),
       callLinkRoomId = cursor.requireString(RecipientTable.CALL_LINK_ROOM_ID)?.let { CallLinkRoomId.DatabaseSerializer.deserialize(it) },
       phoneNumberSharing = cursor.requireInt(RecipientTable.PHONE_NUMBER_SHARING).let { RecipientTable.PhoneNumberSharingState.fromId(it) },
       nickname = ProfileName.fromParts(cursor.requireString(RecipientTable.NICKNAME_GIVEN_NAME), cursor.requireString(RecipientTable.NICKNAME_FAMILY_NAME)),
@@ -180,7 +181,9 @@ object RecipientTableCursorUtil {
     return RecipientRecord.Capabilities(
       rawBits = capabilities,
       usernameSyncMessages = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.USERNAME_SYNC_MESSAGES, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
-      optionalPhoneNumber = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.OPTIONAL_PHONE_NUMBER, RecipientTable.Capabilities.BIT_LENGTH).toInt())
+      optionalPhoneNumber = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.OPTIONAL_PHONE_NUMBER, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
+      replyPrivately = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.REPLY_PRIVATELY, RecipientTable.Capabilities.BIT_LENGTH).toInt()),
+      adminRemoveAndDelete = Recipient.Capability.deserialize(Bitmask.read(capabilities, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE, RecipientTable.Capabilities.BIT_LENGTH).toInt())
     )
   }
 

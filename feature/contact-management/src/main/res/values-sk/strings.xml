@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Vymazať kontakt %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Vymazanie tohto kontaktu spôsobí:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Jeho odstránenie z vášho zoznamu kontaktov</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Vymazanie jeho 1:1 četu a všetkých správ v ňom</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Vymazanie jeho správ prijatých vo vzájomných skupinách</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Opustenie všetkých vzájomných skupín</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Opustíte túto skupinu</item>
+        <item quantity="few">Opustíte tieto %1$d skupiny</item>
+        <item quantity="many">Opustíte %1$d skupiny</item>
+        <item quantity="other">Opustíte týchto %1$d skupín</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Vymazať</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Vymazať a opustiť %1$d skupinu</item>
+        <item quantity="few">Vymazať a opustiť %1$d skupiny</item>
+        <item quantity="many">Vymazať a opustiť %1$d skupiny</item>
+        <item quantity="other">Vymazať a opustiť %1$d skupín</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Naozaj chcete pokračovať?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Týmto natrvalo vymažete správy od tohto kontaktu.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Týmto natrvalo vymažete správy od tohto kontaktu a opustíte %1$d skupinu.</item>
+        <item quantity="few">Týmto natrvalo vymažete správy od tohto kontaktu a opustíte %1$d skupiny.</item>
+        <item quantity="many">Týmto natrvalo vymažete správy od tohto kontaktu a opustíte %1$d skupiny.</item>
+        <item quantity="other">Týmto natrvalo vymažete správy od tohto kontaktu a opustíte %1$d skupín.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Opúšťajú sa skupiny…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Mažú sa správy…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">V závislosti od počtu správ a skupín, ktoré máte, to môže trvať niekoľko minút.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Kontakt sa nepodarilo vymazať</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Pri dokončovaní procesu odstránenia sa vyskytol problém. Skontrolujte pripojenie k sieti a skúste to znova.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Skúsiť znova</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Vymazanie kontaktu sa nepodarilo dokončiť</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Počas procesu vymazávania sa vyskytol problém. Stále ste členom %1$d skupiny s používateľom %2$s.</item>
+        <item quantity="few">Počas procesu vymazávania sa vyskytol problém. Stále ste členom %1$d skupín s používateľom %2$s.</item>
+        <item quantity="many">Počas procesu vymazávania sa vyskytol problém. Stále ste členom %1$d skupiny s používateľom %2$s.</item>
+        <item quantity="other">Počas procesu vymazávania sa vyskytol problém. Stále ste členom %1$d skupín s používateľom %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Vymazať a opustiť skupiny</string>
+</resources>

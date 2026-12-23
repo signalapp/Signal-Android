@@ -5,6 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +20,7 @@ import org.robolectric.annotation.Config
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.BidiUtil
 import org.signal.storageservice.storage.protos.groups.AccessControl
 import org.signal.storageservice.storage.protos.groups.AccessControl.AccessRequired
@@ -34,7 +39,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.DecryptedGroupV2
 import org.thoughtcrime.securesms.groups.v2.ChangeBuilder
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.Recipient.Companion.resolved
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.whispersystems.signalservice.api.push.ServiceIds
 import java.util.UUID
 
@@ -45,21 +50,28 @@ class GroupsV2UpdateMessageProducerTest {
   private val alice = ACI.from(UUID.randomUUID())
   private val bob = ACI.from(UUID.randomUUID())
   private val selfIds = ServiceIds(you, PNI.from(UUID.randomUUID()))
-  private val producer = GroupsV2UpdateMessageProducer(ApplicationProvider.getApplicationContext(), selfIds, null)
+  private var selfIsAdmin = false
+  private val producer = GroupsV2UpdateMessageProducer(ApplicationProvider.getApplicationContext(), selfIds, { selfIsAdmin }, null)
 
   @Before
   fun setup() {
-    mockkObject(RecipientId.Companion)
+    mockkStatic(RecipientIds::class)
     val aliceId = RecipientId.from(1)
     val bobId = RecipientId.from(2)
-    every { RecipientId.from(alice) } returns aliceId
-    every { RecipientId.from(bob) } returns bobId
+    every { RecipientIds.from(alice) } returns aliceId
+    every { RecipientIds.from(bob) } returns bobId
 
     mockkObject(Recipient.Companion)
     val aliceRecipient = recipientWithName(aliceId, "Alice")
     val bobRecipient = recipientWithName(bobId, "Bob")
     every { resolved(aliceId) } returns aliceRecipient
     every { resolved(bobId) } returns bobRecipient
+  }
+
+  @After
+  fun tearDown() {
+    unmockkObject(Recipient.Companion)
+    unmockkStatic(RecipientIds::class)
   }
 
   @Test
@@ -269,6 +281,107 @@ class GroupsV2UpdateMessageProducerTest {
       .build()
 
     assertEquals(listOf("You are no longer in the group."), describeChange(change))
+  }
+
+  @Test
+  fun `you removed member and deleted their messages`() {
+    val change = ChangeBuilder.changeBy(you)
+      .deleteMember(bob)
+      .build()
+      .newBuilder()
+      .deleteMembersDeleteData(listOf(bob.toByteString()))
+      .build()
+
+    assertEquals(listOf("You removed Bob and deleted the group messages on their device."), describeChange(change))
+  }
+
+  @Test
+  fun `member removed you and deleted your messages`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .deleteMember(you)
+      .build()
+      .newBuilder()
+      .deleteMembersDeleteData(listOf(you.toByteString()))
+      .build()
+
+    assertEquals(listOf("Alice removed you and deleted the group messages on your device."), describeChange(change))
+  }
+
+  @Test
+  fun `member removed member and deleted their messages shows the plain removal to non admins`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .deleteMember(bob)
+      .build()
+      .newBuilder()
+      .deleteMembersDeleteData(listOf(bob.toByteString()))
+      .build()
+
+    selfIsAdmin = false
+
+    assertEquals(listOf("Alice removed Bob."), describeChange(change))
+    assertEquals(listOf("Alice removed Bob."), describeConvertedChange(null, change))
+  }
+
+  @Test
+  fun `member removed member and deleted their messages shows the delete to admins`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .deleteMember(bob)
+      .build()
+      .newBuilder()
+      .deleteMembersDeleteData(listOf(bob.toByteString()))
+      .build()
+
+    selfIsAdmin = true
+
+    assertEquals(listOf("Alice removed Bob and deleted the group messages on their device."), describeChange(change))
+    assertEquals(listOf("Alice removed Bob and deleted the group messages on their device."), describeConvertedChange(null, change))
+  }
+
+  @Test
+  fun `member removed member without deleting messages shows the plain removal to admins`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .deleteMember(bob)
+      .build()
+
+    selfIsAdmin = true
+
+    assertEquals(listOf("Alice removed Bob."), describeChange(change))
+    assertEquals(listOf("Alice removed Bob."), describeConvertedChange(null, change))
+  }
+
+  @Test
+  fun `you ended the group and deleted messages`() {
+    val change = ChangeBuilder.changeBy(you)
+      .build()
+      .newBuilder()
+      .terminateGroup(true)
+      .terminateGroupDeleteData(true)
+      .build()
+
+    assertEquals(listOf("You ended the group and deleted the group messages."), describeConvertedChange(null, change))
+  }
+
+  @Test
+  fun `member ended the group and deleted messages`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .build()
+      .newBuilder()
+      .terminateGroup(true)
+      .terminateGroupDeleteData(true)
+      .build()
+
+    assertEquals(listOf("Alice ended the group and deleted the group messages."), describeConvertedChange(null, change))
+  }
+
+  @Test
+  fun `member ended the group without deleting messages`() {
+    val change = ChangeBuilder.changeBy(alice)
+      .build()
+      .newBuilder()
+      .terminateGroup(true)
+      .build()
+
+    assertEquals(listOf("Alice ended the group"), describeConvertedChange(null, change))
   }
 
   // Member role modifications

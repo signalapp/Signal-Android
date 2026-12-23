@@ -29,17 +29,20 @@ import org.signal.libsignal.zkgroup.InvalidInputException;
 import org.signal.libsignal.zkgroup.ServerPublicParams;
 import org.signal.libsignal.zkgroup.profiles.ClientZkProfileOperations;
 import org.signal.libsignal.zkgroup.receipts.ClientZkReceiptOperations;
+import org.signal.locale.LanguageSplitRepository;
 import org.signal.network.api.AccountApiV2;
-import org.signal.network.api.ArchiveApi;
 import org.signal.network.api.ArchiveApiV2;
 import org.signal.network.api.AttachmentApi;
 import org.signal.network.api.CallingApi;
+import org.signal.network.api.CdnApi;
 import org.signal.network.api.CdsApi;
 import org.signal.network.api.CertificateApi;
 import org.signal.network.api.KeysApiV2;
 import org.signal.network.api.LinkDeviceApi;
 import org.signal.network.api.MessageApiV2;
 import org.signal.network.api.PaymentsApi;
+import org.signal.network.api.ProfileApi;
+import org.signal.network.api.ProfileApiV2;
 import org.signal.network.api.ProvisioningApi;
 import org.signal.network.api.RateLimitChallengeApi;
 import org.signal.network.api.RegistrationApiV2;
@@ -51,10 +54,17 @@ import org.signal.network.config.NetworkProxyState;
 import org.signal.network.config.ProxyConfig;
 import org.signal.network.config.SignalServiceConfiguration;
 import org.signal.network.rest.SignalRestClient;
+import org.signal.network.util.Tls12SocketFactory;
 import org.signal.network.service.ArchiveService;
+import org.signal.network.service.CdnService;
+import org.signal.network.service.GroupMessageService;
+import org.signal.network.service.IndividualMessageService;
 import org.signal.network.service.MessageService;
+import org.signal.network.service.ProfileServiceV2;
 import org.signal.network.service.StorageServiceService;
+import org.signal.network.service.TwoFactorMethodService;
 import org.signal.network.service.UsernameService;
+import org.signal.remoteconfig.RemoteConfig;
 import org.signal.video.exo.ExoPlayerPool;
 import org.thoughtcrime.securesms.BuildConfig;
 import org.thoughtcrime.securesms.backup.v2.SignalStoreArchiveCacheStore;
@@ -83,6 +93,7 @@ import org.thoughtcrime.securesms.jobs.AttachmentUploadJob;
 import org.thoughtcrime.securesms.jobs.FastJobStorage;
 import org.thoughtcrime.securesms.jobs.GroupCallUpdateSendJob;
 import org.thoughtcrime.securesms.jobs.IndividualSendJob;
+import org.thoughtcrime.securesms.jobs.IndividualSendJobV2;
 import org.thoughtcrime.securesms.jobs.JobManagerFactories;
 import org.thoughtcrime.securesms.jobs.MarkerJob;
 import org.thoughtcrime.securesms.jobs.PreKeysSyncJob;
@@ -93,6 +104,8 @@ import org.thoughtcrime.securesms.jobs.SendDeliveryReceiptJob;
 import org.thoughtcrime.securesms.jobs.TypingSendJob;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 import org.thoughtcrime.securesms.megaphone.MegaphoneRepository;
+import org.thoughtcrime.securesms.messages.AppMessageSendDependencies;
+import org.thoughtcrime.securesms.messages.AuthWebSocketGate;
 import org.thoughtcrime.securesms.messages.IncomingMessageObserver;
 import org.thoughtcrime.securesms.net.DeviceTransferBlockingInterceptor;
 import org.thoughtcrime.securesms.net.SignalWebSocketHealthMonitor;
@@ -101,6 +114,7 @@ import org.thoughtcrime.securesms.notifications.MessageNotifier;
 import org.thoughtcrime.securesms.notifications.OptimizedMessageNotifier;
 import org.thoughtcrime.securesms.payments.MobileCoinConfig;
 import org.thoughtcrime.securesms.payments.Payments;
+import org.thoughtcrime.securesms.profiles.ProfileAvatarUrl;
 import org.thoughtcrime.securesms.push.SecurityEventListener;
 import org.thoughtcrime.securesms.push.SignalServiceNetworkAccess;
 import org.thoughtcrime.securesms.recipients.LiveRecipientCache;
@@ -122,7 +136,6 @@ import org.thoughtcrime.securesms.util.EarlyMessageCache;
 import org.thoughtcrime.securesms.util.Environment;
 import org.thoughtcrime.securesms.util.FrameRateTracker;
 import org.thoughtcrime.securesms.util.PreKeyBatcher;
-import org.thoughtcrime.securesms.util.RemoteConfig;
 import org.thoughtcrime.securesms.video.exo.GiphyMp4Cache;
 import org.thoughtcrime.securesms.video.exo.SimpleExoPlayerPool;
 import org.thoughtcrime.securesms.webrtc.audio.AudioManagerCompat;
@@ -135,26 +148,38 @@ import org.whispersystems.signalservice.api.account.AccountApi;
 import org.whispersystems.signalservice.api.crypto.SignalServiceCipher;
 import org.whispersystems.signalservice.api.donations.DonationsApi;
 import org.whispersystems.signalservice.api.groupsv2.ClientZkOperations;
+import org.whispersystems.signalservice.api.groupsv2.GroupAvatarUploader;
 import org.whispersystems.signalservice.api.groupsv2.GroupsV2Operations;
 import org.whispersystems.signalservice.api.keys.KeysApi;
 import org.whispersystems.signalservice.api.keys.PreKeyRepository;
 import org.whispersystems.signalservice.api.message.MessageApi;
-import org.whispersystems.signalservice.api.profiles.ProfileApi;
+import org.whispersystems.signalservice.api.messages.AttachmentUploader;
 import org.whispersystems.signalservice.api.push.SignalServiceAddress;
 import org.whispersystems.signalservice.api.registration.RegistrationApi;
 import org.whispersystems.signalservice.api.services.DonationsService;
 import org.whispersystems.signalservice.api.services.ProfileService;
 import org.whispersystems.signalservice.api.storage.StorageServiceApi;
 import org.whispersystems.signalservice.api.util.CredentialsProvider;
+import org.whispersystems.signalservice.api.websocket.HealthMonitor;
 import org.whispersystems.signalservice.api.websocket.SignalWebSocket;
 import org.whispersystems.signalservice.api.websocket.WebSocketFactory;
 import org.whispersystems.signalservice.api.websocket.WebSocketUnavailableException;
 import org.whispersystems.signalservice.internal.push.PushServiceSocket;
+import org.whispersystems.signalservice.internal.util.BlacklistingTrustManager;
 import org.whispersystems.signalservice.internal.websocket.LibSignalChatConnection;
+import org.whispersystems.signalservice.internal.websocket.WebSocketConnection;
 
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 import okhttp3.OkHttpClient;
 
@@ -174,19 +199,28 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
-  public @NonNull PushServiceSocket providePushServiceSocket(@NonNull SignalServiceConfiguration signalServiceConfiguration, @NonNull GroupsV2Operations groupsV2Operations) {
+  public @NonNull PushServiceSocket providePushServiceSocket(@NonNull SignalServiceConfiguration signalServiceConfiguration,
+                                                             @NonNull SignalServiceConfiguration uncensoredConfiguration,
+                                                             @NonNull BooleanSupplier preferDirectRoute,
+                                                             @NonNull GroupsV2Operations groupsV2Operations) {
     return new PushServiceSocket(signalServiceConfiguration,
+                                 uncensoredConfiguration,
+                                 preferDirectRoute,
                                  new DynamicCredentialsProvider(),
                                  BuildConfig.SIGNAL_AGENT,
                                  RemoteConfig.okHttpAutomaticRetry());
   }
 
   @Override
-  public @NonNull SignalRestClient provideSignalRestClient(@NonNull SignalServiceConfiguration signalServiceConfiguration) {
+  public @NonNull SignalRestClient provideSignalRestClient(@NonNull SignalServiceConfiguration signalServiceConfiguration,
+                                                           @NonNull SignalServiceConfiguration uncensoredConfiguration,
+                                                           @NonNull BooleanSupplier preferDirectRoute) {
     return new SignalRestClient(signalServiceConfiguration,
                                 BuildConfig.SIGNAL_AGENT,
                                 new DynamicCredentialsProvider(),
-                                RemoteConfig.okHttpAutomaticRetry());
+                                RemoteConfig.okHttpAutomaticRetry(),
+                                uncensoredConfiguration,
+                                preferDirectRoute::getAsBoolean);
   }
 
   @Override
@@ -195,15 +229,16 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
-  public @NonNull SignalServiceAccountManager provideSignalServiceAccountManager(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull AccountApi accountApi, @NonNull PushServiceSocket pushServiceSocket, @NonNull GroupsV2Operations groupsV2Operations) {
-    return new SignalServiceAccountManager(authWebSocket, accountApi, pushServiceSocket, groupsV2Operations);
+  public @NonNull SignalServiceAccountManager provideSignalServiceAccountManager(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull AccountApi accountApi, @NonNull PushServiceSocket pushServiceSocket, @NonNull GroupAvatarUploader groupAvatarUploader, @NonNull GroupsV2Operations groupsV2Operations) {
+    return new SignalServiceAccountManager(authWebSocket, accountApi, pushServiceSocket, groupAvatarUploader, groupsV2Operations);
   }
 
   @Override
   public @NonNull SignalServiceMessageSender provideSignalServiceMessageSender(@NonNull SignalServiceDataStore protocolStore,
                                                                                @NonNull PushServiceSocket pushServiceSocket,
                                                                                @NonNull MessageApi messageApi,
-                                                                               @NonNull KeysApi keysApi) {
+                                                                               @NonNull KeysApi keysApi,
+                                                                               @NonNull AttachmentUploader attachmentUploader) {
       return new SignalServiceMessageSender(pushServiceSocket,
                                             protocolStore,
                                             ReentrantSessionLock.INSTANCE,
@@ -221,7 +256,8 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
                                                                           pushServiceSocket.getCredentialsProvider().getDeviceId()),
                                                 ReentrantSessionLock.INSTANCE,
                                                 PreKeyBatcher.INSTANCE
-                                              )
+                                              ),
+                                            attachmentUploader
                                             );
   }
 
@@ -229,12 +265,13 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   public @NonNull MessageService provideMessageService(@NonNull SignalServiceDataStore protocolStore,
                                                        @NonNull MessageApiV2 messageApiV2,
                                                        @NonNull KeysApiV2 keysApiV2) {
-    SignalServiceAddress          localAddress  = new SignalServiceAddress(SignalStore.account().requireAci(), SignalStore.account().getE164());
-    int                           localDeviceId = SignalStore.account().getDeviceId();
-    SignalServiceAccountDataStore aciStore      = protocolStore.aci();
-    SignalServiceCipher           cipher        = new SignalServiceCipher(localAddress, localDeviceId, aciStore, ReentrantSessionLock.INSTANCE, null);
+    SignalServiceAccountDataStore store        = protocolStore.aci();
+    AppMessageSendDependencies    dependencies = new AppMessageSendDependencies(context);
+    SignalServiceCipher           cipher       = new SignalServiceCipher(new SignalServiceAddress(dependencies.getLocalAci()), dependencies.getLocalDeviceId(), store, ReentrantSessionLock.INSTANCE, null);
+    IndividualMessageService      individual   = new IndividualMessageService(messageApiV2, keysApiV2, store, ReentrantSessionLock.INSTANCE, cipher, dependencies);
+    GroupMessageService           group        = new GroupMessageService(individual, messageApiV2, store, ReentrantSessionLock.INSTANCE, cipher, dependencies);
 
-    return new MessageService(localAddress, localDeviceId, messageApiV2, keysApiV2, aciStore, ReentrantSessionLock.INSTANCE, cipher, RemoteConfig.maxEnvelopeSizeBytes());
+    return new MessageService(individual, group, dependencies);
   }
 
   @Override
@@ -269,6 +306,7 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
                                        .addReservedJobRunner(new FactoryJobPredicate(AttachmentUploadJob.KEY, AttachmentCompressionJob.KEY))
                                        .addReservedJobRunner(new FactoryJobPredicate(
                                            IndividualSendJob.KEY,
+                                           IndividualSendJobV2.KEY,
                                            PushGroupSendJob.KEY,
                                            ReactionSendJob.KEY,
                                            TypingSendJob.KEY,
@@ -343,17 +381,19 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
+  public @NonNull LanguageSplitRepository provideLanguageSplitRepository() {
+    return new LanguageSplitRepository(context, BuildConfig.LANGUAGE_SPLITS);
+  }
+
+  @Override
   public @NonNull UnreadReminderManager provideUnreadReminderManager() {
     return new UnreadReminderManager(context);
   }
 
   @Override
   public @NonNull Network provideLibsignalNetwork(@NonNull SignalServiceConfiguration config, @NonNull NetworkProxyState proxyState) {
-    Network network = new Network(BuildConfig.LIBSIGNAL_NET_ENV, StandardUserAgentInterceptor.USER_AGENT, RemoteConfig.getLibsignalConfigs(), Network.BuildVariant.PRODUCTION);
-    LibSignalNetworkExtensions.applyConfiguration(network, config);
-
     ProxyConfig proxyConfig = ProxyConfig.resolve(config, BuildConfig.SIGNAL_URL);
-    LibSignalNetworkExtensions.configureProxy(network, proxyConfig);
+    Network     network     = createLibsignalNetwork(config, proxyConfig);
     proxyState.update(proxyConfig);
 
     return network;
@@ -427,7 +467,7 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
     };
 
     SignalWebSocket.AuthenticatedWebSocket webSocket = new SignalWebSocket.AuthenticatedWebSocket(authFactory,
-                                                                                                  () -> !SignalStore.misc().isClientDeprecated() && SignalStore.account().isRegistered() && !SignalStore.account().isUnauthorizedReceived() && !DeviceTransferBlockingInterceptor.getInstance().isBlockingNetwork() && !Environment.IS_INSTRUMENTATION,
+                                                                                                  AuthWebSocketGate::canConnect,
                                                                                                   sleepTimer,
                                                                                                   TimeUnit.SECONDS.toMillis(30));
     if (AppForegroundObserver.isForegrounded()) {
@@ -463,6 +503,17 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
 
     healthMonitor.monitor(webSocket);
     return webSocket;
+  }
+
+  @Override
+  public @NonNull WebSocketConnection provideConnectionTestWebSocket(@NonNull SignalServiceConfiguration uncensoredConfiguration) {
+    Network network = createLibsignalNetwork(uncensoredConfiguration, ProxyConfig.resolve(uncensoredConfiguration, BuildConfig.SIGNAL_URL));
+
+    return new LibSignalChatConnection("connection-test",
+                                       network,
+                                       null,
+                                       Stories.isFeatureEnabled(),
+                                       new NoOpHealthMonitor());
   }
 
   @Override
@@ -563,10 +614,20 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
 
   @Override
   public @NonNull OkHttpClient provideOkHttpClient() {
-    return new OkHttpClient.Builder()
-        .addInterceptor(new StandardUserAgentInterceptor())
-        .dns(SignalServiceNetworkAccess.DNS)
-        .build();
+    try {
+      X509TrustManager trustManager = BlacklistingTrustManager.createForDefaultTrustStore();
+      SSLContext       sslContext   = SSLContext.getInstance("TLS");
+
+      sslContext.init(null, new TrustManager[] { trustManager }, null);
+
+      return new OkHttpClient.Builder()
+          .sslSocketFactory(new Tls12SocketFactory(sslContext.getSocketFactory()), trustManager)
+          .addInterceptor(new StandardUserAgentInterceptor())
+          .dns(SignalServiceNetworkAccess.DNS)
+          .build();
+    } catch (NoSuchAlgorithmException | KeyManagementException e) {
+      throw new AssertionError(e);
+    }
   }
 
   @Override
@@ -589,8 +650,8 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
-  public @NonNull ArchiveApi provideArchiveApi(@NonNull PushServiceSocket pushServiceSocket) {
-    return new ArchiveApi(pushServiceSocket);
+  public @NonNull CdnService provideCdnService(@NonNull CdnApi cdnApi, @NonNull AttachmentApi attachmentApi) {
+    return new CdnService(cdnApi, attachmentApi, () -> AppDependencies.getSignalServiceNetworkAccess().isCensored() ? RemoteConfig.censoredUploadChunkSizeBytes() : null);
   }
 
   @Override
@@ -599,8 +660,23 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
-  public @NonNull AttachmentApi provideAttachmentApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull PushServiceSocket pushServiceSocket) {
-    return new AttachmentApi(authWebSocket, pushServiceSocket);
+  public @NonNull KeysApiV2 provideKeysApiV2(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket) {
+    return new KeysApiV2(authWebSocket, unauthWebSocket);
+  }
+
+  @Override
+  public @NonNull MessageApiV2 provideMessageApiV2(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket) {
+    return new MessageApiV2(authWebSocket, unauthWebSocket);
+  }
+
+  @Override
+  public @NonNull AttachmentApi provideAttachmentApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket) {
+    return new AttachmentApi(authWebSocket);
+  }
+
+  @Override
+  public @NonNull CdnApi provideCdnApi(@NonNull SignalRestClient signalRestClient) {
+    return new CdnApi(signalRestClient);
   }
 
   @Override
@@ -644,6 +720,25 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
+  public @NonNull ProfileApiV2 provideProfileApiV2(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket, @NonNull SignalServiceConfiguration signalServiceConfiguration) {
+    try {
+      return new ProfileApiV2(authWebSocket, unauthWebSocket, new ServerPublicParams(signalServiceConfiguration.getZkGroupServerPublicParams()), Collections.singletonList(ProfileAvatarUrl.CDN0_BASE_URL));
+    } catch (InvalidInputException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  @Override
+  public @NonNull ProfileServiceV2 provideProfileServiceV2(@NonNull ProfileApiV2 profileApi, @NonNull CdnApi cdnApi) {
+    return new ProfileServiceV2(profileApi, cdnApi, ProfileAvatarUrl.CDN0_BASE_URL);
+  }
+
+  @Override
+  public @NonNull TwoFactorMethodService provideTwoFactorMethodService(@NonNull AccountApiV2 accountApi) {
+    return new TwoFactorMethodService(accountApi);
+  }
+
+  @Override
   public @NonNull UsernameApi provideUsernameApi(@NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket) {
     return new UsernameApi(unauthWebSocket);
   }
@@ -684,13 +779,13 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
   }
 
   @Override
-  public @NonNull ProfileApi provideProfileApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket, @NonNull PushServiceSocket pushServiceSocket, @NonNull ClientZkProfileOperations clientZkProfileOperations) {
-    return new ProfileApi(authWebSocket, unauthWebSocket, pushServiceSocket, clientZkProfileOperations);
+  public @NonNull ProfileApi provideProfileApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull SignalWebSocket.UnauthenticatedWebSocket unauthWebSocket, @NonNull CdnApi cdnApi, @NonNull ClientZkProfileOperations clientZkProfileOperations) {
+    return new ProfileApi(authWebSocket, unauthWebSocket, cdnApi, clientZkProfileOperations);
   }
 
   @Override
-  public @NonNull RemoteConfigApi provideRemoteConfigApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket, @NonNull PushServiceSocket pushServiceSocket) {
-    return new RemoteConfigApi(authWebSocket, pushServiceSocket);
+  public @NonNull RemoteConfigApi provideRemoteConfigApi(@NonNull SignalWebSocket.AuthenticatedWebSocket authWebSocket) {
+    return new RemoteConfigApi(authWebSocket);
   }
 
   @Override
@@ -710,6 +805,27 @@ public class ApplicationDependencyProvider implements AppDependencies.Provider {
 
   @Override public @NotNull BlobProvider provideBlobs() {
     return new BlobProvider(context, AppAttachmentSecretStore.INSTANCE);
+  }
+
+  private static @NonNull Network createLibsignalNetwork(@NonNull SignalServiceConfiguration config, @NonNull ProxyConfig proxyConfig) {
+    Network network = new Network(BuildConfig.LIBSIGNAL_NET_ENV, StandardUserAgentInterceptor.USER_AGENT, RemoteConfig.getLibsignalConfigs(), Network.BuildVariant.PRODUCTION);
+    LibSignalNetworkExtensions.applyConfiguration(network, config);
+    LibSignalNetworkExtensions.configureProxy(network, proxyConfig);
+    return network;
+  }
+
+  private static class NoOpHealthMonitor implements HealthMonitor {
+    @Override
+    public void onKeepAliveResponse(long sentTimestamp, boolean isIdentifiedWebSocket) {}
+
+    @Override
+    public void onMessageError(int status, boolean isIdentifiedWebSocket) {}
+
+    @Override
+    public void onReceivedAlerts(@NonNull String[] alerts, boolean isIdentifiedWebSocket) {}
+
+    @Override
+    public void onServerTimestamp(long serverTimestamp, boolean isIdentifiedWebSocket) {}
   }
 
   @VisibleForTesting

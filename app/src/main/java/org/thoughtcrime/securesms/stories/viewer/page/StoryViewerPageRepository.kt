@@ -6,6 +6,7 @@ import androidx.annotation.CheckResult
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.BreakIteratorCompat
 import org.signal.core.util.concurrent.SignalExecutors
@@ -25,7 +26,6 @@ import org.thoughtcrime.securesms.jobs.MultiDeviceViewedUpdateJob
 import org.thoughtcrime.securesms.jobs.SendViewedReceiptJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.sms.MessageSender
 import org.thoughtcrime.securesms.stories.Stories
 
@@ -153,16 +153,18 @@ open class StoryViewerPageRepository(context: Context, private val storyViewStat
   }
 
   fun getStoryPostsFor(recipientId: RecipientId, isOutgoingOnly: Boolean, isFromArchive: Boolean = false, initialStoryId: Long = -1L): Observable<List<StoryPost>> {
-    val records = if (isFromArchive && initialStoryId > 0) {
-      Observable.fromCallable {
-        try {
-          listOf(SignalDatabase.messages.getMessageRecord(initialStoryId).withAttachments())
-        } catch (e: NoSuchMessageException) {
-          emptyList()
+    val records = Observable.defer {
+      if (initialStoryId > 0 && (isFromArchive || SignalDatabase.messages.isArchivedStory(initialStoryId))) {
+        Observable.fromCallable {
+          try {
+            listOf(SignalDatabase.messages.getMessageRecord(initialStoryId).withAttachments())
+          } catch (e: NoSuchMessageException) {
+            emptyList()
+          }
         }
+      } else {
+        getStoryRecords(recipientId, isOutgoingOnly)
       }
-    } else {
-      getStoryRecords(recipientId, isOutgoingOnly)
     }
 
     return records

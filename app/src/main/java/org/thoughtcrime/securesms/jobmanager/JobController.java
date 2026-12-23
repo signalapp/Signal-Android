@@ -303,6 +303,20 @@ class JobController {
   }
 
   @WorkerThread
+  synchronized List<JobSpec> getJobSpecs(@NonNull Collection<String> ids) {
+    List<JobSpec> jobSpecs = new ArrayList<>(ids.size());
+
+    for (String id : ids) {
+      JobSpec jobSpec = jobStorage.getJobSpec(id);
+      if (jobSpec != null) {
+        jobSpecs.add(jobSpec);
+      }
+    }
+
+    return jobSpecs;
+  }
+
+  @WorkerThread
   synchronized void onRetry(@NonNull Job job, long backoffInterval) {
     if (backoffInterval < 0) {
       throw new IllegalArgumentException("Invalid backoff interval! " + backoffInterval);

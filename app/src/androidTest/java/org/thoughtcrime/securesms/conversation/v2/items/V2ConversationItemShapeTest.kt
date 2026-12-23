@@ -18,16 +18,17 @@ import com.bumptech.glide.RequestManager
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.signal.core.models.recipients.RecipientId
 import org.signal.ringrtc.CallLinkRootKey
 import org.thoughtcrime.securesms.components.voice.VoiceNotePlaybackState
 import org.thoughtcrime.securesms.contactshare.Contact
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationItem
 import org.thoughtcrime.securesms.conversation.ConversationItemDisplayMode
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.colors.Colorizer
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV2
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
 import org.thoughtcrime.securesms.database.FakeMessageRecords
 import org.thoughtcrime.securesms.database.model.InMemoryMessageRecord
 import org.thoughtcrime.securesms.database.model.MessageRecord
@@ -40,7 +41,6 @@ import org.thoughtcrime.securesms.mms.StickerSlide
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.testing.SignalActivityRule
 import kotlin.time.Duration.Companion.minutes
 
@@ -215,7 +215,7 @@ class V2ConversationItemShapeTest {
       override val lifecycle: Lifecycle = LifecycleRegistry(this)
     }
     override val displayMode: ConversationItemDisplayMode = ConversationItemDisplayMode.Standard
-    override val clickListener: ConversationAdapter.ItemClickListener = FakeConversationItemClickListener
+    override val clickListener: ConversationAdapterV2.ItemClickListener = FakeConversationItemClickListener
     override val selectedItems: Set<MultiselectPart> = emptySet()
     override val isMessageRequestAccepted: Boolean = true
     override val searchQuery: String? = null
@@ -234,7 +234,7 @@ class V2ConversationItemShapeTest {
     override fun getPreviousMessage(adapterPosition: Int): MessageRecord? = previousMessage
   }
 
-  private object FakeConversationItemClickListener : ConversationAdapter.ItemClickListener {
+  private object FakeConversationItemClickListener : ConversationAdapterV2.ItemClickListener {
     override fun onQuoteClicked(messageRecord: MmsMessageRecord?) = Unit
 
     override fun onLinkPreviewClicked(linkPreview: LinkPreview) = Unit
@@ -254,6 +254,8 @@ class V2ConversationItemShapeTest {
     override fun onMessageSharedContactClicked(contact: Contact, choices: MutableList<Recipient>) = Unit
 
     override fun onInviteSharedContactClicked(contact: Contact) = Unit
+
+    override fun onAddSharedContactToGroupClicked(contact: Contact) = Unit
 
     override fun onReactionClicked(multiselectPart: MultiselectPart, messageId: Long, isMms: Boolean) = Unit
 
@@ -330,10 +332,11 @@ class V2ConversationItemShapeTest {
     override fun onShowGroupDescriptionClicked(groupName: String, description: String, shouldLinkifyWebLinks: Boolean) = Unit
 
     override fun onJoinCallLink(callLinkRootKey: CallLinkRootKey) = Unit
+    override fun onViewStickerPackLink(packId: String, packKey: String) = Unit
 
-    override fun onItemClick(item: MultiselectPart?) = Unit
+    override fun onItemClick(item: MultiselectPart) = Unit
 
-    override fun onItemLongClick(itemView: View?, item: MultiselectPart?) = Unit
+    override fun onItemLongClick(itemView: View, item: MultiselectPart) = Unit
 
     override fun onShowSafetyTips(forGroup: Boolean) = Unit
 
@@ -362,5 +365,7 @@ class V2ConversationItemShapeTest {
     override fun onExpandEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
 
     override fun onCollapseEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
+
+    override fun onFirstLargeAttachmentDownloadStarted() = Unit
   }
 }

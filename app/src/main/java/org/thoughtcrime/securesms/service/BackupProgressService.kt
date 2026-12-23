@@ -90,7 +90,8 @@ class BackupProgressService : SafeForegroundService() {
   private var wakeLock: PowerManager.WakeLock? = null
 
   override val tag: String = TAG
-  override val notificationId: Int = NotificationIds.BACKUP_PROGRESS
+
+  override fun notificationId(intent: Intent): Int = NotificationIds.BACKUP_PROGRESS
 
   override fun getForegroundNotification(intent: Intent): Notification {
     return getForegroundNotification(this)

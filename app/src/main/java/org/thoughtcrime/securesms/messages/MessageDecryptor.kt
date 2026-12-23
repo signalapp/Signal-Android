@@ -13,6 +13,7 @@ import com.squareup.wire.internal.toUnmodifiableList
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.LRUCache
 import org.signal.core.util.PendingIntentFlags
 import org.signal.core.util.UuidUtil
@@ -40,6 +41,7 @@ import org.signal.libsignal.protocol.message.DecryptionErrorMessage
 import org.signal.libsignal.protocol.message.SenderKeyDistributionMessage
 import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.crypto.ReentrantSessionLock
 import org.thoughtcrime.securesms.crypto.SealedSenderAccessUtil
@@ -58,8 +60,7 @@ import org.thoughtcrime.securesms.messages.protocol.BufferedProtocolStore
 import org.thoughtcrime.securesms.notifications.NotificationChannels
 import org.thoughtcrime.securesms.notifications.NotificationIds
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.RemoteConfig
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.asChain
 import org.whispersystems.signalservice.api.InvalidMessageStructureException
@@ -122,7 +123,7 @@ object MessageDecryptor {
       val sourceServiceId = ServiceId.parseOrNull(envelope.sourceServiceId, envelope.sourceServiceIdBinary)
 
       if (sourceServiceId != null) {
-        val sender = RecipientId.from(sourceServiceId)
+        val sender = RecipientIds.from(sourceServiceId)
         SignalDatabase.recipients.markNeedsPniSignature(sender)
       } else {
         Log.w(TAG, "${logPrefix(envelope)} Could not mark sender as needing a PNI signature because the sender serviceId was invalid!")
@@ -237,7 +238,7 @@ object MessageDecryptor {
 
     // TODO We can move this to the "message processing" stage once we give it access to the envelope. But for now it'll stay here.
     if (envelope.report_spam_token != null && envelope.report_spam_token!!.size > 0) {
-      val sender = RecipientId.from(cipherResult.metadata.sourceServiceId)
+      val sender = RecipientIds.from(cipherResult.metadata.sourceServiceId)
       SignalDatabase.recipients.setReportingToken(sender, envelope.report_spam_token!!.toByteArray())
     }
 
@@ -269,7 +270,7 @@ object MessageDecryptor {
           Log.w(TAG, "${logPrefix(envelope, e)} Retry receipts disabled! Enqueuing a session reset job, which will also insert an error message.", e, true)
 
           followUpOperations += FollowUpOperation {
-            Recipient.external(e.sender)?.let {
+            Recipient.external(e.sender)?.takeUnless { it.isUnknown }?.let {
               AutomaticSessionResetJob(it.id, e.senderDevice, envelope.clientTimestamp!!).asChain()
             } ?: null.logW(TAG, "${logPrefix(envelope, e)} Failed to create a recipient with the provided identifier!")
           }
@@ -340,7 +341,7 @@ object MessageDecryptor {
     val contentHint: ContentHint = ContentHint.fromType(protocolException.contentHint)
     val senderDevice: Int = protocolException.senderDevice
     val receivedTimestamp: Long = System.currentTimeMillis()
-    val sender: Recipient = Recipient.external(protocolException.sender) ?: return Result.Ignore(envelope, serverDeliveredTimestamp, followUpOperations)
+    val sender: Recipient = Recipient.external(protocolException.sender)?.takeUnless { it.isUnknown } ?: return Result.Ignore(envelope, serverDeliveredTimestamp, followUpOperations)
     val senderServiceId: ServiceId? = ServiceId.parseOrNull(protocolException.sender)
 
     if (sender.isSelf) {
@@ -378,7 +379,7 @@ object MessageDecryptor {
     }
 
     followUpOperations += FollowUpOperation {
-      val retryJob = buildSendRetryReceiptJob(envelope, protocolException, sender)
+      val retryJob = buildSendRetryReceiptJob(envelope, protocolException, sender) ?: return@FollowUpOperation null
 
       // Note: if the message is sealed sender, it's envelope type will be UNIDENTIFIED_SENDER. The only way we can currently check if the error is
       // prekey-related in that situation is using a string match.
@@ -546,7 +547,11 @@ object MessageDecryptor {
     return "[$timestamp] $senderString:${deviceId ?: 0} |"
   }
 
-  private fun buildSendRetryReceiptJob(envelope: Envelope, protocolException: ProtocolException, sender: Recipient): SendRetryReceiptJob {
+  /**
+   * Returns null if the original message is too malformed to build a [DecryptionErrorMessage] from, in which case the sender couldn't act on a retry
+   * receipt anyway.
+   */
+  private fun buildSendRetryReceiptJob(envelope: Envelope, protocolException: ProtocolException, sender: Recipient): SendRetryReceiptJob? {
     val originalContent: ByteArray
     val envelopeType: Int
 
@@ -558,7 +563,15 @@ object MessageDecryptor {
       envelopeType = envelope.type!!.value.toCiphertextMessageType()
     }
 
-    val decryptionErrorMessage: DecryptionErrorMessage = DecryptionErrorMessage.forOriginalMessage(originalContent, envelopeType, envelope.clientTimestamp!!, protocolException.senderDevice)
+    val decryptionErrorMessage: DecryptionErrorMessage = try {
+      DecryptionErrorMessage.forOriginalMessage(originalContent, envelopeType, envelope.clientTimestamp!!, protocolException.senderDevice)
+    } catch (e: Exception) {
+      Log.w(TAG, "${logPrefix(envelope, protocolException)} Unable to build a decryption error message from the original content. Skipping the retry receipt.", e, true)
+      return null
+    } catch (e: AssertionError) {
+      Log.w(TAG, "${logPrefix(envelope, protocolException)} Unable to build a decryption error message from the original content. Skipping the retry receipt.", e, true)
+      return null
+    }
     val groupId: GroupId? = protocolException.parseGroupId(envelope)
     return SendRetryReceiptJob(sender.id, Optional.ofNullable(groupId), decryptionErrorMessage)
   }

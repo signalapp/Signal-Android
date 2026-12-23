@@ -6,29 +6,33 @@
 package org.thoughtcrime.securesms.net
 
 import org.signal.network.api.AccountApiV2
-import org.signal.network.api.ArchiveApi
 import org.signal.network.api.ArchiveApiV2
 import org.signal.network.api.AttachmentApi
 import org.signal.network.api.CallingApi
 import org.signal.network.api.CdsApi
 import org.signal.network.api.CertificateApi
+import org.signal.network.api.KeysApiV2
 import org.signal.network.api.LinkDeviceApi
 import org.signal.network.api.PaymentsApi
+import org.signal.network.api.ProfileApi
+import org.signal.network.api.ProfileApiV2
 import org.signal.network.api.ProvisioningApi
 import org.signal.network.api.RateLimitChallengeApi
 import org.signal.network.api.RemoteConfigApi
 import org.signal.network.api.SvrBApi
 import org.signal.network.api.UsernameApi
 import org.signal.network.service.ArchiveService
+import org.signal.network.service.CdnService
 import org.signal.network.service.MessageService
+import org.signal.network.service.ProfileServiceV2
 import org.signal.network.service.StorageServiceService
+import org.signal.network.service.TwoFactorMethodService
 import org.signal.network.service.UsernameService
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.dependencies.KeyTransparencyApi
 import org.whispersystems.signalservice.api.account.AccountApi
 import org.whispersystems.signalservice.api.keys.KeysApi
 import org.whispersystems.signalservice.api.message.MessageApi
-import org.whispersystems.signalservice.api.profiles.ProfileApi
 import org.whispersystems.signalservice.api.services.DonationsService
 import org.whispersystems.signalservice.api.services.ProfileService
 import org.whispersystems.signalservice.api.storage.StorageServiceApi
@@ -45,9 +49,6 @@ open class SignalNetwork {
 
   open val accountApiV2: AccountApiV2
     get() = AppDependencies.accountApiV2
-
-  open val archiveApi: ArchiveApi
-    get() = AppDependencies.archiveApi
 
   open val archiveApiV2: ArchiveApiV2
     get() = AppDependencies.archiveApiV2
@@ -66,6 +67,9 @@ open class SignalNetwork {
 
   open val keysApi: KeysApi
     get() = AppDependencies.keysApi
+
+  open val keysApiV2: KeysApiV2
+    get() = AppDependencies.keysApiV2
 
   open val keyTransparencyApi: KeyTransparencyApi
     get() = AppDependencies.keyTransparencyApi
@@ -103,6 +107,9 @@ open class SignalNetwork {
   open val archiveService: ArchiveService
     get() = AppDependencies.archiveService
 
+  open val cdnService: CdnService
+    get() = AppDependencies.cdnService
+
   open val donationsService: DonationsService
     get() = AppDependencies.donationsService
 
@@ -117,6 +124,15 @@ open class SignalNetwork {
 
   open val usernameService: UsernameService
     get() = AppDependencies.usernameService
+
+  open val profileApiV2: ProfileApiV2
+    get() = AppDependencies.profileApiV2
+
+  open val profileServiceV2: ProfileServiceV2
+    get() = AppDependencies.profileServiceV2
+
+  open val twoFactorMethodService: TwoFactorMethodService
+    get() = AppDependencies.twoFactorMethodService
 
   companion object {
 
@@ -140,11 +156,6 @@ open class SignalNetwork {
     @get:JvmName("accountApiV2")
     val accountApiV2: AccountApiV2
       get() = instance.accountApiV2
-
-    @JvmStatic
-    @get:JvmName("archiveApi")
-    val archiveApi: ArchiveApi
-      get() = instance.archiveApi
 
     @JvmStatic
     @get:JvmName("archiveApiV2")
@@ -175,6 +186,11 @@ open class SignalNetwork {
     @get:JvmName("keysApi")
     val keysApi: KeysApi
       get() = instance.keysApi
+
+    @JvmStatic
+    @get:JvmName("keysApiV2")
+    val keysApiV2: KeysApiV2
+      get() = instance.keysApiV2
 
     @JvmStatic
     @get:JvmName("keyTransparencyApi")
@@ -237,6 +253,11 @@ open class SignalNetwork {
       get() = instance.archiveService
 
     @JvmStatic
+    @get:JvmName("cdnService")
+    val cdnService: CdnService
+      get() = instance.cdnService
+
+    @JvmStatic
     @get:JvmName("donationsService")
     val donationsService: DonationsService
       get() = instance.donationsService
@@ -260,5 +281,20 @@ open class SignalNetwork {
     @get:JvmName("usernameService")
     val usernameService: UsernameService
       get() = instance.usernameService
+
+    @JvmStatic
+    @get:JvmName("profileApiV2")
+    val profileApiV2: ProfileApiV2
+      get() = instance.profileApiV2
+
+    @JvmStatic
+    @get:JvmName("profileServiceV2")
+    val profileServiceV2: ProfileServiceV2
+      get() = instance.profileServiceV2
+
+    @JvmStatic
+    @get:JvmName("twoFactorMethodService")
+    val twoFactorMethodService: TwoFactorMethodService
+      get() = instance.twoFactorMethodService
   }
 }

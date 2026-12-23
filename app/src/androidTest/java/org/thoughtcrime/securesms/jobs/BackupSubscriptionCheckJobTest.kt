@@ -10,6 +10,7 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import assertk.assertThat
+import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import io.mockk.coEvery
@@ -87,6 +88,7 @@ class BackupSubscriptionCheckJobTest {
     coEvery { AppDependencies.billingApi.queryProduct() } returns BillingProduct(price = FiatMoney(BigDecimal.ONE, Currency.getInstance("USD")))
 
     SignalStore.backup.backupTier = MessageBackupTier.PAID
+    SignalStore.backup.backupExpiredAndDowngraded = false
 
     mockkObject(RecurringInAppPaymentRepository)
     every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
@@ -100,6 +102,7 @@ class BackupSubscriptionCheckJobTest {
     every { BackupRepository.getBackupTierWithoutDowngrade() } answers { currentTierResult() }
 
     every { BackupRepository.resetInitializedStateAndAuthCredentials() } returns Unit
+    every { BackupRepository.clearAuthCredentials() } returns Unit
 
     mockkObject(BackupStateObserver)
     every { BackupStateObserver.notifyBackupStateChanged() } returns Unit
@@ -625,6 +628,172 @@ class BackupSubscriptionCheckJobTest {
   }
 
   @Test
+  fun givenLapsedPaidTierWithoutActiveSubscription_whenIRun_thenIExpectDowngradeToFree() {
+    mockInactivePurchase()
+
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      createActiveSubscription(isActive = false)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.FREE)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isTrue()
+    assertThat(SignalStore.backup.subscriptionStateMismatchDetected).isFalse()
+    verify { BackupRepository.clearAuthCredentials() }
+    verify(exactly = 0) { BackupRepository.resetInitializedStateAndAuthCredentials() }
+  }
+
+  @Test
+  fun givenLapsedPaidTierWithoutSubscriberAndBillingApiNotAvailable_whenIRun_thenIExpectDowngradeToFree() {
+    coEvery { AppDependencies.billingApi.getApiAvailability() } returns BillingResponseCode.BILLING_UNAVAILABLE
+
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      ActiveSubscription.EMPTY
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertEarlyExit(result)
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.FREE)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isTrue()
+  }
+
+  @Test
+  fun givenFreeZkCredentialWithActiveSubscription_whenIRun_thenIExpectNoLapsedDowngrade() {
+    mockActivePurchase()
+
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      createActiveSubscription(isActive = true)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+    verify(exactly = 0) { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenFreeZkCredentialAndStatusCodeErrorForSubscription_whenIRun_thenIExpectNoDowngrade() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.StatusCodeError(
+      NonSuccessfulResponseCodeException(500)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.PAID)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+    verify(exactly = 0) { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenFreeZkCredentialAndSubscriptionNotFound_whenIRun_thenIExpectDowngradeToFree() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.ApplicationError(
+      NonSuccessfulResponseCodeException(404)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    job.run()
+
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.FREE)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isTrue()
+    verify { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenFreeZkCredentialAndNotFoundStatusCodeForSubscription_whenIRun_thenIExpectDowngradeToFree() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.StatusCodeError(
+      NonSuccessfulResponseCodeException(404)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    job.run()
+
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.FREE)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isTrue()
+    verify { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenFreeZkCredentialAndForbiddenSubscriptionLookup_whenIRun_thenIExpectNoDowngrade() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.ApplicationError(
+      NonSuccessfulResponseCodeException(403)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns MessageBackupTier.FREE.right()
+
+    val job = BackupSubscriptionCheckJob.create()
+    job.run()
+
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.PAID)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+    verify(exactly = 0) { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenStaleFreeZkCredentialWithoutActiveSubscription_whenIRun_thenIExpectNoDowngrade() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      createActiveSubscription(isActive = false)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returnsMany listOf(MessageBackupTier.FREE.right(), MessageBackupTier.PAID.right())
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.PAID)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+    verify { BackupRepository.clearAuthCredentials() }
+  }
+
+  @Test
+  fun givenFreeZkCredentialAndFreshCredentialFailure_whenIRun_thenIExpectNoDowngrade() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      createActiveSubscription(isActive = false)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returnsMany listOf(
+      MessageBackupTier.FREE.right(),
+      ArchiveError.NetworkError(IOException("Server error: 500")).left()
+    )
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.PAID)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+  }
+
+  @Test
+  fun givenZkCredentialFailureWithoutActiveSubscription_whenIRun_thenIExpectNoDowngradeAndNoCredentialReset() {
+    every { RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP) } returns NetworkResult.Success(
+      createActiveSubscription(isActive = false)
+    )
+    every { BackupRepository.getBackupTierWithoutDowngrade() } returns ArchiveError.NetworkError(IOException("Server error: 500")).left()
+
+    val job = BackupSubscriptionCheckJob.create()
+    val result = job.run()
+
+    assertThat(result.isSuccess).isTrue()
+    assertThat(SignalStore.backup.backupTier).isEqualTo(MessageBackupTier.PAID)
+    assertThat(SignalStore.backup.backupExpiredAndDowngraded).isFalse()
+    verify(exactly = 0) { BackupRepository.clearAuthCredentials() }
+    verify(exactly = 0) { BackupRepository.resetInitializedStateAndAuthCredentials() }
+  }
+
+  @Test
   fun givenSubscriptionWillCancelAtPeriodEnd_whenIRun_thenIExpectValidCancelState() {
     mockCanceledPurchase()
 
@@ -655,8 +824,8 @@ class BackupSubscriptionCheckJobTest {
     val result = job.run()
 
     assertThat(result.isSuccess).isTrue()
-    // Should call ZK synchronization since subscription is active and not canceling
-    verify { BackupRepository.getBackupTierWithoutDowngrade() }
+    // Once for the lapsed-tier check, once for ZK synchronization since subscription is active and not canceling
+    verify(exactly = 2) { BackupRepository.getBackupTierWithoutDowngrade() }
   }
 
   @Test

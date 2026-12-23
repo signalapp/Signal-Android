@@ -60,7 +60,7 @@ public class PaymentsHomeRepository {
   public void deactivatePayments(@NonNull Consumer<Boolean> consumer) {
     SignalExecutors.BOUNDED.execute(() -> {
       SignalStore.payments().setMobileCoinPaymentsEnabled(false);
-      AppDependencies.getJobManager().add(new ProfileUploadJob());
+      AppDependencies.getJobManager().add(ProfileUploadJob.create());
       consumer.accept(!SignalStore.payments().mobileCoinPaymentsEnabled());
     });
   }

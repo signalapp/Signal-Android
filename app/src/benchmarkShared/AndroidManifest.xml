@@ -15,6 +15,11 @@
             android:theme="@style/Theme.Signal.DayNight.NoActionBar"
             android:windowSoftInputMode="stateHidden" />
 
+        <activity
+            android:name="org.signal.benchmark.BenchmarkAvatarListActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Signal.DayNight.NoActionBar" />
+
         <receiver
             android:name="org.signal.benchmark.BenchmarkCommandReceiver"
             android:exported="true">

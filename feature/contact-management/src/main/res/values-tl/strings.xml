@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Gusto mo bang burahin si %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Kapag binura mo ang contact na ito:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Maaalis sila mula sa contact list mo</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Burahin ang kanilang 1:1 chat at ang lahat ng messages nito</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Burahin ang kanilang messages na natanggap sa mutual groups</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Aalis ka sa lahat ng mutual groups n\'yo</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Aalis ka sa group na ito</item>
+        <item quantity="other">Aalis ka sa %1$d groups na ito</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Burahin</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Burahin at umalis sa %1$d group</item>
+        <item quantity="other">Burahin at umalis sa %1$d groups</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Sigurado ka na ba?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Permanente nitong buburahin ang messages mula sa contact na ito.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Permanente nitong buburahin ang messages mula sa contact na ito at aalisin ka sa %1$d group.</item>
+        <item quantity="other">Permanente nitong buburahin ang messages mula sa contact na ito at aalisin ka sa %1$d groups.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Umaalis sa groups…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Binubura ang messages…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Depende sa bilang ng messages at groups, maaari itong tumagal nang ilang minuto.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Hindi mabura ang contact</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Nagkaroon ng problema sa proseso ng pagbura. I-check ang iyong network connection at subukan ulit.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Subukan ulit</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Hindi matapos ang pagbura sa contact</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Nagkaroon ng problema sa proseso ng pagbura. Member ka pa rin ng %1$d group kasama si %2$s.</item>
+        <item quantity="other">Nagkaroon ng problema sa proseso ng pagbura. Member ka pa rin ng %1$d groups kasama si %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Burahin at umalis sa groups</string>
+</resources>

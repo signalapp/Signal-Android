@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Видалити контакт «%1$s»?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Якщо видалити:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Його буде вилучено зі списку контактів</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Буде видалено особистий чат із ним і всі повідомлення</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Буде видалено його повідомлення, отримані в спільних групах</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Ви покинете всі спільні групи</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Ви покинете цю групу</item>
+        <item quantity="few">Ви покинете ці %1$d групи</item>
+        <item quantity="many">Ви покинете ці %1$d груп</item>
+        <item quantity="other">Ви покинете ці %1$d групи</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Видалити</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Видалити й покинути %1$d групу</item>
+        <item quantity="few">Видалити й покинути %1$d групи</item>
+        <item quantity="many">Видалити й покинути %1$d груп</item>
+        <item quantity="other">Видалити й покинути %1$d групи</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Відновити ім\'я?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Повідомлення від цього контакту буде остаточно видалено.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Повідомлення від цього контакту буде остаточно видалено, а ви покинете %1$d групу.</item>
+        <item quantity="few">Повідомлення від цього контакту буде остаточно видалено, а ви покинете %1$d групи.</item>
+        <item quantity="many">Повідомлення від цього контакту буде остаточно видалено, а ви покинете %1$d груп.</item>
+        <item quantity="other">Повідомлення від цього контакту буде остаточно видалено, а ви покинете %1$d групи.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Триває вихід з груп…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Триває видалення повідомлень…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Це може зайняти кілька хвилин — час залежить від кількості ваших повідомлень і груп.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Не вдалося видалити контакт</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Під час видалення сталася помилка. Перевірте з\'єднання з мережею і повторіть видалення.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Повторити спробу</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Видалення не було завершено</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Під час видалення сталася помилка. Ви все ще є учасником %1$d спільної групи з контактом %2$s.</item>
+        <item quantity="few">Під час видалення сталася помилка. Ви все ще є учасником %1$d спільних груп з контактом %2$s.</item>
+        <item quantity="many">Під час видалення сталася помилка. Ви все ще є учасником %1$d спільних груп з контактом %2$s.</item>
+        <item quantity="other">Під час видалення сталася помилка. Ви все ще є учасником %1$d спільної групи з контактом %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Видалити й покинути групи</string>
+</resources>

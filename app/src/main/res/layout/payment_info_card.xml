@@ -43,6 +43,7 @@
         android:layout_marginEnd="42dp"
         android:lineSpacingExtra="8sp"
         android:textAppearance="@style/TextAppearance.Signal.Body2"
+        android:textDirection="locale"
         app:layout_constraintBottom_toTopOf="@id/payment_info_card_learn_more"
         app:layout_constraintEnd_toStartOf="@id/payment_info_card_icon"
         app:layout_constraintStart_toStartOf="parent"

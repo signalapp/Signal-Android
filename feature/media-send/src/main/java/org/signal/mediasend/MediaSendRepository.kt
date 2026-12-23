@@ -11,6 +11,7 @@ import android.os.Parcelable
 import kotlinx.coroutines.flow.Flow
 import org.signal.core.models.media.Media
 import org.signal.core.models.media.MediaFolder
+import org.signal.core.models.media.SentMediaQuality
 import org.signal.imageeditor.core.model.EditorModel
 import org.signal.mediasend.preupload.PreUploadResult
 import org.signal.mediasend.screens.edit.image.BrushWidths
@@ -32,9 +33,20 @@ interface MediaSendRepository {
   suspend fun getFolders(): List<MediaFolder>
 
   /**
-   * Retrieves media for a given bucketId (folder)
+   * Counts the media in a given bucketId (folder)
    */
-  suspend fun getMedia(bucketId: String): List<Media>
+  suspend fun getMediaCount(bucketId: String): Int
+
+  /**
+   * Retrieves up to [limit] media for a given bucketId (folder), newest first, starting at [offset]
+   */
+  suspend fun getMediaPage(bucketId: String, offset: Int, limit: Int): List<Media>
+
+  /**
+   * Calls [onChange] whenever images or videos are added, changed or removed, until the returned function is called.
+   * Doesn't include permissions changes.
+   */
+  fun observeMediaChanges(onChange: () -> Unit): () -> Unit
 
   /**
    * Validates and filters media against constraints.
@@ -61,9 +73,9 @@ interface MediaSendRepository {
   suspend fun deleteBlobs(media: List<Media>)
 
   /**
-   * User's sent-media-quality setting, backed by persistent storage.
+   * User's default sent-media-quality setting. The flow may override it for a single session, but never writes it.
    */
-  var sentMediaQuality: SentMediaQuality
+  val sentMediaQuality: SentMediaQuality
 
   /**
    * Whether the user has opted out of the warning shown before media is written to shared device storage.
@@ -140,8 +152,6 @@ interface MediaSendRepository {
   fun observeRecipientValid(recipientId: MediaRecipientId): Flow<Boolean>
 
   fun getAttachmentStream(context: Context, uri: Uri): InputStream
-
-  fun isMixedModeAvailable(): Boolean
 
   var isCameraFacingFront: Boolean
 

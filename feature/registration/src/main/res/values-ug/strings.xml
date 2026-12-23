@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">ئۈسكىنە باغلا</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">تەپسىلاتى</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">دەلىللەش جاۋابىڭىز قوبۇل قىلىنمىدى. قايتا سىناڭ، ياكى مەسىلە يەنىلا ھەل بولمىسا ياردەمچى خادىم بىلەن ئالاقىلىشىڭ.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">ياردەم خادىمى بىلەن ئالاقىلىشىش</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Signal غا تىزىملىتىش - Android ئۈچۈن Captcha دەلىللىشى قوبۇل قىلىنمىدى</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">زاپاسلاش تېپىلمىدى</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">ئەسلىگە كەلتۈرۈش ئاچقۇچىڭىز توغرا، لېكىن بۇ ھېسابات ئۈچۈن Signal زاپاسلاش يوق. ئەسلىگە كەلتۈرۈش ئۈچۈن قايتىدىن باشقا بىر ئۇسۇلنى تاللاڭ، ياكى ئەسلىگە كەلتۈرمەيلا داۋاملاشتۇرۇڭ.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">ناتوغرا ئەسلىگە كەلتۈرۈش ئاچقۇچى</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">تىزىملاتقاندا، تېلېفون نومۇرى ۋە 64 خانىلىق ئەسلىگە كەلتۈرۈش ئاچقۇچىنىڭ، Signal زاپاسلىرىنى قوزغاتقان ۋاقىتتىكى بىلەن ئوخشاشلىقىغا كاپالەتلىك قىلىڭ. بۇ ئاچقۇچ بولمىسا زاپاسلارنى ئەسلىگە كەلتۈرگىلى بولمايدۇ.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">قايتا سىناڭ</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">باشقا ئۇسۇلنى سىناپ بېقىڭ</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئائىت ياردەم</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">SMS كود ئارقىلىق دەلىللەمسىز؟</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Signal سىزگە ئەۋەتىدىغان SMS كودى ئارقىلىق دەلىللەش ئېلىپ بېرىپ، ھېساباتىڭىزنى تىزىملىتالايسىز. كودنى كىرگۈزگەندىن كېيىن، ئەسلىگە كەلتۈرۈش ئاچقۇچىڭىز ئارقىلىق زاپاسلاشنى قايتىدىن ئەسلىگە كەلتۈرۈشكە سىناپ باقسىڭىز بولىدۇ.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">كود يوللاش</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">ئەسلىگە كەلتۈرۈشكە تەييارلىنىۋاتىدۇ…</string>
     <!-- Title shown while restore is in progress -->
@@ -647,7 +671,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">پارول باشقۇرغۇچىغا ساقلاڭ</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">سىز قۇرۇپ چىققان بىر پارول باشقۇرغۇچى يوق.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">كىرىش ئۇچۇرلىرىڭىزنى پەقەت ۋە پەقەت بىخەتەر دەپ قارىغان پارول باشقۇرغۇچىدا ساقلاڭ. Signal قايسى پارول باشقۇرغۇچىنىڭ سىزگە ماس كېلىدىغانلىقى توغرىسىدا تەۋسىيە قىلمايدۇ.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">قولدا ساقلاش</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -716,6 +742,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">Signal Login ئۇچۇرىنى قايتا كۆرسىتىش</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">بۇ، سىزگە كۆرسىتىلگەن Signal Login بىلەن بىردەك ئەمەس</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">Signal Login ىڭىزنى كىرگۈزۈپ ئۇنىڭ يەنىلا ئېسىڭىزدە ئىكەنلىكىنى دەلىللەڭ.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -798,4 +826,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">دەلىللىگۈچى ئەپىڭىز ھاسىل قىلغان، بىرلا قېتىم ئىشلىتىلىدىغان كودنى كىرگۈزۈڭ.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">بىكار قىلىش</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">كىرىش ئاچقۇچىڭىزدا خاتالىق كۆرۈلدى. قايتا سىناپ بېقىڭ ياكى باشقا بىر مېتودنى تاللاڭ.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">ئىككى قاتلىق دەلىللەش</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">داۋاملاشتۇرۇش ئۈچۈن، كىرىش ئاچقۇچىڭىز ئارقىلىق ھېساباتىڭىزنى دەلىللەڭ.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">داۋاملاشتۇرۇش</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">بىكار قىلىش</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">كىرىش ئاچقۇچىڭىزدا خاتالىق كۆرۈلدى. قايتا سىناڭ.</string>
 </resources>

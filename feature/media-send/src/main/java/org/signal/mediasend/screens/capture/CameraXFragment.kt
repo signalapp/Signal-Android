@@ -77,10 +77,12 @@ import org.signal.camera.VideoCaptureResult
 import org.signal.camera.VideoOutput
 import org.signal.camera.hud.CaptureButtonMode
 import org.signal.camera.hud.GalleryThumbnailButton
+import org.signal.camera.hud.MultiCaptureMode
 import org.signal.camera.hud.StandardCameraHud
 import org.signal.camera.hud.StandardCameraHudEvents
 import org.signal.camera.hud.StringResources
-import org.signal.camera.rememberDeviceRotation
+import org.signal.camera.rememberCameraRotation
+import org.signal.camera.rememberWindowRotation
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.WindowBreakpoint
 import org.signal.core.ui.compose.AllNightPreviews
@@ -91,12 +93,15 @@ import org.signal.core.ui.permissions.Permissions
 import org.signal.core.ui.rememberWindowBreakpoint
 import org.signal.core.util.EncryptedProxyFileDescriptor
 import org.signal.core.util.SeekableFileDescriptor
+import org.signal.core.util.asListContains
 import org.signal.core.util.closeQuietly
+import org.signal.core.util.concurrent.SignalExecutors
 import org.signal.core.util.logging.Log
 import org.signal.mediasend.MediaConstraints
 import org.signal.mediasend.MediaSendDependencies
 import org.signal.mediasend.R
 import org.signal.mediasend.util.VideoUtil
+import org.signal.remoteconfig.RemoteConfig
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
@@ -343,6 +348,7 @@ private fun CameraFragment.Controller.onCameraXScreenEvent(event: CameraXScreenE
     CameraXScreenEvents.VideoCaptureError -> onVideoCaptureError()
     CameraXScreenEvents.GalleryClicked -> onGalleryClicked()
     CameraXScreenEvents.CameraCloseClicked -> onCameraCloseClicked()
+    CameraXScreenEvents.MultiCaptureToggled -> error("Multi-capture is not offered to legacy hosts.")
   }
 }
 
@@ -353,7 +359,7 @@ private fun resolveCaptureMode(context: Context, isVideoEnabled: Boolean): Camer
 
   val isMixedModeSupported = isVideoSupported &&
     CameraXUtil.isMixedModeSupported(context) &&
-    MediaSendDependencies.mediaSendRepository.isMixedModeAvailable()
+    !RemoteConfig.cameraXMixedModelBlocklist.asListContains(Build.MODEL)
 
   return when {
     isMixedModeSupported -> CameraCaptureMode.ImageAndVideoSimultaneous
@@ -368,7 +374,8 @@ data class CameraXScreenState(
   val controlsVisible: Boolean = true,
   val selectedMediaCount: Int = 0,
   /** Which kind of capture the capture button offers, which is the mode the flow's bottom bar has selected. */
-  val captureButtonMode: CaptureButtonMode = CaptureButtonMode.PHOTO
+  val captureButtonMode: CaptureButtonMode = CaptureButtonMode.PHOTO,
+  val multiCaptureMode: MultiCaptureMode = MultiCaptureMode.NONE
 )
 
 /** A descriptor to record into, paired with the duration cap that the descriptor actually supports. */
@@ -379,6 +386,10 @@ class VideoFileDescriptor(val context: Context) {
 
   private var videoFileDescriptor: SeekableFileDescriptor? = null
   private var usingEncryptedDisk: Boolean = false
+  private var isRecording: Boolean = false
+
+  var isDestroyed: Boolean = false
+    private set
 
   /**
    * Creates the descriptor to record into, reporting the cap that goes with whichever descriptor was actually
@@ -390,7 +401,7 @@ class VideoFileDescriptor(val context: Context) {
       throw IllegalStateException("Video capture requires API 26 or higher")
     }
 
-    destroy()
+    release()
 
     if (config.useEncryptedDisk) {
       val encrypted = CameraXUtil.createEncryptedDiskVideoFileDescriptor(context)
@@ -429,15 +440,20 @@ class VideoFileDescriptor(val context: Context) {
   /**
    * The recording never produced a file. A disk-backed descriptor that fails this late fails the same way on
    * every retry, so retire it for the rest of the process and let the next recording take the RAM-backed one
-   * and its shorter cap.
+   * and its shorter cap. A recording cut short by the screen closing fails because the camera went away, which says
+   * nothing about the descriptor.
    */
   fun onRecordingFailed() {
-    if (usingEncryptedDisk && Build.VERSION.SDK_INT >= 26) {
+    if (usingEncryptedDisk && !isDestroyed && Build.VERSION.SDK_INT >= 26) {
       Log.w(TAG, "Recording failed on an encrypted disk descriptor. Falling back to memory from here on.")
       EncryptedProxyFileDescriptor.markUnsupported()
     }
 
-    destroy()
+    release()
+  }
+
+  fun onRecordingStarted() {
+    isRecording = true
   }
 
   /**
@@ -445,24 +461,55 @@ class VideoFileDescriptor(val context: Context) {
    * consuming side runs asynchronously and can outlive this screen, so ownership has to travel with it.
    */
   fun releaseForReading(): SeekableFileDescriptor? {
+    if (isDestroyed) {
+      release()
+      return null
+    }
+
     val descriptor = videoFileDescriptor ?: return null
     videoFileDescriptor = null
     usingEncryptedDisk = false
+    isRecording = false
 
     return try {
       Os.lseek(descriptor.fileDescriptor, 0, OsConstants.SEEK_SET)
       descriptor
     } catch (e: ErrnoException) {
       Log.w(TAG, "Failed to seek video file descriptor", e)
-      descriptor.closeQuietly()
+      close(descriptor)
       null
     }
   }
 
+  /**
+   * Called as the screen goes away. A descriptor the recorder is still writing into is left for the recording's
+   * finalization to release, so that it is neither closed under the recorder nor its failure lost.
+   */
   fun destroy() {
-    videoFileDescriptor?.closeQuietly()
+    isDestroyed = true
+
+    if (!isRecording) {
+      release()
+    }
+  }
+
+  private fun release() {
+    videoFileDescriptor?.let { close(it) }
     videoFileDescriptor = null
     usingEncryptedDisk = false
+    isRecording = false
+  }
+
+  /**
+   * Closing a disk-backed descriptor is a round trip through FUSE, which can block for seconds. A RAM-backed one closes
+   * in place, so that the memory it reserved is released before the next recording asks for its own.
+   */
+  private fun close(descriptor: SeekableFileDescriptor) {
+    if (descriptor is EncryptedProxyFileDescriptor) {
+      SignalExecutors.UNBOUNDED.execute { descriptor.closeQuietly() }
+    } else {
+      descriptor.closeQuietly()
+    }
   }
 }
 
@@ -488,14 +535,17 @@ fun CameraXScreen(
   val videoFileDescriptor = remember { VideoFileDescriptor(context) }
 
   val cameraViewModel: CameraScreenViewModel = viewModel()
-  val cameraState by cameraViewModel.state
 
-  // Single rotation source; the view model decides card/preview/icon behavior from it.
   val breakpoint = rememberWindowBreakpoint()
+  val cameraRotation = rememberCameraRotation()
   val isSmallScreen = breakpoint is WindowBreakpoint.Small
-  val deviceRotation = rememberDeviceRotation()
-  LaunchedEffect(deviceRotation, isSmallScreen) {
-    cameraViewModel.onEvent(CameraScreenEvents.SetDeviceRotation(deviceRotation, isSmallScreen))
+
+  // Applied here as well as sent to the view model, which only hears of it after this frame.
+  val isInMultiWindow = cameraRotation.isInMultiWindow && implementationMode == ImplementationMode.EMBEDDED
+  val cameraState = cameraViewModel.state.value.withDeviceRotation(cameraRotation.device, isSmallScreen, cameraRotation.window, isInMultiWindow)
+  val viewRotation = if (implementationMode == ImplementationMode.EMBEDDED) rememberWindowRotation() else null
+  LaunchedEffect(cameraRotation, isSmallScreen, isInMultiWindow, viewRotation) {
+    cameraViewModel.onEvent(CameraScreenEvents.SetDeviceRotation(cameraRotation.device, isSmallScreen, cameraRotation.window, isInMultiWindow, viewRotation))
   }
 
   val cameraDisplay = CameraDisplay.rememberCameraDisplay(cameraState.isLandscape)
@@ -503,7 +553,10 @@ fun CameraXScreen(
   var activeRecordingMaxDurationMs by remember { mutableLongStateOf(0L) }
 
   DisposableEffect(Unit) {
-    onDispose { videoFileDescriptor.destroy() }
+    onDispose {
+      cameraViewModel.stopRecording()
+      videoFileDescriptor.destroy()
+    }
   }
 
   LaunchedEffect(cameraViewModel) {
@@ -516,7 +569,7 @@ fun CameraXScreen(
   }
 
   LaunchedEffect(cameraViewModel) {
-    snapshotFlow { cameraState.lensFacing }
+    snapshotFlow { cameraViewModel.state.value.lensFacing }
       .collect { lensFacing ->
         MediaSendDependencies.mediaSendRepository.isCameraFacingFront = lensFacing == CameraSelector.LENS_FACING_FRONT
       }
@@ -529,7 +582,7 @@ fun CameraXScreen(
   }
 
   LaunchedEffect(cameraViewModel) {
-    snapshotFlow { cameraState.isRecording }
+    snapshotFlow { cameraViewModel.state.value.isRecording }
       .collect { isRecording -> onEvent(CameraXScreenEvents.RecordingStateChanged(isRecording)) }
   }
 
@@ -604,7 +657,7 @@ fun CameraXScreen(
     val hudBottomPaddingInsideViewport = maxOf(0.dp, hudBottomMargin - totalBottomOffset)
 
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
-    val isPortraitPhone = breakpoint is WindowBreakpoint.Small && isPortrait
+    val isPortraitPhone = isSmallScreen && (isPortrait || isInMultiWindow)
 
     val controls: @Composable () -> Unit = {
       AnimatedVisibility(
@@ -618,6 +671,7 @@ fun CameraXScreen(
             modifier = Modifier.padding(bottom = if (isPortraitPhone) hudBottomPaddingInsideViewport else 0.dp),
             maxRecordingDurationMs = activeRecordingMaxDurationMs,
             captureButtonMode = state.captureButtonMode,
+            multiCaptureMode = state.multiCaptureMode,
             hasAudioPermission = { context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
             emitter = { event ->
               handleHudEvent(
@@ -632,13 +686,13 @@ fun CameraXScreen(
                     activeRecordingMaxDurationMs = it.maxDurationSeconds * 1000L
                   }
                 },
-                releaseVideoFileDescriptor = { videoFileDescriptor.releaseForReading() },
-                onVideoCaptureFailed = { videoFileDescriptor.onRecordingFailed() }
+                videoFileDescriptor = videoFileDescriptor
               )
             },
             stringResources = StringResources(
               photoCaptureFailed = R.string.CameraXFragment_photo_capture_failed,
               photoProcessingFailed = R.string.CameraXFragment_photo_processing_failed,
+              multiCapture = R.string.CameraXFragment_multi_capture,
               recordingPaused = R.string.CameraXFragment_paused
             )
           )
@@ -732,8 +786,7 @@ private fun handleHudEvent(
   isVideoEnabled: Boolean,
   onRequestMicPermission: () -> Unit,
   createVideoFileDescriptor: () -> ActiveRecording?,
-  releaseVideoFileDescriptor: () -> SeekableFileDescriptor?,
-  onVideoCaptureFailed: () -> Unit
+  videoFileDescriptor: VideoFileDescriptor
 ) {
   when (event) {
     is StandardCameraHudEvents.PhotoCaptureTriggered -> {
@@ -759,9 +812,13 @@ private fun handleHudEvent(
           output = VideoOutput.FileDescriptorOutput(recording.parcelFd),
           isRecordingLocked = event.isLocked,
           onVideoCaptured = { result ->
-            handleVideoCaptured(result, releaseVideoFileDescriptor, onVideoCaptureFailed, onEvent)
+            handleVideoCaptured(result, videoFileDescriptor, onEvent)
           }
         )
+
+        if (cameraViewModel.hasActiveRecording) {
+          videoFileDescriptor.onRecordingStarted()
+        }
       } else {
         Toast.makeText(context, R.string.CameraFragment__video_recording_is_not_supported_on_your_device, Toast.LENGTH_SHORT)
           .show()
@@ -811,38 +868,44 @@ private fun handleHudEvent(
     is StandardCameraHudEvents.AudioPermissionRequired -> {
       onRequestMicPermission()
     }
+
+    is StandardCameraHudEvents.ToggleMultiCapture -> {
+      onEvent(CameraXScreenEvents.MultiCaptureToggled)
+    }
   }
 }
 
-private fun handlePhotoCaptured(bitmap: Bitmap, onEvent: (CameraXScreenEvents) -> Unit) {
-  // Convert bitmap to JPEG byte array
-  val outputStream = ByteArrayOutputStream()
-  bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream)
-  val data = outputStream.toByteArray()
+private suspend fun handlePhotoCaptured(bitmap: Bitmap, onEvent: (CameraXScreenEvents) -> Unit) {
+  val data = withContext(Dispatchers.Default) {
+    val outputStream = ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream)
+    outputStream.toByteArray()
+  }
 
   onEvent(CameraXScreenEvents.ImageCaptured(data, bitmap.width, bitmap.height))
 }
 
 private fun handleVideoCaptured(
   result: VideoCaptureResult,
-  releaseVideoFileDescriptor: () -> SeekableFileDescriptor?,
-  onVideoCaptureFailed: () -> Unit,
+  videoFileDescriptor: VideoFileDescriptor,
   onEvent: (CameraXScreenEvents) -> Unit
 ) {
   when (result) {
     is VideoCaptureResult.Success -> {
-      val descriptor = releaseVideoFileDescriptor()
-      if (descriptor != null) {
-        onEvent(CameraXScreenEvents.VideoCaptured(descriptor, result.durationMs))
-      } else {
-        onEvent(CameraXScreenEvents.VideoCaptureError)
+      val descriptor = videoFileDescriptor.releaseForReading()
+      when {
+        videoFileDescriptor.isDestroyed -> Log.i(TAG, "Discarding a recording that finished after the screen closed")
+        descriptor != null -> onEvent(CameraXScreenEvents.VideoCaptured(descriptor, result.durationMs))
+        else -> onEvent(CameraXScreenEvents.VideoCaptureError)
       }
     }
 
     is VideoCaptureResult.Error -> {
       Log.w(TAG, "Video capture failed: ${result.message}", result.throwable)
-      onVideoCaptureFailed()
-      onEvent(CameraXScreenEvents.VideoCaptureError)
+      videoFileDescriptor.onRecordingFailed()
+      if (!videoFileDescriptor.isDestroyed) {
+        onEvent(CameraXScreenEvents.VideoCaptureError)
+      }
     }
   }
 }

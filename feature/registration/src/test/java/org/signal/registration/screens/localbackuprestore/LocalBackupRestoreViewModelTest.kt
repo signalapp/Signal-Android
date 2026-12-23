@@ -229,6 +229,7 @@ class LocalBackupRestoreViewModelTest {
 
     coVerify { mockRepository.setRestoreDecision(RestoreDecision.COMPLETED) }
     assertThat(emittedParentEvents).contains(RegistrationFlowEvent.PendingRestoreOptionSelected(null))
+    assertThat(emittedParentEvents).contains(RegistrationFlowEvent.BackupRestored)
     assertThat(emittedParentEvents.last())
       .isInstanceOf<RegistrationFlowEvent.NavigateToScreen>()
       .prop(RegistrationFlowEvent.NavigateToScreen::route)

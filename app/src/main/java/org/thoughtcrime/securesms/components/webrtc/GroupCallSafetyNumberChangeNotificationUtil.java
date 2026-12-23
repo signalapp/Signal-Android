@@ -41,7 +41,7 @@ public final class GroupCallSafetyNumberChangeNotificationUtil {
 
     PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, contentIntent, PendingIntentFlags.mutable());
 
-    Notification safetyNumberChangeNotification = new NotificationCompat.Builder(context, NotificationChannels.getInstance().CALLS)
+    Notification safetyNumberChangeNotification = new NotificationCompat.Builder(context, NotificationChannels.getInstance().CALL_ALERTS)
                                                                         .setSmallIcon(R.drawable.ic_notification)
                                                                         .setContentTitle(recipient.getDisplayName(context))
                                                                         .setContentText(context.getString(R.string.GroupCallSafetyNumberChangeNotification__someone_has_joined_this_call_with_a_safety_number_that_has_changed))

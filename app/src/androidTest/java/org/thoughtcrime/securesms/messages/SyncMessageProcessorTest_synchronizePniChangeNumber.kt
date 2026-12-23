@@ -8,6 +8,7 @@ package org.thoughtcrime.securesms.messages
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import okio.ByteString
@@ -281,6 +282,28 @@ class SyncMessageProcessorTest_synchronizePniChangeNumber {
     assertThat(SignalStore.account.pniRegistrationId).isEqualTo(secondRegistrationId)
     assertThat(SignalStore.account.pniIdentityKey.publicKey.serialize().toByteString())
       .isEqualTo(secondIdentity.publicKey.serialize().toByteString())
+  }
+
+  @Test
+  fun reappliesDatabaseStateWhenTransactionRollsBack() {
+    val timestamp = messageHelper.nextStartTime()
+
+    runCatching {
+      IncomingMessageObserver.runInTransactionOrClearCaches {
+        sendPniChangeNumber(timestamp = timestamp)
+        throw IllegalStateException()
+      }
+    }
+
+    assertThat(Recipient.self().fresh().pni.orNull()).isNotEqualTo(newPni)
+
+    sendPniChangeNumber(timestamp = timestamp)
+
+    val self = Recipient.self().fresh()
+    assertThat(self.requireE164()).isEqualTo(newE164)
+    assertThat(self.pni.orNull()).isEqualTo(newPni)
+    val storedSigned = AppDependencies.protocolStore.pni().loadSignedPreKey(newSignedPreKey.id)
+    assertThat(storedSigned.serialize().toByteString()).isEqualTo(newSignedPreKey.serialize().toByteString())
   }
 
   @Test

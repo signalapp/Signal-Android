@@ -27,10 +27,18 @@
   <string name="MediaKeyboard__clear_search">Effacer la recherche</string>
   <!-- Message shown in place of the grid when a media keyboard search matches no emoji or GIFs. -->
   <string name="MediaKeyboard__no_results_found">Aucun résultat</string>
+  <!-- Message shown in place of the sticker grid when a sticker search matches nothing. %1$s is the search query the user typed. -->
+  <string name="MediaKeyboard__no_results_found_for_s">Aucun résultat pour \"%1$s\"</string>
+
+  <!-- Emoji sheet -->
+  <!-- Accessibility description for the button in the emoji picker sheet that opens the screen where the user picks their quick reactions. -->
+  <string name="MediaKeyboard__customize_reactions">Personnaliser les réactions</string>
 
   <!-- Emoji page -->
   <!-- Accessibility description for the button in the media keyboard top bar that deletes the character before the cursor. Verb, as an action the button performs. -->
   <string name="MediaKeyboard__backspace">Retour arrière</string>
+  <!-- Header, and rail accessibility description, for the emoji already reacted with on the message the user is reacting to. -->
+  <string name="MediaKeyboard__this_message">Ce message</string>
   <!-- Header, and rail accessibility description, for the group of emoji or stickers the user picked most recently. -->
   <string name="MediaKeyboard__recently_used">Récemment utilisés</string>
   <!-- Header for the emoji category holding faces and people. -->
@@ -63,12 +71,22 @@
   <string name="MediaKeyboard__more_options">Plus d\'options</string>
   <!-- Menu option in a sticker pack header\'s menu that uninstalls the pack. Verb, imperative. -->
   <string name="MediaKeyboard__remove_pack">Supprimer</string>
+  <!-- Header in keyboard to show favorite options. -->
+  <string name="MediaKeyboard__favorites">Favoris</string>
+  <!-- Menu option to move favorited sticker to front of the list. -->
+  <string name="MediaKeyboard__move_to_top">Afficher en premier</string>
   <!-- Title of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__remove_sticker_pack_question">Supprimer le pack de stickers ?</string>
   <!-- Body of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__this_will_remove_the_sticker_pack">Ce pack de stickers sera supprimé. Vous ne pourrez le rajouter que via un lien ou un message.</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">Supprimer les + récents</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">Supprimer les plus récents ?</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">Cette action entraînera la suppression des derniers stickers utilisés.</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">Supprimer</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

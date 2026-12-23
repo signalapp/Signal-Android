@@ -13,12 +13,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.FixedRoundedCornerBottomSheetDialogFragment
 import org.signal.core.util.concurrent.LifecycleDisposable
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.recyclerview.SmoothScrollingLinearLayoutManager
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationAdapterBridge
 import org.thoughtcrime.securesms.conversation.ConversationBottomSheetCallback
 import org.thoughtcrime.securesms.conversation.ConversationItemDisplayMode
@@ -26,32 +26,28 @@ import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.colors.RecyclerViewColorizer
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.dependencies.AppDependencies
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ItemDecoration
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackController
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackPolicy
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionPlayerHolder
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionRecycler
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupMigrationMembershipChange
 import org.thoughtcrime.securesms.linkpreview.LinkPreview
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
 import org.thoughtcrime.securesms.util.fragments.findListener
-import java.util.Locale
+import org.thoughtcrime.securesms.video.inline.InlineVideoController
 
 class MessageQuotesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() {
 
   override val peekHeightPercentage: Float = 0.66f
   override val themeResId: Int = R.style.Widget_Signal_FixedRoundedCorners_Messages
 
-  private lateinit var messageAdapter: ConversationAdapter
+  private lateinit var messageAdapter: ConversationAdapterV2
   private val viewModel: MessageQuotesViewModel by viewModels(
     factoryProducer = {
       val messageId = MessageId.deserialize(arguments?.getString(KEY_MESSAGE_ID, null) ?: throw IllegalArgumentException())
@@ -77,8 +73,15 @@ class MessageQuotesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() {
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
 
-    messageAdapter = ConversationAdapter(requireContext(), viewLifecycleOwner, Glide.with(this), Locale.getDefault(), ConversationAdapterListener(), conversationRecipient.hasWallpaper, colorizer).apply {
-      setCondensedMode(ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.STANDARD))
+    messageAdapter = ConversationAdapterV2(
+      lifecycleOwner = viewLifecycleOwner,
+      requestManager = Glide.with(this),
+      clickListener = ConversationAdapterListener(),
+      hasWallpaper = conversationRecipient.hasWallpaper,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.STANDARD)
+    ).apply {
+      setMessageRequestIsAccepted(true)
     }
 
     val list: RecyclerView = view.findViewById<RecyclerView>(R.id.quotes_list).apply {
@@ -89,7 +92,7 @@ class MessageQuotesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() {
 
       doOnNextLayout {
         // Adding this without waiting for a layout pass would result in an indeterminate amount of padding added to the top of the view
-        addItemDecoration(StickyHeaderDecoration(messageAdapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE))
+        addItemDecoration(ConversationDateHeaderAdapter.createDecoration(messageAdapter, conversationRecipient.hasWallpaper))
       }
     }
 
@@ -100,7 +103,7 @@ class MessageQuotesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() {
         dismiss()
       }
 
-      messageAdapter.submitList(messages) {
+      messageAdapter.submitList(messages.map { it.toConversationElement(requireContext()) }) {
         if (firstRender) {
           val targetMessageId = MessageId.deserialize(arguments?.getString(KEY_MESSAGE_ID, null) ?: throw IllegalArgumentException())
           val targetMessagePosition = messages.indexOfFirst { it.messageRecord.id == targetMessageId.id }
@@ -125,34 +128,18 @@ class MessageQuotesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment() {
       messageAdapter.notifyItemRangeChanged(0, messageAdapter.itemCount, ConversationAdapterBridge.PAYLOAD_NAME_COLORS)
     }
 
-    initializeGiphyMp4(view.findViewById(R.id.video_container) as ViewGroup, list)
-  }
-
-  private fun initializeGiphyMp4(videoContainer: ViewGroup, list: RecyclerView): GiphyMp4ProjectionRecycler {
-    val maxPlayback = GiphyMp4PlaybackPolicy.maxSimultaneousPlaybackInConversation()
-    val holders = GiphyMp4ProjectionPlayerHolder.injectVideoViews(
-      requireContext(),
-      viewLifecycleOwner.lifecycle,
-      videoContainer,
-      maxPlayback
-    )
-    val callback = GiphyMp4ProjectionRecycler(holders)
-
-    GiphyMp4PlaybackController.attach(list, callback, maxPlayback)
-    list.addItemDecoration(GiphyMp4ItemDecoration(callback), 0)
-
-    return callback
+    InlineVideoController.attachForConversation(list, viewLifecycleOwner)
   }
 
   private fun getCallback(): ConversationBottomSheetCallback {
     return findListener<ConversationBottomSheetCallback>() ?: throw IllegalStateException("Parent must implement callback interface!")
   }
 
-  private fun getAdapterListener(): ConversationAdapter.ItemClickListener {
+  private fun getAdapterListener(): ConversationAdapterV2.ItemClickListener {
     return getCallback().getConversationAdapterListener()
   }
 
-  private inner class ConversationAdapterListener : ConversationAdapter.ItemClickListener by getAdapterListener() {
+  private inner class ConversationAdapterListener : ConversationAdapterV2.ItemClickListener by getAdapterListener() {
     override fun onItemClick(item: MultiselectPart) {
       dismiss()
       getCallback().jumpToMessage(item.getMessageRecord())

@@ -173,13 +173,15 @@ public class WebRtcData {
     private final UUID   uuid;
     private final byte[] opaque;
     private final int    remoteDeviceId;
-    private final long   messageAgeSeconds;
+    private final long    messageAgeSeconds;
+    private final boolean urgent;
 
-    public OpaqueMessageMetadata(@NonNull UUID uuid, @NonNull byte[] opaque, int remoteDeviceId, long messageAgeSeconds) {
+    public OpaqueMessageMetadata(@NonNull UUID uuid, @NonNull byte[] opaque, int remoteDeviceId, long messageAgeSeconds, boolean urgent) {
       this.uuid              = uuid;
       this.opaque            = opaque;
       this.remoteDeviceId    = remoteDeviceId;
       this.messageAgeSeconds = messageAgeSeconds;
+      this.urgent            = urgent;
     }
 
     @NonNull UUID getUuid() {
@@ -196,6 +198,10 @@ public class WebRtcData {
 
     long getMessageAgeSeconds() {
       return messageAgeSeconds;
+    }
+
+    boolean isUrgent() {
+      return urgent;
     }
   }
 }

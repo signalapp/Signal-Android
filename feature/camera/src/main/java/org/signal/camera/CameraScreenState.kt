@@ -27,9 +27,28 @@ data class CameraScreenState(
   val showSelfieFlash: Boolean = false,
   val captureError: CaptureError? = null,
   val isLandscape: Boolean = false,
+  /** [Surface] rotation the bound preview was built for, when the viewfinder turns the preview itself rather than rebinding it. */
+  val counterRotatedPreviewRotation: Int? = null,
+  /** Clockwise degrees the viewfinder must turn its content to stay upright, because the preview was bound for an earlier rotation. */
+  val previewCounterRotationDegrees: Int = 0,
   /** Committed physical device rotation ([Surface] rotation). Drives Small-screen HUD icon rotation. */
   val deviceRotation: Int = Surface.ROTATION_0
-)
+) {
+  /** This state once the device has turned to [rotation], with a counter rotated preview turned by however far it now trails. */
+  fun withDeviceRotation(rotation: Int, isSmallScreen: Boolean, windowRotation: Int = rotation, isInMultiWindow: Boolean = false): CameraScreenState {
+    val effectiveRotation = layoutRotation(windowRotation, isSmallScreen)
+
+    val previewRotation = previewRotation(windowRotation, isSmallScreen, isInMultiWindow)
+    val screenRotationDegrees = screenRotationDegrees(windowRotation, isSmallScreen, isInMultiWindow)
+    val trailingDegrees = counterRotatedPreviewRotation?.let { (it - previewRotation) * 90 } ?: 0
+
+    return copy(
+      deviceRotation = rotation,
+      isLandscape = isLandscapeRotation(effectiveRotation),
+      previewCounterRotationDegrees = (trailingDegrees - screenRotationDegrees).mod(360)
+    )
+  }
+}
 
 sealed interface CaptureError {
   data class PhotoCaptureFailed(val message: String?) : CaptureError

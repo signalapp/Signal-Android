@@ -64,6 +64,7 @@ class BenchmarkCommandReceiver : BroadcastReceiver() {
           pendingResult.finish()
         }.start()
       }
+      "wake" -> Unit
       else -> Log.w(TAG, "Unknown command: $command")
     }
   }

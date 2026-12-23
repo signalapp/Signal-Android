@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">%1$s silinsin mi?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Bu kişinin silinmesi şu sonuçları doğurur:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Kişi listenden kaldırılır</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Bire bir sohbetlerin ve tüm mesajların silinir</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Kişinin ortak gruplarda gelen mesajları silinir</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Tüm ortak gruplardan çıkarsın</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Bu gruptan ayrılacaksın</item>
+        <item quantity="other">Bu %1$d gruptan ayrılacaksın</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Sil</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Sil ve %1$d gruptan ayrıl</item>
+        <item quantity="other">Sil ve %1$d gruptan ayrıl</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Emin misin?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Bu işlem, bu kişiden gelen mesajları kalıcı olarak silecektir.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Bu işlem, bu kişiden gelen mesajları kalıcı olarak siler ve %1$d gruptan ayrılmana neden olur.</item>
+        <item quantity="other">Bu işlem, bu kişiden gelen mesajları kalıcı olarak siler ve %1$d gruptan ayrılmana neden olur.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Gruplardan çıkılıyor…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Mesajlar siliniyor…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Mesaj ve grup sayına bağlı olarak bu işlem birkaç dakika sürebilir.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Kişi silinemedi</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Silme işlemi tamamlanırken bir sorun oluştu. Ağ bağlantını kontrol et ve tekrar dene.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Tekrar dene</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Kişinin silinmesi tamamlanamadı</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Silme işlemi tamamlanırken bir hata oluştu. %2$s ile halen %1$d grubun üyesisin.</item>
+        <item quantity="other">Silme işlemi tamamlanırken bir hata oluştu. %2$s ile halen %1$d grubun üyesisin.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Kişiyi sil ve gruplardan ayrıl</string>
+</resources>

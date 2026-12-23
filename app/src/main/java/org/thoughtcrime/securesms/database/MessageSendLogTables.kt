@@ -3,21 +3,21 @@ package org.thoughtcrime.securesms.database
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.delete
+import org.signal.core.database.update
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.CursorUtil
-import org.signal.core.util.SqlUtil
-import org.signal.core.util.delete
 import org.signal.core.util.logging.Log
 import org.signal.core.util.readToList
 import org.signal.core.util.requireBoolean
 import org.signal.core.util.requireLong
 import org.signal.core.util.toInt
-import org.signal.core.util.update
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.database.model.MessageId
 import org.thoughtcrime.securesms.database.model.MessageLogEntry
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.util.RecipientAccessList
-import org.thoughtcrime.securesms.util.RemoteConfig
 import org.whispersystems.signalservice.api.crypto.ContentHint
 import org.whispersystems.signalservice.api.messages.SendMessageResult
 import org.whispersystems.signalservice.internal.push.Content
@@ -64,6 +64,8 @@ class MessageSendLogTables constructor(context: Context?, databaseHelper: Signal
 
     @JvmField
     val CREATE_TRIGGERS: Array<String> = MslPayloadTable.CREATE_TRIGGERS
+
+    val TRIGGER_NAMES: List<String> = MslPayloadTable.TRIGGER_NAMES
   }
 
   private object MslPayloadTable {
@@ -98,10 +100,14 @@ class MessageSendLogTables constructor(context: Context?, databaseHelper: Signal
       END
     """
 
+    const val AFTER_ATTACHMENT_DELETE_TRIGGER_NAME = "msl_attachment_delete"
+
+    val TRIGGER_NAMES = listOf(AFTER_MESSAGE_DELETE_TRIGGER_NAME, AFTER_ATTACHMENT_DELETE_TRIGGER_NAME)
+
     val CREATE_TRIGGERS = arrayOf(
       AFTER_MESSAGE_DELETE_TRIGGER,
       """
-        CREATE TRIGGER msl_attachment_delete AFTER DELETE ON ${AttachmentTable.TABLE_NAME}
+        CREATE TRIGGER $AFTER_ATTACHMENT_DELETE_TRIGGER_NAME AFTER DELETE ON ${AttachmentTable.TABLE_NAME}
         BEGIN
           DELETE FROM $TABLE_NAME WHERE $ID IN (SELECT ${MslMessageTable.PAYLOAD_ID} FROM ${MslMessageTable.TABLE_NAME} WHERE ${MslMessageTable.TABLE_NAME}.${MslMessageTable.MESSAGE_ID} = old.${AttachmentTable.MESSAGE_ID});
         END

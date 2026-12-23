@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.components.settings.conversation
 
 import android.content.Context
+import android.net.Uri
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,6 +20,7 @@ import kotlinx.coroutines.rx3.asFlow
 import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Result
 import org.signal.core.util.concurrent.SignalDispatchers
 import org.signal.core.util.concurrent.SignalExecutors
@@ -26,10 +28,12 @@ import org.signal.core.util.groups.GroupChangeException
 import org.signal.core.util.logging.Log
 import org.signal.core.util.orNull
 import org.signal.core.util.readToList
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.settings.conversation.shared.CallEntry
 import org.thoughtcrime.securesms.components.settings.conversation.shared.GroupMember
 import org.thoughtcrime.securesms.components.settings.conversation.shared.LegacyGroupState
+import org.thoughtcrime.securesms.contacts.SystemContactUris
 import org.thoughtcrime.securesms.contacts.sync.ContactDiscovery
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV2
 import org.thoughtcrime.securesms.database.CallTable
@@ -53,10 +57,8 @@ import org.thoughtcrime.securesms.groups.v2.GroupManagementRepository
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.messagerequests.MessageRequestRepository
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.recipients.RecipientUtil
 import org.thoughtcrime.securesms.stories.Stories
-import org.thoughtcrime.securesms.util.RemoteConfig
 import java.io.IOException
 import kotlin.coroutines.resume
 
@@ -217,6 +219,10 @@ class ConversationSettingsRepository(
     }
   }
 
+  suspend fun getSystemContactUri(recipient: Recipient): Uri? {
+    return SystemContactUris.resolve(context, recipient)
+  }
+
   suspend fun getGroupMembership(recipientId: RecipientId): List<RecipientId> {
     return withContext(SignalDispatchers.Default) {
       SignalDatabase.groups.getPushGroupsContainingMember(recipientId).map { it.recipientId }
@@ -365,6 +371,8 @@ class ConversationSettingsRepository(
     val self = Recipient.self()
     val selfMemberLevel = record.memberLevel(self)
     val members = record.members
+      .takeUnless { record.isDeletedDataTombstone }
+      .orEmpty()
       .map { Recipient.resolved(it) }
       .map { GroupMember(recipient = it, isAdmin = record.isAdmin(it)) }
       .sortedWith(MEMBER_ORDER)
@@ -386,6 +394,7 @@ class ConversationSettingsRepository(
       canAddMembers = record.isActive && record.membershipAdditionAccessControl.allows(selfMemberLevel),
       isActive = record.isActive,
       isTerminated = record.isTerminated,
+      isDataDeleted = record.isDeletedDataTombstone,
       isAnnouncementGroup = record.isAnnouncementGroup,
       groupLinkEnabled = record.isGroupLinkEnabled,
       membershipCountDescription = membershipCountDescription(pendingMemberCount, members.size),
@@ -418,7 +427,8 @@ class ConversationSettingsRepository(
     val isAnnouncementGroup: Boolean,
     val groupLinkEnabled: Boolean,
     val membershipCountDescription: String,
-    val legacyGroupState: LegacyGroupState
+    val legacyGroupState: LegacyGroupState,
+    val isDataDeleted: Boolean = false
   )
 
   companion object {

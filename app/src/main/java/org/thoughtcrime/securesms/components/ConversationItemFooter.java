@@ -8,6 +8,7 @@ import android.content.res.TypedArray;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,7 +42,7 @@ import org.thoughtcrime.securesms.util.DateUtils;
 import org.thoughtcrime.securesms.util.MessageRecordUtil;
 import org.thoughtcrime.securesms.util.Projection;
 import org.thoughtcrime.securesms.util.SignalLocalMetrics;
-import org.thoughtcrime.securesms.util.ViewUtil;
+import org.signal.core.ui.util.ViewUtil;
 import org.thoughtcrime.securesms.util.dualsim.SubscriptionInfoCompat;
 import org.thoughtcrime.securesms.util.dualsim.SubscriptionManagerCompat;
 
@@ -113,16 +114,16 @@ public class ConversationItemFooter extends ConstraintLayout {
       int     mode       = typedArray.getInt(R.styleable.ConversationItemFooter_footer_mode, 0);
       boolean isOutgoing = mode == 0;
       if (isOutgoing) {
-        playbackSpeedToggleTextView.setTextColor(getResources().getColor(R.color.core_white));
+        playbackSpeedToggleTextView.setTextColor(getResources().getColor(org.signal.core.ui.R.color.core_white));
         playbackSpeedToggleTextView.setBackgroundTintList(AppCompatResources.getColorStateList(getContext(), R.color.transparent_white_20));
       } else {
         playbackSpeedToggleTextView.setTextColor(getResources().getColor(R.color.signal_text_secondary));
         playbackSpeedToggleTextView.setBackgroundTintList(AppCompatResources.getColorStateList(getContext(), R.color.transparent_black_08));
       }
 
-      setTextColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_text_color, getResources().getColor(R.color.core_white)));
-      setIconColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_icon_color, getResources().getColor(R.color.core_white)));
-      setRevealDotColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_reveal_dot_color, getResources().getColor(R.color.core_white)));
+      setTextColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_text_color, getResources().getColor(org.signal.core.ui.R.color.core_white)));
+      setIconColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_icon_color, getResources().getColor(org.signal.core.ui.R.color.core_white)));
+      setRevealDotColor(typedArray.getInt(R.styleable.ConversationItemFooter_footer_reveal_dot_color, getResources().getColor(org.signal.core.ui.R.color.core_white)));
       typedArray.recycle();
     }
 
@@ -254,11 +255,9 @@ public class ConversationItemFooter extends ConstraintLayout {
                                  }
                                });
 
-      ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) dateView.getLayoutParams();
+      ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) pinnedView.getLayoutParams();
       params.startToEnd = R.id.footer_audio_playback_speed_toggle;
-      params.constrainedWidth = true;
-      params.horizontalBias = 1f;
-      dateView.setLayoutParams(params);
+      pinnedView.setLayoutParams(params);
   }
 
   private void hidePlaybackSpeedToggle() {
@@ -280,11 +279,14 @@ public class ConversationItemFooter extends ConstraintLayout {
                                  }
                                });
 
-      ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) dateView.getLayoutParams();
-      params.startToEnd = ConstraintLayout.LayoutParams.UNSET;
-      params.constrainedWidth = false;
-      params.horizontalBias = 0.5f;
-      dateView.setLayoutParams(params);
+      ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) pinnedView.getLayoutParams();
+      params.startToEnd = R.id.footer_revealed_dot;
+      pinnedView.setLayoutParams(params);
+  }
+
+  private void setDateWrapsLines(boolean wrapsLines) {
+    dateView.setMaxLines(wrapsLines ? Integer.MAX_VALUE : 1);
+    dateView.setEllipsize(wrapsLines ? null : TextUtils.TruncateAt.END);
   }
 
   private @NonNull Rect getPlaybackSpeedToggleTouchDelegateRect() {
@@ -303,6 +305,7 @@ public class ConversationItemFooter extends ConstraintLayout {
 
   private void presentDate(@NonNull MessageRecord messageRecord, @NonNull Locale locale, @NonNull ConversationItemDisplayMode displayMode) {
     dateView.forceLayout();
+    setDateWrapsLines(messageRecord.isFailed());
     if (MessageRecordUtil.isScheduled(messageRecord)) {
       dateView.setText(DateUtils.getOnlyTimeString(getContext(), ((MmsMessageRecord) messageRecord).getScheduledDate()));
     } else if (messageRecord.isMediaPending() && messageRecord.isOutgoing() && !messageRecord.isSent()) {
@@ -368,7 +371,7 @@ public class ConversationItemFooter extends ConstraintLayout {
 
   @SuppressLint("StaticFieldLeak")
   private void presentTimer(@NonNull final MessageRecord messageRecord) {
-    if (messageRecord.getExpiresIn() > 0 && !messageRecord.isPending()) {
+    if (messageRecord.getExpiresIn() > 0) {
       this.timerView.setVisibility(View.VISIBLE);
       this.timerView.setPercentComplete(0);
 

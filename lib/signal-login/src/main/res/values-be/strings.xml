@@ -36,11 +36,23 @@
     <!-- Suggested file name prefilled in the system save dialog when saving the Signal Login as a PDF. Keep the .pdf extension. -->
     <string name="SignalLoginViewDetailsScreen__signal_login_pdf">Signal Login.pdf</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">Вы яшчэ не наладзiлi менеджар пароляў.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginViewDetailsScreen__only_store_your_credentials">Захоўвайце свае ўліковыя даныя толькі ў надзейным менеджары пароляў. Signal не раіць вам адносна таго, які менеджар пароляў падыходзіць менавіта вам.</string>
     <!-- Toast shown when saving the Signal Login PDF fails. -->
     <string name="SignalLoginViewDetailsScreen__unable_to_save_pdf">Не атрымалася захаваць PDF. Паўтарыце спробу.</string>
     <!-- Toast shown when the location the user picked for the Signal Login PDF refuses the write. -->
     <string name="SignalLoginViewDetailsScreen__cant_save_pdf_to_the_selected_location">Немагчыма захаваць PDF у выбранае месцазнаходжанне.</string>
+
+    <!-- Do not share warning sheet, shown before the user copies or saves their Signal Login -->
+    <!-- Title of the sheet warning the user not to share their Signal Login. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login">Не паказвайце свой Signal Login</string>
+    <!-- Body of the warning sheet. The text inside the <b> tags is shown in bold; keep the tags around the equivalent phrase. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login_with_anyone">Нікому не паказвайце свой Signal Login. Гэта можа дапамагчы ім узламаць ваш уліковы запіс. <b>Signal ніколі не запытвае ў вас</b> ID улiковага запiсу або код для аднаўлення. Не адказвайце на чат, што выдае сябе за Signal.</string>
+    <!-- Button acknowledging the warning and continuing with the copy or save the user started. -->
+    <string name="DoNotShareLoginBottomSheet__got_it">Зразумела</string>
+    <!-- Button opening a help article with more information about keeping the Signal Login safe. -->
+    <string name="DoNotShareLoginBottomSheet__learn_more">Даведацца больш</string>
 
     <!-- Signal Login PDF -->
     <!-- Title at the top of the PDF that holds the user\'s Signal Login. -->
@@ -51,4 +63,6 @@
     <string name="SignalLoginPdf__account_id">ID уліковага запісу</string>
     <!-- Section header above the recovery key in the PDF. -->
     <string name="SignalLoginPdf__recovery_key">Код для аднаўлення</string>
+    <!-- Footer at the bottom of the PDF that holds the user\'s Signal Login. Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
+    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">Signal — некамерцыйная арганізацыя</string>
 </resources>

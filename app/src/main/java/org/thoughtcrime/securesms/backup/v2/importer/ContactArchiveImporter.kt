@@ -7,13 +7,14 @@ package org.thoughtcrime.securesms.backup.v2.importer
 
 import androidx.core.content.contentValuesOf
 import org.signal.archive.proto.Contact
+import org.signal.core.database.insertInto
+import org.signal.core.database.update
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
-import org.signal.core.util.insertInto
 import org.signal.core.util.logging.Log
 import org.signal.core.util.toInt
-import org.signal.core.util.update
 import org.thoughtcrime.securesms.backup.v2.ImportSkips
 import org.thoughtcrime.securesms.backup.v2.util.toLocal
 import org.thoughtcrime.securesms.database.IdentityTable
@@ -23,7 +24,6 @@ import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.databaseprotos.RecipientExtras
 import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.util.SignalE164Util
 
 /**
@@ -48,11 +48,17 @@ object ContactArchiveImporter {
       e164 = e164
     )
 
+    if (id == Recipient.self().id) {
+      Log.w(TAG, ImportSkips.contactMatchesSelf())
+      return id
+    }
+
     val profileKey = contact.profileKey?.toByteArray()
     val values = contentValuesOf(
       RecipientTable.BLOCKED to contact.blocked,
-      RecipientTable.BLOCKED_AT to contact.blockedAtTimestamp,
+      RecipientTable.BLOCKED_AT to if (contact.blocked) contact.blockedAtTimestamp else 0,
       RecipientTable.HIDDEN to contact.visibility.toLocal().serialize(),
+      RecipientTable.HIDDEN_AT to if (contact.visibility == Contact.Visibility.VISIBLE) 0 else contact.hiddenAtTimestamp,
       RecipientTable.TYPE to RecipientTable.RecipientType.INDIVIDUAL.id,
       RecipientTable.PROFILE_FAMILY_NAME to contact.profileFamilyName,
       RecipientTable.PROFILE_GIVEN_NAME to contact.profileGivenName,

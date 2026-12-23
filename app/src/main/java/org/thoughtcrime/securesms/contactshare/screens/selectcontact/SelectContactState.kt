@@ -14,7 +14,8 @@ data class SelectContactState(
   val isLoading: Boolean = true,
   /** Rows are paged, so emptiness is keyed off this rather than off the first loaded page. */
   val indexCount: Int = 0,
-  val showPermissionDeniedSheet: Boolean = false
+  val showPermissionDeniedSheet: Boolean = false,
+  val preferSystemContactPhotos: Boolean = true
 ) {
   val isEmpty: Boolean
     get() = !isLoading && indexCount == 0
@@ -52,7 +53,11 @@ data class SelectContactState(
 
 /** A rendered line in the list. Headers are interleaved into the paged stream to keep it flat. */
 sealed interface SelectContactRow {
-  data class Header(val label: String) : SelectContactRow
+  /**
+   * @param position The index position of the contact this header precedes. Labels are not unique,
+   *   since a section can be split into more than one run, so this is what identifies a header.
+   */
+  data class Header(val label: String, val position: Long) : SelectContactRow
 
   data class Contact(val contact: ContactIndexRecord) : SelectContactRow
 }

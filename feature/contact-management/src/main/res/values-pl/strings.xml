@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Usunąć tę osobę: %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Jeśli to zrobisz:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Osoba ta zostanie usunięta z Twojej listy kontaktów</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Wszystkie Wasze rozmowy prywatne zostaną usunięte</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Wszystkie wiadomości otrzymane od tej osoby we wspólnych grupach zostaną usunięte</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Opuścisz wszystkie wspólne grupy</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Opuścisz tę grupę</item>
+        <item quantity="few">Opuścisz te %1$d grupy</item>
+        <item quantity="many">Opuścisz tych %1$d grup</item>
+        <item quantity="other">Opuścisz tych %1$d grup</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Usuń</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Usuń i opuść %1$d grupę</item>
+        <item quantity="few">Usuń i opuść %1$d grupy</item>
+        <item quantity="many">Usuń i opuść %1$d grup</item>
+        <item quantity="other">Usuń i opuść %1$d grup</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Chcesz kontynuować?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Spowoduje to trwałe usunięcie wiadomości od tej osoby.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Spowoduje to trwałe usunięcie wiadomości od tej osoby i opuszczenie %1$d grupy.</item>
+        <item quantity="few">Spowoduje to trwałe usunięcie wiadomości od tej osoby i opuszczenie %1$d grup.</item>
+        <item quantity="many">Spowoduje to trwałe usunięcie wiadomości od tej osoby i opuszczenie %1$d grup.</item>
+        <item quantity="other">Spowoduje to trwałe usunięcie wiadomości od tej osoby i opuszczenie %1$d grup.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Opuszczanie grup…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Usuwanie wiadomości…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">W zależności od liczby wiadomości i grup, do których należysz, może to potrwać kilku minut.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Nie udało się usunąć tej osoby</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Podczas usuwania wystąpił błąd. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Spróbuj ponownie</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Nie udało się ukończyć usuwania kontaktu</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Wystąpił problem podczas usuwania kontaktu. Ty i %2$s nadal jesteście razem w %1$d grupie.</item>
+        <item quantity="few">Wystąpił problem podczas usuwania kontaktu. Ty i %2$s nadal jesteście razem w %1$d grupach.</item>
+        <item quantity="many">Wystąpił problem podczas usuwania kontaktu. Ty i %2$s nadal jesteście razem w %1$d grupach.</item>
+        <item quantity="other">Wystąpił problem podczas usuwania kontaktu. Ty i %2$s nadal jesteście razem w %1$d grupach.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Usuń i opuść grupy</string>
+</resources>

@@ -54,7 +54,7 @@ class SelectContactViewModel(
     private const val MAX_SIZE = PAGE_SIZE * 6
   }
 
-  private val _state = MutableStateFlow(SelectContactState())
+  private val _state = MutableStateFlow(SelectContactState(preferSystemContactPhotos = source.preferSystemContactPhotos))
   val state: StateFlow<SelectContactState> = _state.asStateFlow()
 
   private val _actions = Channel<SelectContactAction>(Channel.BUFFERED)
@@ -108,12 +108,12 @@ class SelectContactViewModel(
         _state.update { it.copy(isLoading = true) }
 
         val resolved = source.resolve(event.contact)
+        _state.update { it.copy(isLoading = false) }
 
         if (resolved != null) {
           _actions.send(SelectContactAction.ContactResolved(resolved))
         } else {
           Log.w(TAG, "Could not resolve the selected contact.")
-          _state.update { it.copy(isLoading = false) }
           _actions.send(SelectContactAction.CouldNotOpenContact)
         }
       }
@@ -201,8 +201,9 @@ class SelectContactViewModel(
 /**
  * Interleaves section headers into a page of contacts.
  *
- * Relies on the index being ordered section major, so each section is one unbroken run. Filtered
- * results are a subset and do not share those boundaries, which is why search renders flat.
+ * Sections are one unbroken run except on API 23, where the index collation cannot guarantee it, so a
+ * label can repeat. Filtered results are a subset and do not share those boundaries, which is why
+ * search renders flat.
  */
 private fun PagingData<ContactIndexRecord>.withSectionHeaders(showHeaders: Boolean): PagingData<SelectContactRow> {
   val rows: PagingData<SelectContactRow> = map { SelectContactRow.Contact(it) }
@@ -212,9 +213,9 @@ private fun PagingData<ContactIndexRecord>.withSectionHeaders(showHeaders: Boole
   }
 
   return rows.insertSeparators { before, after ->
-    val nextSection = (after as? SelectContactRow.Contact)?.contact?.section ?: return@insertSeparators null
+    val next = (after as? SelectContactRow.Contact)?.contact ?: return@insertSeparators null
     val previousSection = (before as? SelectContactRow.Contact)?.contact?.section
 
-    if (previousSection != nextSection) SelectContactRow.Header(nextSection) else null
+    if (previousSection != next.section) SelectContactRow.Header(label = next.section, position = next.position) else null
   }
 }

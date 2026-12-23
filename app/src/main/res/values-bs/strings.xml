@@ -7,7 +7,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Removed by excludeNonTranslatables <string name="app_name" translatable="false">Signal</string> -->
 
-  <!-- Removed by excludeNonTranslatables <string name="install_url" translatable="false">https://signal.org/install</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donate_url" translatable="false">https://signal.org/donate</string> -->
   <!-- Removed by excludeNonTranslatables <string name="backup_support_url" translatable="false">https://support.signal.org/hc/articles/360007059752</string> -->
   <!-- Removed by excludeNonTranslatables <string name="remote_backup_support_url" translatable="false">https://support.signal.org/hc/articles/9708267671322</string> -->
@@ -17,7 +16,6 @@
   <!-- Removed by excludeNonTranslatables <string name="google_pay_url" translatable="false">https://pay.google.com</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donation_decline_code_error_url" translatable="false">https://support.signal.org/hc/articles/4408365318426#errors</string> -->
   <!-- Removed by excludeNonTranslatables <string name="signal_me_username_url" translatable="false">https://signal.me/#u/%1$s</string> -->
-  <!-- Removed by excludeNonTranslatables <string name="export_account_data_url" translatable="false">https://support.signal.org/hc/articles/5538911756954</string> -->
   <!-- Removed by excludeNonTranslatables <string name="pending_transfer_url" translatable="false">https://support.signal.org/hc/articles/360031949872#pending</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donate_faq_url" translatable="false">https://support.signal.org/hc/articles/360031949872#donate</string> -->
   <!-- Removed by excludeNonTranslatables <string name="inactive_primary_support" translatable="false">https://support.signal.org/hc/articles/9021007554074</string> -->
@@ -32,15 +30,6 @@
     <string name="save">Pohrani</string>
     <string name="note_to_self">Podsjetnik</string>
 
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a weather/climate application. -->
-    <string name="app_icon_label_weather">Vrijeme</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a note-taking application.-->
-    <string name="app_icon_label_notes">Bilješke</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a news/journalism application. -->
-    <string name="app_icon_label_news">Vijesti</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in waves of the ocean. -->
-    <string name="app_icon_label_waves">Valovi</string>
-
     <!-- AlbumThumbnailView -->
   <!-- Removed by excludeNonTranslatables <string name="AlbumThumbnailView_plus" translatable="false">\+%d</string> -->
 
@@ -48,23 +37,7 @@
     <string name="ApplicationMigrationActivity__signal_is_updating">Signal se ažurira …</string>
 
     <!-- ApplicationPreferencesActivity -->
-    <string name="ApplicationPreferenceActivity_you_havent_set_a_passphrase_yet">Još niste zadali lozinku!</string>
-    <string name="ApplicationPreferencesActivity_disable_passphrase">Isključiti lozinku?</string>
-    <string name="ApplicationPreferencesActivity_this_will_permanently_unlock_signal_and_message_notifications">Ovo će trajno otključati Signal i obavještenja o porukama.</string>
-    <string name="ApplicationPreferencesActivity_disable">Onemogući</string>
     <string name="ApplicationPreferencesActivity_error_connecting_to_server">Greška pri povezivanju sa serverom!</string>
-    <string name="ApplicationPreferencesActivity_pins_are_required_for_registration_lock">PIN je neophodan za zaključavanje registracije. Da biste isključili PIN, prvo isključite zaključavanje registracije.</string>
-    <string name="ApplicationPreferencesActivity_pin_created">PIN je kreiran.</string>
-    <string name="ApplicationPreferencesActivity_pin_disabled">PIN je isključen.</string>
-    <string name="ApplicationPreferencesActivity_record_payments_recovery_phrase">Snimi frazu za obnavljanje plaćanja</string>
-    <string name="ApplicationPreferencesActivity_record_phrase">Snimi frazu</string>
-    <string name="ApplicationPreferencesActivity_before_you_can_disable_your_pin">Prije nego što isključite PIN, morate snimiti frazu za obnavljanje plaćanja kako biste bili sigurni da ćete moći vratiti svoj račun.</string>
-    <!-- The title of a dialog letting the user know they have to rotate their recovery key if they want to disable PINs -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_title">Kreirajte novi ključ za oporavak</string>
-    <!-- The body of a dialog letting the user know they have to rotate their recovery key if they want to disable PINs -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_body">Morate kreirati i snimiti novi ključ za oporavak prije nego što možete onemogućiti PIN.</string>
-    <!-- The confirmation button for a dialog letting the user know they have to rotate their recovery key if they want to disable PINs. If they click the button, they will be taken to a flow to rotate their key. -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_positive_button">Kreiraj ključ</string>
 
     <!-- NumericKeyboardView -->
   <!-- Removed by excludeNonTranslatables <string name="NumericKeyboardView__1" translatable="false">1</string> -->
@@ -392,8 +365,6 @@
     <!-- Conversation message shown when someone deletes their own message. Placeholder is the name of the person. -->
     <string name="ConversationItem_s_deleted_this_message">%1$s je izbrisao/la ovu poruku</string>
     <string name="ConversationItem_you_deleted_this_message">Izbrisali ste ovu poruku</string>
-    <!-- Tappable text shown on a locally-deleted message tombstone, prompting the user to promote it to a delete-for-everyone -->
-    <string name="ConversationItem_delete_for_everyone_question">Izbrisati za sve?</string>
     <!-- Conversation message when a message has been deleted by an admin. The placeholder is the admin\'s name. -->
     <string name="ConversationItem_admin_s_deleted_this_message">Administrator %1$s je izbrisao ovu poruku</string>
     <!-- Dialog error message shown when user can\'t download a message from someone else due to a permanent failure (e.g., unable to decrypt), placeholder is other\'s name -->
@@ -416,6 +387,8 @@
     <string name="ConversationItem_edited_absolute_timestamp_footer">Uređeno %1$s</string>
     <!-- Displayed if the link preview in the conversation item is for a call link call -->
     <string name="ConversationItem__join_call">Pridruži se pozivu</string>
+    <!-- Displayed if the link preview in the conversation item is for a sticker pack -->
+    <string name="ConversationItem__view_pack">Prikaži paket</string>
 
     <!-- ConversationActivity -->
     <string name="ConversationActivity_add_attachment">Dodajte prilog</string>
@@ -446,7 +419,6 @@
     <string name="ConversationActivity_this_device_does_not_appear_to_support_dial_actions">Ovaj uređaj možda ne podržava pozivanje.</string>
     <!-- The content description for button to send a message in a conversation -->
     <string name="ConversationActivity_send_message_content_description">Pošalji poruku</string>
-    <string name="ConversationActivity_lets_switch_to_signal">Pređimo na Signal %1$s</string>
     <string name="ConversationActivity_specify_recipient">Molimo odaberite kontakt</string>
     <string name="ConversationActivity_unable_to_record_audio">Nije moguće snimiti zvuk!</string>
     <string name="ConversationActivity_you_cant_send_messages_to_this_group">Ne možete slati poruke ovoj grupi jer više niste njen član.</string>
@@ -506,6 +478,8 @@
     <string name="ConversationActivity__sms_messaging_is_no_longer_supported_in_signal_invite_s_to_to_signal_to_keep_the_conversation_here">Razmjena SMS poruka više nije podržana u Signalu. Pozovite korisnika %1$s u Signal da zadržite razgovor ovdje.</string>
     <!-- Message shown when opening a conversation with an unregistered user who used to be on Signal -->
     <string name="ConversationActivity__this_person_is_no_longer_using_signal">Ova osoba više ne koristi Signal. Pozovite korisnika u Signal da zadržite razgovor ovdje.</string>
+    <!-- Message shown when opening a conversation with an unregistered user who is not on Signal -->
+    <string name="ConversationActivity__this_person_is_not_using_signal">Ova osoba ne koristi Signal. Pozovite tu osobu da nastavite razgovor ovdje.</string>
     <!-- Action button shown when opening an SMS conversation with SMS disabled and there are no exported messages -->
     <string name="ConversationActivity__invite_to_signal">Pozovite na Signal</string>
     <!-- Toast message shown when trying to record a voice message during an ongoing call -->
@@ -521,11 +495,13 @@
 
     <!-- ChatStickerConfirmation -->
     <!-- Header shown above a sticker the user is about to send as a reply. %1$s is the name of the person whose message is being replied to. -->
-    <string name="ChatStickerConfirmation__reply_to_s">Reply to %1$s</string>
+    <string name="ChatStickerConfirmation__reply_to_s">Odgovori kontaktu %1$s</string>
     <!-- Header shown above a sticker the user is about to send as a reply to one of their own messages -->
-    <string name="ChatStickerConfirmation__reply_to_yourself">Reply to yourself</string>
+    <string name="ChatStickerConfirmation__reply_to_yourself">Odgovorite sebi</string>
     <!-- Content description for the button that closes the sticker confirmation without sending -->
-    <string name="ChatStickerConfirmation__go_back">Go back</string>
+    <string name="ChatStickerConfirmation__go_back">Nazad</string>
+    <!-- Content description for the button that opens the sticker\'s pack, where it can be managed -->
+    <string name="ChatStickerConfirmation__manage_pack">Upravljaj paketom</string>
 
     <!-- ConversationFragment -->
     <!-- Toast text when contacts activity is not found -->
@@ -553,6 +529,8 @@
     <string name="ConversationFragment_deleting_messages">Brišem poruke…</string>
     <string name="ConversationFragment_delete_for_me">Izbriši za mene</string>
     <string name="ConversationFragment_delete_for_everyone">Izbriši za svakoga</string>
+    <!-- Snackbar text shown after the user deletes one or more messages only for themselves -->
+    <string name="ConversationFragment__deleted_for_me">Izbriši za mene</string>
     <!-- Title of dialog confirming whether to delete the message -->
     <plurals name="ConversationFragment_delete_selected_title">
         <item quantity="one">Izbrisati označenu poruku?</item>
@@ -580,6 +558,8 @@
     <string name="ConversationFragment_delete">Izbriši</string>
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">Ova će se poruka izbrisati za sve učesnike u chatu. Svi će moći vidjeti da ste izbrisali poruku.</string>
     <string name="ConversationFragment_quoted_message_not_found">Originalna poruka nije pronađena</string>
+    <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
+    <string name="ConversationFragment_quoted_message_and_group_not_found">Izvorna poruka i grupa nisu pronađene</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">Originalna poruka više nije dostupna</string>
     <string name="ConversationFragment_failed_to_open_message">Neuspjelo otvaranje poruke</string>
     <string name="ConversationFragment_you_can_swipe_to_the_right_reply">Na svaku poruku možete brzo odgovoriti tako što ćete je povući udesno</string>
@@ -869,6 +849,14 @@
     <!-- ConversationListItemAction -->
     <string name="ConversationListItemAction_archived_conversations_d">Arhivirani chatovi (%1$d)</string>
 
+    <!-- ChatListScreen -->
+    <!-- Accessibility description of the icon shown on a chat whose newest message is still sending -->
+    <string name="ChatListScreen__pending">U obradi</string>
+    <!-- Accessibility description of the icon shown on a chat whose newest message was sent -->
+    <string name="ChatListScreen__sent">Poslano</string>
+    <!-- Accessibility description of the icon shown on a chat with an unread message that mentions the user -->
+    <string name="ChatListScreen__unread_mention">Unread mention</string>
+
     <!-- ConversationTitleView -->
     <string name="ConversationTitleView_verified">Potvrđeno</string>
     <string name="ConversationTitleView_you">Vi</string>
@@ -893,7 +881,6 @@
     <string name="CreateProfileActivity_error_setting_profile_photo">Greška prilikom podešavanja fotografije profila</string>
     <string name="CreateProfileActivity_problem_setting_profile">Problem kod podešavanja profila</string>
     <string name="CreateProfileActivity_set_up_your_profile">Podesite svoj profil</string>
-    <string name="CreateProfileActivity_signal_profiles_are_end_to_end_encrypted">Vaš profil i promjene na njemu će biti vidljivi osobama kojima pošaljete poruku, kontaktima i grupama.</string>
     <string name="CreateProfileActivity_set_avatar_description">Postavi sliku profila</string>
 
     <!-- ProfileCreateFragment -->
@@ -1041,7 +1028,7 @@
     <!-- Bottom sheet description explaining that messages on linked devices are private -->
     <string name="LinkDeviceFragment__all_messaging_is_private">Sve poruke na povezanim uređajima su privatne</string>
     <!-- Bottom sheet description explaining that future messages on linked devices will be in sync with your phone but previous messages will not appear -->
-    <string name="LinkDeviceFragment__signal_messages_are_synchronized">Signal poruke se sinhronizuju sa Signalom na vašem mobilnom telefonu nakon što se poveže. Vaša prethodna historija poruka se neće pojaviti.</string>
+    <string name="LinkDeviceFragment__signal_messages_are_synchronized">Signal poruke se sinhronizuju sa Signalom na vašem mobilnom telefonu nakon što se poveže.</string>
     <!-- Bottom sheet description explaining that for non-desktop/iPad devices, they should go to %s to download Signal where %s is Signal\'s website -->
     <string name="LinkDeviceFragment__on_other_device_visit_signal">Na uređaju koji želite povezati, posjetite %1$s da instalirate Signal</string>
   <!-- Removed by excludeNonTranslatables <string name="LinkDeviceFragment__signal_download_url" translatable="false">signal.org/download</string> -->
@@ -1063,10 +1050,6 @@
     <string name="LinkDeviceFragment__unlock_to_link">Otključajte da povežete uređaj</string>
     <!-- Title on bottom sheet explaining our usage of biometrics to link a device -->
     <string name="LinkDeviceFragment__before_linking">Prije povezivanja, potvrdite svoj identitet</string>
-    <!-- Body of bottom sheet explaining that users should use their device pin or biometrics and not their Signal pin -->
-    <string name="LinkDeviceFragment__tap_continue_and_enter_phone">Dodirnite Nastavi i unesite šifru za otključavanje telefona da potvrdite. Nemojte unositi svoj PIN za Signal.</string>
-    <!-- Button that dismisses the bottom sheet -->
-    <string name="LinkDeviceFragment__continue">Nastavi</string>
     <!-- Option on button to contact support -->
     <string name="LinkDeviceFragment__contact_support">Kontaktirajte podršku</string>
     <!-- Title of dialog asking users if they want to submit debug logs when contacting support -->
@@ -1323,6 +1306,14 @@
         <item quantity="other">Nije moguće dodati članove.</item>
     </plurals>
 
+    <!-- LanguagePackReadyBanner -->
+    <!-- Banner shown after a language finished downloading in the background. %1$s is the language\'s name written in that language, for example "Deutsch". -->
+    <string name="LanguagePackReadyBanner__body">"Jezik aplikacije %1$s spreman je za korištenje. Ponovo pokreni Signal da pređeš na njega."</string>
+    <!-- Button on the banner shown after a language finished downloading. Restarts the app so the language takes effect. -->
+    <string name="LanguagePackReadyBanner__restart">Ponovo pokreni</string>
+    <!-- Button on the banner shown after a language finished downloading. Hides the banner without restarting and applying the new language. -->
+    <string name="LanguagePackReadyBanner__not_now">Ne sada</string>
+
     <!-- LeaveGroupDialog -->
     <string name="LeaveGroupDialog_leave_group">Napustiti grupu?</string>
     <string name="LeaveGroupDialog_you_will_no_longer_be_able_to_send_or_receive_messages_in_this_group">Nećete više biti u mogućnosti slati i primati poruke u ovoj grupi.</string>
@@ -1345,6 +1336,10 @@
         <item quantity="many">%1$d članova</item>
         <item quantity="other">%1$d članova</item>
     </plurals>
+    <!-- Title or description for sticker pack link previews. %1$s is the sticker pack author -->
+    <string name="LinkPreviewRepository_sticker_pack_by_s">Paket naljepnica od %1$s</string>
+    <!-- Title for sticker pack link previews when the pack has no title or author -->
+    <string name="LinkPreviewRepository_sticker_pack">Paket naljepnica</string>
 
     <!-- Title for dialog asking user to submit logs for debugging slow notification issues -->
     <string name="PromptLogsSlowNotificationsDialog__title">Primijetili smo da obavijesti kasne. Pošalji evidenciju o otklanjanju grešaka</string>
@@ -1369,6 +1364,15 @@
     <string name="DeviceSpecificNotificationBottomSheet__no_thanks">Ne, hvala</string>
     <!-- Button to continue and go to Signal support website -->
     <string name="DeviceSpecificNotificationBottomSheet__continue">Nastavi</string>
+
+    <!-- Title in bottom sheet that states that notifications may be delayed because the system Data Saver setting is restricting Signal -->
+    <string name="DataSaverNotificationBottomSheet__notifications_may_be_delayed">Notifications may be delayed due to Data Saver</string>
+    <!-- Message in bottom sheet asking the user to allow Signal unrestricted data so Data Saver stops delaying notifications. "Unrestricted data" is the name of the Android system setting. -->
+    <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Data Saver can block Signal from using data while it is in the background. Turning on “Unrestricted data” for Signal may help prevent delayed message notifications.</string>
+    <!-- Button to dismiss the Data Saver notification prompt -->
+    <string name="DataSaverNotificationBottomSheet__no_thanks">Ne, hvala</string>
+    <!-- Button that opens the system settings screen where the user can allow Signal unrestricted data -->
+    <string name="DataSaverNotificationBottomSheet__open_settings">Otvori postavke</string>
 
     <!-- Title of a bottom sheet that is shown when the user is having connectivity issues -->
     <string name="ConnectivityWarningBottomSheet_title">Možda ne primate poruke</string>
@@ -1435,17 +1439,13 @@
 
     <!-- AddGroupDetailsFragment -->
     <string name="AddGroupDetailsFragment__name_this_group">Dodijelite naziv grupi</string>
-    <string name="AddGroupDetailsFragment__create_group">Kreiraj grupu</string>
     <string name="AddGroupDetailsFragment__create">Kreiraj</string>
     <string name="AddGroupDetailsFragment__members">Članovi</string>
     <string name="AddGroupDetailsFragment__you_can_add_or_invite_friends_after_creating_this_group">Možete uvrštavati ili pozivati prijatelje nakon što kreirate grupu.</string>
     <string name="AddGroupDetailsFragment__group_name_required">Naziv grupe (obavezno)</string>
-    <string name="AddGroupDetailsFragment__group_name_optional">Naziv grupe (neobavezno)</string>
-    <string name="AddGroupDetailsFragment__this_field_is_required">Ovo se polje mora ispuniti.</string>
     <string name="AddGroupDetailsFragment__group_creation_failed">Neuspjelo kreiranje grupe.</string>
     <string name="AddGroupDetailsFragment__try_again_later">Pokušajte ponovo kasnije.</string>
     <string name="AddGroupDetailsFragment__remove">Ukloni</string>
-    <string name="AddGroupDetailsFragment__sms_contact">SMS kontakt</string>
     <string name="AddGroupDetailsFragment__remove_s_from_this_group">Udalji %1$s iz ove grupe?</string>
     <!-- Title of the dialog shown when tapping an existing group while creating a new group, confirming the user wants to leave and discard their in-progress group -->
     <string name="AddGroupDetailsFragment__discard_group">Odbaciti grupu?</string>
@@ -1453,8 +1453,6 @@
     <string name="AddGroupDetailsFragment__if_you_continue_to_the_group_s_your_changes_wont_be_saved">Ako nastavite u grupu \"%1$s\", vaše promjene neće biti sačuvane.</string>
     <!-- Label for the button that confirms discarding the in-progress group and navigating to an existing group -->
     <string name="AddGroupDetailsFragment__discard">Poništi</string>
-    <!-- Info message shown in the middle of the screen, displayed when adding group details to an MMS Group after SMS Phase 0 -->
-    <string name="AddGroupDetailsFragment__youve_selected_a_contact_that_doesnt_support_signal_groups_mms_removal">Odabrali ste kontakt koji ne podržava Signal grupe, stoga će ovo biti MMS grupa. Vlastiti nazivi dodijeljeni MMS grupama i slike bit će vidljivi samo vama. Podrška za MMS grupe će se uskoro ukloniti radi fokusiranja na šifrirane poruke.</string>
 
     <!-- ManageGroupActivity -->
     <string name="ManageGroupActivity_who_can_add_new_members">Ko može uvrstiti nove članove?</string>
@@ -1489,34 +1487,7 @@
     <!-- RemoteRestoreActivity -->
 
     <!-- ManageProfileFragment -->
-    <!-- Explanation text about usernames etc displayed underneath buttons to view and edit username etc -->
-    <string name="ManageProfileFragment__your_username">Vaše korisničko ime, QR kod i poveznica nisu vidljivi na vašem profilu. Svoje korisničko ime dijelite samo s osobama kojima vjerujete.</string>
-    <!-- Explanation text about usernames etc displayed underneath buttons to view and edit username etc, shown when you have no username -->
-    <string name="ManageProfileFragment__username_footer_no_username">Ljudi vam mogu slati poruke koristeći opcionalno korisničko ime umjesto broja telefona. Korisnička imena imaju jedinstveni QR kôd i link koji možete podijeliti s prijateljima.</string>
-    <string name="ManageProfileFragment_profile_name">Ime profila</string>
-    <string name="ManageProfileFragment_username">Korisničko ime</string>
-    <string name="ManageProfileFragment_about">O kontaktu</string>
-    <string name="ManageProfileFragment_failed_to_set_avatar">Neuspjelo postavljanje slike profila</string>
     <string name="ManageProfileFragment_badges">Značke</string>
-    <!-- Text for a button that will take the user to the screen to manage their username link and QR code -->
-    <string name="ManageProfileFragment_link_setting_text">QR kȏd ili poveznica</string>
-    <string name="ManageProfileFragment__edit_photo">Obradi fotografiju</string>
-    <!-- Title of a tooltip educating the user about a button on the screen that will take them to the username share screen -->
-    <string name="ManageProfileFragment__link_tooltip_title">Podijelite korisničko ime</string>
-    <!-- Body of a tooltip educating the user about a button on the screen that will take them to the username share screen -->
-    <string name="ManageProfileFragment__link_tooltip_body">Podijelite jedinstveni QR kȏd ili poveznicu i omogućite drugima da razgovaraju s vama.</string>
-    <!-- Snackbar message after creating username -->
-    <string name="ManageProfileFragment__username_created">Korisničko ime je kreirano</string>
-    <!-- Snackbar message after copying username -->
-    <string name="ManageProfileFragment__username_copied">Korisničko ime je kopirano</string>
-    <!-- Snackbar message after network failure while trying to delete username -->
-    <string name="ManageProfileFragment__couldnt_delete_username">Brisanje korisničkog imena nije uspjelo. Pokušajte ponovo kasnije.</string>
-    <!-- Snackbar message after successful deletion of username -->
-    <string name="ManageProfileFragment__username_deleted">Korisničko ime je izbrisano</string>
-    <!-- The title of a pop-up dialog asking the user to confirm deleting their username -->
-    <string name="ManageProfileFragment__delete_username_dialog_title">Izbrisati korisničko ime?</string>
-    <!-- The body of a pop-up dialog asking the user to confirm deleting their username -->
-    <string name="ManageProfileFragment__delete_username_dialog_body">"Ovim će se ukloniti vaše korisničko ime i onemogućiti vaš QR kȏd i poveznica. Korisničko ime “%1$s” će biti dostupno drugima da ga uzmu za sebe. Jeste li sigurni?"</string>
 
     <!-- UsernameOutOfSyncReminder -->
     <!-- Displayed above the conversation list when a user needs to address an issue with their username -->
@@ -1650,20 +1621,6 @@
     <string name="InputPanel__this_action_cant_be_undone">Ova radnja ne može se poništiti.</string>
     <!-- Button inside an alert dialog confirming the deletion of their draft -->
     <string name="InputPanel__discard">Poništi</string>
-
-    <!-- InviteActivity -->
-    <string name="InviteActivity_share">Dijeli</string>
-
-    <string name="InviteActivity_cancel">Otkaži</string>
-    <string name="InviteActivity_invite_to_signal">Pozovite na Signal</string>
-    <string name="InviteActivity_lets_switch_to_signal">Pređimo na Signal: %1$s</string>
-    <!-- Toast shown when Signal is unable to find an external app to share the Invite text string to -->
-    <string name="InviteActivity_no_app_to_share_to">Izgleda da nemate nijednu aplikaciju s kojom je moguće dijeljenje.</string>
-
-    <!-- LearnMoreTextView -->
-    <string name="LearnMoreTextView_learn_more">Saznajte više</string>
-
-    <string name="SpanUtil__read_more">Saznaj više</string>
 
     <!-- LongMessageActivity -->
     <string name="LongMessageActivity_unable_to_find_message">Neuspjelo pronalaženje poruke</string>
@@ -1803,6 +1760,10 @@
     <string name="MessageRecord_s_terminated_the_group">%1$s je okončao/la grupu</string>
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">Okončali ste grupu</string>
+    <!-- Update message shown when you ended a group and deleted the group messages for all members -->
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">Okončali ste grupu i izbrisali poruke grupe.</string>
+    <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s je okončao/la grupu i izbrisao/la poruke grupe.</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">Odlazni glasovni poziv</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1876,6 +1837,12 @@
     <string name="MessageRecord_you_removed_s">Odstranili ste %1$s.</string>
     <string name="MessageRecord_s_removed_s">%1$s je odstranio/la %2$s.</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s Vas je odstranio/la iz grupe.</string>
+    <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Uklonili ste osobu %1$s i izbrisali poruke grupe s njenog uređaja.</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s je uklonio/la osobu %2$s i izbrisao/la poruke grupe s njenog uređaja.</string>
+    <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s vas je uklonio/la iz grupe i izbrisao/la poruke grupe s vašeg uređaja.</string>
     <string name="MessageRecord_you_left_the_group">Napustili ste grupu.</string>
     <string name="MessageRecord_s_left_the_group">%1$s je napustio grupu.</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">Više niste član grupe.</string>
@@ -2315,6 +2282,14 @@
     <string name="RatingManager_no_thanks">Ne, hvala</string>
     <string name="RatingManager_later">Kasnije</string>
 
+    <!-- ChatReactionOverlay -->
+    <!-- Content description for the last slot of the long press reaction bar, which opens the full emoji picker -->
+    <string name="ChatReactionOverlay__more_reactions">Više reakcija</string>
+    <!-- Content description for an emoji in the long press reaction bar. %1$s is the emoji -->
+    <string name="ChatReactionOverlay__react_with">React with %1$s</string>
+    <!-- Content description for the emoji in the long press reaction bar that the user already reacted with; activating it removes the reaction. %1$s is the emoji -->
+    <string name="ChatReactionOverlay__remove_reaction">Remove %1$s reaction</string>
+
     <!-- ReactionsBottomSheetDialogFragment -->
     <string name="ReactionsBottomSheetDialogFragment_all">Sve · %1$d</string>
     <string name="ReactionsBottomSheetDialogFragment_tap_to_remove">Dotaknite da uklonite</string>
@@ -2383,11 +2358,11 @@
     <!-- Negative action for bluetooth warning dialog to dismiss dialog -->
     <string name="WebRtcCallActivity__not_now">Ne sada</string>
     <!-- Message for dialog shown at the start of a call when the system battery setting for Signal is "Restricted" -->
-    <string name="WebRtcCallActivity__others_may_not_be_able_to_hear_you_when_your_screen_turns_off">Others may not be able to hear you and the call may disconnect when your screen turns off. To fix this, tap Settings and enable background activity in \"Battery\" settings.</string>
+    <string name="WebRtcCallActivity__others_may_not_be_able_to_hear_you_when_your_screen_turns_off">Drugi vas možda neće moći čuti, a poziv se može prekinuti kada se ekran isključi. Da to popravite, dodirnite Postavke i omogućite aktivnost u pozadini u postavkama \"Baterija\".</string>
     <!-- Title for dialog shown when returning to a call after the system muted the microphone because Signal\'s battery setting is "Restricted" -->
-    <string name="WebRtcCallActivity__others_couldnt_hear_you">Others couldn\'t hear you</string>
+    <string name="WebRtcCallActivity__others_couldnt_hear_you">Drugi vas nisu mogli čuti</string>
     <!-- Message for dialog shown when returning to a call after the system muted the microphone because Signal\'s battery setting is "Restricted" -->
-    <string name="WebRtcCallActivity__your_microphone_was_muted_while_signal_was_in_the_background">Your microphone was muted while Signal was in the background. To fix this, tap Settings and enable background activity in \"Battery\" settings.</string>
+    <string name="WebRtcCallActivity__your_microphone_was_muted_while_signal_was_in_the_background">Mikrofon vam je bio utišan dok je Signal bio u pozadini. Da to popravite, dodirnite Postavke i omogućite aktivnost u pozadini u postavkama \"Baterija\".</string>
     <!-- Title for dialog to approve all requests -->
     <plurals name="WebRtcCallActivity__approve_d_requests">
         <item quantity="one">Odobriti %1$d zahtjev?</item>
@@ -2583,6 +2558,8 @@
     <string name="CallOverflowPopupWindow__share_screen">Dijeli ekran</string>
     <!-- A clickable button to stop sharing your screen in a call -->
     <string name="CallOverflowPopupWindow__stop_screen_share">Zaustavi dijeljenje</string>
+    <!-- Toast shown when the user starts sharing their screen while the Screen security privacy setting is on -->
+    <string name="WebRtcCallActivity__screen_security_share_notice">Screen security hides Signal while sharing</string>
     <!-- A button to take you to a list of participants with raised hands -->
     <string name="CallOverflowPopupWindow__view">Pregled</string>
 
@@ -2803,11 +2780,22 @@
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_failed_to_submit" translatable="false">Failed to submit :(</string> -->
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_success" translatable="false">Success!</string> -->
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_share" translatable="false">Share</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_submitting" translatable="false">Submitting debug log</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_submitting_body" translatable="false">Collecting and uploading logs. This can take a minute.</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_retry" translatable="false">Retry</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_close" translatable="false">Close</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_copy" translatable="false">Copy</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_copied" translatable="false">Copied to clipboard</string> -->
 
     <!-- SharedContactView -->
     <string name="SharedContactView_add_to_contacts">Dodaj među kontakte</string>
     <string name="SharedContactView_invite_to_signal">Pozovite na Signal</string>
-    <string name="SharedContactView_message">Signal poruka</string>
+    <!-- Button on a shared contact card that opens a chat with that contact. It can share a row with other buttons, so a short label is preferred -->
+    <string name="SharedContactView_message_button">Poruka</string>
+    <!-- Button on a contact card shared in a group chat that adds the person on the card to that group -->
+    <string name="SharedContactView_add_to_group">Uvrsti u grupu</string>
+    <!-- Confirmation dialog body when adding the person on a shared contact card to the current group. %1$s is the person\'s name, %2$s is the group name -->
+    <string name="SharedContactView_add_s_to_s">Dodajte %1$s u “%2$s”?</string>
 
     <!-- SignalBottomActionBar -->
     <!-- Text to describe a button that will show more options -->
@@ -2864,6 +2852,12 @@
     <string name="StickerManagement_when_you_receive">Kada primite naljepnicu od nekoga, paket naljepnica će se pojaviti ovdje.</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Signal umjetnički serijal</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Skriveni paketi naljepnica</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Proširi</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Suzi</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Proslijedi za</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2906,6 +2900,16 @@
     </plurals>
     <!-- Message shown after copying a sticker pack link. -->
     <string name="StickerManagement_copied">Link je kopiran</string>
+    <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
+    <string name="StickerManagement_hide_pack_confirmation">Sakriti paket naljepnica?</string>
+    <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
+    <string name="StickerManagement_hide_pack_confirmation_body">Ovime ćete sakriti paket naljepnica među dostupnim paketima.</string>
+    <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">Ovime ćete ukloniti paket naljepnica i skloniti ga sa liste dostupnih paketa.</string>
+    <!-- Snackbar shown when a pack is hidden -->
+    <string name="StickerManagement_hidden_pack">Paket naljepnica je skriven</string>
+    <!-- Snackbar action label to undo hiding a sticker pack. -->
+    <string name="StickerManagement_undo">Vrati</string>
 
     <!-- Sticker pack list dropdown menu label for the button to forward a sticker pack to another user. -->
     <string name="StickerManagement_menu_forward_pack">Proslijedi</string>
@@ -2915,6 +2919,10 @@
     <string name="StickerManagement_menu_install_pack">Instaliraj</string>
     <!-- Sticker pack list dropdown menu label for the button to uninstall a sticker pack. -->
     <string name="StickerManagement_menu_remove_pack">Ukloni</string>
+    <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
+    <string name="StickerManagement_menu_hide_pack">Sakrij</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Poništi skrivanje</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Odaberite pakete naljepnica</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -2957,7 +2965,6 @@
     <string name="StickerManagement_accessibility_clear_search">Obriši pretraživanje</string>
 
     <!-- StickerManagementAdapter -->
-    <string name="StickerManagementAdapter_untitled">Bez naziva</string>
 
     <!-- StickerPackPreviewActivity -->
     <string name="StickerPackPreviewActivity_untitled">Bez naziva</string>
@@ -2970,7 +2977,19 @@
     <!-- Bottom sheet describing a sticker. First placeholder is the title of the sticker pack and second is the author -->
     <string name="StickerPreviewBottomSheet__title_author">%1$s · %2$s</string>
     <!-- Bottom sheet option that opens the pack the sticker belongs to -->
-    <string name="StickerPreviewBottomSheet__view_pack">View pack</string>
+    <string name="StickerPreviewBottomSheet__view_pack">Prikaži paket</string>
+    <!-- Bottom sheet label for sending a sticker. -->
+    <string name="StickerPreviewBottomSheet__send_sticker">Pošalji naljepnicu</string>
+    <!-- Snackbar shown after a sticker was successfully added to the user\'s favorite stickers -->
+    <string name="StickerFavorites__added_to_favorites">Naljepnica je dodana u Omiljene</string>
+    <!-- Snackbar shown when the user tries to favorite a sticker but already has the maximum number of favorite stickers. Placeholder is 500. -->
+    <string name="StickerFavorites__favorites_limit_reached">Možete dodati samo %1$d naljepnica u Omiljene</string>
+    <!-- Snackbar shown when we are unable to add or remove a sticker. -->
+    <string name="StickerFavorites__unknown_error">Nepoznata greška. Pokušajte ponovo kasnije.</string>
+    <!-- Snackbar shown after a sticker was successfully removed from the user\'s favorite stickers -->
+    <string name="StickerFavorites__removed_from_favorites">Naljepnica je uklonjena iz Omiljenih</string>
+    <!-- Snackbar shown when the user opens their favorite stickers but has not favorited any yet -->
+    <string name="ConversationFragment__press_and_hold_a_sticker_to_add_to_favorites">Pritisnite i zadržite naljepnicu da je dodate u omiljene</string>
 
     <!-- Menu option to save a debug log file to disk. -->
     <string name="SubmitDebugLogActivity_save">Pohrani</string>
@@ -3098,43 +3117,8 @@
     <string name="UnverifiedSendDialog_send">Šalji</string>
 
     <!-- UsernameEditFragment -->
-    <!-- Placeholder text for custom discriminator -->
-    <string name="UsernameEditFragment__00">00</string>
-    <!-- Instructional text at the top of the username edit screen -->
-    <string name="UsernameEditFragment__choose_your_username">Odaberi korisničko ime</string>
-    <string name="UsernameEditFragment_username">Korisničko ime</string>
-    <string name="UsernameEditFragment_delete">Izbriši</string>
+    <!-- Toast shown after your username is deleted -->
     <string name="UsernameEditFragment_successfully_removed_username">Uspješno je uklonjeno korisničko ime.</string>
-    <string name="UsernameEditFragment_encountered_a_network_error">Došlo je do greške u mreži.</string>
-    <!-- Toast message shown if user exceeds the rate limit for reserving usernames -->
-    <string name="UsernameEditFragment_rate_limit_exceeded_error">Pokušali ste previše puta, pokušajte ponovo kasnije.</string>
-    <string name="UsernameEditFragment_this_username_is_taken">Ovo korisničko ime već je zauzeto.</string>
-    <string name="UsernameEditFragment_usernames_can_only_include">Korisničko ime može sadržavati samo slova bez kvačica, brojeve i donju crtu.</string>
-    <string name="UsernameEditFragment_usernames_cannot_begin_with_a_number">Korisničko ime ne može početi brojem.</string>
-    <string name="UsernameEditFragment_username_is_invalid">Korisničko ime nije valjano.</string>
-    <string name="UsernameEditFragment_usernames_must_be_between_a_and_b_characters">Korisničko ime mora sadržavati najmanje %1$d, a najviše %2$d znakova.</string>
-    <!-- Explanation about what usernames provide -->
-    <string name="UsernameEditFragment__usernames_let_others_message">Ljudi vam mogu slati poruke koristeći vaše opcionalno korisničko ime umjesto broja telefona. Korisnička imena su uvijek uparena sa skupom brojeva.</string>
-    <!-- Button to allow user to skip -->
-    <string name="UsernameEditFragment__skip">Preskoči</string>
-    <!-- Content description for done button -->
-    <string name="UsernameEditFragment__done">Uredu</string>
-    <!-- Displayed when the chosen discriminator is not available for the given nickname -->
-    <string name="UsernameEditFragment__this_username_is_not_available_try_another_number">Ovo korisničko ime nije dostupno, pokušajte s drugim brojem.</string>
-    <!-- Displayed when the chosen discriminator is too short -->
-    <string name="UsernameEditFragment__invalid_username_enter_a_minimum_of_d_digits">Nevažeće korisničko ime, unesite najmanje %1$d cifre.</string>
-    <!-- Displayed when the chosen discriminator is too long -->
-    <string name="UsernameEditFragment__invalid_username_enter_a_maximum_of_d_digits">Nevažeće korisničko ime, unesite najviše %1$d cifri.</string>
-    <!-- Displayed when the chosen discriminator is 00 -->
-    <string name="UsernameEditFragment__this_number_cant_be_00">Ovaj broj ne može biti 00. Unesite brojku između 1-9</string>
-    <!-- Displayed when the chosen discriminator starts with 0 and has a length > 2 -->
-    <string name="UsernameEditFragment__this_number_cant_start_with_0">Brojevi s više od 2 brojke ne mogu početi sa 0</string>
-    <!-- The body of an alert dialog asking the user to confirm that they want to recover their username -->
-    <string name="UsernameEditFragment_recovery_dialog_confirmation">Oporavak vašeg korisničkog imena će poništiti vaš postojeći QR kod i vezu. Jeste li sigurni?</string>
-    <!-- The body of an alert dialog asking the user to confirm that they want to change their username, even if it resets their link -->
-    <string name="UsernameEditFragment_change_confirmation_message">Promjena korisničkog imena će resetirati vaš postojeći QR kȏd i poveznicu. Jeste li sigurni?</string>
-    <!-- Text for a button in a dialog asking if the user would like to continue the operation of changing their username -->
-    <string name="UsernameEditFragment_continue">Nastavi</string>
 
     <plurals name="UserNotificationMigrationJob_d_contacts_are_on_signal">
         <item quantity="one">%1$d kontakt je na Signalu!</item>
@@ -3143,9 +3127,6 @@
         <item quantity="other">%1$d kontakata je na Signalu!</item>
     </plurals>
 
-    <!-- UsernameShareBottomSheet -->
-    <!-- Explanation of what the sheet enables the user to do -->
-    <string name="UsernameShareBottomSheet__copy_or_share_a_username_link">Kopirajte ili dijelite poveznicu korisničkog imena</string>
 
     <string name="VerifyIdentityActivity_the_scanned_qr_code_is_not_a_correctly_formatted_safety_number">Skenirani QR kōd nije ispravno oblikovan kōd za provjeru sigurnosnog broja. Molimo pokušajte skenirati ponovo.</string>
     <string name="VerifyIdentityActivity_share_safety_number_via">Podijeli sigurnosni broj putem…</string>
@@ -3193,33 +3174,21 @@
     <string name="KeyCachingService_lock">Zaključaj Signal</string>
 
     <!-- MediaPreviewActivity -->
-    <string name="MediaPreviewActivity_you">Vi</string>
-    <string name="MediaPreviewActivity_unssuported_media_type">Nepodržana vrsta datoteke</string>
-    <string name="MediaPreviewActivity_draft">U obradi</string>
-    <string name="MediaPreviewActivity_media_delete_confirmation_title">Izbrisati poruku?</string>
-    <string name="MediaPreviewActivity_media_delete_confirmation_message">Ovo će bespovratno izbrisati poruku.</string>
-    <string name="MediaPreviewActivity_s_to_s">%1$s do %2$s</string>
-    <!-- All media preview title when viewing media send by you to another recipient (allows changing of \'You\' based on context) -->
-    <string name="MediaPreviewActivity_you_to_s">Vi za %1$s</string>
-    <!-- All media preview title when viewing media sent by another recipient to you (allows changing of \'You\' based on context) -->
-    <string name="MediaPreviewActivity_s_to_you">%1$s za Vas</string>
     <string name="MediaPreviewActivity_media_no_longer_available">Datoteka više nije dostupna.</string>
     <!-- Notifying the user that the device has encountered a technical issue and is unable to render a video. -->
     <string name="MediaPreviewActivity_unable_to_play_media">Nije moguće reproducirati medijski sadržaj.</string>
     <!-- Toast shown when there is an error finding a media-based message -->
     <string name="MediaPreviewActivity_error_finding_message">Greška pri pronalaženju poruke.</string>
     <string name="MediaPreviewActivity_cant_find_an_app_able_to_share_this_media">Nije pronađena aplikacija koja može podijeliti ovu datoteku.</string>
-    <string name="MediaPreviewActivity_dismiss_due_to_error">Zatvori</string>
     <string name="MediaPreviewFragment_edit_media_error">Greška medijskog sadržaja</string>
     <!-- This is displayed as a toast notification when we encounter an error deleting a message, including potentially on other people\'s devices -->
     <string name="MediaPreviewFragment_media_delete_error">Greška prilikom brisanja poruke, poruka može i dalje postojati</string>
-    <!-- A suffix to be attached to truncated captions that the user may tap onto to view the entire text caption -->
-    <string name="MediaPreviewFragment_read_more_overflow_text">Read More</string>
+    <string name="MediaPreviewFragment_share">Dijeli</string>
 
     <!-- MessageNotifier -->
     <!-- Text shown in a system notification that is used to summarize your notification. The first placeholder is a pluralized string that describes how many messages (e.g. "3 messages"), and the second placeholder is a pluralized string that describes the number of unique chats those message appear in (e.g. "2 chats"). -->
     <string name="MessageNotifier_s_in_s">%1$s u %2$s</string>
-    <!-- Subtext shown in a group chat notification when the most recent message is a direct reply to a message you sent. -->
+    <!-- Subtext shown in a group chat notification when the most recent message is a reply to a message you sent. -->
     <string name="MessageNotifier_replied_to_you">Odgovara na vašu poruku: %1$s</string>
     <!-- Text shown in a system notification that is used to summary how many messages you received. -->
     <plurals name="MessageNotifier_d_messages">
@@ -3305,6 +3274,8 @@
     <string name="NotificationChannel_background_connection">Konekcija u pozadini</string>
     <!-- Notification channel name for showing call status information (like connection, ongoing, etc.) Not ringing. -->
     <string name="NotificationChannel_call_status">Status poziva</string>
+    <!-- Notification channel name for alerts related to a call, like a missing microphone permission or a safety number change during a group call. Not ringing. -->
+    <string name="NotificationChannel_call_alerts">Call alerts</string>
     <!-- Notification channel name for occasional alerts to the user. Will appear in the system notification settings as the title of this notification channel. -->
     <string name="NotificationChannel_critical_app_alerts">Upozorenja o kritičnim aplikacijama</string>
     <!-- Notification channel name for other notifications related to messages. Will appear in the system notification settings as the title of this notification channel. -->
@@ -3358,6 +3329,8 @@
 
     <!-- Message explaining that it is not possible to save media to the device storage after the user denied the system save to storage permission. -->
     <string name="AttachmentSaver__unable_to_write_to_external_storage_without_permission">Nije moguće bez dopuštenja pohraniti podatke u memoriju uređaja</string>
+    <!-- Toast shown when media can\'t be saved to the device storage because its data is no longer on the device and can\'t be downloaded again. -->
+    <string name="AttachmentSaver__media_no_longer_available">Ovaj medij više nije dostupan</string>
 
     <!-- Dialog title shown when attempting to save media that has been offloaded from the device by the storage optimization feature. -->
     <string name="AttachmentSaver__cant_save_media">Nije moguće sačuvati medije</string>
@@ -3374,10 +3347,6 @@
     <string name="SearchToolbar_search">Traži</string>
     <!-- Hint when searching filtered chat content -->
     <string name="SearchToolbar_search_unread_chats">Pretraži nepročitane chatove</string>
-
-    <!-- Material3 Search Toolbar -->
-    <string name="Material3SearchToolbar__close">Zatvori</string>
-    <string name="Material3SearchToolbar__clear">Ukloni</string>
 
     <!-- ShortcutLauncherActivity -->
     <string name="ShortcutLauncherActivity_invalid_shortcut">Nevažeća kratica</string>
@@ -3432,7 +3401,7 @@
 
     <!-- SetUpUsernameBanner -->
     <!-- Body of a banner on the new message screen prompting the user to create a username -->
-    <string name="SetUpUsernameBanner__choose_a_username_so_others_can_connect_with_you">Odaberite korisničko ime kako bi se drugi mogli povezati s vama.</string>
+    <string name="SetUpUsernameBanner__choose_a_username">Odaberite korisničko ime</string>
     <!-- Button label that takes the user to the username creation screen -->
     <string name="SetUpUsernameBanner__set_up">Postavi</string>
     <!-- Accessibility label for the button that permanently dismisses the banner -->
@@ -3688,10 +3657,16 @@
     <string name="QuoteView_sticker">Naljepnica</string>
     <string name="QuoteView_you">Vi</string>
     <string name="QuoteView_original_missing">Originalna poruka nije pronađena</string>
+    <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
+    <string name="QuoteView_original_and_group_missing">Izvorna poruka i grupa nisu pronađene</string>
+    <!-- Shown after the author\'s name in a quote of a group message (a direct reply) when the group is not found. -->
+    <string name="QuoteView_unknown_group">Nepoznata grupa</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · Priča</string>
     <!-- Label indicating that a quote is for a reply to a story you created -->
     <string name="QuoteView_your_story">Vi · Priča</string>
+    <!-- Author line of a quoted message with extra context after the name. First placeholder is the author, second is the context, such as a group name. -->
+  <!-- Removed by excludeNonTranslatables <string name="QuoteView_author_with_suffix" translatable="false">%1$s · %2$s</string> -->
     <!-- Label indicating that the story being replied to no longer exists -->
     <string name="QuoteView_no_longer_available">Više nije dostupno</string>
     <!-- Label for quoted gift -->
@@ -3707,6 +3682,10 @@
     <string name="BubbleOptOutTooltip__not_now">Ne sada</string>
     <!-- Button to move to the system settings to control the use of Android bubbles -->
     <string name="BubbleOptOutTooltip__turn_off">Isključi</string>
+
+    <!-- DefaultBanner -->
+    <!-- Accessibility content description for X button on banners -->
+    <string name="DefaultBanner__cancel">Otkaži</string>
 
     <!-- safety_number_change_dialog -->
     <string name="safety_number_change_dialog__safety_number_changes">Promjene sigurnosnog broja</string>
@@ -3737,55 +3716,6 @@
     <!-- country_selection_fragment -->
 
     <string name="device_list_fragment__link_new_device">Uveći novi uređaj</string>
-
-    <!-- expiration -->
-    <string name="expiration_off">Isključeno</string>
-
-    <plurals name="expiration_seconds">
-        <item quantity="one">%1$d sekunda</item>
-        <item quantity="few">%1$d sekunde</item>
-        <item quantity="many">%1$d sekundi</item>
-        <item quantity="other">%1$d sekundi</item>
-    </plurals>
-
-    <string name="expiration_seconds_abbreviated">%1$ds</string>
-
-    <plurals name="expiration_minutes">
-        <item quantity="one">%1$d minuta</item>
-        <item quantity="few">%1$d minute</item>
-        <item quantity="many">%1$d minuta</item>
-        <item quantity="other">%1$d minuta</item>
-    </plurals>
-
-    <string name="expiration_minutes_abbreviated">%1$dm</string>
-
-    <plurals name="expiration_hours">
-        <item quantity="one">%1$d sat</item>
-        <item quantity="few">%1$d sata</item>
-        <item quantity="many">%1$d sati</item>
-        <item quantity="other">%1$d sati</item>
-    </plurals>
-
-    <string name="expiration_hours_abbreviated">%1$dh</string>
-
-    <plurals name="expiration_days">
-        <item quantity="one">%1$d dan</item>
-        <item quantity="few">%1$d dana</item>
-        <item quantity="many">%1$d dana</item>
-        <item quantity="other">%1$d dana</item>
-    </plurals>
-
-    <string name="expiration_days_abbreviated">%1$dd</string>
-
-    <plurals name="expiration_weeks">
-        <item quantity="one">%1$d sedmica</item>
-        <item quantity="few">%1$d sedmice</item>
-        <item quantity="many">%1$d sedmica</item>
-        <item quantity="other">%1$d sedmica</item>
-    </plurals>
-
-    <string name="expiration_weeks_abbreviated">%1$dw</string>
-    <string name="expiration_combined">%1$s %2$s</string>
 
     <!-- unverified safety numbers -->
     <string name="IdentityUtil_unverified_banner_one">Vaš je sigurnosni broj sa %1$s promijenjen i više nije potvrđen</string>
@@ -3852,42 +3782,14 @@
     <string name="CreateProfileActivity_custom_mms_group_names_and_photos_will_only_be_visible_to_you">Vlastiti nazivi dodijeljeni MMS grupama i slike bit će vidljivi samo Vama.</string>
     <string name="CreateProfileActivity_group_descriptions_will_be_visible_to_members_of_this_group_and_people_who_have_been_invited">Opis grupe bit će prikazan članovima grupe i osobama koje su u grupu pozvane.</string>
 
-    <!-- EditAboutFragment -->
-    <string name="EditAboutFragment_about">O kontaktu</string>
-    <string name="EditAboutFragment_write_a_few_words_about_yourself">Napišite nekoliko riječi o sebi…</string>
-    <string name="EditAboutFragment_count">%1$d/%2$d</string>
-    <string name="EditAboutFragment_speak_freely">Govorite slobodno</string>
-    <string name="EditAboutFragment_encrypted">Šifrirano</string>
-    <string name="EditAboutFragment_be_kind">Budite ljubazni</string>
-    <string name="EditAboutFragment_coffee_lover">Kafedžija</string>
-    <string name="EditAboutFragment_free_to_chat">Dostupni za chat</string>
-    <string name="EditAboutFragment_taking_a_break">Na pauzi</string>
-    <string name="EditAboutFragment_working_on_something_new">Radim na nečemu novom</string>
-
     <!-- EditProfileFragment -->
     <string name="EditProfileFragment__edit_group">Uredi grupu</string>
     <string name="EditProfileFragment__group_name">Naziv grupe</string>
     <string name="EditProfileFragment__group_description">Opis grupe</string>
   <!-- Removed by excludeNonTranslatables <string name="EditProfileFragment__support_link" translatable="false">https://support.signal.org/hc/articles/360007459591</string> -->
-    <!-- The title of a dialog prompting user to update to the latest version of Signal. -->
-    <string name="EditProfileFragment_deprecated_dialog_title">Ažurirajte Signal</string>
-    <!-- The body of a dialog prompting user to update to the latest version of Signal. -->
-    <string name="EditProfileFragment_deprecated_dialog_body">Ova verzija Signala je istekla. Ažurirajte sada da nastavite koristiti Signal.</string>
-    <!-- The button on a dialog prompting user to update to the latest version of Signal. When clicked, the user will be taken to the store to update their app. -->
-    <string name="EditProfileFragment_deprecated_dialog_update_button">Ažuriraj</string>
-    <!-- The title of a dialog informing the user that they cannot use this app feature when they are unregistered. -->
-    <string name="EditProfileFragment_unregistered_dialog_title">Uređaj nije registriran</string>
-    <!-- The body of a dialog informing the user that they cannot use this app feature when they are unregistered. -->
-    <string name="EditProfileFragment_unregistered_dialog_body">Ovaj uređaj više nije registriran. Ponovo ga registrirajte da izvršite promjene na svom računu.</string>
-    <!-- The button on a dialog informing the user that they cannot use this app feature when they are unregistered. When clicked, the user will be taken to a screen to help them re-register. -->
-    <string name="EditProfileFragment_unregistered_dialog_reregister_button">Re-register</string>
 
     <!-- EditProfileNameFragment -->
-    <string name="EditProfileNameFragment_your_name">Vaše ime</string>
-    <string name="EditProfileNameFragment_first_name">Ime</string>
-    <string name="EditProfileNameFragment_last_name_optional">Prezime (neobavezno)</string>
     <string name="EditProfileNameFragment_save">Pohrani</string>
-    <string name="EditProfileNameFragment_failed_to_save_due_to_network_issues_try_again_later">Neuspjelo pohranjivanje usljed greške u mreži. Pokušajte ponovo kasnije.</string>
 
     <!-- recipient_preferences_activity -->
     <string name="recipient_preference_activity__shared_media">Razmijenjene datoteke</string>
@@ -4037,19 +3939,8 @@
     <string name="DebugLogsPromptDialogFragment__no_thanks">Ne, hvala</string>
 
     <!-- ReactWithAnyEmojiBottomSheetDialogFragment -->
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__recents">Nedavno</string>
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__this_message">Ova poruka</string>
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__recently_used">Nedavno korištene</string>
     <string name="ReactWithAnyEmojiBottomSheetDialogFragment__no_results_found">Nema rezultata</string>
 
-    <string name="GifQuickSearchOption__trending">U trendu</string>
-    <string name="GifQuickSearchOption__celebrate">Slavlje</string>
-    <string name="GifQuickSearchOption__love">Ljubav</string>
-    <string name="GifQuickSearchOption__thumbs_up">Palac gore</string>
-    <string name="GifQuickSearchOption__surprised">Iznenađenje</string>
-    <string name="GifQuickSearchOption__excited">Uzbuđenje</string>
-    <string name="GifQuickSearchOption__sad">Tuga</string>
-    <string name="GifQuickSearchOption__angry">Ljutnja</string>
 
     <!-- arrays.xml -->
     <string name="arrays__use_default">Koristi standardno</string>
@@ -4065,24 +3956,9 @@
     <string name="arrays__enabled">Omogućeno</string>
     <string name="arrays__disabled">Onemogućeno</string>
 
-    <string name="arrays__name_and_message">Ime i poruku</string>
-    <string name="arrays__name_only">Samo ime</string>
-    <string name="arrays__no_name_or_message">Ni ime ni poruku</string>
 
-    <string name="arrays__images">Slike</string>
-    <string name="arrays__audio">Audio</string>
-    <string name="arrays__video">Video</string>
-    <string name="arrays__documents">Dokumenti</string>
 
-    <string name="arrays__small">Mala</string>
-    <string name="arrays__normal">Obična</string>
-    <string name="arrays__large">Velika</string>
-    <string name="arrays__extra_large">Ogromna</string>
 
-    <string name="arrays__default">Standardno</string>
-    <string name="arrays__high">Visoki</string>
-    <!-- Setting title that represent an abstract priority to assign to notifications as the max/highest priority a notification can be within the system. -->
-    <string name="arrays__max">Maksimalni</string>
 
     <!-- plurals.xml -->
     <plurals name="hours_ago">
@@ -4092,212 +3968,32 @@
         <item quantity="other">%1$dh</item>
     </plurals>
 
-    <string name="preferences__pref_use_address_book_photos">Preferiraj fotografije iz imenika</string>
-    <string name="preferences__display_contact_photos_from_your_address_book_if_available">Preferiraj fotografije kontakata iz imenika ako su dostupne</string>
-    <!-- Preference menu item title for a toggle switch for preserving the archived state of muted chats. -->
-    <string name="preferences__pref_keep_muted_chats_archived">Chatove isključenog zvuka ostavi u arhivi</string>
-    <!-- Preference menu item description for a toggle switch for preserving the archived state of muted chats. -->
-    <string name="preferences__muted_chats_that_are_archived_will_remain_archived">Chatovi isključenog zvuka koji su arhivirani ostat će arhivirani kada stigne nova poruka.</string>
-    <string name="preferences__generate_link_previews">Kreiraj pregled linkova</string>
-    <string name="preferences__retrieve_link_previews_from_websites_for_messages">Preuzeti pregled linkova do internet-stranica u porukama koje šaljete.</string>
-    <string name="preferences__change_passphrase">Promijeni lozinku</string>
-    <string name="preferences__change_your_passphrase">Promijenite svoju lozinku</string>
-    <!-- Legacy preference menu item to enable a passphrase screen lock that is only available to those who have previously had a passphrase -->
-    <string name="preferences__enable_passphrase">Aktivirajte zaključavanje ekrana lozinkom</string>
-    <string name="preferences__lock_signal_and_message_notifications_with_a_passphrase">Zaključaj ekran i obavještenja lozinkom</string>
-    <string name="preferences__screen_security">Sigurnost ekrana</string>
-    <string name="preferences__auto_lock_signal_after_a_specified_time_interval_of_inactivity">Automatski zaključaj Signal nakon određenog intervala neaktivnosti</string>
-    <!-- Legacy preference menu item to enable locking of app after inactivity -->
-    <string name="preferences__inactivity_timeout_passphrase">Lozinka nakon neaktivnosti</string>
-    <!-- Legacy preference menu item to choose the interval of inactivity before lockout -->
-    <string name="preferences__inactivity_timeout_interval">Interval neaktivnosti</string>
+    <!-- Bottom sheet message shown after an assistant app requested the contents of the screen, explaining that screenshots were automatically disabled -->
+    <string name="AssistantScreenSecurityBottomSheet__body">Aplikacije AI asistenata poput Geminija mogu skenirati vaš sadržaj u Signalu. Da bi se to spriječilo, uključena je zaštita ekrana. Time se onemogućava i snimanje ekrana.</string>
+    <!-- Bottom sheet title shown after an assistant app requested the contents of the screen and screen security was automatically turned on -->
+    <string name="AssistantScreenSecurityBottomSheet__title">Zaštita ekrana je uključena</string>
+    <!-- Bottom sheet button that turns screen security back off -->
+    <string name="AssistantScreenSecurityBottomSheet__turn_off_screen_security">Isključi zaštitu ekrana</string>
+    <!-- Title of the dialog confirming that the user wants to turn off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__title">Isključiti zaštitu ekrana?</string>
+    <!-- Body of the dialog confirming that the user wants to turn off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__body">Ako je isključite, AI asistenti poput Google Geminija mogli bi skenirati sadržaj Signala i koristiti ga za funkcije koje možda ne štite vašu privatnost.</string>
+    <!-- Dialog button that confirms turning off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__turn_off">Isključi</string>
+    <!-- Snackbar shown after the user turns off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__screen_security_is_off">Zaštita ekrana je isključena</string>
     <string name="preferences__notifications">Obavještenja</string>
-    <!-- Preference item menu to enable notifications -->
-    <string name="preferences__enable_notifications">Omogući obavještenja</string>
-    <!-- Preference header for call notifications -->
-    <string name="preferences__call_notifications">Obavijesti o pozivima</string>
-    <string name="preferences__led_color">LED boja</string>
     <string name="preferences__led_color_unknown">Nepoznato</string>
-    <string name="preferences__pref_led_blink_title">LED treptanja</string>
-    <string name="preferences__customize">Prilagodi</string>
-    <string name="preferences__change_sound_and_vibration">Promijeni zvuk i vibraciju</string>
-    <!-- Preference menu item to control the sound of notifications -->
-    <string name="preferences__sound">Zvuk</string>
     <string name="preferences__silent">Stišan</string>
-    <!-- Preference menu item to use the default sound for notifications -->
-    <string name="preferences__default">Standardno</string>
-    <string name="preferences__repeat_alerts">Ponavljanje obavještenja</string>
-    <string name="preferences__never">Nikad</string>
-    <string name="preferences__one_time">Jednom</string>
-    <string name="preferences__two_times">Dvaput</string>
-    <string name="preferences__three_times">Triput</string>
-    <string name="preferences__five_times">Pet puta</string>
-    <string name="preferences__ten_times">Deset puta</string>
-    <string name="preferences__vibrate">Vibracija</string>
-    <string name="preferences__green">Zelena</string>
-    <string name="preferences__red">Crvena</string>
-    <string name="preferences__blue">Plava</string>
-    <string name="preferences__orange">Narandžasta</string>
-    <string name="preferences__cyan">Zelenkasto-plava</string>
-    <string name="preferences__magenta">Ciklama-crvena</string>
-    <string name="preferences__white">Bijela</string>
-    <!-- Text shown when no preference label has been selected -->
-    <string name="preferences__none">Nijedno</string>
-    <string name="preferences__fast">Brza</string>
-    <string name="preferences__normal">Obična</string>
-    <string name="preferences__slow">Spora</string>
-    <string name="preferences__help">Pomoć</string>
-    <string name="preferences__advanced">Napredno</string>
     <string name="preferences__donate_to_signal">Donirajte za Signal</string>
-    <!-- Preference label for making one-time donations to Signal -->
-    <string name="preferences__privacy">Privatnost</string>
     <!-- Preference label for stories -->
     <string name="preferences__stories">Priče</string>
-    <string name="preferences__data_and_storage">Podaci i memorija</string>
-    <string name="preferences__storage">Memorija</string>
     <string name="preferences__payments">Plaćanja</string>
-    <!-- Privacy settings payments section description -->
-    <string name="preferences__payment_lock">Osiguranje plaćanja</string>
-    <string name="preferences__conversation_length_limit">Ograničenje dužine chata</string>
-    <string name="preferences__keep_messages">Zadrži poruke</string>
     <string name="preferences__linked_devices">Povezani uređaji</string>
-    <string name="preferences__light_theme">Svijetla</string>
-    <string name="preferences__dark_theme">Tamna</string>
-    <string name="preferences__appearance">Izgled</string>
-    <string name="preferences__theme">Tema</string>
-    <string name="preferences__chat_color_and_wallpaper">Boja poruka i pozadina</string>
-    <!-- Clickable settings text allowing the user to change the icon visible on their phone\'s home screen. -->
-    <string name="preferences__app_icon">Ikona aplikacije</string>
-    <!-- Approval for changing the app icon. -->
-    <string name="preferences__app_icon_dialog_ok">OK</string>
-    <!-- Cancelling the operation of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_cancel">Otkaži</string>
-    <!-- Title for the confirmation dialog of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_title">Promijenite ikonu i naziv aplikacije u \"%1$s\"</string>
-    <!-- Description for the confirmation dialog of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_description">Signal će se morati zatvoriti da promijenite ikonu i naziv aplikacije. Obavijesti će uvijek prikazivati zadanu ikonu i ime Signala.</string>
-    <!-- Visible warning label for the limitations of changing the app icon with learn more call to action. -->
-    <string name="preferences__app_icon_warning_learn_more">Odaberite ikonu i naziv aplikacije koji će biti vidljivi na početnom ekranu vašeg telefona i ladici za aplikacije. Obavijesti će uvijek prikazivati zadanu ikonu i ime Signala. Saznaj više</string>
-    <!-- Visible warning label for the limitations of changing the app icon. -->
-    <string name="preferences__app_icon_warning">Ikone i nazivi aplikacija vidljivi su na početnom ekranu i ladici aplikacija.</string>
-    <!-- Visible warning label explaining that changing the app icon and name does not affect notifications. -->
-    <string name="preferences__app_icon_notification_warning">Obavijesti će uvijek prikazivati zadanu ikonu i ime Signala.</string>
-    <!--Call to action to get more information about the limitations of the change app icon functionality. -->
-    <string name="preferences__app_icon_learn_more">Saznaj više</string>
-    <!--Text description of a graphic illustrating the limitations of the app icon change. -->
-    <string name="preferences__graphic_illustrating_where_the_replacement_app_icon_will_be_visible">Slika koji ilustruje gdje će biti vidljiva ikona zamjenske aplikacije.</string>
-    <string name="preferences__disable_pin">Isključi PIN</string>
-    <string name="preferences__enable_pin">Uključi PIN</string>
-    <string name="preferences__if_you_disable_the_pin_you_will_lose_all_data">Ako isključite PIN, svi Vaši podaci bit će izbrisani kada se ponovo registrujete na Signal, izuzev ako ručno kreirate rezervnu kopiju i koristite je za povrat podataka. Nećete moći aktivirati zaključavanje registracije dok god je PIN isključen.</string>
-    <string name="preferences__pins_keep_information_stored_with_signal_encrypted_so_only_you_can_access_it">PIN služi za šifriranje informacija na Signalu tako da im samo Vi možete pristupiti. Vaš profil, podešavanja i kontakti bit će sačuvani i učitani kad ponovo instalirate Signal. PIN Vam neće trebati da otvorite aplikaciju.</string>
-    <string name="preferences__system_default">Sistemske postavke</string>
-    <string name="preferences__language">Jezik</string>
-    <!-- Title of toolbar for the advanced pin settings screen -->
-    <string name="preferences__advanced_pin_settings_title">Napredna podešavanja PIN-a</string>
     <string name="preferences__submit_debug_log">Pošaljite zapis za ispravljanje grešaka</string>
-    <string name="preferences__incognito_keyboard">Inkognito tastatura</string>
-    <string name="preferences__read_receipts">Potvrda čitanja</string>
-    <string name="preferences__if_read_receipts_are_disabled_you_wont_be_able_to_see_read_receipts">Ako je potvrda čitanja isključena, nećete moći vidjeti potvrdu čitanja od drugih.</string>
-    <string name="preferences__typing_indicators">Indikatori kucanja</string>
-    <string name="preferences__if_typing_indicators_are_disabled_you_wont_be_able_to_see_typing_indicators">Ako je indikator kucanja isključen, nećete moći vidjeti indikator kucanja od drugih.</string>
-    <string name="preferences__request_keyboard_to_disable">Zahtijevaj od tastature da onemogući personalizovano učenje</string>
-    <string name="preferences__this_setting_is_not_a_guarantee">Ovo podešavanje ipak nije garancija i tastatura ga može ignorisati.</string>
-  <!-- Removed by excludeNonTranslatables <string name="preferences__incognito_keyboard_learn_more" translatable="false">https://support.signal.org/hc/articles/360055276112</string> -->
-    <string name="preferences_chats__when_using_mobile_data">Prilikom korištenja mobilnog interneta</string>
-    <string name="preferences_chats__when_using_wifi">Prilikom korištenja Wi-Fi konekcije</string>
-    <string name="preferences_chats__when_roaming">Prilikom roaminga</string>
-    <string name="preferences_chats__media_auto_download">Automatsko preuzimanje datoteka</string>
-    <string name="preferences_storage__storage_usage">Korištenje memorije</string>
-    <string name="preferences_storage__photos">Slike</string>
-    <string name="preferences_storage__videos">Videozapisi</string>
-    <string name="preferences_storage__files">Datoteke</string>
-    <string name="preferences_storage__audio">Zvuk</string>
-    <string name="preferences_storage__review_storage">Provjerite memoriju</string>
-    <string name="preferences_storage__delete_older_messages">Izbrisati starije poruke?</string>
-    <!-- Dialog title shown when selecting delete message history from manage storage -->
-    <string name="preferences_storage__delete_message_history">Izbrisati historiju poruka?</string>
-    <string name="preferences_storage__this_will_permanently_delete_all_message_history_and_media">Ovime će se trajno izbrisati sva historija poruka i datoteke s vašeg uređaja koji su stariji od %1$s.</string>
-    <!-- The body of an alert dialog that is shown when confirming a trim operation. Trimming will delete all but the most recent messages in a chat. The placeholder represents how many messages are kept in each chat. All older messages are deleted. -->
-    <plurals name="preferences_storage__this_will_permanently_trim_all_conversations_to_the_d_most_recent_messages">
-        <item quantity="one">Ovo će trajno smanjiti sve chatove na %1$s najnoviju poruku.</item>
-        <item quantity="few">Ovo će trajno smanjiti sve chatove na %1$s najnovije poruke.</item>
-        <item quantity="many">Ovo će trajno smanjiti sve chatove na %1$s najnovijih poruka.</item>
-        <item quantity="other">Ovo će trajno smanjiti sve chatove na %1$s najnovijih poruka.</item>
-    </plurals>
-    <string name="preferences_storage__this_will_delete_all_message_history_and_media_from_your_device">Ovime će se trajno izbrisati sva historija poruka i datoteke s vašeg uređaja.</string>
-    <!-- Dialog message warning about delete chat message history will delete everything everywhere including linked devices -->
-    <string name="preferences_storage__this_will_delete_all_message_history_and_media_from_your_device_linked_device">Na ovaj način će se trajno izbrisati sva historiju poruka i medija sa ovog uređaja i svih povezanih uređaja.</string>
-    <string name="preferences_storage__are_you_sure_you_want_to_delete_all_message_history">Jeste li sigurni da želite izbrisati historiju poruka?</string>
-    <string name="preferences_storage__all_message_history_will_be_permanently_removed_this_action_cannot_be_undone">Cijela historija poruka bit će trajno uklonjena. Ova se radnja ne može poništiti.</string>
-    <!-- Secondary warning dialog message about deleting all chat message history from everything everywhere including linked devices -->
-    <string name="preferences_storage__all_message_history_will_be_permanently_removed_this_action_cannot_be_undone_linked_device">Sva historija poruka će biti trajno uklonjena sa svih uređaja. Ova radnja ne može se poništiti.</string>
-    <string name="preferences_storage__delete_all_now">Izbriši sve odmah</string>
-    <!-- Option for keeping messages forever when managing storage -->
-    <string name="preferences_storage__forever">Zauvijek</string>
-    <string name="preferences_storage__one_year">1 godinu</string>
-    <string name="preferences_storage__six_months">6 mjeseci</string>
-    <string name="preferences_storage__thirty_days">30 dana</string>
-    <!-- Option for setting no limit of the length of chat messages -->
-    <string name="preferences_storage__none">Neograničeno</string>
-    <plurals name="preferences_storage__s_messages_plural">
-        <item quantity="one">%1$s poruka</item>
-        <item quantity="few">%1$s poruke</item>
-        <item quantity="many">%1$s poruka</item>
-        <item quantity="other">%1$s poruka</item>
-    </plurals>
 
-    <string name="preferences_storage__custom">Drugo</string>
-    <string name="preferences_advanced__use_system_emoji">Koristi sistemske emoji sličice</string>
-    <string name="preferences_advanced__relay_all_calls_through_the_signal_server_to_avoid_revealing_your_ip_address">Preusmjeri sve pozive na Signal server kako bi Vaša IP adresa bila skrivena od sagovornika. Aktiviranjem ove opcije smanjit će se kvalitet poziva.</string>
-    <string name="preferences_advanced__always_relay_calls">Uvijek preusmjeri pozive</string>
-    <!-- Privacy settings payments section title -->
-    <string name="preferences_app_protection__payments">Plaćanja</string>
-    <string name="preferences_chats__chats">Chatovi</string>
-    <string name="preferences_app_updates__title">Nove verzije aplikacije</string>
-    <string name="preferences_data_and_storage__manage_storage">Upravljanje memorijom</string>
-    <string name="preferences_data_and_storage__use_less_data_for_calls">Koristi manju količinu podataka za pozive</string>
-    <string name="preferences_data_and_storage__never">Nikad</string>
-    <string name="preferences_data_and_storage__wifi_and_mobile_data">Wifi i mobilni internet</string>
-    <string name="preferences_data_and_storage__mobile_data_only">Samo mobilni internet</string>
-    <string name="preference_data_and_storage__using_less_data_may_improve_calls_on_bad_networks">Korištenjem manje količine podataka može se poboljšati kvalitet poziva na lošim mrežama.</string>
-    <string name="preferences_notifications__in_chat_sounds">Zvukovi u porukama</string>
-    <string name="preferences_notifications__show">Prikaži</string>
-    <!-- Preference item to set notification settings when chats are muted -->
-    <string name="preferences_notifications__while_muted">Dok je utišano</string>
-    <!-- Option in settings to turn on reaction notifications -->
-    <string name="preferences_notifications__reaction">Obavještenja o reakcijama</string>
-    <!-- Body option in settings to turn on reaction notifications    -->
-    <string name="preferences_notifications__notify_reaction">Prikaži obavještenja za reakcije na poruke koje pošaljete</string>
     <!-- Option in settings to turn on unread reminders -->
     <string name="preferences_notifications__unread">Podsjetnici za nepročitane poruke</string>
-    <!-- Body option to turn on unread reminders -->
-    <string name="preferences_notifications__notify_unread">Povremeno pošalji obavještenje kada ima nepročitanih poruka u utišanim razgovorima</string>
-    <string name="preferences_notifications__ringtone">Zvono</string>
-    <string name="preferences_chats__message_text_size">Veličina slova u poruci</string>
-    <!-- Option in settings that will provide a shortcut to notification system settings to control the priority of Signal notifications -->
-    <string name="preferences_notifications__priority">Prioritet</string>
-    <!-- Option in settings to trouble shoot delayed notifications -->
-    <string name="preferences_notifications__troubleshoot">Rješavanje problema s obavijestima</string>
-    <!-- Heading for the \'censorship circumvention\' section of privacy preferences -->
-    <string name="preferences_communication__category_censorship_circumvention">Zaobilazak cenzure</string>
-    <!-- Title of the \'censorship circumvention\' toggle switch -->
-    <string name="preferences_communication__censorship_circumvention">Zaobilazak cenzure</string>
-    <string name="preferences_communication__censorship_circumvention_if_enabled_signal_will_attempt_to_circumvent_censorship">Ako je omogućeno, Signal će pokušati zaobići cenzuru. Nemojte omogućiti ovu funkciju osim ako niste na mjestu gdje je Signal cenzuriran.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that we automatically enabled it because we believe you\'re in a censored country -->
-    <string name="preferences_communication__censorship_circumvention_has_been_activated_based_on_your_accounts_phone_number">Korištenje cenzure je aktivirano na temelju telefonskog broja vašeg računa.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you disabled it even though we believe you\'re in a censored country -->
-    <string name="preferences_communication__censorship_circumvention_you_have_manually_disabled">Ručno ste isključili zaobilazak cenzure.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you cannot use it because you\'re already connected to the Signal service -->
-    <string name="preferences_communication__censorship_circumvention_is_not_necessary_you_are_already_connected">Zaobilazak cenzure nije potreban; već ste spojeni na uslugu Signal.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you cannot use it because you\'re not connected to the internet -->
-    <string name="preferences_communication__censorship_circumvention_can_only_be_activated_when_connected_to_the_internet">Korištenje cenzure može se aktivirati samo ako ste povezani na internet.</string>
-    <string name="preferences_communication__category_sealed_sender">Zapečaćeni pošiljalac</string>
-    <string name="preferences_communication__sealed_sender_allow_from_anyone">Dopusti svakom</string>
-    <string name="preferences_communication__sealed_sender_allow_from_anyone_description">Aktivira opciju zapečaćenog pošiljaoca za poruke koje dolaze od osoba koje nisu među Vašim kontaktima i s kojima niste razmijenili profile.</string>
-    <string name="preferences_proxy">Proxy</string>
-    <string name="preferences_use_proxy">Koristi proxy</string>
-    <string name="preferences_off">Isključeno</string>
-    <string name="preferences_on">Uključeno</string>
     <string name="preferences_proxy_address">Proxy adresa</string>
     <string name="preferences_only_use_a_proxy_if">Koristite proxy samo ako se ne može uspostaviti veza sa Signalom preko mobilnog interneta ili Wi-Fi mreže.</string>
     <string name="preferences_share">Dijeli</string>
@@ -4311,18 +4007,6 @@
     <string name="preferences_success">Uspješno završeno</string>
     <string name="preferences_failed_to_connect">Povezivanje nije uspjelo</string>
     <string name="preferences_enter_proxy_address">Unesite proxy adresu</string>
-    <!-- Preference title for changing navigation (bottom) bar size -->
-    <string name="preferences_navigation_bar_size">Veličina trake za navigaciju</string>
-    <!-- Preference summary for normal navigation bar size -->
-    <string name="preferences_normal">Obična</string>
-    <!-- Preference summary for compact navigation bar size -->
-    <string name="preferences_compact">Kompaktna</string>
-    <!-- Dialog message body explaining that we have to restart the app in order to apply the user\'s new language setting.  -->
-    <string name="preferences_language_change_confirmation_message">Aplikacija će se ponovo pokrenuti kako bi se primijenila nova jezička postavka.</string>
-    <!-- Preference title for automatic key verification -->
-    <string name="preferences_automatic_key_verification">Automatska verifikacija ključa</string>
-    <!-- Preference summary for automatic key verification -->
-    <string name="preferences_automatic_key_verification_body">Kada je omogućeno, Signal će pokušati automatski potvrditi šifriranje chatova jedan na jedan.</string>
 
 
     <!-- Internal only preferences -->
@@ -4576,6 +4260,10 @@
     <string name="conversation_selection__menu_forward">Proslijedi</string>
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">Odgovori</string>
+    <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
+    <string name="conversation_selection__menu_reply_directly">Odgovori direktno</string>
+    <!-- Toast shown after tapping "Reply directly" on a group message whose author can\'t receive direct replies -->
+    <string name="ConversationFragment_reply_directly_not_supported">Ova osoba koristi verziju Signala koja ne podržava direktne odgovore</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">Uredi</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->
@@ -4593,7 +4281,7 @@
     <!-- Button to unpin a message -->
     <string name="conversation_selection__menu_unpin_message">Otkvači</string>
     <!-- Button to open the sticker pack a sticker message came from -->
-    <string name="conversation_selection__menu_view_sticker_pack">View pack</string>
+    <string name="conversation_selection__menu_view_sticker_pack">Prikaži paket</string>
 
     <!-- conversation_expiring_on -->
 
@@ -4679,6 +4367,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">Razumijem</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Preuzimanje datoteke.\nŽelite li uključiti automatsko preuzimanje velikih datoteka?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">Ova datoteka nije automatski preuzeta jer je veća od %1$s. Možete odabrati želite li ubuduće automatski preuzimati datoteke veće od %1$s.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Nemoj automatski preuzimati</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Automatsko preuzimanje velikih datoteka</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Automatsko preuzimanje je omogućeno. To možete promijeniti u bilo kojem trenutku u postavkama.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Nova grupa</string>
     <string name="text_secure_normal__menu_settings">Podešavanja</string>
@@ -4706,11 +4405,6 @@
     <string name="reminder_cds_permanent_error_body">Otkrivanje privatnih kontakata Signala ne može obraditi kontakte vašeg telefona.</string>
     <!-- Label for a button in a banner to learn more about why we cannot process the user\'s contacts -->
     <string name="reminder_cds_permanent_error_learn_more">Saznajte više</string>
-
-    <!-- media_preview -->
-    <string name="media_preview__save_title">Pohrani</string>
-    <string name="media_preview__edit_title">Uredi</string>
-
 
     <!-- media_preview_activity -->
     <!-- Content description of images or videos when viewing media -->
@@ -4854,6 +4548,12 @@
     <string name="CallNotificationBuilder__ongoing_signal_group_call">U toku Signal grupni poziv</string>
 
     <string name="CallNotificationBuilder_connecting">Povezivanje…</string>
+    <!-- Notification title shown when Signal needs to be opened to use the microphone during a call -->
+    <string name="CallNotificationBuilder__open_signal">Otvori Signal</string>
+    <!-- Notification body shown when a call was answered from a watch or other device but Signal needs microphone permission before it can connect -->
+    <string name="CallNotificationBuilder__to_answer_this_call_allow_signal_access_to_your_microphone">Da odgovoriš na ovaj poziv, dozvoli Signalu pristup mikrofonu.</string>
+    <!-- Notification body shown during a call when Android blocked microphone access because Signal was in the background -->
+    <string name="CallNotificationBuilder__the_other_person_cant_hear_you_until_you_open_signal">Druga osoba te ne može čuti dok ne otvoriš Signal.</string>
     <string name="enter_backup_passphrase_dialog__backup_passphrase">Lozinka za rezervne kopije</string>
     <string name="backup_enable_dialog__backups_will_be_saved_to_external_storage_and_encrypted_with_the_passphrase_below_you_must_have_this_passphrase_in_order_to_restore_a_backup">Rezervne kopije bit će pohranjene u memoriju uređaja i šifrirane lozinkom navedenom dolje. Morate znati lozinku da biste mogli vratiti podatke iz rezervne kopije.</string>
     <string name="backup_enable_dialog__you_must_have_this_passphrase">Morate imati ovu lozinku kako biste mogli vratiti podatke iz rezervne kopije.</string>
@@ -4899,39 +4599,6 @@
     <string name="BackupUtil_never">Nikad</string>
     <!-- Subtext below last backup time when we do not know when the last backup was -->
     <string name="BackupUtil_unknown">Nepoznato</string>
-    <!-- Phone number heading displayed as a screen title -->
-    <string name="preferences_app_protection__phone_number">Broj telefona</string>
-    <!-- Subtext below option to launch into phone number privacy settings screen -->
-    <string name="preferences_app_protection__choose_who_can_see">Odaberite ko može vidjeti vaš broj telefona i ko vas može kontaktirati na Signalu pomoću njega.</string>
-    <!-- Section title above two radio buttons for enabling and disabling phone number display -->
-    <string name="PhoneNumberPrivacySettingsFragment_who_can_see_my_number_heading">Ko može vidjeti moj broj</string>
-    <!-- Subtext below radio buttons when who can see my number is set to everybody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_on_description">Vaš broj telefona bit će dostupan svim osobama i grupama s kojima razmijenite poruke.</string>
-    <!-- Subtext below radio buttons when who can see my number is set to nobody and who can find me by number is set to everybody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_off_discovery_on_description">Vaš broj telefona neće biti vidljiv nikome osim ako ga neka osoba nema sačuvanog u kontaktima na svom telefonu.</string>
-    <!-- Subtext below radio buttons when who can see my number is set to nobody and who can find me by number is set to nobody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_off_discovery_off_description">Vaš broj telefona neće biti vidljiv nikome.</string>
-    <!-- Section title above two radio buttons for enabling and disabling whether users can find me by my phone number  -->
-    <string name="PhoneNumberPrivacySettingsFragment_who_can_find_me_by_number_heading">Ko me može pronaći po broju</string>
-    <!-- Subtext below radio buttons when who can find me by number is set to everyone -->
-    <string name="PhoneNumberPrivacySettingsFragment_discovery_on_description">Svako ko ima vaš broj telefona vidjet će da ste na Signalu i može započeti razgovor s vama.</string>
-    <!-- Subtext below radio buttons when who can find me by number is set to nobody -->
-    <string name="PhoneNumberPrivacySettingsFragment_discovery_off_description">Niko neće moći vidjeti da ste na Signalu osim ako toj osobi ne pošaljete poruku ili ne razgovarate s njom.</string>
-    <!-- Snackbar text when pressing invalid radio item -->
-    <string name="PhoneNumberPrivacySettingsFragment__to_change_this_setting">"Da promijenite ovu postavku, postavite opciju Ko može vidjeti moj broj na Niko."</string>
-    <!-- Dialog title shown when selecting "Nobody" in phone number privacy settings for who can find me by number -->
-    <string name="PhoneNumberPrivacySettingsFragment__nobody_can_find_me_warning_title">Jeste li sigurni?</string>
-    <!-- Dialog warning message shown when selecting "Nobody" in phone number privacy settings for who can find me by number -->
-    <string name="PhoneNumberPrivacySettingsFragment__nobody_can_find_me_warning_message">Ako postavite opciju \"Ko me može pronaći po broju\" na \"Niko\" će otežati ljudima da vas pronađu na Signalu.</string>
-    <!-- Dialog button text for canceling change action -->
-    <string name="PhoneNumberPrivacySettingsFragment__cancel">Otkaži</string>
-    <string name="PhoneNumberPrivacy_everyone">Svako</string>
-    <string name="PhoneNumberPrivacy_nobody">Niko</string>
-    <string name="preferences_app_protection__screen_lock">Zaključavanje ekrana</string>
-    <!-- Snackbar text shown when trying to enable screen lock but the user does not have a password or biometrics enabled -->
-    <string name="preferences_app_protection__to_use_screen_lock">Za korištenje zaključavanja ekrana postavite PIN, uzorak ili lozinku na ovom uređaju.</string>
-    <string name="preferences_app_protection__failed_to_enable_registration_lock">Neuspjelo aktiviranje zaključavanja registracije.</string>
-    <string name="preferences_app_protection__failed_to_disable_registration_lock">Neuspjelo deaktiviranje zaključavanja registracije.</string>
     <string name="RegistrationActivity_you_must_enter_your_registration_lock_PIN">Morate unijeti svoj PIN za zaključavanje registracije</string>
     <string name="RegistrationActivity_your_pin_has_at_least_d_digits_or_characters">Vaš PIN mora sadržavati najmanje %1$d brojki ili slova</string>
     <string name="RegistrationActivity_too_many_attempts">Previše pokušaja</string>
@@ -4952,30 +4619,12 @@
     <string name="prompt_passphrase_activity__try_again">Pokušajte ponovo</string>
 
     <!-- ScreenLockSettingsFragment -->
-    <!-- Text shown when screen lock is not enabled -->
-    <string name="ScreenLockSettingsFragment__off">Isključeno</string>
-    <!-- Text shown with toggle that when switched on will enable screen lock -->
-    <string name="ScreenLockSettingsFragment__use_screen_lock">Koristite zaključavanje ekrana</string>
-    <!-- Description of what screen locking will do and how notification content will not be shown when screen is locked -->
-    <string name="ScreenLockSettingsFragment__your_android_device">Postavke zaključavanja vašeg Android uređaja će biti potrebne za otključavanje Signala kada napustite ili promijenite aplikaciju. Kada je uređaj zaključan, pregledi obavještenja neće prikazati sadržaj poruke.</string>
-    <!-- Title text explaining when users should start the screen lock -->
-    <string name="ScreenLockSettingsFragment__start_screen_lock">Pokreni zaključavanje ekrana</string>
-    <!-- Option text explaining that screen lock should start after 1 minute of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_1_min">Nakon 1 minutu</string>
-    <!-- Option text explaining that screen lock should start after 5 minutes of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_5_min">Nakon 5 minuta</string>
-    <!-- Option text explaining that screen lock should start after 30 minutes of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_30_min">Nakon 30 minuta</string>
-    <!-- Option text explaining that screen lock should start at a custom time set by the user -->
-    <string name="ScreenLockSettingsFragment__custom_time">Prilagodi vrijeme</string>
-    <!-- Title on biometrics prompt explaining that biometrics are needed to turn on screen lock -->
-    <string name="ScreenLockSettingsFragment__use_signal_screen_lock">Koristite zaključavanje ekrana Signal</string>
-    <!-- Title on biometrics prompt explaining that biometrics are needed to turn off screen lock -->
-    <string name="ScreenLockSettingsFragment__turn_off_signal_lock">Isključite zaključavanje ekrana Signal</string>
 
     <string name="Recipient_unknown">Nepoznato</string>
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">Izbrisan račun</string>
+    <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
+    <string name="Recipient_deleted_contact">Izbrisani kontakt</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">Brisanje podataka nije uspjelo</string>
@@ -5134,10 +4783,26 @@
     <string name="RecipientBottomSheet_remove_s_as_group_admin_and_clear_member_label">Smijeniti %1$s kao administratora grupe? Ovim će se također obrisati njihova oznaka člana.</string>
     <string name="RecipientBottomSheet_s_will_be_able_to_edit_group">"\"%1$s\" će moći uređivati ovu grupu i njene članove."</string>
 
-    <string name="RecipientBottomSheet_remove_s_from_the_group">Udaljiti %1$s iz grupe?</string>
-    <!-- Dialog message shown when removing someone from a group with group link being active to indicate they will not be able to rejoin -->
-    <string name="RecipientBottomSheet_remove_s_from_the_group_they_will_not_be_able_to_rejoin">Udaljiti %1$s iz grupe? Neće moći ponovo se pridružiti grupi putem linka.</string>
-    <string name="RecipientBottomSheet_remove">Ukloni</string>
+
+    <!-- RemoveFromGroupDialog -->
+    <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member\'s name -->
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Ukloniti korisnika \"%1$s\" Iz grupe?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified">Ova osoba će biti obaviještena da ste je uklonili iz grupe.</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">Ova osoba će biti obaviještena da ste je uklonili iz grupe. Neće se moći ponovo pridružiti grupi putem linka za grupu.</string>
+    <!-- Dialog button to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__remove">Ukloni</string>
+    <!-- Dialog button to remove a member from a group and delete the group\'s messages from their devices -->
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Uklonite člana i izbrišite poruke</string>
+    <!-- Title of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the member\'s name -->
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Ukloniti osobu %1$s i izbrisati poruke grupe s njenog uređaja?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the group name -->
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">Ovim će se s uređaja te osobe izbrisati sve poruke, evidencija poziva, priče i lista članova grupe \"%1$s\". Naziv grupe i podatak o tome ko je uklonio tu osobu ostat će sačuvani.</string>
+    <!-- Dialog message shown when the member\'s Signal version does not support deleting group messages on removal -->
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Brisanje poruka nije dostupno ovom korisniku.</string>
+    <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
+    <string name="RemoveFromGroupDialog__learn_more">Saznaj više</string>
 
     <string name="GroupRecipientListItem_admin">Administrator</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5444,61 +5109,8 @@
     <string name="GroupDescriptionDialog__group_description">Opis grupe</string>
 
     <!-- AppSettingsFragment -->
-    <!-- String alerting user that something is wrong with their backups subscription -->
-    <string name="AppSettingsFragment__renew_your_signal_backups_subscription">Obnovite svoju pretplatu na Signal Secure Backups</string>
-    <!-- String alerting user that backup failed -->
-    <string name="AppSettingsFragment__couldnt_complete_backup">Nije moguće završiti kreiranje sigurnosne kopije</string>
     <!-- String alerting user that backup redemption -->
     <string name="AppSettingsFragment__couldnt_redeem_your_backups_subscription">Nije moguće iskoristiti vašu pretplatu na sigurnosne kopije</string>
-    <!-- String alerting user that backup storage limit has been reached -->
-    <string name="AppSettingsFragment__backup_storage_limit_reached">Dostignuto je ograničenje prostora za sigurnosnu kopiju</string>
-    <!-- String displayed telling user to invite their friends to Signal -->
-    <string name="AppSettingsFragment__invite_your_friends">Pozovite prijatelje</string>
-    <!-- String displayed in a toast when we successfully copy the donations subscriber id to the clipboard -->
-    <string name="AppSettingsFragment__copied_donor_subscriber_id_to_clipboard">ID pretplatnika donatora kopiran u međuspremnik</string>
-    <!-- String displayed in a toast when we successfully copy the backups subscriber id to the clipboard -->
-    <string name="AppSettingsFragment__copied_backups_subscriber_id_to_clipboard">ID pretplatnika sigurnosne kopije kopiran je u međuspremnik</string>
-
-    <!-- ExportAccountDataFragment -->
-    <!-- Part of requesting account data flow, this is the section title for requesting that account data -->
-    <string name="ExportAccountDataFragment__your_account_data">Podaci o vašem računu</string>
-    <!-- Explanation of account data the user can request. %1$s is replaced with Learn more with a link -->
-    <string name="ExportAccountDataFragment__export_explanation">Izvezite izvještaj o podacima vašeg Signal računa. Ovaj izvještaj ne uključuje poruke ili medijski sadržaj. %1$s</string>
-    <!-- Learn more link to more information about requesting account data -->
-    <string name="ExportAccountDataFragment__learn_more">Saznaj više</string>
-    <!-- Button action to export the report data to another app (e.g. email) -->
-    <string name="ExportAccountDataFragment__export_report">Izvezi izvještaj</string>
-
-    <!-- Radio option to export the data as a text file .txt -->
-    <string name="ExportAccountDataFragment__export_as_txt">Izvezi kao TXT</string>
-    <!-- Label for the text file option -->
-    <string name="ExportAccountDataFragment__export_as_txt_label">Tekstualna datoteka koja se lako čita</string>
-    <!-- Radio option to export the data as a json (java script object notation) file .json -->
-    <string name="ExportAccountDataFragment__export_as_json">Izvezi kao JSON</string>
-    <!-- Label for the json file option, the account data in a machine readable file format -->
-    <string name="ExportAccountDataFragment__export_as_json_label">Strojno čitljiva datoteka</string>
-
-    <!-- Action to cancel (in a dialog) -->
-    <string name="ExportAccountDataFragment__cancel_action">Otkaži</string>
-
-    <!-- Acknowledgement for download failure -->
-    <string name="ExportAccountDataFragment__ok_action">OK</string>
-    <!-- Title of dialog shown when report fails to generate -->
-    <string name="ExportAccountDataFragment__report_generation_failed">Nije moguće generirati izvještaj</string>
-    <!-- Message of dialog shown when report fails to generate asking user to check network connection -->
-    <string name="ExportAccountDataFragment__check_network">Provjerite vezu i pokušajte ponovno.</string>
-
-    <!-- Title for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_confirmation">Izvesti podatke?</string>
-    <!-- Message for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_confirmation_message">Podatke svog Signal računa dijelite samo s osobama ili aplikacijama kojima vjerujete.</string>
-    <!-- Action to export in for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_action">Izvoz</string>
-
-    <!-- Shown in a dialog with a spinner while the report is downloading -->
-    <string name="ExportAccountDataFragment__download_progress">Generiranje izvještaja…</string>
-    <!-- Explanation that the report is only generated on export and is not saved on the device -->
-    <string name="ExportAccountDataFragment__report_not_stored_disclaimer">Vaš izvještaj se generira samo u trenutku izvoza i Signal ga ne pohranjuje na vašem uređaju.</string>
 
     <!-- ChangeNumberFragment -->
     <string name="ChangeNumberFragment__use_this_to_change_your_current_phone_number_to_a_new_phone_number">Ovdje možete trenutni broj svog telefona zamijeniti novim. Ne možete poništiti ovu izmjenu.\n\nPrije nego što nastavite, provjerite i potvrdite da na svoj novi broj možete primati SMS-poruke ili pozive.</string>
@@ -5592,58 +5204,6 @@
     <!-- Dialog button shown to leave the app when in the unconfirmed change status after a crash in the regular flow -->
     <string name="ChangeNumberLockActivity__leave">Napusti</string>
     <string name="ChangeNumberLockActivity__submit_debug_log">Pošaljite zapis za ispravljanje grešaka</string>
-
-    <!-- ChatsSettingsFragment -->
-    <string name="ChatsSettingsFragment__keyboard">Tastatura</string>
-    <string name="ChatsSettingsFragment__send_with_enter">Pošaljite sa Enter</string>
-    <!-- Heading within chats settings for chat folders -->
-    <string name="ChatsSettingsFragment__chat_folders">Folderi chata</string>
-    <!-- Option within settings to add a new chat folder if you have never created a folder before -->
-    <string name="ChatsSettingsFragment__add_chat_folder">Dodaj folder chata</string>
-    <!-- Option within settings to add or edit chat folders that is shown when you have already created folders -->
-    <string name="ChatsSettingsFragment__add_edit_chat_folder">Dodajte ili uredite foldere</string>
-    <!-- Text describing the number of folders you have -->
-    <plurals name="ChatsSettingsFragment__d_folder">
-        <item quantity="one">%1$d folder</item>
-        <item quantity="few">%1$d foldera</item>
-        <item quantity="many">%1$d foldera</item>
-        <item quantity="other">%1$d foldera</item>
-    </plurals>
-
-    <!-- Row title for the option to export chat history as a plaintext archive -->
-    <string name="ChatsSettingsFragment__export_chat_history">Izvezi historiju chata</string>
-    <!-- Row description for the plaintext chat export option -->
-    <string name="ChatsSettingsFragment__export_chat_history_label">Izvezite mašinski čitljivu JSON kopiju svih vaših chatova. Poruke koje nestaju neće biti izvezene.</string>
-    <!-- Biometrics prompt title shown before allowing the user to export chat history -->
-    <string name="ChatsSettingsFragment__unlock_to_export_chat_history">Otključajte da izvezete historiju chata</string>
-    <!-- Snackbar shown when biometric authentication fails before a chat export -->
-    <string name="ChatsSettingsFragment__authentication_failed">Autentifikacija nije uspjela</string>
-
-    <!-- ChatExportDialogs -->
-    <!-- Progress dialog message shown while canceling an in-progress chat export -->
-    <string name="ChatExportDialogs__canceling_export">Otkazivanje izvoza…</string>
-    <!-- Title of the dialog asking the user to confirm they want to export chat history -->
-    <string name="ChatExportDialogs__export_chat_history_title">Izvesti historiju chata?</string>
-    <!-- Bold warning prefix in the export confirmation dialog body -->
-    <string name="ChatExportDialogs__be_careful_warning">BUDITE OPREZNI!</string>
-    <!-- Body of the export confirmation dialog, displayed after the bold "BE CAREFUL!" prefix -->
-    <string name="ChatExportDialogs__export_confirm_body">NE dijelite ovu datoteku ni sa kim. Vaša historija razgovora će se sačuvati na vašem uređaju, a druge aplikacije joj mogu pristupiti u zavisnosti od dozvola na vašem uređaju. Izvoz s medijskim sadržajem će za rezultat imati veću datoteku.</string>
-    <!-- Button in the export confirmation dialog to export messages and media -->
-    <string name="ChatExportDialogs__export_with_media">Izvezi s medijskim sadržajem</string>
-    <!-- Button in the export confirmation dialog to export messages only -->
-    <string name="ChatExportDialogs__export_without_media">Izvezi bez medijskog sadržaja</string>
-    <!-- Title of the dialog prompting the user to pick a destination folder for the export -->
-    <string name="ChatExportDialogs__choose_a_folder_title">Odaberite folder</string>
-    <!-- Body of the dialog prompting the user to pick a destination folder for the export -->
-    <string name="ChatExportDialogs__choose_a_folder_body">Odaberite folder u pohrani uređaja gdje će se pohranjivati vaša historija chata.</string>
-    <!-- Button that opens the system folder picker -->
-    <string name="ChatExportDialogs__choose_folder_button">Odaberi direktorij</string>
-    <!-- Title of the dialog shown when a chat export finishes successfully -->
-    <string name="ChatExportDialogs__complete_title">Izvoz chata je završen</string>
-    <!-- Bold warning prefix in the export complete dialog body -->
-    <string name="ChatExportDialogs__be_careful">BUDITE OPREZNI</string>
-    <!-- Body of the export complete dialog, displayed after the bold "BE CAREFUL" prefix -->
-    <string name="ChatExportDialogs__complete_body">gdje pohranjujete svoju izvezenu datoteku za chat i ne dijelite je ni sa kim. Druge aplikacije na vašem uređaju mogu pristupiti ovisno o dopuštenjima vašeg uređaja.</string>
 
     <!-- ChatFoldersEducationSheet -->
     <!-- Text in a bottom sheet describing chat folders and what they can be created for -->
@@ -5762,45 +5322,15 @@
     <!-- Done button label to save selected chats to folder -->
     <string name="ChooseChatsFragment__done">U redu</string>
 
-    <string name="NotificationsSettingsFragment__calls">Pozivi</string>
-    <!-- Notification header for sounds -->
-    <string name="NotificationsSettingsFragment__sounds">Zvukovi</string>
-    <string name="NotificationsSettingsFragment__contact_joins_signal">Kontakt je počeo koristiti Signal</string>
-    <!-- Notification body to get notified when someone joins Signal -->
-    <string name="NotificationsSettingsFragment__notify_contact">Prikaži obavještenje kada kontakt iz telefona pristupi Signalu</string>
-    <!-- Option to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset">Resetiraj postavke obavještenja</string>
-    <!-- Option body to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset_notifications">Resetirajte postavke obavještenja na zadane, uključujući prilagođene postavke za vaše razgovore</string>
-    <!-- Dialog to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset_body">Resetirati sve postavke obavještenja na zadane za sve razgovore?</string>
-    <!-- Confirmation button to reset dialog -->
-    <string name="NotificationsSettingsFragment__reset_confirm">Poništi</string>
     <!-- Notification preference header -->
     <string name="NotificationsSettingsFragment__notification_profiles">Profili obavještenja</string>
-    <!-- Notification preference summary text -->
-    <string name="NotificationsSettingsFragment__create_a_profile_to_receive_notifications_only_from_people_and_groups_you_choose">Kreirajte profil da biste primali obavještenja samo od onih osoba i grupa koje izaberete.</string>
 
-    <!-- Header to describe screen that shows while muted settings -->
-    <string name="MutedNotificationsFragment__while">Dok je utišano</string>
     <!-- Title for toggle row to control call settings while muted -->
     <string name="MutedNotificationsFragment__calls">Pozivi</string>
-    <!-- Description for toggle row to control call settings while muted -->
-    <string name="MutedNotificationsFragment__calls_body_global">Zvoni ili pošalji obavještenje kada se poziv započne u utišanim razgovorima.</string>
     <!-- Title for toggle row to control mentions settings while muted -->
     <string name="MutedNotificationsFragment__mentions">Spomen</string>
-    <!-- Description for toggle row to control mentions settings while muted -->
-    <string name="MutedNotificationsFragment__mentions_body_global">Pošalji obavještenje kada ste spomenuti u utišanim razgovorima.</string>
     <!-- Title for toggle row to control replies settings while muted -->
     <string name="MutedNotificationsFragment__replies">Odgovori</string>
-    <!-- Description for toggle row to control replies settings while muted -->
-    <string name="MutedNotificationsFragment__replies_body_global">Pošalji obavještenje kada neko odgovori na moju poruku u utišanim razgovorima.</string>
-    <!-- Description for toggle row to control call settings while muted -->
-    <string name="MutedNotificationsFragment__calls_body">Zvoni ili pošalji obavještenje kada se poziv započne dok je ovaj razgovor utišan.</string>
-    <!-- Description for toggle row to control mentions settings while muted -->
-    <string name="MutedNotificationsFragment__mentions_body">Pošalji obavještenje kada ste spomenuti dok je ovaj razgovor utišan.</string>
-    <!-- Description for toggle row to control replies settings while muted -->
-    <string name="MutedNotificationsFragment__replies_body">Pošalji obavještenje kada neko odgovori na vašu poruku dok je ovaj razgovor utišan.</string>
     <!-- Description for toggle row to control unread reminders while muted -->
     <string name="MutedNotificationsFragment__unread_body">Povremeno pošalji obavještenje kada ima nepročitanih poruka dok je ovaj razgovor utišan.</string>
 
@@ -5811,88 +5341,14 @@
     <string name="NotificationProfilesFragment__create_profile">Kreiraj profil</string>
 
     <!-- PrivacySettingsFragment -->
-    <string name="PrivacySettingsFragment__blocked">Blokirano</string>
-    <!-- Settings label that shows the number blocked contacts -->
-    <plurals name="PrivacySettingsFragment__d_contacts">
-        <item quantity="one">%1$d kontakt ili grupa</item>
-        <item quantity="few">%1$d kontakta ili grupe</item>
-        <item quantity="many">%1$d kontakata ili grupa</item>
-        <item quantity="other">%1$d kontakata ili grupa</item>
-    </plurals>
-    <string name="PrivacySettingsFragment__messaging">Poruke</string>
     <string name="PrivacySettingsFragment__disappearing_messages">Nestajuće poruke</string>
-    <string name="PrivacySettingsFragment__app_security">Sigurnost aplikacije</string>
-    <!-- This refers to the multi-tasking overview (recent apps) from the Android operating system.-->
-    <string name="PrivacySettingsFragment__block_screenshots_in_the_recents_list_and_inside_the_app">Onemogući snimku zaslona u popisu nedavnih razgovora i unutar aplikacije</string>
-    <string name="PrivacySettingsFragment__signal_message_and_calls">Signal poruke i pozivi, preusmjeravanje poziva i zapečaćeni pošiljalac</string>
-    <string name="PrivacySettingsFragment__default_timer_for_new_changes">Predefinisani rok za nove chatove</string>
-    <string name="PrivacySettingsFragment__set_a_default_disappearing_message_timer_for_all_new_chats_started_by_you">Podesite vrijeme za nestajanje poruka koje će se automatski primijeniti na sve nove chatove kada ih započnete.</string>
-    <!-- Summary for stories preference to launch into story privacy settings -->
-    <string name="PrivacySettingsFragment__payment_lock_require_lock">Zahtijevaj zaključavanje ekrana Androida ili otisak prsta za prijenos sredstava</string>
-    <!-- Alert dialog title when payment lock cannot be enabled -->
-    <string name="PrivacySettingsFragment__cant_enable_title">Nije moguće omogućiti zaključavanje plaćanja</string>
-    <!-- Alert dialog description to setup screen lock or fingerprint in phone settings -->
-    <string name="PrivacySettingsFragment__cant_enable_description">Da koristite Osiguranje plaćanja, najprije u postavkama telefona morate omogućiti zaključavanje ekrana ili identifikaciju otiskom prsta.</string>
-    <!-- Shown in a toast when we can\'t navigate to the user\'s system fingerprint settings -->
-    <string name="PrivacySettingsFragment__failed_to_navigate_to_system_settings">Navigiranje na postavke sistema nije uspjelo.</string>
     <!-- Alert dialog button to go to phone settings -->
     <!-- Alert dialog button to cancel the dialog -->
 
     <!-- AdvancedPrivacySettingsFragment -->
   <!-- Removed by excludeNonTranslatables <string name="AdvancedPrivacySettingsFragment__sealed_sender_link" translatable="false">https://signal.org/blog/sealed-sender</string> -->
-    <string name="AdvancedPrivacySettingsFragment__show_status_icon">Prikaži sličicu statusa</string>
-    <string name="AdvancedPrivacySettingsFragment__show_an_icon">Prikaži sličicu u detaljima o poruci kad je poruka isporučena koristeći opciju zapečaćenog pošiljaoca</string>
 
-    <!-- ExpireTimerSettingsFragment -->
-    <string name="ExpireTimerSettingsFragment__when_enabled_new_messages_sent_and_received_in_new_chats_started_by_you_will_disappear_after_they_have_been_seen">Kada je aktivirano, poslane i primljene poruke u novim chatovima koje započnete nestat će nakon što su viđene.</string>
-    <string name="ExpireTimerSettingsFragment__when_enabled_new_messages_sent_and_received_in_this_chat_will_disappear_after_they_have_been_seen">Kada je aktivirano, nove poslane i primljene poruke u ovom chatu nestat će nakon što su viđene.</string>
-    <string name="ExpireTimerSettingsFragment__off">Isključeno</string>
-    <string name="ExpireTimerSettingsFragment__4_weeks">4 sedmice</string>
-    <string name="ExpireTimerSettingsFragment__1_week">1 sedmica</string>
-    <string name="ExpireTimerSettingsFragment__1_day">1 dan</string>
-    <string name="ExpireTimerSettingsFragment__8_hours">8 sati</string>
-    <string name="ExpireTimerSettingsFragment__1_hour">1 sat</string>
-    <string name="ExpireTimerSettingsFragment__5_minutes">5 minuta</string>
-    <string name="ExpireTimerSettingsFragment__30_seconds">30 sekundi</string>
-    <string name="ExpireTimerSettingsFragment__custom_time">Drugo</string>
-    <string name="ExpireTimerSettingsFragment__set">Podesi</string>
-    <string name="ExpireTimerSettingsFragment__save">Pohrani</string>
 
-    <string name="CustomExpireTimerSelectorView__seconds">sekundi</string>
-    <string name="CustomExpireTimerSelectorView__minutes">minuta</string>
-    <string name="CustomExpireTimerSelectorView__hours">sati</string>
-    <string name="CustomExpireTimerSelectorView__days">dana</string>
-    <string name="CustomExpireTimerSelectorView__weeks">sedmica</string>
-
-    <!-- HelpSettingsFragment -->
-    <string name="HelpSettingsFragment__support_center">Centar za podršku</string>
-    <string name="HelpSettingsFragment__contact_us">Kontaktirajte nas</string>
-    <string name="HelpSettingsFragment__version">Verzija</string>
-    <!-- Displayed when copying help screen text to the clipboard -->
-    <string name="HelpSettingsFragment__copied_to_clipboard">Kopirano u međuspremnik</string>
-    <string name="HelpSettingsFragment__debug_log">Zapis za ispravljanje grešaka</string>
-    <!--    Header for the screen that displays the licenses of the open-source software dependencies of the Signal app-->
-    <string name="HelpSettingsFragment__licenses">Licence</string>
-    <string name="HelpSettingsFragment__terms_amp_privacy_policy">Sporazum o korištenju i privatnosti</string>
-    <string name="HelpFragment__copyright_signal_messenger">Prava: Signal Messenger</string>
-    <string name="HelpFragment__licenced_under_the_agplv3">Licencirano pod GNU AGPLv3</string>
-    <!-- Non-English translations should use "Signal is a nonprofit." instead, dropping the 501c3 reference. -->
-    <string name="HelpSettingsFragment__signal_is_a_501c3">Signal je neprofitna organizacija.</string>
-
-    <!-- DataAndStorageSettingsFragment -->
-    <string name="DataAndStorageSettingsFragment__media_quality">Kvalitet zapisa</string>
-    <!-- Category title for the quality of the media to be sent -->
-    <string name="DataAndStorageSettingsFragment__sent_media_quality">Kvalitet poslatih zapisa</string>
-    <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Slanje visokokvalitetnih zapisa kreirat će veći protok.</string>
-    <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
-    <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Glasovne poruke i naljepnice (manje od %1$s) se uvijek automatski preuzimaju.</string>
-    <string name="DataAndStorageSettingsFragment__calls">Pozivi</string>
-    <!-- Title of a toggle that keeps Signal connected in the background via a persistent foreground service instead of using FCM push messages -->
-    <string name="DataAndStorageSettingsFragment__stay_connected_in_background">Omogući povezanost u pozadini</string>
-    <!-- Body of a confirmation dialog shown when a user tries to enable the "Stay connected in background" setting -->
-    <string name="DataAndStorageSettingsFragment__staying_connected_while_in_the_background_will_likely_result_in_increased_battery_usage">Ako ostanete povezani u pozadini, to će vjerovatno rezultirati povećanom potrošnjom baterije. Ovo nije potrebno za većinu uređaja. Omogućite ovo samo ako ste imali probleme s obavještenjima.</string>
-    <!-- Button label that enables the "Stay connected in background" setting from a confirmation dialog -->
-    <string name="DataAndStorageSettingsFragment__enable">Omogući</string>
 
     <!-- ChatColorSelectionFragment -->
     <!-- Text shown on a circle button to indicate the app will automatically select a color for conversation bubbles for this chat. -->
@@ -5947,23 +5403,8 @@
     <string name="BecomeASustainerMegaphone__become_a_sustainer">Postanite pokrovitelj</string>
 
     <!-- KeyboardPagerFragment -->
-    <string name="KeyboardPagerFragment_emoji">Emoji-sličice</string>
-    <string name="KeyboardPagerFragment_open_emoji_search">Otvori pretragu emoji-sličica</string>
-    <string name="KeyboardPagerFragment_open_sticker_search">Otvori pretragu naljepnica</string>
-    <string name="KeyboardPagerFragment_open_gif_search">Otvori pretragu gif-animacija</string>
-    <string name="KeyboardPagerFragment_stickers">Naljepnice</string>
-    <string name="KeyboardPagerFragment_backspace">Backspace</string>
-    <string name="KeyboardPagerFragment_gifs">Gif-animacije</string>
-    <string name="KeyboardPagerFragment_search_emoji">Traži emoji-sličicu</string>
-    <string name="KeyboardPagerfragment_back_to_emoji">Nazad do emoji-sličica</string>
-    <string name="KeyboardPagerfragment_clear_search_entry">Izbriši traženi izraz</string>
     <string name="KeyboardPagerFragment_search_giphy">Pretraži GIPHY</string>
 
-    <!-- StickerSearchDialogFragment -->
-    <string name="StickerSearchDialogFragment_search_stickers">Traži naljepnice</string>
-    <string name="StickerSearchDialogFragment_no_results_found">Nema rezultata</string>
-    <string name="EmojiSearchFragment__no_results_found">Nema rezultata</string>
-    <string name="NotificationsSettingsFragment__unknown_ringtone">Nepoznat zvuk zvona</string>
 
     <!-- ConversationSettingsFragment -->
     <!-- Dialog title displayed when non-admin tries to add a story to an audience group -->
@@ -6024,6 +5465,8 @@
     <string name="ConversationSettingsFragment__end_group">Okončaj grupu</string>
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">Ova grupa je okončana.</string>
+    <!-- Label under the group name in group settings after you were removed and the group\'s data was deleted from your device -->
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">Više niste član ove grupe</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -6074,6 +5517,8 @@
     <string name="NewConversationActivity__video_call">Videopoziv</string>
     <!-- Context menu item remove -->
     <string name="NewConversationActivity__remove">Ukloni</string>
+    <!-- Context menu item that hides a contact -->
+    <string name="NewConversationActivity__hide">Sakrij</string>
     <!-- Context menu item block -->
     <string name="NewConversationActivity__block">Blokiraj</string>
     <!-- Dialog title when removing a contact -->
@@ -6082,6 +5527,20 @@
     <string name="NewConversationActivity__you_wont_see_this_person">Nećete vidjeti ovu osobu kada budete pretraživali. Dobit ćete zahtjev za poruku ako vam u budućnosti pošalju poruku.</string>
     <!-- Snackbar message after removing a contact -->
     <string name="NewConversationActivity__s_has_been_removed">%1$s je uklonjen/a</string>
+    <!-- Dialog title when hiding a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__hide_s">Sakriti %1$s?</string>
+    <!-- Dialog body when hiding a contact -->
+    <string name="NewConversationActivity__this_person_wont_appear">Ova osoba se neće prikazivati na vašoj listi kontakata ni u pretrazi. Ako vam ubuduće pošalje poruku, primit ćete zahtjev za poruku. Skrivenim kontaktima možete upravljati u postavkama.</string>
+    <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__s_has_been_hidden">Kontakt %1$s je skriven</string>
+    <!-- Context menu item that permanently deletes a contact and everything associated with them -->
+    <string name="NewConversationActivity__delete">Izbriši</string>
+    <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__cant_delete_s">Nije moguće izbrisati kontakt %1$s</string>
+    <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
+    <string name="NewConversationActivity__remove_from_system_contacts_first">Ova osoba je sačuvana u kontaktima na vašem telefonu. Prvo je uklonite iz kontakata na telefonu, a zatim pokušajte ponovo.</string>
+    <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__s_was_deleted">Kontakt %1$s je izbrisan</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">%1$s je blokiran/a</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
@@ -6136,6 +5595,10 @@
 
     <!-- VectorAvatarCreationFragment -->
     <string name="VectorAvatarCreationFragment__select_a_color">Izaberite boju</string>
+
+    <!-- AvatarColorGrid -->
+    <!-- Accessibility label for one of the colors an avatar can be drawn in. %1$d is the color\'s position in the list, %2$d is how many colors there are. -->
+    <string name="AvatarColorGrid__color_d_of_d">Boja %1$d od %2$d</string>
 
     <!-- Displayed in the toolbar when externally sharing text to multiple recipients -->
     <string name="ShareInterstitialActivity__share">Dijeli</string>
@@ -6215,15 +5678,9 @@
     <string name="MediaReviewImagePageFragment__discard_changes">Poništiti promjene?</string>
     <string name="MediaReviewImagePageFragment__youll_lose_any_changes">Poništit ćete svaku izmjenu koju ste načinili na ovoj slici.</string>
 
-    <string name="BadgesOverviewFragment__my_badges">Moje značke</string>
     <string name="BadgesOverviewFragment__featured_badge">Odabrana značka</string>
-    <string name="BadgesOverviewFragment__display_badges_on_profile">Prikaži značke na profilu</string>
-    <string name="BadgesOverviewFragment__failed_to_update_profile">Neuspjelo ažuriranje profila</string>
 
 
-    <string name="SelectFeaturedBadgeFragment__select_a_badge">Izaberi značku</string>
-    <string name="SelectFeaturedBadgeFragment__you_must_select_a_badge">Morate izabrati značku</string>
-    <string name="SelectFeaturedBadgeFragment__failed_to_update_profile">Neuspjelo ažuriranje profila</string>
 
     <!-- Displayed on primary button in the bottom sheet as a call-to-action to launch into the donation flow -->
     <string name="ViewBadgeBottomSheetDialogFragment__donate_now">Doniraj</string>
@@ -6271,9 +5728,6 @@
     <string name="SubscribeThanksForYourSupportBottomSheetDialogFragment__make_featured_badge">Postavi za odabranu značku</string>
     <string name="SubscribeThanksForYourSupportBottomSheetDialogFragment__continue">Nastavi</string>
     <string name="ThanksForYourSupportBottomSheetFragment__when_you_have_more">Kad posjedujete više od jedne značke, možete birati koju od njih želite prezentovati drugima na svom profilu.</string>
-
-    <string name="BecomeASustainerFragment__get_badges">Nabavite značke za svoj profil podržavši Signal.</string>
-    <string name="BecomeASustainerFragment__signal_is_a_non_profit">Signal je neprofitna organizacija iza koje ne stoje oglašivači i investitori već je održavaju ljudi poput Vas.</string>
 
     <!-- Button label for creating a donation -->
     <string name="ManageDonationsFragment__donate_to_signal">Donirajte za Signal</string>
@@ -6513,6 +5967,10 @@
     <string name="EditNotificationProfileFragment__focus">Fokusiran/a</string>
     <!-- Error message shown when attempting to next/save without a profile name -->
     <string name="EditNotificationProfileFragment__profile_must_have_a_name">Mora imati naziv</string>
+    <!-- Accessibility label for the button beside the profile name that opens the emoji picker to choose the profile\'s emoji -->
+    <string name="EditNotificationProfileFragment__choose_emoji">Odabir emoji sličice</string>
+    <!-- Accessibility label for the button that clears both the profile name and its emoji -->
+    <string name="EditNotificationProfileFragment__clear_name_and_emoji">Brisanje imena i emoji sličice</string>
 
     <!-- Title for add recipients to notification profile screen in create flow -->
     <string name="AddAllowedMembers__allowed_notifications">Dopuštena obavještenja</string>
@@ -6527,8 +5985,6 @@
     <!-- List preference to toggle that allows mentions through the notification profile during create flow -->
     <string name="AddAllowedMembers__notify_for_all_mentions">Obavijesti svaki put kad me neko spomene</string>
 
-    <!-- Call to action button on contact picker for adding to profile -->
-    <string name="SelectRecipientsFragment__add">Dodaj</string>
 
     <!-- Notification profiles home fragment, shown when no profiles have been created yet -->
     <string name="NotificationProfilesFragment__create_a_profile_to_receive_notifications_and_calls_only_from_the_people_and_groups_you_want_to_hear_from">Kreirajte profil da biste primali obavještenja i pozive samo od onih osoba i grupa od kojih želite.</string>
@@ -6580,20 +6036,6 @@
     <string name="EditNotificationProfileSchedule__start">Započni</string>
     <!-- Label for showing the end time for the schedule -->
     <string name="EditNotificationProfileSchedule__end">Kraj</string>
-    <!-- First letter of Sunday -->
-    <string name="EditNotificationProfileSchedule__sunday_first_letter">N</string>
-    <!-- First letter of Monday -->
-    <string name="EditNotificationProfileSchedule__monday_first_letter">P</string>
-    <!-- First letter of Tuesday -->
-    <string name="EditNotificationProfileSchedule__tuesday_first_letter">U</string>
-    <!-- First letter of Wednesday -->
-    <string name="EditNotificationProfileSchedule__wednesday_first_letter">S</string>
-    <!-- First letter of Thursday -->
-    <string name="EditNotificationProfileSchedule__thursday_first_letter">Č</string>
-    <!-- First letter of Friday -->
-    <string name="EditNotificationProfileSchedule__friday_first_letter">P</string>
-    <!-- First letter of Saturday -->
-    <string name="EditNotificationProfileSchedule__saturday_first_letter">S</string>
     <!-- Title of select time dialog shown when setting start time for schedule -->
     <string name="EditNotificationProfileSchedule__set_start_time">Odredi početak</string>
     <!-- Title of select time dialog shown when setting end time for schedule -->
@@ -6607,17 +6049,6 @@
     <!-- Error message shown if trying to save/use a schedule with no days selected -->
     <string name="EditNotificationProfileSchedule__schedule_must_have_at_least_one_day">Raspored mora sadržavati makar jedan dan</string>
 
-    <!-- Title for final screen shown after completing a profile creation -->
-    <string name="NotificationProfileCreated__profile_created">Profil je kreiran</string>
-    <!-- Call to action button to press to close the created screen and move to the profile details screen -->
-    <string name="NotificationProfileCreated__done">Uredu</string>
-    <!-- Descriptor text shown to indicate how to manually turn a profile on/off -->
-    <string name="NotificationProfileCreated__you_can_turn_your_profile_on_or_off_manually_via_the_menu_on_the_chat_list">Profil možete ručno uključiti i isključiti putem izbornika u popisu chatova.</string>
-    <!-- Descriptor text shown to indicate you can add a schedule later since you did not add one during create flow -->
-    <string name="NotificationProfileCreated__add_a_schedule_in_settings_to_automate_your_profile">Dodajte raspored u podešavanjima da automatizujete svoj profil.</string>
-    <!-- Descriptor text shown to indicate your profile will follow the schedule set during create flow -->
-    <string name="NotificationProfileCreated__your_profile_will_turn_on_and_off_automatically_according_to_your_schedule">Vaš profil automatski će se uključiti i isključiti prema datom rasporedu.</string>
-
     <!-- Button text shown in profile selection bottom sheet to create a new profile -->
     <string name="NotificationProfileSelection__new_profile">Novi profil</string>
     <!-- Manual enable option to manually enable a profile for 1 hour -->
@@ -6629,12 +6060,6 @@
     <!-- Descriptor text indicating how long a profile will be on when there is a time component associated with it -->
     <string name="NotificationProfileSelection__on_until_s">Uključen do %1$s</string>
 
-    <!-- Displayed in a toast when we fail to open the ringtone picker -->
-    <string name="NotificationSettingsFragment__failed_to_open_picker">Neuspjelo otvaranje birača.</string>
-    <!-- Banner title when notification permission is disabled -->
-    <string name="NotificationSettingsFragment__to_enable_notifications">Da bi omogućio obavještenja, Signal treba dozvolu da ih prikaže.</string>
-    <!-- Banner action when notification permission is disabled -->
-    <string name="NotificationSettingsFragment__turn_on">Uključi</string>
 
     <!-- Text description in Signal Release channel details explaining that it is the only chat from Signal -->
     <string name="ReleaseNotes__this_is_official_chat">Ovo je službeni i jedini chat od Signala</string>
@@ -6720,6 +6145,40 @@
     <string name="StoriesLandingFragment__story_hidden">Priča je skrivena</string>
     <!-- Section header for hidden stories -->
     <string name="StoriesLandingFragment__hidden_stories">Skrivene priče</string>
+    <!-- Title for the user\'s own story row on the Stories landing page -->
+    <string name="StoriesLandingScreen__my_stories">Moje priče</string>
+    <!-- Status label on the Stories landing page when a story is pending sending -->
+    <string name="StoriesLandingScreen__sending">Šaljem…</string>
+    <!-- Status label on the Stories landing page when a story fails to send due to networking -->
+    <string name="StoriesLandingScreen__send_failed">Neuspjelo slanje</string>
+    <!-- Status label on the Stories landing page when a story fails to send due to identity mismatch -->
+    <string name="StoriesLandingScreen__partially_sent">Djelomično poslano</string>
+    <!-- Context menu option on the Stories landing page to hide a story -->
+    <string name="StoriesLandingScreen__hide_story">Sakrij priču</string>
+    <!-- Context menu option on the Stories landing page to unhide a story -->
+    <string name="StoriesLandingScreen__unhide_story">Prikaži priču</string>
+    <!-- Context menu option on the Stories landing page to forward a story -->
+    <string name="StoriesLandingScreen__forward">Proslijedi</string>
+    <!-- Context menu option on the Stories landing page to share a story -->
+    <string name="StoriesLandingScreen__share">Podijeli…</string>
+    <!-- Context menu option on the Stories landing page to delete a story -->
+    <string name="StoriesLandingScreen__delete">Izbriši</string>
+    <!-- Context menu option on the Stories landing page to save a story to the device -->
+    <string name="StoriesLandingScreen__save">Pohrani</string>
+    <!-- Context menu option on the Stories landing page to go to the story\'s chat -->
+    <string name="StoriesLandingScreen__go_to_chat">Idi u chat</string>
+    <!-- Context menu option on the Stories landing page to open a story\'s info -->
+    <string name="StoriesLandingScreen__info">Informacije</string>
+    <!-- Title of the dialog on the Stories landing page confirming the decision to hide a story -->
+    <string name="StoriesLandingScreen__hide_story_title">Sakriti priču?</string>
+    <!-- Message of the dialog on the Stories landing page confirming the decision to hide a story. %1$s is the name of the person or group. -->
+    <string name="StoriesLandingScreen__hide_story_message">Promjene koje %1$s načini u priči neće se više prikazivati na vrhu popisa priča.</string>
+    <!-- Positive action of the dialog on the Stories landing page confirming the decision to hide a story -->
+    <string name="StoriesLandingScreen__hide">Sakrij</string>
+    <!-- Message of the dialog on the Stories landing page offering to resend a story that failed to send -->
+    <string name="StoriesLandingScreen__story_could_not_be_sent">Nije bilo moguće poslati priču. Provjerite konekciju i pokušajte ponovo.</string>
+    <!-- Positive action of the dialog on the Stories landing page offering to resend a story that failed to send -->
+    <string name="StoriesLandingScreen__send">Šalji</string>
     <!-- Displayed on each sent story under My Stories -->
     <plurals name="MyStories__d_views">
         <item quantity="one">%1$d pregled</item>
@@ -7084,6 +6543,8 @@
     <string name="GiftFlowStartFragment__next">Dalje</string>
     <!-- Title text on choose recipient page for badge gifting -->
     <string name="GiftFlowRecipientSelectionFragment__choose_recipient">Odaberi primaoca</string>
+    <!-- Hint text that shows in the recipient search bar on the choose recipient page for badge gifting -->
+    <string name="GiftFlowRecipientSelectionFragment__search">Traži</string>
     <!-- Title text on confirm gift page -->
     <string name="GiftFlowConfirmationFragment__confirm_donation">Potvrdi donaciju</string>
     <!-- Heading text specifying who the gift will be sent to -->
@@ -7329,7 +6790,7 @@
     <string name="ChooseANewDefaultSmsAppFragment__bullet_2">2</string>
     <!-- BackupSchedulePermission Megaphone -->
     <!-- The title on an alert window that asks the user to grant the alarms permission so that automatic backups run more reliably -->
-    <string name="BackupSchedulePermissionMegaphone__improve_backup_reliability">Poboljšaj pouzdanost sigurnosnih kopija</string>
+    <string name="BackupSchedulePermissionMegaphone__improve_backup_reliability">Poboljšajte raspored pravljenja rezervnih kopija</string>
     <!-- The body text of an alert window that asks the user to grant the alarms permission so that automatic backups run more reliably -->
     <string name="BackupSchedulePermissionMegaphone__allow_the_alarms_permission_to_improve_automatic_daily_backups">Dopustite dozvolu za \"alarme\" kako biste poboljšali automatske dnevne sigurnosne kopije.</string>
     <!-- The text on a button in an alert window that, when clicked, will take the user to a screen to grant the alarms permission -->
@@ -7595,11 +7056,6 @@
     <!-- Popup menu label for clearing applied formatting -->
     <string name="TextFormatting_clear_formatting">Obriši formatiranje</string>
 
-    <!-- Username edit dialog -->
-    <!-- Option to open username editor displayed as a list item in a dialog -->
-    <string name="UsernameEditDialog__edit_username">Uredi korisničko ime</string>
-    <!-- Option to delete username displayed as a list item in a dialog -->
-    <string name="UsernameEditDialog__delete_username">Brisanje korisničkog imena</string>
 
     <!-- Time duration picker -->
     <!-- Shown in a time duration picker for selecting duration in hours and minutes, label shown after the user input value for hour, e.g., 12h -->
@@ -7810,12 +7266,6 @@
     <string name="EditCallLinkNameDialogFragment__call_name">Naziv poziva</string>
 
     <!-- ChooseNavigationBarStyleFragment -->
-    <!-- Dialog title, displayed below the header image -->
-    <string name="ChooseNavigationBarStyleFragment__navigation_bar_size">Veličina trake za navigaciju</string>
-    <!-- Toggle button label for normal size -->
-    <string name="ChooseNavigationBarStyleFragment__normal">Obična</string>
-    <!-- Toggle button label for compact size -->
-    <string name="ChooseNavigationBarStyleFragment__compact">Kompaktna</string>
 
     <!-- Title shown at top of bottom sheet dialog for displaying a message\'s edit history -->
     <string name="EditMessageHistoryDialog_title">Historija uređivanja</string>
@@ -7844,69 +7294,11 @@
     <!-- Displayed as body in dialog when user attempts to delete the link -->
     <string name="CallLinkDetailsFragment__this_link_will_no_longer_work">Ovaj link više neće raditi ni za koga ko ga koristi.</string>
 
-    <!-- Button label for the link button in the username link settings -->
-    <string name="UsernameLinkSettings_link_button_label">Poveznica</string>
-    <!-- Button label for the share button in the username link settings -->
-    <string name="UsernameLinkSettings_share_button_label">Dijeli</string>
-    <!-- Button label for the color selector button in the username link settings -->
-    <string name="UsernameLinkSettings_color_button_label">Boja</string>
-    <!-- Description text for QR code and links in the username link settings -->
-    <string name="UsernameLinkSettings_qr_description">Dijelite svoj QR kȏd i vezu samo s ljudima kojima vjerujete. Kada ga podijelite, drugi će moći vidjeti vaše korisničko ime i započeti chat s vama.</string>
-    <!-- Content of a toast that will show after the username is copied to the clipboard -->
-    <string name="UsernameLinkSettings_username_copied_toast">Korisničko ime je kopirano</string>
-    <!-- Content of a toast that will show after the username link is copied to the clipboard -->
-    <string name="UsernameLinkSettings_link_copied_toast">Link je kopiran</string>
-    <!-- Content of a text field that is shown when the user has not yet set a username link -->
-    <string name="UsernameLinkSettings_link_not_set_label">Link nije postavljen</string>
-    <!-- Content of a text field that is shown when the user is actively resetting the username link and waiting for the operation to finish -->
-    <string name="UsernameLinkSettings_resetting_link_label">Poništavanje linka…</string>
-    <!-- Title of a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_title">Poništiti QR kod?</string>
-    <!-- Body of a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_body">Ako poništite QR kȏd, vaš postojeći QR kȏd i poveznica više neće funkcionirati.</string>
-    <!-- Label for the confirmation button on a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_confirm_button">Poništi</string>
-    <!-- Button label for a button that will reset your username and give you a new link -->
-    <string name="UsernameLinkSettings_reset_button_label">Poništi</string>
-    <!-- Button label for a button that indicates that the user is done changing the current setting -->
-    <string name="UsernameLinkSettings_done_button_label">U redu</string>
-    <!-- Label for a tab that shows a screen to view your username QR code -->
-    <string name="UsernameLinkSettings_code_tab_name">Kȏd</string>
-    <!-- Label for a tab that shows a screen to scan a QR code -->
-    <string name="UsernameLinkSettings_scan_tab_name">Skeniraj</string>
-    <!-- Description text shown underneath the username QR code scanner -->
-    <string name="UsernameLinkSettings_qr_scan_description">Skenirajte QR kôd na uređaju vašeg kontakta.</string>
-    <!-- App bar title for the username QR code color picker screen -->
-    <string name="UsernameLinkSettings_color_picker_app_bar_title">Boja</string>
-    <!-- Body of a dialog that is displayed when we failed to read a username QR code. -->
-    <string name="UsernameLinkSettings_qr_result_invalid">QR kod je bio nevažeći.</string>
-    <!-- Body of a dialog that is displayed when the username we looked up could not be found. -->
-    <string name="UsernameLinkSettings_qr_result_not_found">Nije moguće pronaći korisnika s korisničkim imenom %1$s .</string>
     <!-- Body of a dialog that is displayed when the username we looked up could not be found and we also could not parse the username. -->
     <string name="UsernameLinkSettings_qr_result_not_found_no_username">Ovaj korisnik nije pronađen.</string>
-    <!-- Body of a dialog that is displayed when we experienced a network error when looking up a username. -->
-    <string name="UsernameLinkSettings_qr_result_network_error">Došlo je do greške na mreži. Molimo pokušajte ponovno.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because you had no internet. -->
-    <string name="UsernameLinkSettings_reset_link_result_network_unavailable">Nemate pristup mreži. Vaš link nije poništen. Pokušajte ponovo kasnije.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because of a transient network issue. -->
-    <string name="UsernameLinkSettings_reset_link_result_network_error">Došlo je do mrežne greške prilikom pokušaja poništavanja vaše veze. Pokušajte ponovo kasnije.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because of an unknown error. -->
-    <string name="UsernameLinkSettings_reset_link_result_unknown_error">Došlo je do neočekivane greške prilikom pokušaja poništavanja vašeg linka. Pokušajte ponovo kasnije.</string>
-    <!-- Body of a dialog that is displayed when we successfully reset you username link. -->
-    <string name="UsernameLinkSettings_reset_link_result_success">Vaš QR kod i link su poništeni i novi QR kod i link su kreirani.</string>
     <!-- Shown on the generated username qr code image to explain how to use it. -->
     <string name="UsernameLinkSettings_scan_this_qr_code">Skenirajte ovaj QR kod telefonom da razgovarate sa mnom na Signalu.</string>
-    <!-- Dialog title shown when scanning an image from the gallery for a username QR code and there is no qr code in the image. -->
-    <string name="UsernameLinkSettings_qr_code_not_found">QR kod nije pronađen</string>
-    <!-- Dialog message shown when scanning an image from the gallery for a username QR code and there is no qr code in the image. -->
-    <string name="UsernameLinkSettings_try_scanning_another_image_containing_a_signal_qr_code">Pokušajte skenirati drugu sliku koja sadrži QR kod Signala.</string>
 
-    <!-- Explanatory text at the top of a bottom sheet describing how username links work -->
-    <string name="UsernameLinkShareBottomSheet_title">Svako s ovom poveznicom može vidjeti vaše korisničko ime i započeti chat s vama. Podijelite ga samo sa ljudima kojima vjerujete.</string>
-    <!-- A button label for a button that, when pressed, will copy your username link to the clipboard -->
-    <string name="UsernameLinkShareBottomSheet_copy_link">Kopiraj poveznicu</string>
-    <!-- A button label for a button that, when pressed, will open a share sheet for sharing your username link -->
-    <string name="UsernameLinkShareBottomSheet_share">Dijeli</string>
 
     <!-- PendingParticipantsView -->
     <!-- Displayed in the popup card when a remote user attempts to join a call link -->
@@ -8040,6 +7432,30 @@
     <string name="VerifyBackupKey__backup_key_correct">Ključ za oporavak je ispravan. Čuvajte svoj ključ.</string>
     <!-- Snackbar text shown when the user chooses to snooze the recovery key reminder. -->
     <string name="VerifyBackupKey__we_will_ask_again">Pitat ćemo vas ponovo za sedmicu dana.</string>
+
+    <!-- Title of a megaphone shown to prompt the user to verify one of their two-factor authentication methods -->
+    <string name="TwoFactorReminderMegaphone__verify_your_two_factor_method">Potvrdite svoju metodu dvofaktorske autentifikacije</string>
+    <!-- Body of a megaphone shown to prompt the user to verify one of their two-factor authentication methods -->
+    <string name="TwoFactorReminderMegaphone__well_occasionally_ask_you_to_verify">Povremeno ćemo od vas tražiti da potvrdite svoju metodu dvofaktorske autentifikacije kako bismo provjerili je li i dalje ispravno postavljena.</string>
+    <!-- Button of a megaphone that will take users to the screen where they verify a two-factor method -->
+    <string name="TwoFactorReminderMegaphone__verify">Verifikuj</string>
+    <!-- Button of a megaphone that will snooze the reminder to verify a two-factor method -->
+    <string name="TwoFactorReminderMegaphone__not_now">Ne sada</string>
+    <!-- Snackbar text shown after the user verified their authenticator app from the reminder -->
+    <string name="TwoFactorReminderMegaphone__thanks_for_confirming_your_authenticator_app">Hvala što ste potvrdili svoju aplikaciju za autentifikaciju.</string>
+    <!-- Snackbar text shown after the user verified their passkey from the reminder -->
+    <string name="TwoFactorReminderMegaphone__thanks_for_confirming_your_passkey">Hvala što ste potvrdili svoj pristupni ključ.</string>
+
+    <!-- Title of a megaphone shown to prompt a user without a phone number to verify they still know their Signal Login (their account ID and recovery key) -->
+    <string name="SignalLoginReminderMegaphone__verify_your_signal_login">Potvrdite svoj Signal Login</string>
+    <!-- Body of a megaphone shown to prompt a user without a phone number to verify they still know their Signal Login -->
+    <string name="SignalLoginReminderMegaphone__well_occasionally_ask_you_to_verify">Povremeno ćemo od vas tražiti da potvrdite svoje podatke za prijavu kako bismo provjerili da li ih i dalje znate.</string>
+    <!-- Button of a megaphone that will take users to the screen where they enter their Signal Login to verify it -->
+    <string name="SignalLoginReminderMegaphone__verify">Verifikuj</string>
+    <!-- Button of a megaphone that will snooze the reminder to verify the Signal Login -->
+    <string name="SignalLoginReminderMegaphone__not_now">Ne sada</string>
+    <!-- Snackbar text shown after the user verified their Signal Login from the reminder -->
+    <string name="SignalLoginReminderMegaphone__thanks_for_confirming_your_signal_login">Hvala što ste potvrdili svoj Signal Login.</string>
 
     <!-- Title of a megaphone shown at the bottom of the chat list when a user has disable the system setting for showing full screen notifications used showing incoming calls -->
     <string name="GrantFullScreenIntentPermission_megaphone_title">Uključiti obavještenja preko cijelog ekrana?</string>
@@ -8367,34 +7783,6 @@
     <!-- Dialog message shown when Google Play services is invalid and subscriptions are not available -->
     <string name="GooglePlayServicesAvailability__service_invalid_message">Ne možete se pretplatiti na zaštićene kopije podataka Signala jer vaš telefon ne podržava Google Play usluge. Za pomoć se obratite proizvođaču telefona.</string>
 
-    <!-- ManageStorageSettingsFragment -->
-    <!-- Settings section title header show above manage settings options for automatic chat history management (deleting) -->
-    <string name="ManageStorageSettingsFragment_chat_limit">Ograničenja dužine razgovora</string>
-    <!-- Settings row title text that can be clicked to delete all messages and associated data from the device -->
-    <string name="ManageStorageSettingsFragment_delete_message_history">Izbriši historiju poruka</string>
-    <!-- Warning message at the bottom of a settings screen indicating how messages will be deleted based on user\'s selection (time is a range like 30 days or 1 year etc) -->
-    <string name="ManageStorageSettingsFragment_keep_messages_duration_warning">Poruke starije od odabranog vremena bit će trajno izbrisane.</string>
-    <!-- Warning message at the bottom of a settings screen indicating how messages will be deleted based on user\'s selection (limit is a number like 500 or 5,000) -->
-    <string name="ManageStorageSettingsFragment_chat_length_limit_warning">Poruke koje premašuju odabranu dužinu bit će trajno izbrisane.</string>
-    <!-- Setting title for syncing automated chat limit trimming (deleting messages automatically by length or date) to linked devices -->
-    <string name="ManageStorageSettingsFragment_apply_limits_title">Primijenite ograničenja na povezane uređaje</string>
-    <!-- Setting description for syncing automated chat limit trimming (deleting messages automatically by length or date) to linked devices -->
-    <string name="ManageStorageSettingsFragment_apply_limits_description">Kada je omogućeno, ograničenja chata će također izbrisati poruke sa vaših povezanih uređaja.</string>
-    <!-- Setting section title header for storage optimization -->
-    <string name="ManageStorageSettingsFragment__on_device_storage">Pohrana Signala</string>
-    <!-- Setting row title for storage optimization -->
-    <string name="ManageStorageSettingsFragment__optimize_on_device_storage">Optimizirajte pohranu Signala</string>
-    <!-- Setting row explanation for storage optimization -->
-    <string name="ManageStorageSettingsFragment__unused_media_will_be_offloaded">Neiskorišteni medijski sadržaji će biti uklonjeni, ali se mogu preuzeti iz vaše sigurnosne kopije u bilo koje vrijeme.</string>
-    <!-- Dialog message for paid tier pending dialog -->
-    <string name="ManageStorageSettingsFragment__storage_optimization_can_only_be_used">Optimizacija pohrane može se koristiti samo s plaćenim nivoom usluge Signal Secure Backups. Vaša pretplata na sigurnosne kopije se još uvijek obrađuje i još nije aktivna. Pokušajte ponovo kasnije.</string>
-    <!-- Title of a dialog shown when turning on "Optimize Signal storage" while on-device backups are enabled -->
-    <string name="ManageStorageSettingsFragment__media_will_be_removed_from_your_on_device_backup">Medijski sadržaji će biti uklonjeni iz sigurnosne kopije na uređaju.</string>
-    <!-- Body of a dialog shown when turning on "Optimize Signal storage" while on-device backups are enabled -->
-    <string name="ManageStorageSettingsFragment__turning_on_optimize_signal_storage_will_offload">Uključivanjem opcije \"Optimiziraj pohranu Signala\" stari medijski sadržaji bit će uklonjeni s uređaja. Možete ga ponovo preuzeti u bilo kojem trenutku. Time će se stari medijski sadržaji ukloniti i iz sigurnosne kopije na uređaju.</string>
-    <!-- Dialog action to confirm turning on "Optimize Signal storage" -->
-    <string name="ManageStorageSettingsFragment__turn_on">Uključi</string>
-
     <!-- UpgradeToEnableOptimizedStorageSheet -->
     <!-- Title on a bottom sheet, detailing that the user must upgrade to enable storage optimization -->
     <string name="UpgradeToEnableOptimizedStorageSheet__upgrade_to_enable_this_feature">Nadogradite da omogućite ovu značajku</string>
@@ -8430,8 +7818,20 @@
     <string name="EndGroupDialog__end_group">Okončaj grupu</string>
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">Okončaj \"%1$s\"?</string>
-    <!-- Body of first end group confirmation dialog -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send">Članovi više neće moći slati poruke ili pokretati pozive u grupi. Primit će obavještenje da ste okončali grupu te će i dalje imati pristup historiji poruka.</string>
+    <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Članovi više neće moći slati poruke ili pokretati pozive u grupi. Bit će obaviješteni da ste okončali grupu.</string>
+    <!-- Dialog button to end a group and delete the group\'s messages for every member -->
+    <string name="EndGroupDialog__end_group_and_delete_messages">Okončaj grupu i izbriši poruke</string>
+    <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">Zatvoriti grupu \"%1$s\" i izbrisati poruke svim članovima?</string>
+    <!-- Title of dialog shown when some group members\' Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">Neki članovi ne mogu izbrisati poruke</string>
+    <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Brisanje poruka nije dostupno nekim članovima grupe. Želite li izbrisati poruke svim ostalim članovima?</string>
+    <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
+    <string name="EndGroupDialog__delete_messages_anyway">Svejedno izbriši poruke</string>
+    <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">Ovim će se svim članovima izbrisati poruke grupe, evidencija poziva, priče i lista članova. Naziv grupe i podatak o tome ko je završio grupu ostat će sačuvani.</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">Ovim će se grupa okončati trajno. Sigurno želite nastaviti?</string>
     <!-- Progress message shown while ending a group -->
@@ -8441,11 +7841,11 @@
     <!-- Retry button shown when ending a group fails -->
     <string name="EndGroupDialog__try_again">Pokušajte ponovo</string>
 
-    <!-- Title of bottom sheet shown when opening a terminated group for the first time, with admin name. %1$s is the admin\'s display name -->
+    <!-- Title of bottom sheet shown when a group is ended while the user has the conversation open, with admin name. %1$s is the admin\'s display name -->
     <string name="TerminatedGroupBottomSheet__s_ended_the_group">%1$s je završio/la grupu</string>
-    <!-- Title of bottom sheet shown when opening a terminated group for the first time, without admin name -->
+    <!-- Title of bottom sheet shown when a group is ended while the user has the conversation open, without admin name -->
     <string name="TerminatedGroupBottomSheet__the_group_has_been_ended">Grupa je okončana.</string>
-    <!-- Body of bottom sheet shown when opening a terminated group -->
+    <!-- Body of bottom sheet shown when a group is ended while the user has the conversation open -->
     <string name="TerminatedGroupBottomSheet__you_can_no_longer_send_and_receive">Više nećete moći slati niti primati poruke ili pozive u ovoj grupi.</string>
 
     <!-- NoManualBackupBottomSheet -->
@@ -8694,22 +8094,6 @@
     <!-- Button label to open QR scanner to scan a device and transfer a backup -->
     <string name="RemoteBackupsSettingsFragment__scan_qr_code">Skeniraj QR kôd</string>
 
-    <!-- BackupCreationProgressRow -->
-    <!-- Progress text shown while the backup database is being processed -->
-    <string name="BackupCreationProgressRow__processing_backup">Obrada sigurnosne kopije…</string>
-    <!-- Progress text shown while the backup is being prepared (e.g. exporting accounts, recipients, etc.) -->
-    <string name="BackupCreationProgressRow__preparing_backup">Priprema sigurnosne kopije…</string>
-    <!-- Progress text shown while the backup is being finalized (e.g. cleaning up old files) -->
-    <string name="BackupCreationProgressRow__finalizing">Finaliziranje…</string>
-    <!-- Progress text shown while messages are being processed, with no count available yet -->
-    <string name="BackupCreationProgressRow__processing_messages">Obrada poruka…</string>
-    <!-- Progress text shown while messages are being processed. %1$s is the formatted current count (e.g. "1,000"), %2$s is the formatted total count (e.g. "100,000"), %3$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__processing_messages_s_of_s_d">Obrada poruka: %1$s od %2$s (%3$d%%)</string>
-    <!-- Progress text shown while media is being uploaded to the server. %1$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__uploading_media_d">Otpremanje medijskog sadržaja: %1$d%%</string>
-    <!-- Progress text shown while media is being exported to local storage. %1$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__exporting_media_d">Izvoz medijskog sadržaja: %1$d%%</string>
-
     <!-- LocalArchiveJob -->
     <!-- Notification title shown while media attachments are being exported during a local backup -->
     <string name="LocalArchiveJob__exporting_media">Izvoz medijskog sadržaja…</string>
@@ -8772,6 +8156,12 @@
     <string name="MessageBackupsFlowFragment__a_network_failure_occurred">Došlo je do greške na mreži. Pokušajte ponovo kasnije.</string>
     <!-- Toast message if this fragment encounters an in progress deletion -->
     <string name="MessageBackupsFlowFragment__a_backup_deletion_is_in_progress">Brisanje sigurnosne kopije je u toku.</string>
+    <!-- Title of the device screen lock prompt shown before a user without a phone number can start setting up backups -->
+    <string name="MessageBackupsFlowFragment__unlock_to_set_up_secure_backups">Otključajte uređaj da postavite zaštićene sigurnosne kopije</string>
+    <!-- Title of the sheet explaining that the device screen lock is needed before a user without a phone number can start setting up backups -->
+    <string name="MessageBackupsFlowFragment__to_set_up_secure_backups_confirm_its_you">Da biste postavili zaštićene sigurnosne kopije, potvrdite identitet</string>
+    <!-- Toast shown when the device screen lock wasn\'t confirmed, so backup setup didn\'t continue -->
+    <string name="MessageBackupsFlowFragment__authentication_required">Potrebna je autentifikacija</string>
 
     <!-- MessageBackupsEducationScreen -->
     <!-- Screen subtitle underneath large headline title -->
@@ -8832,8 +8222,6 @@
     <string name="MessageBackupsKeyRecordScreen__copy_to_clipboard">Kopiraj u međuspremnik</string>
     <!-- Label for the button to save a recovery key to the device password manager. -->
     <string name="MessageBackupsKeyRecordScreen__save_to_password_manager">Sačuvaj u upravitelju lozinki</string>
-    <!-- Dialog title confirming that the user wants to save a recovery key to the device password manager. -->
-    <string name="MessageBackupsKeyRecordScreen__confirm_save_to_password_manager_title">Sačuvaj u upravitelju lozinki?</string>
     <!-- Dialog message confirming that the user wants to save a recovery key to the device password manager. -->
     <string name="MessageBackupsKeyRecordScreen__confirm_save_to_password_manager_body">Ključ za oporavak čuvajte samo u upravitelju lozinki za koji vjerujete da je siguran. Signal ne daje preporuke o tome koji je upravitelj lozinki pravi za vas.</string>
     <!-- ID used when saving the recovery key to the device password manager. -->
@@ -9070,6 +8458,8 @@
     <string name="MainToolbar__notification_profile_content_description">Profil obavijesti</string>
     <!-- Accessibility label for more options button in MainToolbar -->
     <string name="MainToolbar__proxy_content_description">Proxy</string>
+    <!-- Overflow menu item in MainToolbar that opens donation settings -->
+    <string name="MainToolbar__donate">Doniraj</string>
     <!-- Accessibility label for search filter button in MainToolbar -->
   <!-- Removed by excludeNonTranslatables <string name="MainToolbar__search_filter_content_description" translatable="false">Search filter</string> -->
 
@@ -9091,9 +8481,6 @@
   <!-- Removed by excludeNonTranslatables <string name="SearchFilterBottomSheet__clear" translatable="false">Clear</string> -->
     <!-- SearchFilterBottomSheet: Select date dialog title -->
   <!-- Removed by excludeNonTranslatables <string name="SearchFilterBottomSheet__select_date" translatable="false">Select date</string> -->
-
-    <!-- Accessibility label for a button displayed in the toolbar to return to the previous screen. -->
-    <string name="DefaultTopAppBar__navigate_up_content_description">Prema gore</string>
 
     <!-- Accessibility label describing the action that occurs when clicking a checkbox. -->
     <string name="SignalCheckbox_accessibility_on_click_label">Zamijeni</string>
@@ -9397,6 +8784,9 @@
     <!-- Body of the sheet shown when a local backup restore could not be completed, explaining how to try again -->
     <string name="CouldNotCompleteBackupRestoreSheet__body_retry">Pokušajte ponovo tako što ćete deinstalirati i ponovo instalirati Signal na ovom uređaju, a zatim odabrati \"Vrati ili prenesi\".</string>
 
+    <!-- Button on the sheet shown when a local backup restore could not be completed, opening a support article about it -->
+    <string name="CouldNotCompleteBackupRestoreSheet__learn_more">Saznaj više</string>
+
     <!-- Title of the sheet shown when the server reports a verification code was requested for the user\'s phone number -->
     <string name="VerificationCodeRequestedBottomSheet__title">Zatražen je kod za verifikaciju</string>
     <!-- First paragraph of the body of the verification code requested sheet -->
@@ -9502,6 +8892,8 @@
     <string name="SelectContactScreen__select_contact">Odaberi kontakt</string>
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">Traži</string>
+    <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
+    <string name="SelectContactScreen__section_other">Ostalo</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">Obriši pretraživanje</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

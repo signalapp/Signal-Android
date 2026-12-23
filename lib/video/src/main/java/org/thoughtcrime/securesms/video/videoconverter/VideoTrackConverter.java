@@ -36,6 +36,7 @@ final class VideoTrackConverter {
     private static final int OUTPUT_VIDEO_FRAME_RATE = 30; // needed only for MediaFormat.KEY_I_FRAME_INTERVAL to work; the actual frame rate matches the source
 
     private static final int TIMEOUT_USEC = 10000;
+    private static final int ENCODER_EOS_TIMEOUT_LIMIT = 30;
 
     private static final String MEDIA_FORMAT_KEY_DISPLAY_WIDTH  = "display-width";
     private static final String MEDIA_FORMAT_KEY_DISPLAY_HEIGHT = "display-height";
@@ -77,6 +78,7 @@ final class VideoTrackConverter {
     private int mVideoExtractedFrameCount;
     private int mVideoDecodedFrameCount;
     private int mVideoEncodedFrameCount;
+    private int mEncoderEosTimeoutCount;
 
     private Muxer mMuxer;
 
@@ -87,7 +89,8 @@ final class VideoTrackConverter {
             final int videoResolution,
             final int videoBitrate,
             final @NonNull String videoCodec,
-            final @NonNull Set<String> excludedDecoders) throws IOException, TranscodingException {
+            final @NonNull Set<String> excludedDecoders,
+            final boolean toneMappingDisabled) throws IOException, TranscodingException {
 
         final MediaExtractor videoExtractor = input.createExtractor();
         final int videoInputTrack = getAndSelectVideoTrackIndex(videoExtractor);
@@ -95,7 +98,7 @@ final class VideoTrackConverter {
             videoExtractor.release();
             return null;
         }
-        return new VideoTrackConverter(videoExtractor, videoInputTrack, timeFrom, timeTo, videoResolution, videoBitrate, videoCodec, excludedDecoders);
+        return new VideoTrackConverter(videoExtractor, videoInputTrack, timeFrom, timeTo, videoResolution, videoBitrate, videoCodec, excludedDecoders, toneMappingDisabled);
     }
 
 
@@ -107,7 +110,8 @@ final class VideoTrackConverter {
             final int videoResolution,
             final int videoBitrate,
             final @NonNull String videoCodec,
-            final @NonNull Set<String> excludedDecoders) throws IOException, TranscodingException {
+            final @NonNull Set<String> excludedDecoders,
+            final boolean toneMappingDisabled) throws IOException, TranscodingException {
 
         mTimeFrom = timeFrom;
         mTimeTo = timeTo;
@@ -182,7 +186,7 @@ final class VideoTrackConverter {
         mInputSurface.makeCurrent();
         mOutputSurface = new OutputSurface();
         mOutputSurface.changeFragmentShader(fragmentShader);
-        mVideoDecoder = createVideoDecoder(inputVideoFormat, mOutputSurface.getSurface(), excludedDecoders);
+        mVideoDecoder = createVideoDecoder(inputVideoFormat, mOutputSurface.getSurface(), excludedDecoders, toneMappingDisabled);
         startEncoderWithFallback(videoCodecCandidates, outputVideoFormat);
 
         mVideoDecoderInputBuffers = mVideoDecoder.getInputBuffers();
@@ -205,164 +209,203 @@ final class VideoTrackConverter {
     }
 
     void step() throws IOException, TranscodingException {
-        // Extract video from file and feed to decoder.
-        // Do not extract video if we have determined the output format but we are not yet
-        // ready to mux the frames.
-        while (!mVideoExtractorDone
-                && (mEncoderOutputVideoFormat == null || mMuxer != null)) {
-            int decoderInputBufferIndex = mVideoDecoder.dequeueInputBuffer(TIMEOUT_USEC);
-            if (decoderInputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (VERBOSE) Log.d(TAG, "no video decoder input buffer");
-                break;
-            }
-            if (VERBOSE) {
-                Log.d(TAG, "video decoder: returned input buffer: " + decoderInputBufferIndex);
-            }
-            final ByteBuffer decoderInputBuffer = mVideoDecoderInputBuffers[decoderInputBufferIndex];
-            final int size = mVideoExtractor.readSampleData(decoderInputBuffer, 0);
-            final long presentationTime = mVideoExtractor.getSampleTime();
-            if (VERBOSE) {
-                Log.d(TAG, "video extractor: returned buffer of size " + size);
-                Log.d(TAG, "video extractor: returned buffer for time " + presentationTime);
-            }
-            mVideoExtractorDone = size < 0 || (mTimeTo > 0 && presentationTime > mTimeTo * 1000);
-
-            if (mVideoExtractorDone) {
-                if (VERBOSE) Log.d(TAG, "video extractor: EOS");
-                mVideoDecoder.queueInputBuffer(
-                        decoderInputBufferIndex,
-                        0,
-                        0,
-                        0,
-                        MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-            } else {
-                mVideoDecoder.queueInputBuffer(
-                        decoderInputBufferIndex,
-                        0,
-                        size,
-                        presentationTime,
-                        mVideoExtractor.getSampleFlags());
-            }
-            mVideoExtractor.advance();
-            mVideoExtractedFrameCount++;
-            // We extracted a frame, let's try something else next.
-            break;
+        if (!mVideoExtractorDone && !isWaitingForMuxer()) {
+            feedDecoder();
         }
+        drainEncoder();
+        if (!mVideoDecoderDone && !isWaitingForMuxer()) {
+            feedEncoder();
+        }
+    }
 
-        // Poll frames from the video encoder and send them to the muxer.
-        while (!mVideoEncoderDone && (mEncoderOutputVideoFormat == null || mMuxer != null)) {
-            final int encoderOutputBufferIndex = mVideoEncoder.dequeueOutputBuffer(mVideoEncoderOutputBufferInfo, TIMEOUT_USEC);
-            if (encoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (VERBOSE) Log.d(TAG, "no video encoder output buffer");
-                if (mVideoDecoderDone) {
-                    // on some devices and encoder stops after signalEndOfInputStream
+    private boolean isWaitingForMuxer() {
+        return mEncoderOutputVideoFormat != null && mMuxer == null;
+    }
+
+    private void feedDecoder() {
+        int decoderInputBufferIndex = mVideoDecoder.dequeueInputBuffer(TIMEOUT_USEC);
+        if (decoderInputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+            if (VERBOSE) Log.d(TAG, "no video decoder input buffer");
+            return;
+        }
+        if (VERBOSE) {
+            Log.d(TAG, "video decoder: returned input buffer: " + decoderInputBufferIndex);
+        }
+        final ByteBuffer decoderInputBuffer = mVideoDecoderInputBuffers[decoderInputBufferIndex];
+        final int size = mVideoExtractor.readSampleData(decoderInputBuffer, 0);
+        final long presentationTime = mVideoExtractor.getSampleTime();
+        if (VERBOSE) {
+            Log.d(TAG, "video extractor: returned buffer of size " + size);
+            Log.d(TAG, "video extractor: returned buffer for time " + presentationTime);
+        }
+        mVideoExtractorDone = size < 0 || (mTimeTo > 0 && presentationTime > mTimeTo * 1000);
+
+        if (mVideoExtractorDone) {
+            if (VERBOSE) Log.d(TAG, "video extractor: EOS");
+            mVideoDecoder.queueInputBuffer(
+                    decoderInputBufferIndex,
+                    0,
+                    0,
+                    0,
+                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        } else {
+            mVideoDecoder.queueInputBuffer(
+                    decoderInputBufferIndex,
+                    0,
+                    size,
+                    presentationTime,
+                    mVideoExtractor.getSampleFlags());
+        }
+        mVideoExtractor.advance();
+        mVideoExtractedFrameCount++;
+    }
+
+    /**
+     * Sends everything the encoder has ready to the muxer. The encoder stops consuming its input surface once its
+     * output backs up, which would block the next render forever.
+     */
+    private void drainEncoder() throws IOException {
+        long timeoutUs = TIMEOUT_USEC;
+        while (!mVideoEncoderDone && !isWaitingForMuxer()) {
+            if (!pollEncoderOutput(timeoutUs)) {
+                if (timeoutUs > 0 && mVideoDecoderDone && ++mEncoderEosTimeoutCount >= ENCODER_EOS_TIMEOUT_LIMIT) {
+                    // on some devices the encoder stops after signalEndOfInputStream
                     Log.w(TAG, "mVideoDecoderDone, but didn't get BUFFER_FLAG_END_OF_STREAM");
                     mVideoEncodedFrameCount = mVideoDecodedFrameCount;
                     mVideoEncoderDone = true;
                 }
-                break;
+                return;
             }
-            if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                if (VERBOSE) Log.d(TAG, "video encoder: output buffers changed");
-                mVideoEncoderOutputBuffers = mVideoEncoder.getOutputBuffers();
-                break;
-            }
-            if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                if (VERBOSE) Log.d(TAG, "video encoder: output format changed");
-                Preconditions.checkState("video encoder changed its output format again?", mOutputVideoTrack < 0);
-                mEncoderOutputVideoFormat = mVideoEncoder.getOutputFormat();
-                break;
-            }
-            Preconditions.checkState("should have added track before processing output", mMuxer != null);
-            if (VERBOSE) {
-                Log.d(TAG, "video encoder: returned output buffer: " + encoderOutputBufferIndex);
-                Log.d(TAG, "video encoder: returned buffer of size " + mVideoEncoderOutputBufferInfo.size);
-            }
-            final ByteBuffer encoderOutputBuffer = mVideoEncoderOutputBuffers[encoderOutputBufferIndex];
-            if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                if (VERBOSE) Log.d(TAG, "video encoder: codec config buffer");
-                // Simply ignore codec config buffers.
-                mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
-                break;
-            }
-            if (VERBOSE) {
-                Log.d(TAG, "video encoder: returned buffer for time " + mVideoEncoderOutputBufferInfo.presentationTimeUs);
-            }
-            if (mVideoEncoderOutputBufferInfo.size != 0) {
-                mMuxer.writeSampleData(mOutputVideoTrack, encoderOutputBuffer, mVideoEncoderOutputBufferInfo);
-                mMuxingVideoPresentationTime = Math.max(mMuxingVideoPresentationTime, mVideoEncoderOutputBufferInfo.presentationTimeUs);
-            }
-            if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                if (VERBOSE) Log.d(TAG, "video encoder: EOS");
-                mVideoEncoderDone = true;
-            }
-            mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
-            mVideoEncodedFrameCount++;
-            // We enqueued an encoded frame, let's try something else next.
-            break;
+            mEncoderEosTimeoutCount = 0;
+            timeoutUs = 0;
         }
+    }
 
-        // Poll output frames from the video decoder and feed the encoder.
-        while (!mVideoDecoderDone && (mEncoderOutputVideoFormat == null || mMuxer != null)) {
-            final int decoderOutputBufferIndex =
-                    mVideoDecoder.dequeueOutputBuffer(
-                            mVideoDecoderOutputBufferInfo, TIMEOUT_USEC);
-            if (decoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                if (VERBOSE) Log.d(TAG, "no video decoder output buffer");
-                break;
-            }
-            if (decoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                if (VERBOSE) Log.d(TAG, "video decoder: output buffers changed");
-                break;
-            }
-            if (decoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                if (VERBOSE) {
-                    Log.d(TAG, "video decoder: output format changed: " + mVideoDecoder.getOutputFormat());
-                }
-                break;
-            }
-            if (VERBOSE) {
-                Log.d(TAG, "video decoder: returned output buffer: "
-                        + decoderOutputBufferIndex);
-                Log.d(TAG, "video decoder: returned buffer of size "
-                        + mVideoDecoderOutputBufferInfo.size);
-            }
-            if ((mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                if (VERBOSE) Log.d(TAG, "video decoder: codec config buffer");
-                mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, false);
-                break;
-            }
-            if (mVideoDecoderOutputBufferInfo.presentationTimeUs < mTimeFrom * 1000 &&
-                    (mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) {
-                if (VERBOSE) Log.d(TAG, "video decoder: frame prior to " + mVideoDecoderOutputBufferInfo.presentationTimeUs);
-                mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, false);
-                break;
-            }
-            if (VERBOSE) {
-                Log.d(TAG, "video decoder: returned buffer for time " + mVideoDecoderOutputBufferInfo.presentationTimeUs);
-            }
-            boolean render = mVideoDecoderOutputBufferInfo.size != 0;
-            mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, render);
-            if (render) {
-                if (VERBOSE) Log.d(TAG, "output surface: await new image");
-                mOutputSurface.awaitNewImage();
-                // Edit the frame and send it to the encoder.
-                if (VERBOSE) Log.d(TAG, "output surface: draw image");
-                mOutputSurface.drawImage();
-                mInputSurface.setPresentationTime(mVideoDecoderOutputBufferInfo.presentationTimeUs * 1000);
-                if (VERBOSE) Log.d(TAG, "input surface: swap buffers");
-                mInputSurface.swapBuffers();
-                if (VERBOSE) Log.d(TAG, "video encoder: notified of new frame");
-            }
-            if ((mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                if (VERBOSE) Log.d(TAG, "video decoder: EOS");
-                mVideoDecoderDone = true;
-                mVideoEncoder.signalEndOfInputStream();
-            }
-            mVideoDecodedFrameCount++;
-            // We extracted a pending frame, let's try something else next.
-            break;
+    private void feedEncoder() throws TranscodingException {
+        final int decoderOutputBufferIndex =
+                mVideoDecoder.dequeueOutputBuffer(
+                        mVideoDecoderOutputBufferInfo, TIMEOUT_USEC);
+        if (decoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+            if (VERBOSE) Log.d(TAG, "no video decoder output buffer");
+            return;
         }
+        if (decoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
+            if (VERBOSE) Log.d(TAG, "video decoder: output buffers changed");
+            return;
+        }
+        if (decoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            if (VERBOSE) {
+                Log.d(TAG, "video decoder: output format changed: " + mVideoDecoder.getOutputFormat());
+            }
+            return;
+        }
+        if (VERBOSE) {
+            Log.d(TAG, "video decoder: returned output buffer: "
+                    + decoderOutputBufferIndex);
+            Log.d(TAG, "video decoder: returned buffer of size "
+                    + mVideoDecoderOutputBufferInfo.size);
+        }
+        if ((mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+            if (VERBOSE) Log.d(TAG, "video decoder: codec config buffer");
+            mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, false);
+            return;
+        }
+        if (mVideoDecoderOutputBufferInfo.presentationTimeUs < mTimeFrom * 1000 &&
+                (mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) == 0) {
+            if (VERBOSE) Log.d(TAG, "video decoder: frame prior to " + mVideoDecoderOutputBufferInfo.presentationTimeUs);
+            mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, false);
+            return;
+        }
+        if (VERBOSE) {
+            Log.d(TAG, "video decoder: returned buffer for time " + mVideoDecoderOutputBufferInfo.presentationTimeUs);
+        }
+        boolean render = mVideoDecoderOutputBufferInfo.size != 0;
+        mVideoDecoder.releaseOutputBuffer(decoderOutputBufferIndex, render);
+        if (render) {
+            if (VERBOSE) Log.d(TAG, "output surface: await new image");
+            mOutputSurface.awaitNewImage();
+            // Edit the frame and send it to the encoder.
+            if (VERBOSE) Log.d(TAG, "output surface: draw image");
+            mOutputSurface.drawImage();
+            mInputSurface.setPresentationTime(mVideoDecoderOutputBufferInfo.presentationTimeUs * 1000);
+            if (VERBOSE) Log.d(TAG, "input surface: swap buffers");
+            mInputSurface.swapBuffers();
+            if (VERBOSE) Log.d(TAG, "video encoder: notified of new frame");
+        }
+        if ((mVideoDecoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+            if (VERBOSE) Log.d(TAG, "video decoder: EOS");
+            mVideoDecoderDone = true;
+            mVideoEncoder.signalEndOfInputStream();
+        }
+        mVideoDecodedFrameCount++;
+    }
+
+    /**
+     * Polls the video encoder once and sends any encoded frame to the muxer.
+     *
+     * @return true if the encoder produced something, meaning more output may be waiting.
+     */
+    private boolean pollEncoderOutput(final long timeoutUs) throws IOException {
+        final int encoderOutputBufferIndex = mVideoEncoder.dequeueOutputBuffer(mVideoEncoderOutputBufferInfo, timeoutUs);
+        if (encoderOutputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
+            if (VERBOSE) Log.d(TAG, "no video encoder output buffer");
+            return false;
+        }
+        if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
+            if (VERBOSE) Log.d(TAG, "video encoder: output buffers changed");
+            mVideoEncoderOutputBuffers = mVideoEncoder.getOutputBuffers();
+            return true;
+        }
+        if (encoderOutputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            if (VERBOSE) Log.d(TAG, "video encoder: output format changed");
+            Preconditions.checkState("video encoder changed its output format again?", mOutputVideoTrack < 0);
+            mEncoderOutputVideoFormat = mVideoEncoder.getOutputFormat();
+            return true;
+        }
+        Preconditions.checkState("should have added track before processing output", mMuxer != null);
+        if (VERBOSE) {
+            Log.d(TAG, "video encoder: returned output buffer: " + encoderOutputBufferIndex);
+            Log.d(TAG, "video encoder: returned buffer of size " + mVideoEncoderOutputBufferInfo.size);
+        }
+        final ByteBuffer encoderOutputBuffer = mVideoEncoderOutputBuffers[encoderOutputBufferIndex];
+        if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
+            if (VERBOSE) Log.d(TAG, "video encoder: codec config buffer");
+            // Simply ignore codec config buffers.
+            mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
+            return true;
+        }
+        if (VERBOSE) {
+            Log.d(TAG, "video encoder: returned buffer for time " + mVideoEncoderOutputBufferInfo.presentationTimeUs);
+        }
+        if (mVideoEncoderOutputBufferInfo.size != 0) {
+            mMuxer.writeSampleData(mOutputVideoTrack, encoderOutputBuffer, mVideoEncoderOutputBufferInfo);
+            mMuxingVideoPresentationTime = Math.max(mMuxingVideoPresentationTime, mVideoEncoderOutputBufferInfo.presentationTimeUs);
+        }
+        if ((mVideoEncoderOutputBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+            if (VERBOSE) Log.d(TAG, "video encoder: EOS");
+            mVideoEncoderDone = true;
+        }
+        mVideoEncoder.releaseOutputBuffer(encoderOutputBufferIndex, false);
+        mVideoEncodedFrameCount++;
+        return true;
+    }
+
+    /**
+     * Forces the release of the codecs, which can help if they ever get wedged.
+     */
+    void forceRelease() {
+        Log.w(TAG, "Forcibly releasing video codecs");
+        try {
+            mVideoEncoder.release();
+        } catch (Exception e) {
+            Log.w(TAG, "error while force releasing mVideoEncoder", e);
+        }
+        try {
+            mVideoDecoder.release();
+        } catch (Exception e) {
+            Log.w(TAG, "error while force releasing mVideoDecoder", e);
+        }
+        Log.w(TAG, "Force release complete");
     }
 
     void release() throws Exception {
@@ -492,9 +535,14 @@ final class VideoTrackConverter {
     MediaCodec createVideoDecoder(
             final @NonNull MediaFormat inputFormat,
             final @NonNull Surface surface,
-            final @NonNull Set<String> excludedDecoders) throws IOException {
+            final @NonNull Set<String> excludedDecoders,
+            final boolean toneMappingDisabled) throws IOException {
         final boolean               isHdr              = MediaCodecCompat.isHdrVideo(inputFormat);
-        final boolean               requestToneMapping = Build.VERSION.SDK_INT >= 31 && isHdr;
+        final boolean               requestToneMapping = Build.VERSION.SDK_INT >= 31 && isHdr && !toneMappingDisabled;
+
+        if (isHdr && toneMappingDisabled) {
+            Log.w(TAG, "Video decoder: HDR input, but tone-mapping has been disabled for this attempt");
+        }
         final List<Pair<String, MediaFormat>> allCandidates = MediaCodecCompat.findDecoderCandidates(inputFormat);
         final List<Pair<String, MediaFormat>> candidates    = new ArrayList<>();
         for (Pair<String, MediaFormat> c : allCandidates) {
@@ -675,8 +723,7 @@ final class VideoTrackConverter {
      */
     private static boolean isToneMapEffective(final @NonNull MediaCodec decoder, final @NonNull String codecName) {
         // Software codecs never perform HDR→SDR tone-mapping.
-        String lower = codecName.toLowerCase(java.util.Locale.ROOT);
-        if (lower.startsWith("omx.google.") || lower.startsWith("c2.android.")) {
+        if (MediaCodecCompat.isSoftwareCodec(codecName)) {
             Log.w(TAG, "Video decoder: software codec " + codecName + " cannot perform HDR tone-mapping");
             return false;
         }

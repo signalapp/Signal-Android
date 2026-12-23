@@ -32,6 +32,17 @@ object GroupMemberOrder {
     .then(displayNameComparator(hasDisplayName, getDisplayName))
 
   /**
+   * Creates a [Comparator] for the canonical order without the admin-first step: self first, then [displayNameComparator].
+   */
+  @JvmStatic
+  fun <T> selfThenDisplayNameComparator(
+    isSelf: (T) -> Boolean,
+    hasDisplayName: (T) -> Boolean,
+    getDisplayName: (T) -> String
+  ): Comparator<T> = compareBy<T> { !isSelf(it) }
+    .then(displayNameComparator(hasDisplayName, getDisplayName))
+
+  /**
    * Creates a [Comparator] for just the display-name portion of the canonical order: members with a user-set display name
    * first, then alphabetically by display name using locale-aware collation.
    *

@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Consumer;
 
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.StreamUtil;
 import org.signal.core.util.concurrent.ListenableFuture;
 import org.signal.core.util.concurrent.SimpleTask;
@@ -23,7 +24,6 @@ import org.thoughtcrime.securesms.profiles.ProfileMediaConstraints;
 import org.thoughtcrime.securesms.profiles.ProfileName;
 import org.thoughtcrime.securesms.profiles.SystemProfileUtil;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.thoughtcrime.securesms.registration.util.RegistrationUtil;
 
 import java.io.ByteArrayInputStream;
@@ -141,7 +141,7 @@ public class EditSelfProfileRepository implements EditProfileRepository {
       }
 
       AppDependencies.getJobManager()
-                     .startChain(new ProfileUploadJob())
+                     .startChain(ProfileUploadJob.create())
                      .then(Arrays.asList(new MultiDeviceProfileKeyUpdateJob(), new MultiDeviceProfileContentUpdateJob()))
                      .enqueue();
 

@@ -21,7 +21,6 @@ import org.signal.libsignal.protocol.kem.KEMKeyType
 import org.signal.network.util.JsonUtil
 import org.whispersystems.signalservice.api.account.ChangePhoneNumberRequest
 import org.whispersystems.signalservice.api.donations.ReceiptCredentialResponseJson
-import org.whispersystems.signalservice.api.keys.OneTimePreKeyCounts
 import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
 import org.whispersystems.signalservice.api.push.SignedPreKeyEntity
 import org.whispersystems.signalservice.api.subscriptions.StripeClientSecret
@@ -98,14 +97,6 @@ class ConvertedModelJsonTest {
   }
 
   @Test
-  fun oneTimePreKeyCounts() {
-    val decoded = JsonUtil.fromJson("""{"count":5,"pqCount":7}""", OneTimePreKeyCounts::class.java)
-
-    assertThat(decoded.ecCount).isEqualTo(5)
-    assertThat(decoded.kyberCount).isEqualTo(7)
-  }
-
-  @Test
   fun changePhoneNumberRequest() {
     val body = ChangePhoneNumberRequest(
       sessionId = "session",
@@ -127,7 +118,7 @@ class ConvertedModelJsonTest {
 
   @Test
   fun signalServiceProfile() {
-    val json = """{"identityKey":"identity","name":"name","about":"about","aboutEmoji":"emoji","paymentAddress":"AQIDBA==","avatar":"avatar","unidentifiedAccess":"access","unrestrictedUnidentifiedAccess":true,"capabilities":{"storage":true,"ssre2":false,"usernameChangeSyncMessage":true,"optionalPhoneNumber":false},"uuid":"$ACI_STRING","badges":[{"id":"BOOST","category":"donor","name":"Boost","description":"A boost","sprites6":["a","b"],"expiration":1675609546,"visible":true,"duration":100}],"phoneNumberSharing":"sharing"}"""
+    val json = """{"identityKey":"identity","name":"name","about":"about","aboutEmoji":"emoji","paymentAddress":"AQIDBA==","avatar":"avatar","unidentifiedAccess":"access","unrestrictedUnidentifiedAccess":true,"capabilities":{"storage":true,"ssre2":false,"usernameChangeSyncMessage":true,"optionalPhoneNumber":false,"replyPrivately":true,"adminRemoveAndDelete":true},"uuid":"$ACI_STRING","badges":[{"id":"BOOST","category":"donor","name":"Boost","description":"A boost","sprites6":["a","b"],"expiration":1675609546,"visible":true,"duration":100}],"phoneNumberSharing":"sharing"}"""
 
     val decoded = JsonUtil.fromJson(json, SignalServiceProfile::class.java)
 
@@ -136,6 +127,8 @@ class ConvertedModelJsonTest {
     assertThat(decoded.unrestrictedUnidentifiedAccess).isEqualTo(true)
     assertThat(decoded.capabilities?.storageServiceEncryptionV2).isEqualTo(false)
     assertThat(decoded.capabilities?.usernameSyncMessages).isEqualTo(true)
+    assertThat(decoded.capabilities?.replyPrivately).isEqualTo(true)
+    assertThat(decoded.capabilities?.adminRemoveAndDelete).isEqualTo(true)
     assertThat(decoded.badges?.first()?.visible).isEqualTo(true)
     assertThat(decoded.badges?.first()?.sprites6).isEqualTo(listOf("a", "b"))
   }

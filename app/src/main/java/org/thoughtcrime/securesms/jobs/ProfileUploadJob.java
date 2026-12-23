@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.signal.core.util.logging.Log;
+import org.signal.remoteconfig.RemoteConfig;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.jobmanager.Job;
 import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint;
@@ -21,7 +22,14 @@ public final class ProfileUploadJob extends BaseJob {
 
   public static final String QUEUE = "ProfileAlteration";
 
-  public ProfileUploadJob() {
+  /**
+   * Creates the right upload job for whether or not profiles v2 is enabled.
+   */
+  public static @NonNull Job create() {
+    return RemoteConfig.profilesV2() ? new ProfileUploadJobV2() : new ProfileUploadJob();
+  }
+
+  private ProfileUploadJob() {
     this(new Job.Parameters.Builder()
                             .addConstraint(NetworkConstraint.KEY)
                             .setQueue(QUEUE)
@@ -46,7 +54,7 @@ public final class ProfileUploadJob extends BaseJob {
       Log.w(TAG, "Attempting to upload profile before downloading, forcing download first");
       AppDependencies.getJobManager()
                      .startChain(new RefreshOwnProfileJob())
-                     .then(new ProfileUploadJob())
+                     .then(ProfileUploadJob.create())
                      .enqueue();
 
       return;

@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">پیوند دستگاه</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">اطلاعات بیشتر</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">پاسخ تأیید شما پذیرفته نشد. لطفاً دوباره تلاش کنید، یا اگر مشکل ادامه داشت، با پشتیبانی تماس بگیرید.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">ارتباط با پشتیبانی</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">ثبت‌نام در سیگنال - پذیرفته نشدن کپچا در اندروید</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">نسخه پشتیبان پیدا نشد</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">رمز بازیابی درست است، اما هیچ پشتیبان سیگنالی برای این حساب وجود ندارد. برای انتخاب روش دیگری برای بازیابی، به عقب برگردید یا بدون بازیابی ادامه دهید.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">رمز بازیابی نادرست</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">حتماً با همان شماره تلفن و رمز بازیابی ۶۴ نویسه‌ای ثبت‌نام کنید که هنگام فعال‌سازی پشتیبان‌گیری سیگنال ذخیره کردید. نسخه‌های پشتیبان بدون این رمز قابل‌بازیابی نیستند.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">دوباره امتحان کنید</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">راه دیگری را امتحان کنید</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">راهنمای رمز بازیابی</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">تأیید با کد پیامکی؟</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">می‌توانید با تأیید از طریق کدی که سیگنال برایتان پیامک می‌کند، حساب خود را ثبت کنید. پس از وارد کردن کد، می‌توانید دوباره با استفاده از رمز بازیابی خود برای بازیابی نسخه پشتیبان تلاش کنید.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">ارسال کد</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">در حال آماده‌سازی بازیابی…</string>
     <!-- Title shown while restore is in progress -->
@@ -649,7 +673,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">ذخیره در مدیر رمز عبور</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">مدیر رمز عبور را تنظیم نکرده‌اید.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">اطلاعات ورود خود را تنها در برنامه مدیریت رمز عبوری ذخیره کنید که به امنیت آن اطمینان دارید. سیگنال توصیه‌ای درباره اینکه کدام برنامه مدیریت رمز عبور برایتان مناسب است، ارائه نمی‌دهد.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">ذخیره به‌صورت دستی</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -718,6 +744,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">نمایش مجدد اطلاعات ورود</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">این اطلاعات با Signal Login که به شما نشان داده شده است، مطابقت ندارد</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">با وارد کردن Signal Login خود، تأیید کنید هنوز آن را به یاد دارید.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -800,4 +828,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">کد یکبارمصرفی را که توسط برنامه احراز هویت شما تولید شده است وارد کنید.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">لغو</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">مشکلی در خصوص کلید عبور شما پیش آمد. لطفاً دوباره امتحان کنید یا روش دیگری را انتخاب کنید.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">احراز هویت دومرحله‌ای</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">برای ادامه، حساب خود را با کلید عبورتان تأیید کنید.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">ادامه</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">لغو</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">مشکلی در خصوص کلید عبور شما پیش آمد. لطفاً دوباره امتحان کنید.</string>
 </resources>

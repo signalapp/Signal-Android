@@ -23,6 +23,7 @@ import androidx.annotation.NonNull;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.signal.core.ui.compose.SignalIcons;
+import org.signal.core.util.PlayStoreUtil;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.registration.ui.RegistrationIntents;
 

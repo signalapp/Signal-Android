@@ -18,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import org.signal.core.ui.compose.list.ReorderListEvent
 import org.signal.core.ui.compose.theme.SignalTheme
+import org.signal.core.ui.viewModel
 import org.thoughtcrime.securesms.PassphraseRequiredActivity
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.conversation.mutiselect.forward.MultiselectForwardFragment
@@ -27,7 +28,6 @@ import org.thoughtcrime.securesms.database.model.StickerPackKey
 import org.thoughtcrime.securesms.sharing.MultiShareArgs
 import org.thoughtcrime.securesms.stickers.StickerUrl
 import org.thoughtcrime.securesms.stickers.preview.StickerPackPreviewActivityV2
-import org.thoughtcrime.securesms.util.viewModel
 
 /**
  * Activity implementation of [StickerManagementScreen].
@@ -60,11 +60,16 @@ class StickerManagementActivity : PassphraseRequiredActivity() {
           onSetSearchModeEnabled = viewModel::setSearchModeEnabled,
           onSearchQueryChange = viewModel::onSearchQueryChanged,
           onSnackbarDismiss = viewModel::onSnackbarDismiss,
+          onUndoHideClick = viewModel::unhideStickerPack,
           callbacks = remember {
             object : StickerManagementContentCallbacks {
               override fun onForwardClick(pack: StickerPack) = openShareSheet(pack.id, pack.key)
               override fun onInstallClick(pack: StickerPack) = viewModel.installStickerPack(pack)
               override fun onCopyClick(pack: StickerPack) = viewModel.onCopyPack(pack.id, pack.key)
+              override fun onHideClick(pack: StickerPack) = viewModel.onHideStickerPackRequested(pack)
+              override fun onHideStickerPackConfirmed(pack: StickerPack) = viewModel.onHideStickerPackConfirmed(pack)
+              override fun onHideStickerPackCanceled() = viewModel.onHideStickerPackCanceled()
+              override fun onUnhideClick(pack: StickerPack) = viewModel.unhideStickerPack(pack.id)
               override fun onRemoveClick(packIds: Set<StickerPackId>) = viewModel.onUninstallStickerPacksRequested(packIds)
               override fun onRemoveStickerPacksConfirmed(packIds: Set<StickerPackId>) = viewModel.onUninstallStickerPacksConfirmed(packIds)
               override fun onRemoveStickerPacksCanceled() = viewModel.onUninstallStickerPacksCanceled()

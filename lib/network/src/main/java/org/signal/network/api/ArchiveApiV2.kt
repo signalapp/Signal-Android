@@ -36,6 +36,7 @@ import org.signal.libsignal.zkgroup.VerificationFailedException
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredential
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialRequestContext
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialResponse
+import org.signal.libsignal.zkgroup.backups.BackupCredentialType
 import org.signal.network.toRequestResult
 import org.signal.network.websocket.WebSocketRequestMessage
 import org.signal.network.websocket.get
@@ -315,11 +316,18 @@ class ArchiveApiV2(
 
     val backupRequestContext = BackupAuthCredentialRequestContext.create(archiveServiceAccess.backupKey.value, aci.rawUuid)
 
+    val credentialType = when (archiveServiceAccess.backupKey) {
+      is MessageBackupKey -> BackupCredentialType.MESSAGES
+      is MediaRootBackupKey -> BackupCredentialType.MEDIA
+      else -> throw IllegalStateException("Unexpected backup key type: ${archiveServiceAccess.backupKey::class.java.simpleName}")
+    }
+
     return try {
       ZkCredentialResult.Success(
         backupRequestContext.receiveResponse(
           backupAuthResponse,
           Instant.ofEpochSecond(archiveServiceAccess.credential.redemptionTime),
+          credentialType,
           backupServerPublicParams
         )
       )

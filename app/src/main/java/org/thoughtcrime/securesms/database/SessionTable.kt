@@ -1,17 +1,17 @@
 package org.thoughtcrime.securesms.database
 
 import android.content.Context
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.select
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.PNI
 import org.signal.core.util.CursorUtil
-import org.signal.core.util.SqlUtil
 import org.signal.core.util.logging.Log
 import org.signal.core.util.readToSet
 import org.signal.core.util.requireInt
 import org.signal.core.util.requireNonNullBlob
 import org.signal.core.util.requireNonNullString
 import org.signal.core.util.requireString
-import org.signal.core.util.select
 import org.signal.libsignal.protocol.InvalidSessionException
 import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.state.SessionRecord
@@ -192,6 +192,11 @@ class SessionTable(context: Context, databaseHelper: SignalDatabase) : DatabaseT
 
   fun deleteAllFor(serviceId: ServiceId, addressName: String) {
     writableDatabase.delete(TABLE_NAME, "$ACCOUNT_ID = ? AND $ADDRESS = ?", SqlUtil.buildArgs(serviceId, addressName))
+  }
+
+  /** Deletes the sessions with [addressName] under every one of our own identities. */
+  fun deleteAllFor(addressName: String) {
+    writableDatabase.delete(TABLE_NAME, "$ADDRESS = ?", SqlUtil.buildArgs(addressName))
   }
 
   fun hasSessionFor(serviceId: ServiceId, addressName: String): Boolean {

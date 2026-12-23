@@ -27,10 +27,18 @@
   <string name="MediaKeyboard__clear_search">ရှာဖွေမှုကို ရှင်းရန်</string>
   <!-- Message shown in place of the grid when a media keyboard search matches no emoji or GIFs. -->
   <string name="MediaKeyboard__no_results_found">ရလဒ်များ ရှာမတွေ့ပါ</string>
+  <!-- Message shown in place of the sticker grid when a sticker search matches nothing. %1$s is the search query the user typed. -->
+  <string name="MediaKeyboard__no_results_found_for_s">\'%1$s\' ကို ရှာမတွေ့ပါ</string>
+
+  <!-- Emoji sheet -->
+  <!-- Accessibility description for the button in the emoji picker sheet that opens the screen where the user picks their quick reactions. -->
+  <string name="MediaKeyboard__customize_reactions">တုံ့ပြန်မှုများကို စိတ်ကြိုက်ပြင်ရန်</string>
 
   <!-- Emoji page -->
   <!-- Accessibility description for the button in the media keyboard top bar that deletes the character before the cursor. Verb, as an action the button performs. -->
   <string name="MediaKeyboard__backspace">Backspace</string>
+  <!-- Header, and rail accessibility description, for the emoji already reacted with on the message the user is reacting to. -->
+  <string name="MediaKeyboard__this_message">၎င်းမက်ဆေ့ချ်</string>
   <!-- Header, and rail accessibility description, for the group of emoji or stickers the user picked most recently. -->
   <string name="MediaKeyboard__recently_used">လက်တလော အသုံးပြုမှု</string>
   <!-- Header for the emoji category holding faces and people. -->
@@ -63,12 +71,22 @@
   <string name="MediaKeyboard__more_options">နောက်ထပ် ရွေးစရာများ</string>
   <!-- Menu option in a sticker pack header\'s menu that uninstalls the pack. Verb, imperative. -->
   <string name="MediaKeyboard__remove_pack">ဖယ်ရှားရန်</string>
+  <!-- Header in keyboard to show favorite options. -->
+  <string name="MediaKeyboard__favorites">အကြိုက်ဆုံးများ</string>
+  <!-- Menu option to move favorited sticker to front of the list. -->
+  <string name="MediaKeyboard__move_to_top">ထိပ်ဆုံးသို့ ရွှေ့ပါ</string>
   <!-- Title of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__remove_sticker_pack_question">စတစ်ကာတွဲကို ဖယ်ရှားမည်လား။</string>
   <!-- Body of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__this_will_remove_the_sticker_pack">ဤလုပ်ဆောင်ချက်သည် စတစ်ကာတွဲကို ဖယ်ရှားမည်ဖြစ်သည်။ လင့်ခ် သို့မဟုတ် စတစ်ကာမက်ဆေ့ချ် မရှိပါက ၎င်းကို ထပ်မံထည့်သွင်း၍ မရပါ။</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">လတ်တလောအသုံးပြုထားသည်များကို ရှင်းလင်းရန်</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">လတ်တလောအသုံးပြုထားသည်များကို ရှင်းလင်းမည်လား။</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">မကြာသေးမီက အသုံးပြုခဲ့သော စတစ်ကာများကို ရှင်းလင်းသွားပါမည်။</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">ရှင်းလင်းရန်</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

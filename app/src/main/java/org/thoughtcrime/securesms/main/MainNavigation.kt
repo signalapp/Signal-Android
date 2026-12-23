@@ -5,10 +5,12 @@
 
 package org.thoughtcrime.securesms.main
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -19,9 +21,8 @@ import org.thoughtcrime.securesms.calls.CallsListPane
 import org.thoughtcrime.securesms.calls.registerCallsTabDetailRoutes
 import org.thoughtcrime.securesms.chats.ArchiveListPane
 import org.thoughtcrime.securesms.chats.ChatsListPane
-import org.thoughtcrime.securesms.chats.ConversationTransitionState
 import org.thoughtcrime.securesms.chats.registerChatsTabDetailRoutes
-import org.thoughtcrime.securesms.stories.StoriesListPane
+import org.thoughtcrime.securesms.stories.landing.StoriesLandingEntry
 import org.thoughtcrime.securesms.stories.registerStoriesTabDetailRoutes
 
 /**
@@ -34,12 +35,11 @@ import org.thoughtcrime.securesms.stories.registerStoriesTabDetailRoutes
 @Composable
 fun rememberDecoratedDetailEntries(
   mainNavigationViewModel: MainNavigationViewModel,
-  convoTransitionState: ConversationTransitionState,
   isSplitPane: Boolean
 ): List<NavEntry<NavKey>> {
   return rememberCurrentDecoratedNavEntries(
     navigator = mainNavigationViewModel.navigator,
-    entryProvider = rememberMainNavEntryProvider(convoTransitionState, isSplitPane)
+    entryProvider = rememberMainNavEntryProvider(isSplitPane)
   )
 }
 
@@ -48,14 +48,11 @@ fun rememberDecoratedDetailEntries(
  * screens for different tabs.
  */
 @Composable
-private fun rememberMainNavEntryProvider(
-  convoTransitionState: ConversationTransitionState,
-  isSplitPane: Boolean
-): (NavKey) -> NavEntry<NavKey> {
-  return remember(convoTransitionState, isSplitPane) {
+private fun rememberMainNavEntryProvider(isSplitPane: Boolean): (NavKey) -> NavEntry<NavKey> {
+  return remember(isSplitPane) {
     entryProvider {
       registerMainScreenRoutes()
-      registerChatsTabDetailRoutes(convoTransitionState)
+      registerChatsTabDetailRoutes()
       registerCallsTabDetailRoutes(isSplitPane)
       registerStoriesTabDetailRoutes()
     }
@@ -67,11 +64,33 @@ private fun rememberMainNavEntryProvider(
  */
 private fun EntryProviderScope<NavKey>.registerMainScreenRoutes() {
   listEntry<MainListRoute> { location ->
+    val modifier = Modifier
+      .fillMaxSize()
+      .testTag(MainListPaneTestTags.pane(location))
+
     when (location) {
-      MainListRoute.Chats -> ChatsListPane(modifier = Modifier.fillMaxSize())
-      MainListRoute.Archive -> ArchiveListPane(modifier = Modifier.fillMaxSize())
-      MainListRoute.Calls -> CallsListPane(modifier = Modifier.fillMaxSize())
-      MainListRoute.Stories -> StoriesListPane(modifier = Modifier.fillMaxSize())
+      MainListRoute.Chats -> ChatsListPane(modifier = modifier)
+      MainListRoute.Archive -> ArchiveListPane(modifier = modifier)
+      MainListRoute.Calls -> CallsListPane(modifier = modifier)
+      MainListRoute.Stories -> StoriesLandingEntry(modifier = modifier)
+    }
+  }
+}
+
+/**
+ * Tags each tab's list pane, so tests can tell which tab's content is on screen whether the pane is a fragment or
+ * a composable.
+ */
+@VisibleForTesting
+object MainListPaneTestTags {
+  const val PREFIX = "main-list-pane-"
+
+  fun pane(location: MainListRoute): String {
+    return PREFIX + when (location) {
+      MainListRoute.Chats -> "chats"
+      MainListRoute.Archive -> "archive"
+      MainListRoute.Calls -> "calls"
+      MainListRoute.Stories -> "stories"
     }
   }
 }

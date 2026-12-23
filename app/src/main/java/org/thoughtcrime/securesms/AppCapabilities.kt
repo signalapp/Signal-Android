@@ -15,7 +15,9 @@ object AppCapabilities {
       attachmentBackfill = true,
       spqr = true,
       usernameChangeSyncMessage = true,
-      optionalPhoneNumber = false
+      optionalPhoneNumber = false,
+      replyPrivately = true,
+      adminRemoveAndDelete = true
     )
   }
 }

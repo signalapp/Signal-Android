@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Διαγραφή %1$s;</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Η διαγραφή αυτής της επαφής συνεπάγεται:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Αφαίρεση από τη λίστα επαφών τους</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Διαγραφή της προσωπικής σας συνομιλίας και των μηνυμάτων</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Διαγραφή των μηνυμάτων σε κοινές ομάδες</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Αποχώρηση από όλες τις κοινές ομάδες</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Θα αποχωρήσεις από αυτή την ομάδα</item>
+        <item quantity="other">Θα αποχωρήσεις από αυτές τις %1$d ομάδες</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Διαγραφή</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Διαγραφή και αποχώρηση από %1$d ομάδα</item>
+        <item quantity="other">Διαγραφή και αποχώρηση από %1$d ομάδες</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Σίγουρα;</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Αυτή η ενέργεια θα διαγράψει οριστικά τα μηνύματα από αυτή την επαφή.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Αυτή η ενέργεια θα διαγράψει οριστικά τα μηνύματα από αυτή την επαφή και θα αποχωρήσει από %1$d ομάδα.</item>
+        <item quantity="other">Αυτή η ενέργεια θα διαγράψει οριστικά τα μηνύματα από αυτή την επαφή και θα αποχωρήσει από %1$d ομάδες.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Αποχώρηση από ομάδες…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Διαγραφή μηνυμάτων…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Ανάλογα με τον αριθμό των μηνυμάτων και των ομάδων, αυτό μπορεί να πάρει μερικά λεπτά.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Δεν ήταν δυνατή η διαγραφή της επαφής</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Υπήρξε κάποιο σφάλμα κατά την ολοκλήρωση της διαδικασίας διαγραφής. Έλεγξε τη σύνδεση στο διαδίκτυο και προσπάθησε ξανά.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Ξαναπροσπάθησε</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Δεν ήταν δυνατή η ολοκλήρωση της διαγραφής της επαφής</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Παρουσιάστηκε πρόβλημα με τη διαδικασία διαγραφής. Είσαι ακόμα μέλος %1$d ομάδας με τον/την %2$s.</item>
+        <item quantity="other">Παρουσιάστηκε πρόβλημα με τη διαδικασία διαγραφής. Είσαι ακόμα μέλος %1$d ομάδων με τον/την %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Διαγραφή και αποχώρηση από τις ομάδες</string>
+</resources>

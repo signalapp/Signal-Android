@@ -44,6 +44,7 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import okio.ByteString.Companion.toByteString
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -73,8 +74,11 @@ import org.signal.network.api.RegistrationApiV2.RegistrationLockResponse
 import org.signal.network.api.RegistrationApiV2.RestoreMethod
 import org.signal.network.api.RegistrationApiV2.SvrCredentials
 import org.signal.network.api.RegistrationApiV2.UpdateSessionError
+import org.signal.network.api.RegistrationApiV2.WebAuthnAuthenticationParameters
 import org.signal.passwordmanager.CredentialManagerResult
+import org.signal.passwordmanager.PasskeyAssertionResult
 import org.signal.passwordmanager.SignalCredentialManager
+import org.signal.passwordmanager.SignalPasskeyManager
 import org.signal.passwordmanager.UsernamePasswordCredential
 import org.signal.registration.NetworkController.MasterKeyResponse
 import org.signal.registration.NetworkController.ProvisioningEvent
@@ -93,6 +97,7 @@ import org.signal.uicomponents.codeentryfield.CodeEntryFieldTestTags
 import java.time.Duration
 import java.util.UUID
 import kotlin.time.Duration.Companion.days
+import org.signal.passwordmanager.R as PasswordManagerR
 
 /**
  * End-to-end tests for the registration flow: renders the full [RegistrationNavHost] with a real
@@ -111,6 +116,7 @@ class RegistrationEndToEndTest {
     private const val PHONE_NUMBER = "5550123456"
     private const val E164 = "+1$PHONE_NUMBER"
     private const val VERIFICATION_CODE = FakeNetworkController.DEFAULT_VERIFICATION_CODE
+    private const val WEBAUTHN_RELYING_PARTY_ID = "login.signal.org"
     private const val PIN = "9182"
     private const val USERNAME = "signaluser"
     private const val WAIT_TIMEOUT_MS = 30_000L
@@ -142,6 +148,21 @@ class RegistrationEndToEndTest {
     storageController = FakeStorageController()
     purchaseApi = FakeOneTimePurchaseApi()
     repository = RegistrationRepository(context, networkController, storageController, isLinkAndSyncAvailable = false, signalLoginPurchaseApi = OneTimePurchaseApi.Empty)
+
+    RegistrationDependencies.provide(
+      RegistrationDependencies(
+        networkController = networkController,
+        storageController = storageController,
+        isLinkAndSyncAvailable = false,
+        isPhoneNumberlessRegistrationAvailable = true,
+        isGooglePlayBillingAvailable = true,
+        webAuthnRelyingPartyId = WEBAUTHN_RELYING_PARTY_ID,
+        sensitiveLogger = null,
+        debugLogCallback = null,
+        proxyConfigCallback = null,
+        contactSupportController = null
+      )
+    )
   }
 
   @After
@@ -818,6 +839,52 @@ class RegistrationEndToEndTest {
   }
 
   @Test
+  fun `re-registering the same number through sms verification keeps the pre-existing key material`() {
+    // The device's data belongs to this very number, but the server rejects the recovery password (another device may have registered in
+    // between, or the stored one may have lapsed), so the flow falls back to SMS verification. That fallback must not mint a new AEP: the
+    // account's backup-id and SVRB chain are both bound to the one this device already has.
+    val preExisting = preExistingRegistrationData(E164)
+    storageController.preExistingRegistrationData = preExisting
+
+    networkController.onRegisterAccount = { request ->
+      if (request.recoveryPassword != null) {
+        RequestResult.NonSuccess(RegisterAccountError.RegistrationRecoveryPasswordIncorrect("recovery password could not be verified"))
+      } else {
+        RequestResult.Success(networkController.registerAccountResponse(request.e164, reregistration = true))
+      }
+    }
+
+    var registrationComplete = false
+    launchRegistrationFlow(onRegistrationComplete = { registrationComplete = true })
+
+    // Continue to phone entry, where the previous number is prefilled, and confirm it
+    waitForTag(TestTags.WELCOME_SCREEN)
+    composeTestRule.onNodeWithTag(TestTags.WELCOME_GET_STARTED_BUTTON).performClick()
+    waitForTag(TestTags.PHONE_NUMBER_SCREEN)
+    composeTestRule.onNodeWithTag(TestTags.PHONE_NUMBER_NEXT_BUTTON).performClick()
+    waitForTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON)
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON).performClick()
+
+    // The recovery password is rejected, so the number is verified over SMS instead
+    submitVerificationCode(VERIFICATION_CODE)
+
+    // The pre-existing data suppresses the restore prompt, so the user goes straight to PIN creation
+    createPin(PIN)
+
+    waitFor("registration to complete") { registrationComplete }
+
+    val finalRequest = networkController.lastRegisterAccountRequest
+    assert(finalRequest?.sessionId != null) { "Expected the final registration to go through a verified session but was $finalRequest" }
+
+    val committed = storageController.committedData
+    assert(committed != null) { "Expected registration data to be committed" }
+    assert(committed!!.accountEntropyPool == preExisting.aep.value) { "Expected the committed AEP to be the pre-existing one, not a freshly generated one" }
+    assert(committed.accountData?.aciIdentityKeyPair == preExisting.aciIdentityKeyPair.serialize().toByteString()) { "Expected the committed ACI identity key to be the pre-existing one" }
+    assert(committed.accountData?.pniIdentityKeyPair == preExisting.pniIdentityKeyPair.serialize().toByteString()) { "Expected the committed PNI identity key to be the pre-existing one" }
+    assert(committed.accountData?.reRegistration == true) { "Expected the committed account data to be flagged as a re-registration" }
+  }
+
+  @Test
   fun `opting out of creating a pin still completes registration`() {
     var registrationComplete = false
     launchRegistrationFlow(onRegistrationComplete = { registrationComplete = true })
@@ -1123,6 +1190,10 @@ class RegistrationEndToEndTest {
     // The server rejects the recovery password derived from the wrong AEP, disabling submission until the key changes.
     // Wait on the error text rather than the disabled button, which is also disabled while the attempt is in flight.
     waitForText(ApplicationProvider.getApplicationContext<Application>().getString(R.string.EnterAepScreen__incorrect_recovery_key))
+
+    // The rejection is explained in a dialog, which the user dismisses to try again
+    waitForTag(Dialogs.TEST_TAG_ADVANCED_ALERT_DIALOG_POSITIVE_BUTTON)
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ADVANCED_ALERT_DIALOG_POSITIVE_BUTTON).performClick()
     assert(
       composeTestRule.onAllNodesWithTag(TestTags.ENTER_AEP_NEXT_BUTTON).fetchSemanticsNodes().firstOrNull()
         ?.config?.getOrNull(SemanticsProperties.Disabled) != null
@@ -1143,6 +1214,68 @@ class RegistrationEndToEndTest {
     val committed = storageController.committedData
     assert(committed != null) { "Expected registration data to be committed" }
     assert(committed!!.accountEntropyPool == correctAep.value) { "Expected the committed AEP to be the correct one" }
+    assert(storageController.restoreDecision == RestoreDecision.COMPLETED) { "Expected COMPLETED restore decision but was ${storageController.restoreDecision}" }
+  }
+
+  @Test
+  fun `trying another way after an incorrect aep verifies over sms through a captcha, then offers the remote restore again`() {
+    val correctAep = AccountEntropyPool.generate()
+    val wrongAep = AccountEntropyPool.generate()
+
+    networkController.onRegisterAccount = { request ->
+      if (request.recoveryPassword != null) {
+        RequestResult.NonSuccess(RegisterAccountError.RegistrationRecoveryPasswordIncorrect("wrong recovery password"))
+      } else {
+        RequestResult.Success(networkController.registerAccountResponse(request.e164, reregistration = true))
+      }
+    }
+    networkController.onCreateSession = {
+      RequestResult.Success(networkController.session(allowedToRequestCode = false, requestedInformation = listOf("captcha")))
+    }
+    networkController.onUpdateSession = {
+      RequestResult.Success(networkController.session())
+    }
+
+    // The backup contains the user's PIN, so no PIN screens are needed after the restore
+    storageController.onRestoreRemoteBackup = {
+      flowOf(RemoteBackupRestoreProgress.Complete(restoredSvrPin = PIN, restoredProfileKey = null))
+    }
+
+    var registrationComplete = false
+    launchRegistrationFlow(onRegistrationComplete = { registrationComplete = true })
+
+    startManualRestore()
+    chooseRestoreOption(TestTags.ARCHIVE_RESTORE_SELECTION_FROM_SIGNAL_BACKUPS)
+    enterPhoneNumber()
+    enterAep(wrongAep)
+
+    // The recovery password is rejected. The user chooses to try another way, then asks for an SMS code.
+    waitForTag(Dialogs.TEST_TAG_ADVANCED_ALERT_DIALOG_NEUTRAL_BUTTON)
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ADVANCED_ALERT_DIALOG_NEUTRAL_BUTTON).performClick()
+    waitForTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON)
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON).performClick()
+
+    // The session demands a captcha before a code can be sent
+    solveCaptcha("captcha-token")
+    submitVerificationCode(VERIFICATION_CODE)
+
+    // The user is re-registering, so they're offered the restore again and can enter the right key this time
+    chooseRestoreOption(TestTags.ARCHIVE_RESTORE_SELECTION_FROM_SIGNAL_BACKUPS)
+    enterAep(correctAep)
+    startRemoteRestore()
+
+    waitFor("registration to complete") { registrationComplete }
+
+    assert(networkController.lastCreateSessionE164 == E164) { "Expected a session for $E164 but was ${networkController.lastCreateSessionE164}" }
+    assert(networkController.lastUpdateSessionRequest?.captchaToken == "captcha-token") {
+      "Expected the solved captcha to be submitted but was ${networkController.lastUpdateSessionRequest}"
+    }
+    assert(networkController.lastRegisterAccountRequest?.sessionId != null) { "Expected the final registration to use a verified session" }
+
+    val committed = storageController.committedData
+    assert(committed != null) { "Expected registration data to be committed" }
+    assert(committed!!.accountData?.e164 == E164) { "Expected committed e164 $E164 but was ${committed.accountData?.e164}" }
+    assert(committed.accountEntropyPool == correctAep.value) { "Expected the committed AEP to be the correct one" }
     assert(storageController.restoreDecision == RestoreDecision.COMPLETED) { "Expected COMPLETED restore decision but was ${storageController.restoreDecision}" }
   }
 
@@ -1752,7 +1885,7 @@ class RegistrationEndToEndTest {
     waitForTag(TestTags.SIGNAL_LOGIN_INFO_SCREEN)
     val login = registeredSignalLogin()
 
-    composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_INFO_SAVE_TO_PASSWORD_MANAGER_BUTTON).performClick()
+    saveToPasswordManager()
 
     // The password manager took the login, so the user is asked to confirm it really landed there
     waitForTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON)
@@ -1773,6 +1906,30 @@ class RegistrationEndToEndTest {
   }
 
   @Test
+  fun `when google password manager is the default, the user is warned about on-device encryption before saving`() {
+    enableSignalLoginRegistration()
+    val savedCredentials = stubPasswordManager()
+    every { SignalCredentialManager.isGooglePasswordManagerDefault(any()) } returns true
+
+    launchRegistrationFlow()
+
+    startSignalLoginRegistration()
+    buySignalLogin()
+
+    waitForTag(TestTags.SIGNAL_LOGIN_INFO_SCREEN)
+    composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_INFO_SAVE_TO_PASSWORD_MANAGER_BUTTON).performClick()
+
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    waitForText(context.getString(PasswordManagerR.string.SaveToPasswordManagerDialog__continue_anyway))
+    assert(savedCredentials.isEmpty()) { "Expected nothing to be saved before the user got past the warning but was $savedCredentials" }
+
+    composeTestRule.onNodeWithText(context.getString(PasswordManagerR.string.SaveToPasswordManagerDialog__continue_anyway)).performClick()
+
+    waitForTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON)
+    assert(savedCredentials.size == 1) { "Expected the login to be handed to the password manager once but was $savedCredentials" }
+  }
+
+  @Test
   fun `a login the password manager cannot hand back is not treated as saved, and can be recorded by hand instead`() {
     enableSignalLoginRegistration()
     stubPasswordManager()
@@ -1784,7 +1941,7 @@ class RegistrationEndToEndTest {
     buySignalLogin()
 
     waitForTag(TestTags.SIGNAL_LOGIN_INFO_SCREEN)
-    composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_INFO_SAVE_TO_PASSWORD_MANAGER_BUTTON).performClick()
+    saveToPasswordManager()
     waitForTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON)
     composeTestRule.onNodeWithTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON).performClick()
 
@@ -1815,7 +1972,7 @@ class RegistrationEndToEndTest {
     buySignalLogin()
 
     waitForTag(TestTags.SIGNAL_LOGIN_INFO_SCREEN)
-    composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_INFO_SAVE_TO_PASSWORD_MANAGER_BUTTON).performClick()
+    saveToPasswordManager()
     waitForTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON)
     composeTestRule.onNodeWithTag(TestTags.CONFIRM_LOGIN_SAVED_TO_PASSWORD_MANAGER_CONFIRM_BUTTON).performClick()
 
@@ -2135,6 +2292,34 @@ class RegistrationEndToEndTest {
   }
 
   @Test
+  fun `a signal login that needs two-factor authentication is completed with a passkey`() {
+    enableSignalLoginRegistration()
+    val assertionJson = "{\"response\":{\"signature\":\"c2ln\"}}"
+    val login = signalLoginFor(reregistration = false, requiredWebAuthn = true)
+
+    mockkObject(SignalPasskeyManager)
+    coEvery { SignalPasskeyManager.getPasskeyAssertion(any(), any(), any(), any(), any()) } returns PasskeyAssertionResult.Success(assertionJson)
+
+    var registrationComplete = false
+    launchRegistrationFlow(onRegistrationComplete = { registrationComplete = true })
+
+    startSignalLoginRegistration()
+    useExistingSignalLogin()
+    enterSignalLogin(login)
+
+    // A passkey needs the provider's sheet, so the ceremony is started from the passkey-only verification screen
+    waitForTag(TestTags.PASSKEY_VERIFICATION_CONTINUE_BUTTON)
+    composeTestRule.onNodeWithTag(TestTags.PASSKEY_VERIFICATION_CONTINUE_BUTTON).performClick()
+
+    waitFor("registration to complete") { registrationComplete }
+
+    assert(networkController.lastRegisterAccountRequest?.webAuthnResponse == assertionJson) {
+      "Expected the assertion to be sent with the login but was ${networkController.lastRegisterAccountRequest}"
+    }
+    assert(storageController.committedData?.accountData?.e164 == null) { "Expected an account with no phone number" }
+  }
+
+  @Test
   fun `a reglocked signal login account is unlocked with the reglock derived from the entered recovery key`() {
     enableSignalLoginRegistration()
     val login = signalLoginFor(reregistration = false, registrationLocked = true)
@@ -2234,6 +2419,7 @@ class RegistrationEndToEndTest {
 
     mockkObject(SignalCredentialManager)
     every { SignalCredentialManager.isSupported(any()) } returns true
+    every { SignalCredentialManager.isGooglePasswordManagerDefault(any()) } returns false
     coEvery { SignalCredentialManager.saveCredential(any(), any(), any()) } answers {
       saved += UsernamePasswordCredential(username = secondArg(), password = thirdArg())
       CredentialManagerResult.Success
@@ -2249,11 +2435,13 @@ class RegistrationEndToEndTest {
    *
    * @param reregistration Whether the service reports the login as reclaiming an account that already existed.
    * @param requiredTotp When set, the login is only accepted alongside this two-factor code.
+   * @param requiredWebAuthn When set, the login is only accepted alongside a passkey assertion.
    * @param registrationLocked Whether the account is registration locked until the reglock derived from the recovery key is provided.
    */
   private fun signalLoginFor(
     reregistration: Boolean,
     requiredTotp: Int? = null,
+    requiredWebAuthn: Boolean = false,
     registrationLocked: Boolean = false
   ): SignalLogin {
     val login = SignalLogin(ACI.from(UUID.randomUUID()), AccountEntropyPool.generate())
@@ -2266,6 +2454,20 @@ class RegistrationEndToEndTest {
         }
         requiredTotp != null && request.totp != requiredTotp -> {
           RequestResult.NonSuccess(RegisterAccountError.TwoFactorRequired(MfaFailureResponse(hasTotpKey = true)))
+        }
+        requiredWebAuthn && request.webAuthnResponse == null -> {
+          RequestResult.NonSuccess(
+            RegisterAccountError.TwoFactorRequired(
+              MfaFailureResponse(
+                hasTotpKey = false,
+                webAuthnParameters = WebAuthnAuthenticationParameters(
+                  challenge = byteArrayOf(1, 2, 3),
+                  timeoutSeconds = 60,
+                  allowedCredentialIds = listOf(byteArrayOf(4, 5, 6))
+                )
+              )
+            )
+          )
         }
         registrationLocked && request.registrationLock != masterKey.deriveRegistrationLock() -> {
           RequestResult.NonSuccess(
@@ -2529,6 +2731,13 @@ class RegistrationEndToEndTest {
   private fun clearSignalLoginFields() {
     composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_CREDENTIAL_ACCOUNT_ID_FIELD).performTextClearance()
     composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_CREDENTIAL_RECOVERY_KEY_FIELD).performTextClearance()
+  }
+
+  /** From the Signal Login info screen: taps save to password manager and confirms the dialog that comes up. */
+  private fun saveToPasswordManager() {
+    composeTestRule.onNodeWithTag(TestTags.SIGNAL_LOGIN_INFO_SAVE_TO_PASSWORD_MANAGER_BUTTON).performClick()
+    waitForTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON)
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON).performClick()
   }
 
   /** From the add-username screen: declines to pick a username, confirming the warning that comes with it. */

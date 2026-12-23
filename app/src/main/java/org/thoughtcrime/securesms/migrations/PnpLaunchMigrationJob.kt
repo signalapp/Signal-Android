@@ -26,7 +26,7 @@ internal class PnpLaunchMigrationJob(parameters: Parameters = Parameters.Builder
   override fun performMigration() {
     AppDependencies.jobManager
       .startChain(RefreshAttributesJob())
-      .then(ProfileUploadJob())
+      .then(ProfileUploadJob.create())
       .enqueue()
   }
 

@@ -10,11 +10,11 @@ import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.compose.split.DetailNavKey
 import org.thoughtcrime.securesms.calls.log.CallLogRow
 import org.thoughtcrime.securesms.conversation.ConversationArgs
 import org.thoughtcrime.securesms.database.model.MessageId
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.service.webrtc.links.CallLinkRoomId
 
 /**
@@ -32,11 +32,17 @@ sealed interface MainDetailRoute : Parcelable, DetailNavKey {
   override val isContentRoot: Boolean
     get() = false
 
+  /**
+   * @param isStacked opens the conversation above the displayed detail instead of replacing it, so Back returns there.
+   */
   @Serializable
-  data class Conversation(val conversationArgs: ConversationArgs) : MainDetailRoute {
+  data class Conversation @JvmOverloads constructor(
+    val conversationArgs: ConversationArgs,
+    val isStacked: Boolean = false
+  ) : MainDetailRoute {
     @Transient
     @IgnoredOnParcel
-    override val isContentRoot: Boolean = true
+    override val isContentRoot: Boolean = !isStacked
 
     @Transient
     @IgnoredOnParcel

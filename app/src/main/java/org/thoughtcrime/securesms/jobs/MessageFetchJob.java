@@ -11,6 +11,7 @@ import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.jobmanager.Job;
 import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint;
+import org.thoughtcrime.securesms.messages.DrainResult;
 import org.thoughtcrime.securesms.messages.WebSocketDrainer;
 import org.thoughtcrime.securesms.notifications.NotificationChannels;
 import org.thoughtcrime.securesms.service.GenericForegroundService;
@@ -31,11 +32,16 @@ public final class MessageFetchJob extends BaseJob {
   private static final String TAG = Log.tag(MessageFetchJob.class);
 
   public MessageFetchJob() {
+    this(0);
+  }
+
+  public MessageFetchJob(long initialDelayMs) {
     this(new Job.Parameters.Builder()
              .addConstraint(NetworkConstraint.KEY)
              .setQueue("__notification_received")
              .setMaxAttempts(3)
-             .setMaxInstancesForFactory(1)
+             .setMaxInstancesForFactory(2)
+             .setInitialDelay(initialDelayMs)
              .build());
   }
 
@@ -55,14 +61,16 @@ public final class MessageFetchJob extends BaseJob {
 
   @Override
   public void onRun() throws IOException {
-    boolean success;
+    DrainResult result;
 
     try (ForegroundServiceController controller = ForegroundServiceController.create(context)) {
-      success = controller.awaitResult();
+      result = controller.awaitResult();
     }
 
-    if (success) {
+    if (result == DrainResult.DRAINED) {
       Log.i(TAG, "Successfully pulled messages.");
+    } else if (result == DrainResult.DEFERRED) {
+      Log.i(TAG, "Fetch deferred until the connection cooldown ends.");
     } else {
       throw new PushNetworkException("Failed to pull messages.");
     }
@@ -130,17 +138,14 @@ public final class MessageFetchJob extends BaseJob {
       closeNotificationController();
     }
 
-    public boolean awaitResult() {
+    public DrainResult awaitResult() {
       isRunning = true;
 
-      boolean success;
       try {
-        success = WebSocketDrainer.blockUntilDrainedAndProcessed();
+        return WebSocketDrainer.blockUntilDrainedAndProcessed();
       } finally {
         isRunning = false;
       }
-
-      return success;
     }
 
     private void closeNotificationController() {

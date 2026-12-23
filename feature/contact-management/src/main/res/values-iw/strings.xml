@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">למחוק את %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">מחיקת איש הקשר הזה:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">תסיר אותו או אותה מרשימת אנשי הקשר שלך</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">תמחק את הצ׳אט 1:1 איתו או איתה, כולל כל ההודעות</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">תמחק את ההודעות שלו או שלה בקבוצות משותפות</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">תוציא אותך מכל הקבוצות המשותפות</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">נוציא אותך מהקבוצה הזו</item>
+        <item quantity="two">נוציא אותך מ–%1$d הקבוצות האלה</item>
+        <item quantity="many">נוציא אותך מ–%1$d הקבוצות האלה</item>
+        <item quantity="other">נוציא אותך מ–%1$d הקבוצות האלה</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">מחיקה</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">מחיקה ועזיבה של קבוצה %1$d</item>
+        <item quantity="two">מחיקה ועזיבה של %1$d קבוצות</item>
+        <item quantity="many">מחיקה ועזיבה של %1$d קבוצות</item>
+        <item quantity="other">מחיקה ועזיבה של %1$d קבוצות</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">להמשיך?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">זה ימחק לצמיתות את ההודעות מאיש הקשר הזה.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">זה ימחק לצמיתות את ההודעות מאיש הקשר הזה ויוציא אותך מקבוצה %1$d.</item>
+        <item quantity="two">זה ימחק לצמיתות את ההודעות מאיש הקשר הזה ויוציא אותך מ–%1$d קבוצות.</item>
+        <item quantity="many">זה ימחק לצמיתות את ההודעות מאיש הקשר הזה ויוציא אותך מ–%1$d קבוצות.</item>
+        <item quantity="other">זה ימחק לצמיתות את ההודעות מאיש הקשר הזה ויוציא אותך מ–%1$d קבוצות.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">עוזב קבוצות…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">מוחק הודעות…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">בהתאם למספר ההודעות והקבוצות שלך, זה עשוי להימשך כמה דקות.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">לא הצלחנו למחוק את איש הקשר</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">הייתה בעיה בהשלמת תהליך המחיקה. בדוק את חיבור הרשת שלך ונסה שוב.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">נסה שוב</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">לא הצלחנו להשלים את מחיקת איש הקשר</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">הייתה בעיה בהשלמת תהליך המחיקה. את/ה עדיין בקבוצה %1$d עם %2$s.</item>
+        <item quantity="two">הייתה בעיה בהשלמת תהליך המחיקה. את/ה עדיין ב–%1$d קבוצות עם %2$s.</item>
+        <item quantity="many">הייתה בעיה בהשלמת תהליך המחיקה. את/ה עדיין ב–%1$d קבוצות עם %2$s.</item>
+        <item quantity="other">הייתה בעיה בהשלמת תהליך המחיקה. את/ה עדיין ב–%1$d קבוצות עם %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">מחיקה ועזיבת קבוצה</string>
+</resources>

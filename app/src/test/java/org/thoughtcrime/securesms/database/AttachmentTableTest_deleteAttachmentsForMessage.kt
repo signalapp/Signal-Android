@@ -16,8 +16,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.signal.core.database.select
 import org.signal.core.util.logging.Log
-import org.signal.core.util.select
 import org.thoughtcrime.securesms.testutil.MockAppDependenciesRule
 import org.thoughtcrime.securesms.testutil.SignalDatabaseRule
 import org.thoughtcrime.securesms.testutil.SystemOutLogger
@@ -107,7 +107,7 @@ class AttachmentTableTest_deleteAttachmentsForMessage {
   }
 
   private fun insertMessage(): Long {
-    return TestSms.insert(signalDatabaseRule.writeableDatabase)
+    return MessageRowTestHelper.insert(signalDatabaseRule.writeableDatabase)
   }
 
   private fun insertAttachment(messageId: Long, metadataId: Long?): Long {

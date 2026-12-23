@@ -26,31 +26,22 @@ sealed interface MediaSelectState {
   /** Whether media just handed to the flow was refused, as last reported by the parent. */
   val isSelectionRejected: Boolean
 
-  /** Whether the media store actually gave us anything to render for this screen. */
-  val hasContent: Boolean
-
   data class Folders(
     val mediaFolders: List<MediaFolder>,
     override val selectedMedia: List<Media>,
     override val recipientId: MediaRecipientId? = null,
     override val mediaPermissions: MediaPermissions = MediaPermissions.FULL,
     override val isSelectionRejected: Boolean = false
-  ) : MediaSelectState {
-    override val hasContent: Boolean
-      get() = mediaFolders.isNotEmpty()
-  }
+  ) : MediaSelectState
 
+  /** The folder's contents are paged separately, see [MediaSelectViewModel.media]. */
   data class Files(
     val selectedMediaFolder: MediaFolder,
-    val selectedMediaFolderItems: List<Media>,
     override val selectedMedia: List<Media>,
     override val recipientId: MediaRecipientId? = null,
     override val mediaPermissions: MediaPermissions = MediaPermissions.FULL,
     override val isSelectionRejected: Boolean = false
-  ) : MediaSelectState {
-    override val hasContent: Boolean
-      get() = selectedMediaFolderItems.isNotEmpty()
-  }
+  ) : MediaSelectState
 
   fun withParentState(selectedMedia: List<Media>, isSelectionRejected: Boolean): MediaSelectState = when (this) {
     is Folders -> copy(selectedMedia = selectedMedia, isSelectionRejected = isSelectionRejected)

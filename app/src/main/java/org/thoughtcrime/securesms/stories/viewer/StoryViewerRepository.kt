@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.stories.viewer
 
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
+import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.DistributionListId
@@ -9,7 +10,6 @@ import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.withAttachments
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 
 /**
  * Open for testing
@@ -36,6 +36,10 @@ open class StoryViewerRepository {
         reader.use { it.iterator().next() }.withAttachments() as MmsMessageRecord
       }
     }
+  }
+
+  fun isArchivedStory(storyId: Long): Single<Boolean> {
+    return Single.fromCallable { SignalDatabase.messages.isArchivedStory(storyId) }.subscribeOn(Schedulers.io())
   }
 
   fun getStories(hiddenStories: Boolean, isOutgoingOnly: Boolean): Single<List<RecipientId>> {

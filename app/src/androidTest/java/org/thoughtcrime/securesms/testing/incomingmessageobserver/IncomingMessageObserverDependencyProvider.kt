@@ -1,9 +1,11 @@
 package org.thoughtcrime.securesms.testing.incomingmessageobserver
 
 import android.app.Application
+import org.signal.benchmark.setup.BenchmarkMessageApiV2
 import org.signal.benchmark.setup.NoOpJob
 import org.signal.core.util.UptimeSleepTimer
 import org.signal.libsignal.net.Network
+import org.signal.network.api.MessageApiV2
 import org.signal.network.config.SignalServiceConfiguration
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.dependencies.ApplicationDependencyProvider
@@ -52,6 +54,13 @@ class IncomingMessageObserverDependencyProvider(
       sleepTimer = UptimeSleepTimer(),
       disconnectTimeoutMs = 15.seconds.inWholeMilliseconds
     )
+  }
+
+  override fun provideMessageApiV2(
+    authWebSocket: SignalWebSocket.AuthenticatedWebSocket,
+    unauthWebSocket: SignalWebSocket.UnauthenticatedWebSocket
+  ): MessageApiV2 {
+    return BenchmarkMessageApiV2(authWebSocket, unauthWebSocket)
   }
 
   override fun provideJobManager(configurationBuilder: JobManager.Configuration.Builder): JobManager {

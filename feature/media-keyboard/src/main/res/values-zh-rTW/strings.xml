@@ -27,10 +27,18 @@
   <string name="MediaKeyboard__clear_search">清除搜尋</string>
   <!-- Message shown in place of the grid when a media keyboard search matches no emoji or GIFs. -->
   <string name="MediaKeyboard__no_results_found">未找到結果</string>
+  <!-- Message shown in place of the sticker grid when a sticker search matches nothing. %1$s is the search query the user typed. -->
+  <string name="MediaKeyboard__no_results_found_for_s">找不到符合「%1$s」的任何結果</string>
+
+  <!-- Emoji sheet -->
+  <!-- Accessibility description for the button in the emoji picker sheet that opens the screen where the user picks their quick reactions. -->
+  <string name="MediaKeyboard__customize_reactions">自定義回應</string>
 
   <!-- Emoji page -->
   <!-- Accessibility description for the button in the media keyboard top bar that deletes the character before the cursor. Verb, as an action the button performs. -->
   <string name="MediaKeyboard__backspace">退格鍵</string>
+  <!-- Header, and rail accessibility description, for the emoji already reacted with on the message the user is reacting to. -->
+  <string name="MediaKeyboard__this_message">這個訊息</string>
   <!-- Header, and rail accessibility description, for the group of emoji or stickers the user picked most recently. -->
   <string name="MediaKeyboard__recently_used">最近使用的</string>
   <!-- Header for the emoji category holding faces and people. -->
@@ -63,12 +71,22 @@
   <string name="MediaKeyboard__more_options">更多選項</string>
   <!-- Menu option in a sticker pack header\'s menu that uninstalls the pack. Verb, imperative. -->
   <string name="MediaKeyboard__remove_pack">移除</string>
+  <!-- Header in keyboard to show favorite options. -->
+  <string name="MediaKeyboard__favorites">最愛</string>
+  <!-- Menu option to move favorited sticker to front of the list. -->
+  <string name="MediaKeyboard__move_to_top">移至頂部</string>
   <!-- Title of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__remove_sticker_pack_question">要移除貼圖包嗎？</string>
   <!-- Body of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__this_will_remove_the_sticker_pack">這會移除貼圖包。若無連結或貼圖訊息，你將無法再次新增貼圖包。</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">清除最近項目</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">要清除最近項目嗎？</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">這將清除你最近使用的貼圖。</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">清除</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

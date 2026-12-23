@@ -11,11 +11,14 @@ import kotlinx.collections.immutable.toImmutableList
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.badges.Badge
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.fonts.SignalSymbols
+import org.signal.core.ui.util.SpanUtil
+import org.signal.core.ui.util.ViewUtil
 import org.signal.core.util.BidiUtil
 import org.signal.core.util.UsernameUtil.isValidUsernameForSearch
 import org.signal.core.util.Util
-import org.signal.core.util.UuidUtil
 import org.signal.core.util.isNotNullOrBlank
 import org.signal.core.util.logging.Log
 import org.signal.core.util.nullIfBlank
@@ -23,7 +26,6 @@ import org.signal.core.util.requireDrawable
 import org.signal.libsignal.zkgroup.profiles.ExpiringProfileKeyCredential
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.avatar.fallback.FallbackAvatar
-import org.thoughtcrime.securesms.badges.models.Badge
 import org.thoughtcrime.securesms.contacts.avatars.ContactPhoto
 import org.thoughtcrime.securesms.contacts.avatars.GroupRecordContactPhoto
 import org.thoughtcrime.securesms.contacts.avatars.ProfileContactPhoto
@@ -53,8 +55,6 @@ import org.thoughtcrime.securesms.profiles.ProfileName
 import org.thoughtcrime.securesms.recipients.Recipient.Companion.external
 import org.thoughtcrime.securesms.service.webrtc.links.CallLinkRoomId
 import org.thoughtcrime.securesms.util.SignalE164Util
-import org.thoughtcrime.securesms.util.SpanUtil
-import org.thoughtcrime.securesms.util.ViewUtil
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaper
 import org.whispersystems.signalservice.api.push.SignalServiceAddress
 import org.whispersystems.signalservice.api.util.OptionalUtil
@@ -124,9 +124,10 @@ class Recipient(
   val hasGroupsInCommon: Boolean = false,
   val badges: List<Badge> = emptyList(),
   val isReleaseNotes: Boolean = false,
+  val isDeletedContact: Boolean = false,
   val needsPniSignature: Boolean = false,
   private val callLinkRoomId: CallLinkRoomId? = null,
-  private val groupRecord: Optional<GroupRecord> = Optional.empty(),
+  val groupRecord: Optional<GroupRecord> = Optional.empty(),
   val phoneNumberSharing: PhoneNumberSharingState = PhoneNumberSharingState.UNKNOWN,
   val nickname: ProfileName = ProfileName.EMPTY,
   val note: String? = null,
@@ -373,6 +374,12 @@ class Recipient(
   /** The user's capability to participate on an account that has no phone number */
   val optionalPhoneNumberCapability: Capability = capabilities.optionalPhoneNumber
 
+  /** The user's capability to receive replies that quote a message from a group in their 1:1 chat */
+  val replyPrivatelyCapability: Capability = capabilities.replyPrivately
+
+  /** The user's capability to handle an admin removing them from a group and deleting their group data */
+  val adminRemoveAndDeleteCapability: Capability = capabilities.adminRemoveAndDelete
+
   /** The wallpaper to render as the chat background, if present. */
   val wallpaper: ChatWallpaper?
     get() {
@@ -598,6 +605,10 @@ class Recipient(
     return BidiUtil.isolateBidi(name)
   }
 
+  /** The first name we have for this person, ranking our own nickname for them below their real names. */
+  val sharedContactName: ProfileName?
+    get() = listOf(systemProfileName, profileName, sharedName, nickname).firstOrNull { !it.isEmpty }
+
   val hasUsernameOrSharedName: Boolean
     get() = username.isPresent || !sharedName.isEmpty
 
@@ -674,7 +685,8 @@ class Recipient(
     }
 
     if (name.isBlank()) {
-      name = BidiUtil.isolateBidi(context.getString(R.string.Recipient_unknown))
+      val fallback = if (isDeletedContact) R.string.Recipient_deleted_contact else R.string.Recipient_unknown
+      name = BidiUtil.isolateBidi(context.getString(fallback))
     }
 
     return name
@@ -700,7 +712,9 @@ class Recipient(
   }
 
   private fun getUnknownDisplayName(context: Context): String {
-    return if (!isResolving && registered == RegisteredState.NOT_REGISTERED) {
+    return if (isDeletedContact) {
+      context.getString(R.string.Recipient_deleted_contact)
+    } else if (!isResolving && registered == RegisteredState.NOT_REGISTERED) {
       context.getString(R.string.Recipient_deleted_account)
     } else {
       context.getString(R.string.Recipient_unknown)
@@ -1054,7 +1068,7 @@ class Recipient(
         throw AssertionError()
       }
 
-      val recipientId = RecipientId.from(SignalServiceAddress(serviceId, e164))
+      val recipientId = RecipientIds.from(SignalServiceAddress(serviceId, e164))
       val resolved = resolved(recipientId)
 
       if (resolved.id != recipientId) {
@@ -1096,28 +1110,6 @@ class Recipient(
     }
 
     /**
-     * A safety wrapper around [.external] for when you know you're using an
-     * identifier for a system contact, and therefore always want to prevent interpreting it as a
-     * UUID. This will crash if given a UUID.
-     *
-     * (This may seem strange, but apparently some devices are returning valid UUIDs for contacts)
-     */
-    @JvmStatic
-    @WorkerThread
-    fun externalContact(identifier: String): Recipient? {
-      val id: RecipientId = if (UuidUtil.isUuid(identifier)) {
-        throw AssertionError("UUIDs are not valid system contact identifiers!")
-      } else if (NumberUtil.isValidEmail(identifier)) {
-        SignalDatabase.recipients.getOrInsertFromEmail(identifier)
-      } else {
-        val e164 = SignalE164Util.formatNonShortCodeAsE164(identifier) ?: return null
-        SignalDatabase.recipients.getOrInsertFromE164(e164)
-      }
-
-      return resolved(id)
-    }
-
-    /**
      * A version of [external] that should be used when you know the
      * identifier is a groupId.
      *
@@ -1145,12 +1137,12 @@ class Recipient(
     @JvmStatic
     @WorkerThread
     fun externalPossiblyMigratedGroup(groupId: GroupId): Recipient {
-      val id = RecipientId.from(groupId)
+      val id = RecipientIds.from(groupId)
       return try {
         resolved(id)
       } catch (ex: MissingRecipientException) {
         Log.w(TAG, "Could not find recipient ($id) for group $groupId. Clearing RecipientId cache and trying again.", ex)
-        RecipientId.clearCache()
+        RecipientIds.clearCache()
         resolved(SignalDatabase.recipients.getOrInsertFromPossiblyMigratedGroupId(groupId))
       }
     }

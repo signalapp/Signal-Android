@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.navigation.fragment.NavHostFragment
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -28,6 +29,7 @@ import org.signal.network.rest.RestStatusCodeError
 import org.thoughtcrime.securesms.SignalInstrumentationApplicationContext
 import org.thoughtcrime.securesms.components.settings.app.subscription.GooglePayComponent
 import org.thoughtcrime.securesms.components.settings.app.subscription.InAppPaymentsRepository
+import org.thoughtcrime.securesms.components.settings.app.subscription.donate.gateway.GatewaySelectorBottomSheet
 import org.thoughtcrime.securesms.components.settings.app.subscription.donate.gateway.GatewaySelectorTestTags
 import org.thoughtcrime.securesms.components.settings.app.subscription.permits.DonationPermits
 import org.thoughtcrime.securesms.dependencies.AppDependencies
@@ -102,13 +104,7 @@ fun ActivityScenario<CheckoutFlowActivity>.selectGooglePay(
   composeRule.onNodeWithTag(GatewaySelectorTestTags.CONTAINER).performScrollToNode(hasTestTag(GatewaySelectorTestTags.GOOGLE_PAY_BUTTON))
   composeRule.onNodeWithTag(GatewaySelectorTestTags.GOOGLE_PAY_BUTTON).performClick()
 
-  scheduler.flushUntil {
-    // Once the gateway sheet dismisses there is no Compose hierarchy left, so fetchSemanticsNodes throws
-    // rather than returning empty; treat both the empty list and the missing hierarchy as "sheet gone".
-    runCatching {
-      composeRule.onAllNodesWithTag(GatewaySelectorTestTags.GOOGLE_PAY_BUTTON).fetchSemanticsNodes().isEmpty()
-    }.getOrDefault(true)
-  }
+  scheduler.flushUntil { isGatewaySelectorDismissed() }
 
   onActivity { activity ->
     (activity as GooglePayComponent).googlePayResultPublisher.onNext(
@@ -119,6 +115,20 @@ fun ActivityScenario<CheckoutFlowActivity>.selectGooglePay(
       )
     )
   }
+}
+
+/**
+ * Whether the gateway selector sheet has gone.
+ */
+fun ActivityScenario<CheckoutFlowActivity>.isGatewaySelectorDismissed(): Boolean {
+  var dismissed = false
+
+  onActivity { activity ->
+    val navHost = activity.supportFragmentManager.fragments.filterIsInstance<NavHostFragment>().firstOrNull()
+    dismissed = navHost != null && navHost.childFragmentManager.fragments.none { it is GatewaySelectorBottomSheet }
+  }
+
+  return dismissed
 }
 
 /**

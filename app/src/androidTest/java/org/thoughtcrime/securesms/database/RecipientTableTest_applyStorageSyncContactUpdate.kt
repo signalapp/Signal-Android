@@ -44,7 +44,7 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
     val identities = AppDependencies.protocolStore.aci().identities()
     val other = Recipient.resolved(harness.others[0])
 
-    MmsHelper.insert(recipient = other)
+    MessageTestHelper.insert(recipient = other)
     identities.setVerified(other.id, harness.othersKeys[0].publicKey, IdentityTable.VerifiedStatus.VERIFIED)
 
     val oldRecord: SignalContactRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(harness.others[0])!!).let { it.proto.contact!!.toSignalContactRecord(it.id) }
@@ -69,6 +69,24 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
 
     val messages = MessageTableTestUtils.getMessages(SignalDatabase.threads.getThreadIdFor(other.id)!!)
     assertThat(messages.first().isIdentityDefault).isTrue()
+  }
+
+  @Test
+  fun givenARemoteRecordThatIsNotHiddenButHasAHiddenAtTimestamp_whenApplied_thenHiddenAtIsCleared() {
+    val update = buildHiddenUpdate(hidden = false, hiddenAtTimestamp = 1234)
+
+    SignalDatabase.recipients.applyStorageSyncContactUpdate(update, true)
+
+    assertThat(SignalDatabase.recipients.getRecord(harness.others[0]).hiddenAt).isEqualTo(0L)
+  }
+
+  @Test
+  fun givenARemoteRecordThatIsHiddenWithAHiddenAtTimestamp_whenApplied_thenHiddenAtIsStored() {
+    val update = buildHiddenUpdate(hidden = true, hiddenAtTimestamp = 1234)
+
+    SignalDatabase.recipients.applyStorageSyncContactUpdate(update, true)
+
+    assertThat(SignalDatabase.recipients.getRecord(harness.others[0]).hiddenAt).isEqualTo(1234L)
   }
 
   @Test
@@ -111,5 +129,18 @@ class RecipientTableTest_applyStorageSyncContactUpdate {
     val pniRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(byPni)!!).proto.contact!!
     assertThat(pniRecord.signalAci).isNull()
     assertThat(pniRecord.signalPni).isEqualTo(pni)
+  }
+
+  private fun buildHiddenUpdate(hidden: Boolean, hiddenAtTimestamp: Long): StorageRecordUpdate<SignalContactRecord> {
+    val oldRecord: SignalContactRecord = StorageSyncModels.localToRemoteRecord(SignalDatabase.recipients.getRecordForSync(harness.others[0])!!).let { it.proto.contact!!.toSignalContactRecord(it.id) }
+
+    val newProto = oldRecord
+      .proto
+      .newBuilder()
+      .hidden(hidden)
+      .hiddenAtTimestamp(hiddenAtTimestamp)
+      .build()
+
+    return StorageRecordUpdate(oldRecord, SignalContactRecord(oldRecord.id, newProto))
   }
 }

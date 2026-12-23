@@ -116,7 +116,7 @@ class AttachmentProgressService : SafeForegroundService() {
 
   val listener = {
     try {
-      startForeground(notificationId, getForegroundNotification(Intent()))
+      startForeground(NotificationIds.ATTACHMENT_PROGRESS, getForegroundNotification(Intent()))
     } catch (e: Exception) {
       if (Build.VERSION.SDK_INT >= 31 && e.message?.contains("Time limit", ignoreCase = true) == true) {
         Log.w(TAG, "Foreground service timed out, but not in onTimeout call", e)
@@ -132,7 +132,7 @@ class AttachmentProgressService : SafeForegroundService() {
 
   override val tag: String = TAG
 
-  override val notificationId: Int = NotificationIds.ATTACHMENT_PROGRESS
+  override fun notificationId(intent: Intent): Int = NotificationIds.ATTACHMENT_PROGRESS
 
   override fun getForegroundNotification(intent: Intent): Notification {
     return NotificationCompat.Builder(this, NotificationChannels.getInstance().OTHER)

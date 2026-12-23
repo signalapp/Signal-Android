@@ -19,16 +19,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.CursorUtil
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.database.model.MessageId
-import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.database.model.ReactionRecord
-import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
-import org.thoughtcrime.securesms.util.RemoteConfig
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class)
@@ -101,7 +99,7 @@ class EditMessageRevisionTest {
   fun readSyncThenMultipleEditsDoNotCreateOrphanedUnreadRevisions() {
     val originalId = insertOriginalMessage(sentTimeMillis = 1000)
 
-    markAsRead(originalId)
+    MessageTestHelper.markRead(originalId)
     assertEquals("No notifications after read sync", 0, getNotificationStateMessageIds().size)
 
     insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
@@ -122,7 +120,7 @@ class EditMessageRevisionTest {
     val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
 
     // Read sync updates the latestRevisionId (edit1), not the original
-    markAsRead(edit1Id)
+    MessageTestHelper.markRead(edit1Id)
     assertEquals("No notifications after read sync on edited message", 0, getNotificationStateMessageIds().size)
 
     val edit2Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1002)
@@ -289,6 +287,78 @@ class EditMessageRevisionTest {
     assertThat(getLatestRevisionId(edit2Id)).isNull()
   }
 
+  @Test
+  fun incomingEditTargetingStaleRevisionMovesReactionsToNewRevision() {
+    insertOriginalMessage(sentTimeMillis = 1000)
+    val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
+    SignalDatabase.reactions.addReaction(MessageId(edit1Id), ReactionRecord(emoji = "\uD83D\uDC4D", author = senderId, dateSent = 1001, dateReceived = 1001))
+
+    // A second edit that still targets the original timestamp, e.g. from a sender that hasn't seen the first edit yet.
+    val edit2Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1002)
+
+    assertEquals("Reactions must follow the chain onto the visible revision", 1, SignalDatabase.reactions.getReactions(MessageId(edit2Id)).size)
+    assertEquals("Reactions must not be stranded on a hidden revision", 0, SignalDatabase.reactions.getReactions(MessageId(edit1Id)).size)
+  }
+
+  @Test
+  fun incomingEditTargetingStaleRevisionMovesPinToNewRevision() {
+    insertOriginalMessage(sentTimeMillis = 1000)
+    val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
+    SignalDatabase.writableDatabase.execSQL(
+      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.PINNED_AT} = 1500, ${MessageTable.PINNED_UNTIL} = 999999 WHERE ${MessageTable.ID} = ?",
+      arrayOf(edit1Id)
+    )
+
+    val edit2Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1002)
+
+    assertEquals("Pin must follow the chain onto the visible revision", 1500L, getPinnedAt(edit2Id))
+    assertEquals("Pin must not be stranded on a hidden revision", 0L, getPinnedAt(edit1Id))
+  }
+
+  @Test
+  fun incomingEditTargetingMiddleRevisionUpdatesLatestRevisionIdOnWholeChain() {
+    val originalId = insertOriginalMessage(sentTimeMillis = 1000)
+    val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
+    val edit2Id = insertEdit(originalSentTimestamp = 1001, editSentTimeMillis = 1002)
+
+    // Targets edit1 while edit2 is the latest revision.
+    val edit3Id = insertEdit(originalSentTimestamp = 1001, editSentTimeMillis = 1003)
+
+    assertThat(getLatestRevisionId(originalId)).isNotNull().isEqualTo(edit3Id)
+    assertThat(getLatestRevisionId(edit1Id)).isNotNull().isEqualTo(edit3Id)
+    assertThat(getLatestRevisionId(edit2Id)).isNotNull().isEqualTo(edit3Id)
+    assertThat(getLatestRevisionId(edit3Id)).isNull()
+  }
+
+  @Test
+  fun incomingEditRecoversFromStaleLatestRevisionIdOnOriginal() {
+    val originalId = insertOriginalMessage(sentTimeMillis = 1000)
+    val edit1Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1001)
+    val edit2Id = insertEdit(originalSentTimestamp = 1001, editSentTimeMillis = 1002)
+
+    // Older builds didn't update the original when an edit targeted a middle revision, leaving it pointing at a hidden one.
+    SignalDatabase.writableDatabase.execSQL(
+      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.LATEST_REVISION_ID} = ? WHERE ${MessageTable.ID} = ?",
+      arrayOf(edit1Id, originalId)
+    )
+    SignalDatabase.reactions.addReaction(MessageId(edit2Id), ReactionRecord(emoji = "👍", author = senderId, dateSent = 1002, dateReceived = 1002))
+    SignalDatabase.writableDatabase.execSQL(
+      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.PINNED_AT} = 1500, ${MessageTable.PINNED_UNTIL} = 999999 WHERE ${MessageTable.ID} = ?",
+      arrayOf(edit2Id)
+    )
+
+    val edit3Id = insertEdit(originalSentTimestamp = 1000, editSentTimeMillis = 1003)
+
+    assertEquals("Reactions must follow the chain onto the visible revision", 1, SignalDatabase.reactions.getReactions(MessageId(edit3Id)).size)
+    assertEquals("Reactions must not be stranded on a hidden revision", 0, SignalDatabase.reactions.getReactions(MessageId(edit2Id)).size)
+    assertEquals("Pin must follow the chain onto the visible revision", 1500L, getPinnedAt(edit3Id))
+    assertEquals("Pin must not be stranded on a hidden revision", 0L, getPinnedAt(edit2Id))
+    assertEquals("Revision numbers continue from the visible revision", 3, getRevisionNumber(edit3Id))
+    assertThat(getLatestRevisionId(originalId)).isNotNull().isEqualTo(edit3Id)
+    assertThat(getLatestRevisionId(edit1Id)).isNotNull().isEqualTo(edit3Id)
+    assertThat(getLatestRevisionId(edit2Id)).isNotNull().isEqualTo(edit3Id)
+  }
+
   private fun insertOutgoingEdit(messageToEdit: Long, sentTimeMillis: Long): Long {
     val message = OutgoingMessage(
       recipient = Recipient.resolved(contactId),
@@ -320,6 +390,10 @@ class EditMessageRevisionTest {
     return readColumn(messageId, MessageTable.ORIGINAL_MESSAGE_ID) { cursor, idx -> cursor.getLong(idx) }
   }
 
+  private fun getPinnedAt(messageId: Long): Long {
+    return readColumn(messageId, MessageTable.PINNED_AT) { cursor, idx -> cursor.getLong(idx) }
+  }
+
   private fun <T> readColumn(messageId: Long, column: String, read: (Cursor, Int) -> T): T {
     return SignalDatabase.writableDatabase
       .query(MessageTable.TABLE_NAME, arrayOf(column), "${MessageTable.ID} = ?", arrayOf(messageId.toString()), null, null, null)
@@ -339,15 +413,13 @@ class EditMessageRevisionTest {
   }
 
   private fun insertOriginalMessage(sentTimeMillis: Long): Long {
-    val message = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncoming(
       from = senderId,
       sentTimeMillis = sentTimeMillis,
-      serverTimeMillis = sentTimeMillis,
       receivedTimeMillis = System.currentTimeMillis(),
-      body = "original message"
+      body = "original message",
+      threadId = threadId
     )
-    return SignalDatabase.messages.insertMessageInbox(message, threadId).get().messageId
   }
 
   /**
@@ -356,17 +428,12 @@ class EditMessageRevisionTest {
    * is always the original message's row ID.
    */
   private fun insertEdit(originalSentTimestamp: Long, editSentTimeMillis: Long): Long {
-    val targetMessage = SignalDatabase.messages.getMessageFor(originalSentTimestamp, senderId) as MmsMessageRecord
-
-    val editMessage = IncomingMessage(
-      type = MessageType.NORMAL,
+    return MessageTestHelper.insertIncomingEdit(
       from = senderId,
+      targetSentTimeMillis = originalSentTimestamp,
       sentTimeMillis = editSentTimeMillis,
-      serverTimeMillis = editSentTimeMillis,
-      receivedTimeMillis = System.currentTimeMillis(),
-      body = "edited at $editSentTimeMillis"
+      receivedTimeMillis = System.currentTimeMillis()
     )
-    return SignalDatabase.messages.insertEditMessageInbox(editMessage, targetMessage).get().messageId
   }
 
   private fun getLatestRevisionId(messageId: Long): Long? {
@@ -390,13 +457,6 @@ class EditMessageRevisionTest {
       }
       ids
     }
-  }
-
-  private fun markAsRead(messageId: Long) {
-    SignalDatabase.writableDatabase.execSQL(
-      "UPDATE ${MessageTable.TABLE_NAME} SET ${MessageTable.READ} = 1 WHERE ${MessageTable.ID} = ?",
-      arrayOf(messageId)
-    )
   }
 
   private fun markAsReadAndNotified(messageId: Long) {

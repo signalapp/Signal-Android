@@ -25,7 +25,9 @@ class CallPermissionsDialogController {
     activity: AppCompatActivity,
     onAllGranted: Runnable
   ) {
-    if (!isAskingForPermission) {
+    if (Permissions.hasAll(activity, Manifest.permission.CAMERA)) {
+      onAllGranted.run()
+    } else if (!isAskingForPermission) {
       isAskingForPermission = true
       Permissions.with(activity)
         .request(Manifest.permission.CAMERA)
@@ -47,7 +49,9 @@ class CallPermissionsDialogController {
     onGranted: Runnable,
     onDenied: Runnable
   ) {
-    if (!isAskingForPermission) {
+    if (Permissions.hasAll(activity, Manifest.permission.RECORD_AUDIO)) {
+      onGranted.run()
+    } else if (!isAskingForPermission) {
       isAskingForPermission = true
       Permissions.with(activity)
         .request(Manifest.permission.RECORD_AUDIO)
@@ -67,13 +71,36 @@ class CallPermissionsDialogController {
     }
   }
 
+  /**
+   * Intentionally has no rationale or denial UI since this is optional and requested on every call until granted.
+   */
+  fun requestPhoneStatePermission(
+    activity: AppCompatActivity,
+    onGranted: Runnable
+  ) {
+    if (Permissions.hasAll(activity, Manifest.permission.READ_PHONE_STATE)) {
+      onGranted.run()
+    } else if (!isAskingForPermission) {
+      isAskingForPermission = true
+      Permissions.with(activity)
+        .request(Manifest.permission.READ_PHONE_STATE)
+        .ifNecessary()
+        .onAnyResult { isAskingForPermission = false }
+        .onAllGranted(onGranted)
+        .execute()
+    }
+  }
+
   fun requestCameraAndAudioPermission(
     activity: AppCompatActivity,
     onAllGranted: Runnable,
     onCameraGranted: Runnable,
+    onAudioGranted: Runnable,
     onAudioDenied: Runnable
   ) {
-    if (!isAskingForPermission) {
+    if (Permissions.hasAll(activity, Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)) {
+      onAllGranted.run()
+    } else if (!isAskingForPermission) {
       isAskingForPermission = true
       Permissions.with(activity)
         .request(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
@@ -96,6 +123,9 @@ class CallPermissionsDialogController {
         .onSomeGranted { permissions: List<String?> ->
           if (permissions.contains(Manifest.permission.CAMERA)) {
             onCameraGranted.run()
+          }
+          if (permissions.contains(Manifest.permission.RECORD_AUDIO)) {
+            onAudioGranted.run()
           }
         }
         .onSomeDenied { deniedPermissions: List<String?> ->

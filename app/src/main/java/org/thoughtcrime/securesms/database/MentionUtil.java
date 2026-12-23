@@ -10,11 +10,11 @@ import androidx.annotation.WorkerThread;
 
 import java.util.function.Function;
 
+import org.signal.core.models.recipients.RecipientId;
 import org.thoughtcrime.securesms.database.model.Mention;
 import org.thoughtcrime.securesms.database.model.MessageRecord;
 import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.signal.core.models.ServiceId;
 
 import java.util.ArrayList;
@@ -119,7 +119,9 @@ public final class MentionUtil {
       return bodyRanges.ranges.stream()
                               .filter(bodyRange -> bodyRange.mentionUuid != null)
                               .map(mention -> {
-                     RecipientId id = Recipient.externalPush(ServiceId.parseOrThrow(mention.mentionUuid)).getId();
+                     ServiceId   serviceId = ServiceId.parseOrThrow(mention.mentionUuid);
+                     RecipientId id        = ServiceId.ACI.DELETED_CONTACT.equals(serviceId) ? SignalDatabase.recipients().getOrCreateDeletedContactId()
+                                                                                             : Recipient.externalPush(serviceId).getId();
                      return new Mention(id, mention.start, mention.length);
                    }).collect(Collectors.toList());
     } else {

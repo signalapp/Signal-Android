@@ -19,6 +19,8 @@ import org.signal.core.util.UuidUtil
 import org.signal.core.util.logging.Log
 import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
+import org.signal.network.service.MessageService
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.contactshare.Contact
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
@@ -33,7 +35,9 @@ import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.polls.Poll
 import org.thoughtcrime.securesms.recipients.Recipient
+import org.whispersystems.signalservice.api.messages.SendMessageResult
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachmentRemoteId
+import org.whispersystems.signalservice.api.push.SignalServiceAddress
 import org.whispersystems.signalservice.internal.push.AttachmentPointer
 import org.whispersystems.signalservice.internal.push.BodyRange
 import org.whispersystems.signalservice.internal.push.CallMessage
@@ -163,7 +167,8 @@ private fun QuoteModel.toProto(isMessageEdit: Boolean): Either<DataMessageError,
     text = text,
     attachments = quoteAttachments ?: emptyList(),
     bodyRanges = combinedBodyRanges,
-    type = type.dataMessageType.protoType
+    type = type.dataMessageType.protoType,
+    groupId = groupRecipientId?.let { Recipient.resolved(it).requireGroupId().decodedId.toByteString() }
   )
 }
 
@@ -266,7 +271,7 @@ private fun Attachment.toAttachmentPointerProto(): Either<DataMessageError, Atta
   blurHash?.let { builder.blurHash(it.hash) }
   uuid?.let { builder.clientUuid(UuidUtil.toByteString(it)) }
   audioHash?.let { hash ->
-    builder.audioWaveform(hash.waveFormBytes.toByteString())
+    hash.waveFormBytes?.let { builder.audioWaveform(it.toByteString()) }
     hash.durationSeconds?.let { builder.audioDurationSeconds(it) }
   }
 
@@ -356,7 +361,7 @@ private fun LinkPreview.toProto(): Either<DataMessageError, Preview> = either {
 }
 
 private fun Contact.toProto(): Either<DataMessageError, DataMessage.Contact> = either {
-  val contact = DataMessage.Contact(
+  DataMessage.Contact(
     name = DataMessage.Contact.Name(
       givenName = name.givenName,
       familyName = name.familyName,
@@ -390,14 +395,7 @@ private fun Contact.toProto(): Either<DataMessageError, DataMessage.Contact> = e
         ?.map { DataMessage.Contact.Avatar(avatar = it, isProfile = avatar.isProfile) }
         ?.bind()
     },
-    organization = organization
-  )
-
-  if (!RemoteConfig.contactSharingV2) {
-    return@either contact
-  }
-
-  contact.copy(
+    organization = organization,
     aciBinary = ACI.parseOrNull(aci)?.takeIf { it.isValid }?.toByteString(),
     nickname = nickname?.takeUnless { it.isEmpty }?.let {
       DataMessage.Contact.SignalNickname(given = it.given, family = it.family)
@@ -461,6 +459,10 @@ private fun List<AttachmentPointer>.capIncrementalMacs(max: Int): List<Attachmen
   }
 }
 
+fun MessageService.SendSuccess.toSendMessageResult(serviceId: ServiceId): SendMessageResult {
+  return SendMessageResult.success(SignalServiceAddress(serviceId), devices, sentSealedSender, false, 0L, envelopeContent.content)
+}
+
 /**
  * Whether or not the content should generate a high-priority push notification for the receiver.
  */
@@ -495,7 +497,8 @@ private fun DataMessage.isUrgent(): Boolean {
     this.pollTerminate != null ||
     this.pinMessage != null ||
     this.delete != null ||
-    this.payment?.notification != null
+    this.payment?.notification != null ||
+    this.payment?.activation != null
 }
 
 private fun SyncMessage.isUrgent(): Boolean {

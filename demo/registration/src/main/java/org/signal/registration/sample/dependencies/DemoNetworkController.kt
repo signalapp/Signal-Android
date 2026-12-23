@@ -46,6 +46,7 @@ import org.signal.libsignal.zkgroup.ServerSecretParams
 import org.signal.libsignal.zkgroup.VerificationFailedException
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialRequestContext
 import org.signal.libsignal.zkgroup.backups.BackupAuthCredentialResponse
+import org.signal.libsignal.zkgroup.backups.BackupCredentialType
 import org.signal.libsignal.zkgroup.receipts.ClientZkReceiptOperations
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredential
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
@@ -228,7 +229,8 @@ class DemoNetworkController(
     fcmToken: String?,
     skipDeviceTransfer: Boolean,
     aci: ACI?,
-    totp: Int?
+    totp: Int?,
+    webAuthnResponse: String?
   ): RequestResult<RegisterAccountResponse, RegisterAccountError> {
     return registrationApi.registerAccount(
       e164 = e164,
@@ -242,7 +244,8 @@ class DemoNetworkController(
       fcmToken = fcmToken,
       skipDeviceTransfer = skipDeviceTransfer,
       aci = aci,
-      totp = totp
+      totp = totp,
+      webAuthnResponse = webAuthnResponse
     )
   }
 
@@ -341,7 +344,6 @@ class DemoNetworkController(
     fun startSocket() {
       val handle = ProvisioningSocket.start<ProvisionMessage>(
         mode = ProvisioningSocket.Mode.Link(linkAndSyncCapable = allowLinkAndSync),
-        identityKeyPair = IdentityKeyPair.generate(),
         configuration = serviceConfiguration,
         handler = { id, t ->
           Log.w(TAG, "[startLinkDeviceProvisioning] Socket [$id] failed", t)
@@ -368,7 +370,8 @@ class DemoNetworkController(
                 ephemeralBackupKey = msg.ephemeralBackupKey,
                 accountEntropyPool = msg.accountEntropyPool,
                 mediaRootBackupKey = msg.mediaRootBackupKey,
-                readReceipts = msg.readReceipts
+                readReceipts = msg.readReceipts,
+                authCredentialSalt = msg.authCredentialSalt
               )
             )
           )
@@ -530,7 +533,6 @@ class DemoNetworkController(
     fun startSocket() {
       val handle = ProvisioningSocket.start<RegistrationProvisionMessage>(
         mode = ProvisioningSocket.Mode.Rereg,
-        identityKeyPair = IdentityKeyPair.generate(),
         configuration = serviceConfiguration,
         handler = { id, t ->
           Log.w(TAG, "[startProvisioning] Socket [$id] failed", t)
@@ -1019,7 +1021,7 @@ class DemoNetworkController(
       return@withContext RequestResult.NonSuccess(ReserveUsernameError.NicknameInvalid)
     }
 
-    val hashes: List<String> = candidates.map { Base64.encodeUrlSafeWithoutPadding(it.hash) }
+    val hashes: List<String> = candidates.map { Base64.encodeUrlSafeWithoutPadding(it.hash.serialize()) }
 
     try {
       val credentials = okhttp3.Credentials.basic(authUsername(aci), password)
@@ -1037,7 +1039,7 @@ class DemoNetworkController(
         when (response.code) {
           200 -> {
             val reservedHash = json.decodeFromString<ReserveUsernameResponseJson>(response.body.string()).usernameHash
-            val reserved = candidates.firstOrNull { Base64.encodeUrlSafeWithoutPadding(it.hash) == reservedHash }
+            val reserved = candidates.firstOrNull { Base64.encodeUrlSafeWithoutPadding(it.hash.serialize()) == reservedHash }
             if (reserved == null) {
               Log.w(TAG, "[reserveUsername] The reserved hash was not one of our candidates.")
               RequestResult.NonSuccess(ReserveUsernameError.NicknameInvalid)
@@ -1084,7 +1086,7 @@ class DemoNetworkController(
       val credentials = okhttp3.Credentials.basic(authUsername(aci), password)
       val baseUrl = serviceConfiguration.signalServiceUrls[0].url
       val requestJson = ConfirmUsernameRequestJson(
-        usernameHash = Base64.encodeUrlSafeWithoutPadding(username.hash),
+        usernameHash = Base64.encodeUrlSafeWithoutPadding(username.hash.serialize()),
         zkProof = Base64.encodeUrlSafeWithoutPadding(username.generateProof()),
         encryptedUsername = Base64.encodeUrlSafeWithoutPadding(link.encryptedUsername)
       )
@@ -1264,7 +1266,9 @@ class DemoNetworkController(
         attachmentBackfill = true,
         spqr = true,
         usernameChangeSyncMessage = true,
-        optionalPhoneNumber = false
+        optionalPhoneNumber = false,
+        replyPrivately = true,
+        adminRemoveAndDelete = true
       ),
       pniRegistrationId = RegistrationPreferences.pniRegistrationId,
       recoveryPassword = recoveryPassword
@@ -1419,6 +1423,7 @@ class DemoNetworkController(
     val backupAuthCredential = backupRequestContext.receiveResponse(
       backupAuthCredentialResponse,
       Instant.ofEpochSecond(credential.redemptionTime),
+      BackupCredentialType.MESSAGES,
       backupServerPublicParams
     )
 
@@ -1594,7 +1599,9 @@ class DemoNetworkController(
       attachmentBackfill,
       spqr,
       usernameChangeSyncMessage,
-      optionalPhoneNumber
+      optionalPhoneNumber,
+      replyPrivately,
+      adminRemoveAndDelete
     )
   }
 

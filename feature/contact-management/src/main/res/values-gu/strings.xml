@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">%1$sને ડિલીટ કરવા છે?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">આ સંપર્કને ડિલીટ કરવાથી:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">તેમને તમારા સંપર્ક લિસ્ટમાંથી દૂર કરવામાં આવશે</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">તેમની 1:1 ચેટ તથા તેને બધા મેસેજ ડિલીટ થશે</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">સરખેસરખા ગ્રૂપમાં પ્રાપ્ત થયેલા તેમના મેસેજ ડિલીટ થશે</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">બધા સરખેસરખા ગ્રૂપમાંથી નીકળી જવાશે</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">તમે આ ગ્રૂપ છોડી દેશો</item>
+        <item quantity="other">તમે %1$d ગ્રૂપ છોડી દેશો</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">ડિલીટ કરો</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">%1$d ગ્રૂપ ડિલીટ કરો અને છોડી દેવાશે</item>
+        <item quantity="other">%1$d ગ્રૂપ ડિલીટ કરો અને છોડી દેવાશે</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">તમને ખાતરી છે?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">આનાથી આ સંપર્કના મેસેજ કાયમીરૂપે ડિલીટ થશે.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">આનાથી આ સંપર્કમાંથી મેસેજને કાયમ માટે ડિલીટ થઈ જશે અને %1$d ગ્રૂપ છૂટી જશે.</item>
+        <item quantity="other">આનાથી આ સંપર્કમાંથી મેસેજને કાયમ માટે ડિલીટ થઈ જશે અને %1$d ગ્રૂપ છૂટી જશે.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">ગ્રૂપ છોડી રહ્યાં છીએ…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">મેસેજ કાઢી નાખો…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">તમારી પાસે રહેલા મેસેજ અને ગ્રૂપની સંખ્યાના આધારે, આમાં થોડી મિનિટો લાગી શકે છે.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">સંપર્ક ડિલીટ ન કરી શક્યા</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">ડિલીટ કરવાની પ્રક્રિયા પૂર્ણ કરવામાં એક સમસ્યા આવી હતી. તમારું નેટવર્ક કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">ફરીથી પ્રયત્ન કરો</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">સંપર્ક ડિલીટ કરવાનું પૂર્ણ ન કરી શક્યા</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">ડિલીટ કરવાની પ્રક્રિયા દરમિયાન એક સમસ્યા આવી હતી. તમે હજી પણ %2$s સાથે %1$d ગ્રૂપના સભ્ય છો.</item>
+        <item quantity="other">ડિલીટ કરવાની પ્રક્રિયા દરમિયાન એક સમસ્યા આવી હતી. તમે હજી પણ %2$s સાથે %1$d ગ્રૂપના સભ્ય છો.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">ગ્રૂપ ડિલીટ કરો અને છોડી દો</string>
+</resources>

@@ -45,6 +45,7 @@ import org.signal.archive.proto.ThreadMergeChatUpdate
 import org.signal.archive.proto.ViewOnceMessage
 import org.signal.core.models.ServiceId
 import org.signal.core.models.database.AttachmentId
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.EventTimer
 import org.signal.core.util.Hex
@@ -71,6 +72,8 @@ import org.signal.core.util.requireLong
 import org.signal.core.util.requireLongOrNull
 import org.signal.core.util.requireString
 import org.signal.core.util.toByteArray
+import org.signal.libsignal.zkgroup.InvalidInputException
+import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
 import org.thoughtcrime.securesms.backup.v2.BackupMode
 import org.thoughtcrime.securesms.backup.v2.ExportOddities
@@ -103,11 +106,11 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.linkpreview.LinkPreview
 import org.thoughtcrime.securesms.mms.PartAuthority
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.payments.FailureReason
 import org.thoughtcrime.securesms.payments.State
 import org.thoughtcrime.securesms.polls.PollRecord
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.mb
 import java.io.Closeable
@@ -126,8 +129,8 @@ private val TAG = Log.tag(ChatItemArchiveExporter::class.java)
 private val MAX_INLINED_BODY_SIZE = 128.kibiBytes.bytes.toInt()
 private val MAX_INLINED_BODY_SIZE_WITH_LONG_ATTACHMENT_POINTER = 2.kibiBytes.bytes.toInt()
 private val MAX_INLINED_QUOTE_BODY_SIZE = 2.kibiBytes.bytes.toInt()
-private const val MAX_POLL_QUESTION_CHARACTER_LENGTH = 200
-private const val MAX_POLL_CHARACTER_LENGTH = 100
+private const val MAX_POLL_QUESTION_GRAPHEME_LENGTH = 200
+private const val MAX_POLL_OPTION_GRAPHEME_LENGTH = 100
 private const val MAX_POLL_OPTIONS = 10
 
 /**
@@ -218,12 +221,16 @@ class ChatItemArchiveExporter(
           val deletedByAuthor = record.deletedBy == builder.authorId
           val isGroupChat = exportState.threadIdToRecipientId[record.threadId] in exportState.groupRecipientIds
 
-          if (!deletedByAuthor && isGroupChat) {
+          val adminExported = record.deletedBy in exportState.recipientIds
+
+          if (!deletedByAuthor && isGroupChat && adminExported) {
             builder.adminDeletedMessage = AdminDeletedMessage(adminId = record.deletedBy)
             transformTimer.emit("admin-delete")
           } else {
-            if (!deletedByAuthor) {
+            if (!deletedByAuthor && !isGroupChat) {
               Log.w(TAG, ExportOddities.adminDeleteInNonGroupChat(record.dateSent))
+            } else if (!deletedByAuthor) {
+              Log.w(TAG, ExportOddities.adminDeleteByUnexportedRecipient(record.dateSent))
             }
             builder.remoteDeletedMessage = RemoteDeletedMessage()
             transformTimer.emit("remote-delete")
@@ -438,11 +445,11 @@ class ChatItemArchiveExporter(
 
         extraData.pollsById[record.id] != null -> {
           val poll = extraData.pollsById[record.id]!!
-          if (poll.question.isEmpty() || poll.question.length > MAX_POLL_QUESTION_CHARACTER_LENGTH) {
+          if (!poll.hasValidQuestionForExport()) {
             Log.w(TAG, ExportSkips.invalidPollQuestion(record.dateSent))
             continue
           }
-          if (poll.pollOptions.isEmpty() || poll.pollOptions.size > MAX_POLL_OPTIONS || poll.pollOptions.any { it.text.isEmpty() || it.text.length > MAX_POLL_CHARACTER_LENGTH }) {
+          if (!poll.hasValidOptionsForExport()) {
             Log.w(TAG, ExportSkips.invalidPollOption(record.dateSent))
             continue
           }
@@ -469,6 +476,7 @@ class ChatItemArchiveExporter(
           } else {
             val standardMessage = record.toRemoteStandardMessage(
               exportState = exportState,
+              chatItemAuthorId = builder.authorId,
               reactionRecords = extraData.reactionsById[id],
               mentions = extraData.mentionsById[id],
               attachments = extraData.attachmentsById[record.id]
@@ -618,6 +626,16 @@ class ChatItemArchiveExporter(
       pollsById = pollsResult
     )
   }
+}
+
+@VisibleForTesting
+internal fun PollRecord.hasValidQuestionForExport(): Boolean {
+  return question.isNotEmpty() && StringUtil.getGraphemeCount(question) <= MAX_POLL_QUESTION_GRAPHEME_LENGTH
+}
+
+@VisibleForTesting
+internal fun PollRecord.hasValidOptionsForExport(): Boolean {
+  return pollOptions.isNotEmpty() && pollOptions.size <= MAX_POLL_OPTIONS && pollOptions.all { it.text.isNotEmpty() && StringUtil.getGraphemeCount(it.text) <= MAX_POLL_OPTION_GRAPHEME_LENGTH }
 }
 
 private fun simpleUpdate(type: SimpleChatUpdate.Type): ChatUpdateMessage {
@@ -1187,7 +1205,7 @@ private fun BackupMessageRecord.toRemoteDirectStoryReplyMessage(reactionRecords:
   )
 }
 
-private fun BackupMessageRecord.toRemoteStandardMessage(exportState: ExportState, reactionRecords: List<ReactionRecord>?, mentions: List<Mention>?, attachments: List<DatabaseAttachment>?): StandardMessage {
+private fun BackupMessageRecord.toRemoteStandardMessage(exportState: ExportState, chatItemAuthorId: Long, reactionRecords: List<ReactionRecord>?, mentions: List<Mention>?, attachments: List<DatabaseAttachment>?): StandardMessage {
   val linkPreviews = this.toRemoteLinkPreviews(attachments)
   val linkPreviewAttachments = linkPreviews.mapNotNull { it.thumbnail.orElse(null) }.toSet()
   val quotedAttachments = attachments?.filter { it.quote } ?: emptyList()
@@ -1208,7 +1226,7 @@ private fun BackupMessageRecord.toRemoteStandardMessage(exportState: ExportState
   }
 
   return StandardMessage(
-    quote = this.toRemoteQuote(exportState, quotedAttachments),
+    quote = this.toRemoteQuote(exportState, chatItemAuthorId, quotedAttachments),
     text = text.takeUnless { hasVoiceNote },
     attachments = messageAttachments.toRemoteAttachments(exportState.backupMode).withFixedVoiceNotes(textPresent = text != null || longTextAttachment != null),
     linkPreview = linkPreviews.map { it.toRemoteLinkPreview(exportState.backupMode) },
@@ -1254,7 +1272,8 @@ private fun BackupMessageRecord.getBodyText(attachments: List<DatabaseAttachment
   return trimmed to null
 }
 
-private fun BackupMessageRecord.toRemoteQuote(exportState: ExportState, attachments: List<DatabaseAttachment>? = null): Quote? {
+@VisibleForTesting
+internal fun BackupMessageRecord.toRemoteQuote(exportState: ExportState, chatItemAuthorId: Long, attachments: List<DatabaseAttachment>? = null): Quote? {
   if (this.quoteTargetSentTimestamp == MessageTable.QUOTE_NOT_PRESENT_ID || this.quoteAuthor <= 0 || exportState.groupRecipientIds.contains(this.quoteAuthor)) {
     return null
   }
@@ -1301,13 +1320,55 @@ private fun BackupMessageRecord.toRemoteQuote(exportState: ExportState, attachme
     return null
   }
 
+  val privateReplyExport = this.toPrivateReplyExport(exportState, chatItemAuthorId)
+  if (privateReplyExport == PrivateReplyExport.Dropped) {
+    return null
+  }
+
+  val isTargetExported = this.quoteMissingState == QuoteMissingState.None && privateReplyExport != PrivateReplyExport.UnknownGroup
+
   return Quote(
-    targetSentTimestamp = this.quoteTargetSentTimestamp.takeIf { !this.quoteMissing && it != MessageTable.QUOTE_TARGET_MISSING_ID }?.clampToValidBackupRange(),
+    targetSentTimestamp = this.quoteTargetSentTimestamp.takeIf { isTargetExported && it != MessageTable.QUOTE_TARGET_MISSING_ID }?.clampToValidBackupRange(),
     authorId = this.quoteAuthor,
     text = body,
     attachments = attachments,
-    type = remoteType
+    type = remoteType,
+    unknownPrivateReply = if (privateReplyExport == PrivateReplyExport.UnknownGroup) true else null,
+    privateReplyGroupRecipientId = (privateReplyExport as? PrivateReplyExport.KnownGroup)?.groupRecipientId
   )
+}
+
+private fun BackupMessageRecord.toPrivateReplyExport(exportState: ExportState, chatItemAuthorId: Long): PrivateReplyExport {
+  val quoteGroupRecipientId = this.quoteGroupRecipientId
+  val isGroupMissing = this.quoteMissingState == QuoteMissingState.OriginalAndGroup
+
+  if (quoteGroupRecipientId == null && !isGroupMissing) {
+    return PrivateReplyExport.None
+  }
+
+  val selfRecipientId = exportState.selfRecipientId.toLong()
+  val threadRecipientId = exportState.threadIdToRecipientId[this.threadId]
+  if (threadRecipientId == null || threadRecipientId !in exportState.contactRecipientIds || threadRecipientId == selfRecipientId || threadRecipientId == exportState.releaseNoteRecipientId) {
+    Log.w(TAG, ExportOddities.privateReplyNotInContactChat(this.dateSent))
+    return PrivateReplyExport.Dropped
+  }
+
+  val expectedQuoteAuthor = if (chatItemAuthorId == selfRecipientId) threadRecipientId else selfRecipientId
+  if (this.quoteAuthor != expectedQuoteAuthor) {
+    Log.w(TAG, ExportOddities.privateReplyQuoteAuthorMismatch(this.dateSent))
+    return PrivateReplyExport.Dropped
+  }
+
+  if (quoteGroupRecipientId == null) {
+    return PrivateReplyExport.UnknownGroup
+  }
+
+  if (quoteGroupRecipientId !in exportState.groupRecipientIds) {
+    Log.w(TAG, ExportOddities.privateReplyGroupNotExported(this.dateSent))
+    return PrivateReplyExport.UnknownGroup
+  }
+
+  return PrivateReplyExport.KnownGroup(quoteGroupRecipientId)
 }
 
 private fun BackupMessageRecord.toRemoteGiftBadgeUpdate(): BackupGiftBadge? {
@@ -1318,15 +1379,42 @@ private fun BackupMessageRecord.toRemoteGiftBadgeUpdate(): BackupGiftBadge? {
     return null
   }
 
-  return BackupGiftBadge(
-    receiptCredentialPresentation = giftBadge.redemptionToken,
-    state = when (giftBadge.redemptionState) {
-      GiftBadge.RedemptionState.REDEEMED -> BackupGiftBadge.State.REDEEMED
-      GiftBadge.RedemptionState.FAILED -> BackupGiftBadge.State.FAILED
-      GiftBadge.RedemptionState.PENDING -> BackupGiftBadge.State.UNOPENED
-      GiftBadge.RedemptionState.STARTED -> BackupGiftBadge.State.OPENED
+  val backupGiftBadge = giftBadge.toBackupGiftBadgeOrNull()
+  if (backupGiftBadge == null) {
+    Log.w(TAG, ExportSkips.invalidGiftBadgeReceiptCredentialPresentation(this.dateSent))
+  }
+
+  return backupGiftBadge
+}
+
+/**
+ * Returns null if the redemption token is not a valid [ReceiptCredentialPresentation]. Failed gift badges are exported
+ * with an empty presentation, as required by the backup spec.
+ */
+@VisibleForTesting
+internal fun GiftBadge.toBackupGiftBadgeOrNull(): BackupGiftBadge? {
+  val state = when (redemptionState) {
+    GiftBadge.RedemptionState.REDEEMED -> {
+      BackupGiftBadge.State.REDEEMED
     }
-  )
+    GiftBadge.RedemptionState.PENDING -> {
+      BackupGiftBadge.State.UNOPENED
+    }
+    GiftBadge.RedemptionState.STARTED -> {
+      BackupGiftBadge.State.OPENED
+    }
+    GiftBadge.RedemptionState.FAILED -> {
+      return BackupGiftBadge(receiptCredentialPresentation = ByteString.EMPTY, state = BackupGiftBadge.State.FAILED)
+    }
+  }
+
+  try {
+    ReceiptCredentialPresentation(redemptionToken.toByteArray())
+  } catch (e: InvalidInputException) {
+    return null
+  }
+
+  return BackupGiftBadge(receiptCredentialPresentation = redemptionToken, state = state)
 }
 
 private fun PollRecord.toRemotePollMessage(reactionRecords: List<ReactionRecord>?, exportState: ExportState): Poll {
@@ -1921,12 +2009,13 @@ private fun Cursor.toBackupMessageRecord(skipIds: Set<Long>, backupStartTime: Lo
     sealedSender = this.requireBoolean(MessageTable.UNIDENTIFIED),
     linkPreview = this.requireString(MessageTable.LINK_PREVIEWS),
     sharedContacts = this.requireString(MessageTable.SHARED_CONTACTS),
-    quoteTargetSentTimestamp = this.requireLong(MessageTable.QUOTE_ID).clampToValidBackupRange(),
+    quoteTargetSentTimestamp = this.requireLong(MessageTable.QUOTE_ID),
     quoteAuthor = this.requireLong(MessageTable.QUOTE_AUTHOR),
     quoteBody = this.requireString(MessageTable.QUOTE_BODY),
-    quoteMissing = this.requireBoolean(MessageTable.QUOTE_MISSING),
+    quoteMissingState = QuoteMissingState.fromCode(this.requireInt(MessageTable.QUOTE_MISSING)),
     quoteBodyRanges = this.requireBlob(MessageTable.QUOTE_BODY_RANGES),
     quoteType = this.requireInt(MessageTable.QUOTE_TYPE),
+    quoteGroupRecipientId = this.requireLongOrNull(MessageTable.QUOTE_GROUP_RECIPIENT_ID),
     originalMessageId = this.requireLongOrNull(MessageTable.ORIGINAL_MESSAGE_ID),
     latestRevisionId = this.requireLongOrNull(MessageTable.LATEST_REVISION_ID),
     hasDeliveryReceipt = this.requireBoolean(MessageTable.HAS_DELIVERY_RECEIPT),
@@ -1966,9 +2055,10 @@ internal class BackupMessageRecord(
   val quoteTargetSentTimestamp: Long,
   val quoteAuthor: Long,
   val quoteBody: String?,
-  val quoteMissing: Boolean,
+  val quoteMissingState: QuoteMissingState,
   val quoteBodyRanges: ByteArray?,
   val quoteType: Int,
+  val quoteGroupRecipientId: Long?,
   val originalMessageId: Long?,
   val parentStoryId: Long,
   val latestRevisionId: Long?,
@@ -2006,4 +2096,17 @@ private data class ExtraMessageData(
 
 private enum class Direction {
   OUTGOING, INCOMING, DIRECTIONLESS
+}
+
+private sealed interface PrivateReplyExport {
+  /** Not a private reply. */
+  data object None : PrivateReplyExport
+
+  data class KnownGroup(val groupRecipientId: Long) : PrivateReplyExport
+
+  /** The group, and so the original, is not in the backup. */
+  data object UnknownGroup : PrivateReplyExport
+
+  /** A private reply outside a 1:1 chat, or not quoting the other person in it. Exported without its quote. */
+  data object Dropped : PrivateReplyExport
 }

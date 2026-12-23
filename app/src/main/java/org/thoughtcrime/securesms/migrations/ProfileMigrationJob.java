@@ -38,7 +38,7 @@ public final class ProfileMigrationJob extends MigrationJob {
   @Override
   public void performMigration() {
     Log.i(TAG, "Scheduling profile upload job");
-    AppDependencies.getJobManager().add(new ProfileUploadJob());
+    AppDependencies.getJobManager().add(ProfileUploadJob.create());
   }
 
   @Override

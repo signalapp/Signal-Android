@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.backup.v2.importer
 
 import android.content.ContentValues
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.contentValuesOf
 import org.signal.archive.proto.BodyRange
 import org.signal.archive.proto.ChatItem
@@ -24,11 +25,13 @@ import org.signal.archive.proto.SimpleChatUpdate
 import org.signal.archive.proto.StandardMessage
 import org.signal.archive.proto.Sticker
 import org.signal.archive.proto.ViewOnceMessage
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.update
 import org.signal.core.models.ServiceId
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.Hex
 import org.signal.core.util.JsonUtils
-import org.signal.core.util.SqlUtil
 import org.signal.core.util.UuidUtil
 import org.signal.core.util.asList
 import org.signal.core.util.forEach
@@ -37,7 +40,6 @@ import org.signal.core.util.nullIfBlank
 import org.signal.core.util.orNull
 import org.signal.core.util.requireLong
 import org.signal.core.util.toInt
-import org.signal.core.util.update
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.PointerAttachment
 import org.thoughtcrime.securesms.attachments.TombstoneAttachment
@@ -71,6 +73,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.ProfileChangeDet
 import org.thoughtcrime.securesms.database.model.databaseprotos.SessionSwitchoverEvent
 import org.thoughtcrime.securesms.database.model.databaseprotos.ThreadMergeEvent
 import org.thoughtcrime.securesms.dependencies.AppDependencies
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.payments.CryptoValueUtil
 import org.thoughtcrime.securesms.payments.Direction
@@ -79,7 +82,7 @@ import org.thoughtcrime.securesms.payments.State
 import org.thoughtcrime.securesms.payments.proto.PaymentMetaData
 import org.thoughtcrime.securesms.polls.Voter
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.stickers.StickerLocator
 import org.thoughtcrime.securesms.util.Environment
 import org.thoughtcrime.securesms.util.MessageUtil
@@ -98,7 +101,8 @@ import org.signal.archive.proto.GiftBadge as BackupGiftBadge
 class ChatItemArchiveImporter(
   private val db: SQLiteDatabase,
   private val importState: ImportState,
-  private val batchSize: Int
+  private val batchSize: Int,
+  private val clock: () -> Long = System::currentTimeMillis
 ) {
   companion object {
     private val TAG = Log.tag(ChatItemArchiveImporter::class.java)
@@ -128,6 +132,7 @@ class ChatItemArchiveImporter(
       MessageTable.QUOTE_MISSING,
       MessageTable.QUOTE_BODY_RANGES,
       MessageTable.QUOTE_TYPE,
+      MessageTable.QUOTE_GROUP_RECIPIENT_ID,
       MessageTable.SHARED_CONTACTS,
       MessageTable.LINK_PREVIEWS,
       MessageTable.MESSAGE_RANGES,
@@ -165,11 +170,19 @@ class ChatItemArchiveImporter(
   private val buffer: Buffer = Buffer()
   private var messageId: Long = SqlUtil.getNextAutoIncrementId(db, MessageTable.TABLE_NAME)
 
+  private val Quote.isPrivateReply: Boolean
+    get() = this.privateReplyGroupRecipientId != null || this.unknownPrivateReply == true
+
   /**
    * Indicate that you want to insert the [ChatItem] into the database.
    * If this item causes the buffer to hit the batch size, then a batch of items will actually be inserted.
    */
   fun import(chatItem: ChatItem) {
+    if (chatItem.isExpired(clock())) {
+      Log.w(TAG, ImportSkips.messageExpired(chatItem.dateSent))
+      return
+    }
+
     val fromLocalRecipientId: RecipientId? = importState.remoteToLocalRecipientId[chatItem.authorId]
     if (fromLocalRecipientId == null) {
       Log.w(TAG, ImportSkips.fromRecipientNotFound(chatItem.dateSent))
@@ -280,6 +293,13 @@ class ChatItemArchiveImporter(
         Log.w(TAG, "Failed to insert message with timestamp ${message.contentValues.get(MessageTable.DATE_SENT)}. Must skip.", e)
       }
     }
+  }
+
+  private fun ChatItem.isExpired(now: Long): Boolean {
+    val expireStartDate = this.expireStartDate?.takeIf { it > 0 } ?: return false
+    val expiresInMs = this.expiresInMs?.takeIf { it > 0 } ?: return false
+    val expiresAt = expireStartDate + expiresInMs
+    return expiresAt <= now
   }
 
   private fun ChatItem.toMessageInsert(fromRecipientId: RecipientId, chatRecipientId: RecipientId, threadId: Long): MessageInsert {
@@ -641,7 +661,8 @@ class ChatItemArchiveImporter(
     return null to null
   }
 
-  private fun ChatItem.toMessageContentValues(fromRecipientId: RecipientId, chatRecipientId: RecipientId, threadId: Long): ContentValues {
+  @VisibleForTesting
+  internal fun ChatItem.toMessageContentValues(fromRecipientId: RecipientId, chatRecipientId: RecipientId, threadId: Long): ContentValues {
     val contentValues = ContentValues()
 
     val outgoing = this.outgoing
@@ -1132,12 +1153,20 @@ class ChatItemArchiveImporter(
   }
 
   private fun ContentValues.addQuote(quote: Quote) {
-    this.put(MessageTable.QUOTE_ID, quote.targetSentTimestamp ?: MessageTable.QUOTE_TARGET_MISSING_ID)
+    val groupRecipientId = quote.privateReplyGroupRecipientId?.let { importState.remoteToLocalRecipientId[it] }
+    val missingState = when {
+      quote.isPrivateReply && groupRecipientId == null -> QuoteMissingState.OriginalAndGroup
+      quote.targetSentTimestamp == null -> QuoteMissingState.Original
+      else -> QuoteMissingState.None
+    }
+
+    this.put(MessageTable.QUOTE_ID, quote.targetSentTimestamp.takeIf { missingState == QuoteMissingState.None } ?: MessageTable.QUOTE_TARGET_MISSING_ID)
     this.put(MessageTable.QUOTE_AUTHOR, importState.requireLocalRecipientId(quote.authorId).serialize())
     this.put(MessageTable.QUOTE_BODY, quote.text?.body)
     this.put(MessageTable.QUOTE_TYPE, quote.type.toLocalQuoteType())
     this.put(MessageTable.QUOTE_BODY_RANGES, quote.text?.bodyRanges?.toLocalBodyRanges(includeMentions = true)?.encode())
-    this.put(MessageTable.QUOTE_MISSING, (quote.targetSentTimestamp == null).toInt())
+    this.put(MessageTable.QUOTE_MISSING, missingState.code)
+    this.put(MessageTable.QUOTE_GROUP_RECIPIENT_ID, groupRecipientId?.toLong())
   }
 
   private fun PaymentNotification.TransactionDetails.Transaction.Status?.toLocalStatus(): State {
@@ -1355,7 +1384,7 @@ class ChatItemArchiveImporter(
         val aci = ServiceId.ACI.parseOrNull(it.mentionAci!!)
 
         if (aci != null && !aci.isUnknown) {
-          val id = RecipientId.from(aci)
+          val id = RecipientIds.from(aci)
           Mention(id, it.start!!, it.length!!)
         } else {
           null

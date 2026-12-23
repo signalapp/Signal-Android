@@ -27,10 +27,18 @@
   <string name="MediaKeyboard__clear_search">অনুসন্ধান সাফ করুন</string>
   <!-- Message shown in place of the grid when a media keyboard search matches no emoji or GIFs. -->
   <string name="MediaKeyboard__no_results_found">কোনও ফলাফল পাওয়া যায়নি</string>
+  <!-- Message shown in place of the sticker grid when a sticker search matches nothing. %1$s is the search query the user typed. -->
+  <string name="MediaKeyboard__no_results_found_for_s">\'%1$s\' এর জন্য কোনো ফলাফল পাওয়া যায়নি</string>
+
+  <!-- Emoji sheet -->
+  <!-- Accessibility description for the button in the emoji picker sheet that opens the screen where the user picks their quick reactions. -->
+  <string name="MediaKeyboard__customize_reactions">প্রতিক্রিয়া কাস্টমাইজ করুন</string>
 
   <!-- Emoji page -->
   <!-- Accessibility description for the button in the media keyboard top bar that deletes the character before the cursor. Verb, as an action the button performs. -->
   <string name="MediaKeyboard__backspace">ব্যাকস্পেস</string>
+  <!-- Header, and rail accessibility description, for the emoji already reacted with on the message the user is reacting to. -->
+  <string name="MediaKeyboard__this_message">এই মেসেজ</string>
   <!-- Header, and rail accessibility description, for the group of emoji or stickers the user picked most recently. -->
   <string name="MediaKeyboard__recently_used">সম্প্রতি ব্যবহৃত হয়েছে</string>
   <!-- Header for the emoji category holding faces and people. -->
@@ -63,12 +71,22 @@
   <string name="MediaKeyboard__more_options">আরো অপশন</string>
   <!-- Menu option in a sticker pack header\'s menu that uninstalls the pack. Verb, imperative. -->
   <string name="MediaKeyboard__remove_pack">সরিয়ে ফেলুন</string>
+  <!-- Header in keyboard to show favorite options. -->
+  <string name="MediaKeyboard__favorites">ফেভারিটস</string>
+  <!-- Menu option to move favorited sticker to front of the list. -->
+  <string name="MediaKeyboard__move_to_top">সবার উপরে নিয়ে যান</string>
   <!-- Title of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__remove_sticker_pack_question">স্টিকার প্যাক মুছে ফেলবেন?</string>
   <!-- Body of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__this_will_remove_the_sticker_pack">এর ফলে স্টিকার প্যাকটি মুছে যাবে। লিংক বা স্টিকার মেসেজ ছাড়া আপনি এটি আর যোগ করতে পারবেন না।</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">সাম্প্রতিক তালিকা মুছুন</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">সাম্প্রতিকগুলি মুছে ফেলবেন?</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">এটি আপনার সম্প্রতি ব্যবহৃত স্টিকারগুলিকে মুছে ফেলবে।</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">সাফ করুন</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

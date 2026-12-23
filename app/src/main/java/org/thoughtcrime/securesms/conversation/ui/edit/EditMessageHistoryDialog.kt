@@ -14,12 +14,13 @@ import com.bumptech.glide.Glide
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import io.reactivex.rxjava3.kotlin.subscribeBy
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.FixedRoundedCornerBottomSheetDialogFragment
+import org.signal.core.ui.ViewModelFactory
 import org.signal.core.util.concurrent.LifecycleDisposable
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.ViewBinderDelegate
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationAdapterBridge
 import org.thoughtcrime.securesms.conversation.ConversationBottomSheetCallback
 import org.thoughtcrime.securesms.conversation.ConversationItemDisplayMode
@@ -28,22 +29,17 @@ import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.colors.RecyclerViewColorizer
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
 import org.thoughtcrime.securesms.conversation.quotes.OriginalMessageSeparatorDecoration
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
 import org.thoughtcrime.securesms.databinding.MessageEditHistoryBottomSheetBinding
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ItemDecoration
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackController
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackPolicy
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionPlayerHolder
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionRecycler
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupMigrationMembershipChange
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
-import org.thoughtcrime.securesms.util.ViewModelFactory
 import org.thoughtcrime.securesms.util.fragments.findListener
-import java.util.Locale
+import org.thoughtcrime.securesms.video.inline.InlineVideoController
 
 /**
  * Show history of edits for a specific message.
@@ -86,16 +82,15 @@ class EditMessageHistoryDialog : FixedRoundedCornerBottomSheetDialogFragment() {
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
 
-    val messageAdapter = ConversationAdapter(
-      requireContext(),
-      viewLifecycleOwner,
-      Glide.with(this),
-      Locale.getDefault(),
-      ConversationAdapterListener(callback),
-      conversationRecipient.hasWallpaper,
-      colorizer
+    val messageAdapter = ConversationAdapterV2(
+      lifecycleOwner = viewLifecycleOwner,
+      requestManager = Glide.with(this),
+      clickListener = ConversationAdapterListener(callback),
+      hasWallpaper = conversationRecipient.hasWallpaper,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.EditHistory
     ).apply {
-      setCondensedMode(ConversationItemDisplayMode.EditHistory)
+      setMessageRequestIsAccepted(true)
     }
 
     binding.editHistoryList.apply {
@@ -105,7 +100,7 @@ class EditMessageHistoryDialog : FixedRoundedCornerBottomSheetDialogFragment() {
       addItemDecoration(OriginalMessageSeparatorDecoration(context, R.string.EditMessageHistoryDialog_title) { 0 })
       doOnNextLayout {
         // Adding this without waiting for a layout pass would result in an indeterminate amount of padding added to the top of the view
-        addItemDecoration(StickyHeaderDecoration(messageAdapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE))
+        addItemDecoration(ConversationDateHeaderAdapter.createDecoration(messageAdapter, conversationRecipient.hasWallpaper))
       }
     }
 
@@ -118,7 +113,7 @@ class EditMessageHistoryDialog : FixedRoundedCornerBottomSheetDialogFragment() {
           dismiss()
         }
 
-        messageAdapter.submitList(messages)
+        messageAdapter.submitList(messages.map { it.toConversationElement(requireContext()) })
         recyclerViewColorizer.setChatColors(conversationRecipient.chatColors)
       }
 
@@ -127,26 +122,10 @@ class EditMessageHistoryDialog : FixedRoundedCornerBottomSheetDialogFragment() {
       messageAdapter.notifyItemRangeChanged(0, messageAdapter.itemCount, ConversationAdapterBridge.PAYLOAD_NAME_COLORS)
     }
 
-    initializeGiphyMp4()
+    InlineVideoController.attachForConversation(binding.editHistoryList, viewLifecycleOwner)
   }
 
-  private fun initializeGiphyMp4(): GiphyMp4ProjectionRecycler {
-    val maxPlayback = GiphyMp4PlaybackPolicy.maxSimultaneousPlaybackInConversation()
-    val holders = GiphyMp4ProjectionPlayerHolder.injectVideoViews(
-      requireContext(),
-      viewLifecycleOwner.lifecycle,
-      binding.videoContainer,
-      maxPlayback
-    )
-    val callback = GiphyMp4ProjectionRecycler(holders)
-
-    GiphyMp4PlaybackController.attach(binding.editHistoryList, callback, maxPlayback)
-    binding.editHistoryList.addItemDecoration(GiphyMp4ItemDecoration(callback), 0)
-
-    return callback
-  }
-
-  private class ConversationAdapterListener(callback: ConversationBottomSheetCallback) : ConversationAdapter.ItemClickListener by callback.getConversationAdapterListener() {
+  private class ConversationAdapterListener(callback: ConversationBottomSheetCallback) : ConversationAdapterV2.ItemClickListener by callback.getConversationAdapterListener() {
     override fun onQuoteClicked(messageRecord: MmsMessageRecord) = Unit
     override fun onScheduledIndicatorClicked(view: View, conversationMessage: ConversationMessage) = Unit
     override fun onGroupMemberClicked(recipientId: RecipientId, groupId: GroupId) = Unit

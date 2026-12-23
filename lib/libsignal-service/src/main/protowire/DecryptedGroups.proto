@@ -81,6 +81,8 @@ message DecryptedGroup {
   repeated DecryptedBannedMember     bannedMembers             = 13;
            bool                      terminated                = 14;
            bool                      isPlaceholderGroup        = 64;
+           bool                      needsServerSnapshot       = 65;
+           bool                      isDeletedDataTombstone    = 66;
 }
 
 // Decrypted version of message GroupChange.Actions
@@ -114,6 +116,8 @@ message DecryptedGroupChange {
   repeated DecryptedModifyMemberLabel    modifyMemberLabels          = 26;
            AccessControl.AccessRequired  newMemberLabelAccess        = 27;
            bool                          terminateGroup              = 28;
+  repeated bytes                         deleteMembersDeleteData     = 64; // ACIs in deleteMembers whose removal requested deleteData
+           bool                          terminateGroupDeleteData    = 65;
 }
 
 message DecryptedString {

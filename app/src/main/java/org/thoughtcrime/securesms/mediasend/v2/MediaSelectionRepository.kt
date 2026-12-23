@@ -8,14 +8,15 @@ import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.signal.core.models.media.Media
+import org.signal.core.models.media.SentMediaQuality
 import org.signal.core.models.media.TransformProperties
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.BreakIteratorCompat
 import org.signal.core.util.ThreadUtil
 import org.signal.core.util.logging.Log
 import org.signal.imageeditor.core.model.EditorModel
 import org.signal.mediasend.MediaConstraints
 import org.signal.mediasend.MediaValidator
-import org.signal.mediasend.SentMediaQuality
 import org.signal.mediasend.screens.edit.video.VideoTrimData
 import org.thoughtcrime.securesms.contacts.paged.ContactSearchKey
 import org.thoughtcrime.securesms.conversation.MessageSendType
@@ -41,7 +42,6 @@ import org.thoughtcrime.securesms.mms.Slide
 import org.thoughtcrime.securesms.mms.SlideDeck
 import org.thoughtcrime.securesms.mms.VideoSlide
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.scribbles.ImageEditorFragment
 import org.thoughtcrime.securesms.sms.MessageSender
 import org.thoughtcrime.securesms.sms.MessageSender.PreUploadResult
@@ -268,14 +268,11 @@ class MediaSelectionRepository(context: Context) {
         modelsToRender[it] = VideoTrimTransform(state)
       }
 
-      if (quality == SentMediaQuality.HIGH) {
-        val existingTransform: MediaTransform? = modelsToRender[it]
-
-        modelsToRender[it] = if (existingTransform == null) {
-          SentMediaQualityTransform(quality)
-        } else {
-          CompositeMediaTransform(existingTransform, SentMediaQualityTransform(quality))
-        }
+      val existingTransform: MediaTransform? = modelsToRender[it]
+      modelsToRender[it] = if (existingTransform == null) {
+        SentMediaQualityTransform(quality)
+      } else {
+        CompositeMediaTransform(existingTransform, SentMediaQualityTransform(quality))
       }
     }
 

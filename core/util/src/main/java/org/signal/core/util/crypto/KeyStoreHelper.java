@@ -8,23 +8,13 @@ package org.signal.core.util.crypto;
 
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import android.util.Base64;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-
 import org.signal.core.util.logging.Log;
-import org.signal.core.util.JsonUtils;
+
 
 import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
@@ -192,55 +182,21 @@ public final class KeyStoreHelper {
     @SuppressWarnings("unused")
     private static final String TAG = Log.tag(SealedData.class);
 
-    @JsonProperty
-    @JsonSerialize(using = ByteArraySerializer.class)
-    @JsonDeserialize(using = ByteArrayDeserializer.class)
-    private byte[] iv;
+    private final byte[] iv;
+    private final byte[] data;
 
-    @JsonProperty
-    @JsonSerialize(using = ByteArraySerializer.class)
-    @JsonDeserialize(using = ByteArrayDeserializer.class)
-    private byte[] data;
-
-    SealedData(@NonNull byte[] iv, @NonNull byte[] data) {
+    SealedData(@Nullable byte[] iv, @Nullable byte[] data) {
       this.iv   = iv;
       this.data = data;
     }
 
-    @SuppressWarnings("unused")
-    public SealedData() {}
-
     public String serialize() {
-      try {
-        return JsonUtils.toJson(this);
-      } catch (IOException e) {
-        throw new AssertionError(e);
-      }
+      return SealedDataJson.writeSealedData(iv, data);
     }
 
     public static SealedData fromString(@NonNull String value) {
-      try {
-        return JsonUtils.fromJson(value, SealedData.class);
-      } catch (IOException e) {
-        throw new AssertionError(e);
-      }
+      return SealedDataJson.readSealedData(value);
     }
-
-    private static class ByteArraySerializer extends JsonSerializer<byte[]> {
-      @Override
-      public void serialize(byte[] value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-        gen.writeString(Base64.encodeToString(value, Base64.NO_WRAP | Base64.NO_PADDING));
-      }
-    }
-
-    private static class ByteArrayDeserializer extends JsonDeserializer<byte[]> {
-
-      @Override
-      public byte[] deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
-        return Base64.decode(p.getValueAsString(), Base64.NO_WRAP | Base64.NO_PADDING);
-      }
-    }
-
   }
 
 }

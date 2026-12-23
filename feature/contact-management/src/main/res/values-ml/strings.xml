@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">%1$s എന്നയാളെ ഇല്ലാതാക്കണോ?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">ഈ കോൺടാക്റ്റ് ഇല്ലാതാക്കുന്നത്:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">അവരെ നിങ്ങളുടെ കോൺടാക്റ്റ് ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യും</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">അവരുടെ 1:1 ചാറ്റും അതിലെ എല്ലാ സന്ദേശങ്ങളും ഇല്ലാതാക്കും</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">പൊതുവായ ഗ്രൂപ്പുകളിൽ അവരിൽ നിന്ന് ലഭിച്ച സന്ദേശങ്ങൾ ഇല്ലാതാക്കും</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">എല്ലാ പൊതുവായ ഗ്രൂപ്പുകളിൽ നിന്നും പുറത്തുപോകും</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">നിങ്ങൾ ഈ ഗ്രൂപ്പിൽ നിന്ന് പുറത്തുപോകും</item>
+        <item quantity="other">നിങ്ങൾ ഈ %1$d ഗ്രൂപ്പുകളിൽ നിന്ന് പുറത്തുപോകും</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">ഇല്ലാതാക്കൂ</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">ഇല്ലാതാക്കി %1$d ഗ്രൂപ്പിൽ നിന്ന് പുറത്തുപോകുക</item>
+        <item quantity="other">ഇല്ലാതാക്കി %1$d ഗ്രൂപ്പുകളിൽ നിന്ന് പുറത്തുപോകുക</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">ഉറപ്പാണോ?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">ഇത് ഈ കോൺടാക്റ്റിൽ നിന്നുള്ള സന്ദേശങ്ങൾ ശാശ്വതമായി ഇല്ലാതാക്കും.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">ഇത് ഈ കോൺടാക്റ്റിൽ നിന്നുള്ള സന്ദേശങ്ങൾ ശാശ്വതമായി ഇല്ലാതാക്കുകയും %1$d ഗ്രൂപ്പിൽ നിന്ന് പുറത്തുപോകുകയും ചെയ്യും.</item>
+        <item quantity="other">ഇത് ഈ കോൺടാക്റ്റിൽ നിന്നുള്ള സന്ദേശങ്ങൾ ശാശ്വതമായി ഇല്ലാതാക്കുകയും %1$d ഗ്രൂപ്പുകളിൽ നിന്ന് പുറത്തുപോകുകയും ചെയ്യും.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">ഗ്രൂപ്പുകള്‍ വിട്ടുപോകുന്നു…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">സന്ദേശങ്ങൾ ഇല്ലാതാക്കുന്നു…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">നിങ്ങളുടെ പക്കലുള്ള സന്ദേശങ്ങളുടെയും ഗ്രൂപ്പുകളുടെയും എണ്ണത്തെ ആശ്രയിച്ച് ഇതിന് കുറച്ച് മിനിറ്റുകൾ എടുത്തേക്കാം.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">കോൺടാക്റ്റ് ഇല്ലാതാക്കാനായില്ല</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">ഇല്ലാതാക്കൽ പ്രക്രിയ പൂർത്തിയാക്കുന്നതിൽ ഒരു പ്രശ്നമുണ്ടായി. നിങ്ങളുടെ നെറ്റ്‌വർക്ക് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">വീണ്ടും ശ്രമിക്കുക</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">കോൺടാക്റ്റ് ഇല്ലാതാക്കുന്നത് പൂർത്തിയാക്കാനായില്ല</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">ഇല്ലാതാക്കൽ പ്രക്രിയ പൂർത്തിയാക്കുന്നതിൽ ഒരു പ്രശ്നമുണ്ടായി. %2$sഎന്നയാൾക്കൊപ്പമുള്ള %1$d ഗ്രൂപ്പിൽ നിങ്ങൾ ഇപ്പോഴും അംഗമാണ്.</item>
+        <item quantity="other">ഇല്ലാതാക്കൽ പ്രക്രിയ പൂർത്തിയാക്കുന്നതിൽ ഒരു പ്രശ്നമുണ്ടായി. %2$s എന്നയാൾക്കൊപ്പമുള്ള %1$d ഗ്രൂപ്പുകളിൽ നിങ്ങൾ ഇപ്പോഴും അംഗമാണ്.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">ഇല്ലാതാക്കി ഗ്രൂപ്പുകളിൽ നിന്ന് പുറത്തുപോകുക</string>
+</resources>

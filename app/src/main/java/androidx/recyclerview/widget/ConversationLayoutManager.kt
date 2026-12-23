@@ -57,6 +57,14 @@ class ConversationLayoutManager(context: Context) : LinearLayoutManager(context,
   }
 
   /**
+   * Leave positioning to the layout's restored saved state and be notified via [afterLayout] once a layout pass with items completes.
+   */
+  fun awaitPopulatedLayout(afterLayout: () -> Unit) {
+    this.afterScroll = afterLayout
+    alignTopPosition = RecyclerView.NO_POSITION
+  }
+
+  /**
    * If a scroll to position request is made and a layout pass occurs prior to the list being populated with via the data source,
    * the base implementation clears the request as if it was never made.
    *
@@ -98,6 +106,10 @@ class ConversationLayoutManager(context: Context) : LinearLayoutManager(context,
           return
         }
       }
+    }
+
+    if ((state?.itemCount ?: 0) == 0) {
+      return
     }
 
     afterScroll?.invoke()

@@ -16,10 +16,11 @@ import org.signal.core.ui.permissions.Permissions
 import org.signal.core.util.Stopwatch
 import org.signal.core.util.logging.Log
 import org.signal.core.util.requireInt
-import org.signal.core.util.requireLong
+import org.signal.core.util.requireLongOrNull
 import org.signal.core.util.requireString
 import org.thoughtcrime.securesms.database.RecipientTable
 import org.thoughtcrime.securesms.database.SignalDatabase
+import org.thoughtcrime.securesms.util.SignalE164Util
 
 /**
  * Populates a [ContactIndexDatabase] from the two sources that make up the merged contact list.
@@ -44,21 +45,21 @@ class ContactIndexBuilder(private val context: Context) {
     return try {
       val hasPermission = Permissions.hasAll(context, Manifest.permission.READ_CONTACTS)
 
-      val links: Map<String, List<RecipientTable.SystemContactLink>> = SignalDatabase.recipients.getSystemContactLinksByLookupKey()
+      val links = SignalDatabase.recipients.getSystemContactLinks()
       val signalOnly: List<RecipientTable.SignalOnlyContact> = SignalDatabase.recipients.getSignalOnlyContactsForIndex(excludeSystemContacts = hasPermission)
       stopwatch.split("recipients")
 
-      val sortKeys = ContactSortKeyGenerator()
+      val collation = ContactCollation()
 
       var signalOnlyIndexed = 0
       var addressBook = InsertCount()
 
       val count = database.withinBuild {
-        signalOnlyIndexed = insertSignalOnly(database, signalOnly, sortKeys)
+        signalOnlyIndexed = insertSignalOnly(database, signalOnly, collation)
         stopwatch.split("signal-only")
 
         if (hasPermission) {
-          addressBook = insertAddressBook(database, links, sortKeys)
+          addressBook = insertAddressBook(database, links, collation)
           stopwatch.split("address-book")
         } else {
           Log.i(TAG, "No contacts permission. Indexing Signal contacts only.")
@@ -69,7 +70,7 @@ class ContactIndexBuilder(private val context: Context) {
 
       Log.i(
         TAG,
-        "Indexed $count rows. signalOnly=$signalOnlyIndexed/${signalOnly.size} addressBook=${addressBook.inserted}/${addressBook.inserted + addressBook.skipped} linkedToSignal=${links.values.sumOf { it.size }}"
+        "Indexed $count rows. signalOnly=$signalOnlyIndexed/${signalOnly.size} addressBook=${addressBook.inserted}/${addressBook.inserted + addressBook.skipped + addressBook.invalidId} invalidId=${addressBook.invalidId} linkedToSignal=${links.size}"
       )
 
       if (hasPermission) ContactIndexBuildResult.Success(count) else ContactIndexBuildResult.SignalOnly(count)
@@ -87,13 +88,13 @@ class ContactIndexBuilder(private val context: Context) {
   private fun insertSignalOnly(
     database: ContactIndexDatabase,
     contacts: List<RecipientTable.SignalOnlyContact>,
-    sortKeys: ContactSortKeyGenerator
+    collation: ContactCollation
   ): Int {
     var inserted = 0
 
     contacts
       .asSequence()
-      .mapNotNull { it.toEntry(sortKeys) }
+      .mapNotNull { it.toEntry(collation) }
       .chunked(BATCH_SIZE)
       .forEach {
         database.insert(it)
@@ -105,8 +106,8 @@ class ContactIndexBuilder(private val context: Context) {
 
   private fun insertAddressBook(
     database: ContactIndexDatabase,
-    links: Map<String, List<RecipientTable.SystemContactLink>>,
-    sortKeys: ContactSortKeyGenerator
+    systemContactLinks: List<RecipientTable.SystemContactLink>,
+    collation: ContactCollation
   ): InsertCount {
     val cursor: Cursor = SystemContactsRepository.getAllContactsForList(context) ?: run {
       Log.w(TAG, "Contacts provider returned no cursor.")
@@ -115,12 +116,22 @@ class ContactIndexBuilder(private val context: Context) {
 
     var inserted = 0
     var skipped = 0
+    var invalidId = 0
 
     cursor.use {
+      val links = SystemContactLinks(systemContactLinks, it.currentLookupKeys())
+
       val batch = ArrayList<ContactIndexEntry>(BATCH_SIZE)
 
       while (it.moveToNext()) {
-        val entries = it.toEntries(links, sortKeys)
+        val contactId = it.requireLongOrNull(ContactsContract.Contacts._ID)
+
+        if (contactId == null || contactId <= 0) {
+          invalidId++
+          continue
+        }
+
+        val entries = it.toEntries(contactId, links, collation)
 
         if (entries.isEmpty()) {
           skipped++
@@ -140,13 +151,25 @@ class ContactIndexBuilder(private val context: Context) {
       inserted += batch.size
     }
 
-    return InsertCount(inserted, skipped)
+    return InsertCount(inserted, skipped, invalidId)
+  }
+
+  /** Leaves the cursor before its first row, ready for the pass that inserts. */
+  private fun Cursor.currentLookupKeys(): List<String> {
+    val keys = ArrayList<String>(count)
+
+    while (moveToNext()) {
+      requireString(ContactsContract.Contacts.LOOKUP_KEY)?.let { keys += it }
+    }
+
+    moveToPosition(-1)
+    return keys
   }
 
   /** Rows that made it into the index versus rows the provider gave us that had nothing to show. */
-  private data class InsertCount(val inserted: Int = 0, val skipped: Int = 0)
+  private data class InsertCount(val inserted: Int = 0, val skipped: Int = 0, val invalidId: Int = 0)
 
-  private fun RecipientTable.SignalOnlyContact.toEntry(sortKeys: ContactSortKeyGenerator): ContactIndexEntry? {
+  private fun RecipientTable.SignalOnlyContact.toEntry(collation: ContactCollation): ContactIndexEntry? {
     val displayName = ContactDisplayName.forSignalContact(
       nickname = nickname,
       systemName = systemName,
@@ -157,9 +180,9 @@ class ContactIndexBuilder(private val context: Context) {
     ) ?: return null
 
     return ContactIndexEntry(
-      sortKey = sortKeys.of(displayName),
+      sortKey = collation.sortKeyOf(displayName),
       type = ContactIndexType.SIGNAL_ONLY,
-      section = ContactDisplayName.sectionFor(displayName, hasPersonalName = true, hasNickname = nickname != null),
+      section = collation.sectionFor(displayName, hasPersonalName = true, hasNickname = nickname != null),
       displayName = displayName,
       searchText = ContactDisplayName.searchTextOf(nickname, systemName, profileName, username, e164, email),
       recipientId = recipientId
@@ -168,23 +191,27 @@ class ContactIndexBuilder(private val context: Context) {
 
   /** One entry per registered recipient, since two numbers on one contact are two Signal accounts. */
   private fun Cursor.toEntries(
-    links: Map<String, List<RecipientTable.SystemContactLink>>,
-    sortKeys: ContactSortKeyGenerator
+    contactId: Long,
+    links: SystemContactLinks,
+    collation: ContactCollation
   ): List<ContactIndexEntry> {
     val lookupKey = requireString(ContactsContract.Contacts.LOOKUP_KEY) ?: return emptyList()
-    val matched = links[lookupKey].orEmpty()
+    val matched = links.find(lookupKey) {
+      SystemContactsRepository.getDisplayNumbersForContact(context, contactId).mapNotNull { SignalE164Util.formatAsE164(it) }.toSet()
+    }
 
     return if (matched.isEmpty()) {
-      listOfNotNull(toEntry(lookupKey, null, sortKeys))
+      listOfNotNull(toEntry(contactId, lookupKey, null, collation))
     } else {
-      matched.mapNotNull { toEntry(lookupKey, it, sortKeys) }
+      matched.mapNotNull { toEntry(contactId, lookupKey, it, collation) }
     }
   }
 
   private fun Cursor.toEntry(
+    contactId: Long,
     lookupKey: String,
     link: RecipientTable.SystemContactLink?,
-    sortKeys: ContactSortKeyGenerator
+    collation: ContactCollation
   ): ContactIndexEntry? {
     val providerName = requireString(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
 
@@ -192,18 +219,22 @@ class ContactIndexBuilder(private val context: Context) {
     // shown as a blank row.
     val displayName = ContactDisplayName.forSystemContact(providerName, link?.nickname) ?: return null
 
-    val hasPersonalName = SystemContactsRepository.isPersonalDisplayName(requireInt(ContactsContract.Contacts.DISPLAY_NAME_SOURCE))
+    val displayNameSource = requireInt(ContactsContract.Contacts.DISPLAY_NAME_SOURCE)
+    val hasPersonalName = SystemContactsRepository.isPersonalDisplayName(displayNameSource)
+    val phoneticName = requireString(ContactsContract.Contacts.PHONETIC_NAME)?.takeIf { it.isNotBlank() }
+    val collationName = ContactDisplayName.collationNameFor(displayName, phoneticName, hasNickname = link?.nickname != null)
 
     return ContactIndexEntry(
-      sortKey = sortKeys.of(displayName),
+      sortKey = collation.sortKeyOf(collationName),
       type = if (link != null) ContactIndexType.BOTH else ContactIndexType.SYSTEM_ONLY,
-      section = ContactDisplayName.sectionFor(displayName, hasPersonalName, hasNickname = link?.nickname != null),
+      section = collation.sectionFor(collationName, hasPersonalName, hasNickname = link?.nickname != null),
       displayName = displayName,
-      searchText = ContactDisplayName.searchTextOf(providerName, link?.nickname),
+      searchText = ContactDisplayName.searchTextOf(providerName, link?.nickname, phoneticName),
       recipientId = link?.recipientId,
       lookupKey = lookupKey,
-      contactId = requireLong(ContactsContract.Contacts._ID),
+      contactId = contactId,
       hasPersonalName = hasPersonalName,
+      isOrgOnly = SystemContactsRepository.isOrganizationDisplayName(displayNameSource) && link?.nickname == null,
       hasPhoto = requireString(ContactsContract.Contacts.PHOTO_URI) != null
     )
   }

@@ -5,6 +5,7 @@
 
 package org.thoughtcrime.securesms.jobs
 
+import org.signal.core.util.billing.BillingPurchaseResult
 import org.signal.core.util.logging.Log
 import org.signal.core.util.money.FiatMoney
 import org.signal.donations.InAppPaymentType
@@ -90,13 +91,19 @@ class PostRegistrationBackupRedemptionJob : CoroutineJob {
       return Result.success()
     }
 
+    val isBillingApiAvailable = AppDependencies.billingApi.getApiAvailability().isSuccess
+    if (isBillingApiAvailable && AppDependencies.billingApi.queryPurchases() is BillingPurchaseResult.None) {
+      warning("No Google Play Billing purchase. There is nothing to redeem. Exiting.")
+      return Result.success()
+    }
+
     info("Attempting to grab price information for records...")
     val subscription = RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP).successOrNull()?.activeSubscription
 
     val emptyPrice = FiatMoney(BigDecimal.ZERO, SignalStore.inAppPayments.getOneTimeCurrency())
     val price: FiatMoney = if (subscription != null) {
       FiatMoney.fromSignalNetworkAmount(subscription.amount, Currency.getInstance(subscription.currency))
-    } else if (AppDependencies.billingApi.getApiAvailability().isSuccess) {
+    } else if (isBillingApiAvailable) {
       AppDependencies.billingApi.queryProduct()?.price ?: emptyPrice
     } else {
       emptyPrice

@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">ഉപകരണം ലിങ്ക് ചെയ്യുക</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">കൂടുതലറിയുക</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">നിങ്ങളുടെ സ്ഥിരീകരണ പ്രതികരണം സ്വീകരിച്ചില്ല. വീണ്ടും ശ്രമിക്കൂ, അല്ലെങ്കിൽ പ്രശ്നം തുടരുകയാണെങ്കിൽ പിന്തുണയുമായി ബന്ധപ്പെടുക.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">പിന്തുണയുമായി ബന്ധപ്പെടുക</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Signal രജിസ്ട്രേഷൻ - Android-നായി ക്യാപ്ച സ്വീകരിച്ചില്ല</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">ബാക്കപ്പ് ഒന്നും കണ്ടെത്താനായില്ല</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">നിങ്ങളുടെ വീണ്ടെടുക്കൽ കീ ശരിയാണ്, എന്നാൽ ഈ അക്കൗണ്ടിനായി Signal ബാക്കപ്പ് ലഭ്യമല്ല. പുനഃസ്ഥാപിക്കാൻ മറ്റൊരു വഴി തിരഞ്ഞെടുക്കാൻ തിരികെ പോകുക, അല്ലെങ്കിൽ പുനഃസ്ഥാപിക്കാതെ തുടരുക.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">വീണ്ടെടുക്കൽ കീ തെറ്റാണ്</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">Signal ബാക്കപ്പുകൾ പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ നിങ്ങൾ സംരക്ഷിച്ച അതേ ഫോൺ നമ്പറും 64 പ്രതീകങ്ങളുള്ള വീണ്ടെടുക്കൽ കീയും ഉപയോഗിച്ചാണ് നിങ്ങൾ രജിസ്റ്റർ ചെയ്യുന്നതെന്ന് ഉറപ്പാക്കുക. ഈ കീ ഇല്ലാതെ ബാക്കപ്പുകൾ വീണ്ടെടുക്കാൻ കഴിയില്ല.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">വീണ്ടും ശ്രമിക്കുക</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">മറ്റൊരു വഴി പരീക്ഷിക്കുക</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">വീണ്ടെടുക്കൽ കീ സഹായം</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">SMS കോഡ് ഉപയോഗിച്ച് സ്ഥിരീകരിക്കണോ?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Signal നിങ്ങൾക്ക് അയയ്‌ക്കുന്ന ഒരു SMS കോഡ് ഉപയോഗിച്ച് സ്ഥിരീകരിച്ചുകൊണ്ട് അക്കൗണ്ട് രജിസ്റ്റർ ചെയ്യാം. കോഡ് നൽകിയ ശേഷം നിങ്ങളുടെ വീണ്ടെടുക്കൽ കീ ഉപയോഗിച്ച് ബാക്കപ്പ് പുനഃസ്ഥാപിക്കാൻ വീണ്ടും ശ്രമിക്കാവുന്നതാണ്.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">കോഡ് അയയ്‌ക്കുക</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">പുനഃസ്ഥാപിക്കാൻ തയാറെടുക്കുന്നു…</string>
     <!-- Title shown while restore is in progress -->
@@ -649,7 +673,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">പാസ്‌വേഡ് മാനേജറിൽ സംരക്ഷിക്കുക</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">നിങ്ങൾ ഒരു പാസ്‌വേഡ് മാനേജർ സജ്ജീകരിച്ചിട്ടില്ല.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">നിങ്ങൾ സുരക്ഷിതമെന്ന് വിശ്വസിക്കുന്ന ഒരു പാസ്‌വേഡ് മാനേജറിൽ മാത്രം നിങ്ങളുടെ ക്രെഡൻഷ്യലുകൾ സംഭരിക്കുക. ഏത് പാസ്‌വേഡ് മാനേജറാണ് നിങ്ങൾക്ക് അനുയോജ്യമെന്ന് Signal ശുപാർശ ചെയ്യുന്നില്ല.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">മാനുവലായി സംരക്ഷിക്കുക</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -718,6 +744,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">ലോഗിൻ വിവരങ്ങൾ വീണ്ടും കാണിക്കുക</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">അത് നിങ്ങൾ കാണിച്ചുതന്ന Signal Login-മായി പൊരുത്തപ്പെടുന്നില്ല</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">നിങ്ങളുടെ Signal Login വിവരങ്ങൾ ഇപ്പോഴും ഓർമ്മയുണ്ടെന്ന് ഉറപ്പാക്കാൻ അവ എന്റർ ചെയ്യുക.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -800,4 +828,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">നിങ്ങളുടെ ഓതൻ്റിക്കേറ്റർ ആപ്പ് ജനറേറ്റ് ചെയ്ത ഒറ്റത്തവണ കോഡ് നൽകുക.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">റദ്ദാക്കുക</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">നിങ്ങളുടെ പാസ്‌കീയുമായി ബന്ധപ്പെട്ട് എന്തോ പ്രശ്നമുണ്ടായി. ദയവായി വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ മറ്റൊരു രീതി തിരഞ്ഞെടുക്കുക.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">ടൂ-ഫാക്ടർ ഓതന്റിക്കേഷൻ</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">തുടരുന്നതിന്, നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് അക്കൗണ്ട് പരിശോധിച്ചുറപ്പിക്കുക.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">തുടരുക</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">റദ്ദാക്കുക</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">നിങ്ങളുടെ പാസ്‌കീയുമായി ബന്ധപ്പെട്ട് എന്തോ പ്രശ്നമുണ്ടായി. ദയവായി വീണ്ടും ശ്രമിക്കുക.</string>
 </resources>

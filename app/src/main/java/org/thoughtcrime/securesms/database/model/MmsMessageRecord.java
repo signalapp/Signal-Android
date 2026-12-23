@@ -13,6 +13,7 @@ import androidx.annotation.WorkerThread;
 import androidx.core.content.ContextCompat;
 
 import org.signal.core.models.database.AttachmentId;
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.ui.fonts.SignalSymbols.Glyph;
 import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.R;
@@ -36,7 +37,6 @@ import org.thoughtcrime.securesms.payments.CryptoValueUtil;
 import org.thoughtcrime.securesms.payments.Payment;
 import org.thoughtcrime.securesms.polls.PollRecord;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.whispersystems.signalservice.api.payments.FormatterOptions;
 import org.whispersystems.signalservice.api.payments.Money;
 
@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -248,7 +249,7 @@ public class MmsMessageRecord extends MessageRecord {
   }
 
   @Override
-  public @Nullable UpdateDescription getUpdateDisplayBody(@NonNull Context context, @Nullable Consumer<RecipientId> recipientClickHandler) {
+  public @Nullable UpdateDescription getUpdateDisplayBody(@NonNull Context context, @Nullable Consumer<RecipientId> recipientClickHandler, @NonNull BooleanSupplier selfIsAdmin) {
     if (isCallLog() && call != null && !(call.getType() == CallTable.Type.GROUP_CALL)) {
       boolean accepted       = call.getEvent() == CallTable.Event.ACCEPTED;
       String  callDateString = getCallDateString(context);
@@ -261,8 +262,8 @@ public class MmsMessageRecord extends MessageRecord {
           int message = isVideoCall ? R.string.MessageRecord_unanswered_video_call : R.string.MessageRecord_unanswered_voice_call;
           return staticUpdateDescriptionWithExpiration(context.getString(R.string.MessageRecord_call_message_with_date, context.getString(message), callDateString),
                                          icon,
-                                         ContextCompat.getColor(context, R.color.core_red_shade),
-                                         ContextCompat.getColor(context, R.color.core_red));
+                                         ContextCompat.getColor(context, org.signal.core.ui.R.color.core_red_shade),
+                                         ContextCompat.getColor(context, org.signal.core.ui.R.color.core_red));
         } else {
           int updateString = isVideoCall ? R.string.MessageRecord_outgoing_video_call : R.string.MessageRecord_outgoing_voice_call;
           return staticUpdateDescriptionWithExpiration(context.getString(R.string.MessageRecord_call_message_with_date, context.getString(updateString), callDateString), icon);
@@ -289,12 +290,12 @@ public class MmsMessageRecord extends MessageRecord {
                                                            context.getString(message),
                                                            callDateString),
                                          icon,
-                                         ContextCompat.getColor(context, R.color.core_red_shade),
-                                         ContextCompat.getColor(context, R.color.core_red));
+                                         ContextCompat.getColor(context, org.signal.core.ui.R.color.core_red_shade),
+                                         ContextCompat.getColor(context, org.signal.core.ui.R.color.core_red));
         }
       }
     }
-    return super.getUpdateDisplayBody(context, recipientClickHandler);
+    return super.getUpdateDisplayBody(context, recipientClickHandler, selfIsAdmin);
   }
 
   @Override

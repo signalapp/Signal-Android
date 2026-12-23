@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Futa %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Kufuta anwani hii kuta:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">Waondoa kwenye orodha yako ya anwani</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">Futa gumzo lake la 1:1 na jumbe zake zote</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Futa jumbe zake zilizopokelewa kwenye vikundi vya pamoja</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Kuondoa kwenye vikundi vyote vya pamoja</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Utaondoka kwenye kikundi hiki</item>
+        <item quantity="other">Utaondoka kwenye vikundi hivi %1$d</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Futa</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Futa na uondoke kwenye kikundi %1$d</item>
+        <item quantity="other">Futa na uondoke kwenye vikundi %1$d</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">Una uhakika?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Hii itafuta kabisa jumbe kutoka kwa anwani hii.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Hii itafuta moja kwa moja jumbe kutoka kwenye anwani na kuacha kikundi cha %1$d.</item>
+        <item quantity="other">Hii itafuta moja kwa moja jumbe kutoka kwenye anwani na kuacha vikundi vya %1$d.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Unaondolewa kwa vikundi…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Jumbe zinafutwa</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Kulingana na idadi ya jumbe na vikundi ulivyonavyo, hatua hii inaweza kuchukua dakika kadhaa.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Imeshindwa kufuta anwani</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Kulikuwa na tatizo kukamilisha mchakato wa kufuta. Angalia muunganisho wa mtandao wako kisha ujaribu tena.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Jaribu tena</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Imeshindwa kufuta anwani</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Kulikuwa na tatizo katika kukamilisha mchakato wa kufuta. Wewe bado ni mwanachama wa kikundi %1$d pamoja na %2$s.</item>
+        <item quantity="other">Kulikuwa na tatizo katika kukamilisha mchakato wa kufuta. Wewe bado ni mwanachama wa vikundi %1$d pamoja na %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Futa na uondoke kwenye vikundi</string>
+</resources>

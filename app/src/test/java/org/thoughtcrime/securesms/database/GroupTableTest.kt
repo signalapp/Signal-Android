@@ -7,9 +7,18 @@ package org.thoughtcrime.securesms.database
 
 import android.app.Application
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isNotEmpty
+import com.bumptech.glide.Glide
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,20 +28,33 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.core.util.SqlUtil
-import org.signal.core.util.deleteAll
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.deleteAll
+import org.signal.core.database.update
+import org.signal.core.database.withinTransaction
+import org.signal.core.models.ServiceId.ACI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.readToList
 import org.signal.core.util.requireLong
-import org.signal.core.util.withinTransaction
+import org.signal.libsignal.zkgroup.ServerSecretParams
+import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
 import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.signal.libsignal.zkgroup.groups.GroupSecretParams
+import org.signal.libsignal.zkgroup.groupsend.GroupSendDerivedKeyPair
+import org.signal.libsignal.zkgroup.groupsend.GroupSendEndorsementsResponse
 import org.signal.storageservice.storage.protos.groups.Member
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.signal.storageservice.storage.protos.groups.local.DecryptedMember
+import org.thoughtcrime.securesms.crypto.SenderKeyUtil
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.testing.CoroutineDispatcherRule
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
+import org.whispersystems.signalservice.api.groupsv2.ReceivedGroupSendEndorsements
+import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
 import java.security.SecureRandom
+import java.time.Instant
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
@@ -41,6 +63,9 @@ class GroupTableTest {
 
   @get:Rule
   val recipients = RecipientTestRule()
+
+  @get:Rule
+  val coroutineDispatcherRule = CoroutineDispatcherRule(UnconfinedTestDispatcher())
 
   private lateinit var groupTable: GroupTable
   private lateinit var threadTable: ThreadTable
@@ -431,6 +456,304 @@ class GroupTableTest {
       assertEquals("Group Bob", firstGroup?.title)
       assertEquals("Group Alice Bob", second?.title)
     }
+  }
+
+  @Test
+  fun givenGroupsWithThreads_whenIGetV2GroupsForRefresh_thenIExpectPinnedThenMostRecentFirst() {
+    val older = insertPushGroup()
+    val newer = insertPushGroup()
+    val pinned = insertPushGroup()
+    setThreadDate(insertThread(older), 1000)
+    setThreadDate(insertThread(newer), 2000)
+    val pinnedThreadId = insertThread(pinned)
+    setThreadDate(pinnedThreadId, 500)
+    threadTable.pinConversations(listOf(pinnedThreadId))
+
+    assertEquals(listOf(pinned, newer, older), groupTable.getV2GroupsForRefresh(includeInactive = true).map { it.id })
+  }
+
+  @Test
+  fun givenAGroupWithoutAThread_whenIGetV2GroupsForRefresh_thenIExpectItAfterGroupsWithThreads() {
+    val noThread = insertPushGroup()
+    val withThread = insertPushGroup()
+    setThreadDate(insertThread(withThread), 1000)
+
+    assertEquals(listOf(withThread, noThread), groupTable.getV2GroupsForRefresh(includeInactive = true).map { it.id })
+  }
+
+  @Test
+  fun givenALeftGroup_whenIGetV2GroupsForRefresh_thenIExpectItAfterActiveGroups() {
+    val left = insertPushGroup()
+    val active = insertPushGroup()
+    setThreadDate(insertThread(left), 2000)
+    setThreadDate(insertThread(active), 1000)
+    groupTable.setMember(left, false)
+
+    assertEquals(listOf(active, left), groupTable.getV2GroupsForRefresh(includeInactive = true).map { it.id })
+  }
+
+  @Test
+  fun givenALeftGroup_whenIGetV2GroupsForRefreshExcludingInactive_thenIExpectItExcluded() {
+    val left = insertPushGroup()
+    val active = insertPushGroup()
+    groupTable.setMember(left, false)
+
+    assertEquals(listOf(active), groupTable.getV2GroupsForRefresh(includeInactive = false).map { it.id })
+  }
+
+  @Test
+  fun givenALimit_whenIGetV2GroupsForRefresh_thenIExpectOnlyTheMostRecentGroups() {
+    val oldest = insertPushGroup()
+    val middle = insertPushGroup()
+    val newest = insertPushGroup()
+    setThreadDate(insertThread(oldest), 1000)
+    setThreadDate(insertThread(middle), 2000)
+    setThreadDate(insertThread(newest), 3000)
+
+    assertEquals(listOf(newest, middle), groupTable.getV2GroupsForRefresh(includeInactive = true, limit = 2).map { it.id })
+  }
+
+  @Test
+  fun givenTerminatedAndMmsGroups_whenIGetV2GroupsForRefresh_thenIExpectThemExcluded() {
+    val active = insertPushGroup()
+    val terminated = insertPushGroup()
+    groupTable.setTerminatedBy(terminated, alice)
+    insertMmsGroup()
+
+    assertEquals(listOf(active), groupTable.getV2GroupsForRefresh(includeInactive = true).map { it.id })
+  }
+
+  @Test
+  fun `deleting group data keeps only identity and title`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+    groupTable.getOrCreateDistributionId(groupId)
+
+    val terminatedState = groupTable.requireGroup(groupId).requireV2GroupProperties().decryptedGroup.newBuilder()
+      .revision(3)
+      .description("Remove me")
+      .avatar("avatar-key")
+      .terminated(true)
+      .build()
+    groupTable.update(groupId, terminatedState, null, alice)
+    SignalDatabase.drafts.replaceDrafts(threadId, listOf(DraftTable.Draft(DraftTable.Draft.TEXT, "draft")))
+
+    val glide = mockk<Glide>(relaxed = true)
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns glide
+
+    groupTable.deleteGroupData(groupId)
+    unmockkStatic(Glide::class)
+
+    verify { glide.clearDiskCache() }
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals("Keep Me", record.title)
+    assertEquals(alice, record.terminatedByRecipientId)
+    assertEquals(DecryptedGroup(title = "Keep Me", revision = 3, terminated = true, isDeletedDataTombstone = true), record.requireV2GroupProperties().decryptedGroup)
+    assertEquals(null, record.distributionId)
+    assertFalse(record.isActive)
+    assertThat(groupTable.getGroupMembers(groupId, GroupTable.MemberSet.FULL_MEMBERS_INCLUDING_SELF)).isEmpty()
+    assertEquals(threadId, threadTable.getThreadIdFor(record.recipientId))
+    assertThat(SignalDatabase.drafts.getDrafts(threadId)).isEmpty()
+  }
+
+  @Test
+  fun `deleting group display data keeps membership and distribution id for an in flight send`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+    val distributionId = groupTable.getOrCreateDistributionId(groupId)
+    val membersBefore = groupTable.requireGroup(groupId).members
+    SignalDatabase.drafts.replaceDrafts(threadId, listOf(DraftTable.Draft(DraftTable.Draft.TEXT, "draft")))
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId)
+    unmockkStatic(Glide::class)
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals(true, record.isDeletedDataTombstone)
+    assertEquals(distributionId, record.distributionId)
+    assertTrue(record.isActive)
+    assertThat(membersBefore).isNotEmpty()
+    assertEquals(membersBefore, record.members)
+    assertThat(SignalDatabase.drafts.getDrafts(threadId)).isEmpty()
+  }
+
+  @Test
+  fun `deleting group display data with a thread marks its messages for delete`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    val threadId = insertThread(groupId)
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId, threadId, 500)
+    unmockkStatic(Glide::class)
+
+    assertEquals(true, groupTable.requireGroup(groupId).isDeletedDataTombstone)
+    assertEquals(500L, threadTable.getPendingMessageDelete(threadId))
+  }
+
+  @Test
+  fun `deleting group send data after display data matches a full delete`() {
+    val groupId = insertPushGroup(title = "Keep Me").requireV2()
+    groupTable.getOrCreateDistributionId(groupId)
+
+    mockkStatic(Glide::class)
+    every { Glide.get(any()) } returns mockk(relaxed = true)
+
+    groupTable.deleteGroupDisplayData(groupId)
+    groupTable.deleteGroupSendData(groupId)
+    unmockkStatic(Glide::class)
+
+    val record = groupTable.requireGroup(groupId)
+    assertEquals(DecryptedGroup(title = "Keep Me", isDeletedDataTombstone = true), record.requireV2GroupProperties().decryptedGroup)
+    assertEquals(null, record.distributionId)
+    assertFalse(record.isActive)
+    assertThat(record.members).isEmpty()
+  }
+
+  @Test
+  fun `no members lack a capability when everyone supports it`() {
+    val group = recipients.createGroup(recipients.createRecipient("Alice"), recipients.createRecipient("Bob"))
+
+    assertThat(groupTable.getMembersWithoutCapability(group.groupId, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE)).isEmpty()
+  }
+
+  @Test
+  fun `members without a capability or with an unknown capability are returned, excluding self`() {
+    val supported = recipients.createRecipient("Alice")
+    val notSupported = recipients.createRecipient("Bob")
+    val unknown = recipients.createRecipient("Carol")
+    SignalDatabase.recipients.setCapabilities(
+      notSupported,
+      SignalServiceProfile.Capabilities(storage = true, storageServiceEncryptionV2 = true, usernameSyncMessages = true, optionalPhoneNumber = false, adminRemoveAndDelete = false)
+    )
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.CAPABILITIES to 0)
+      .where("${RecipientTable.ID} = ?", unknown)
+      .run()
+
+    val group = recipients.createGroup(supported, notSupported, unknown)
+
+    assertThat(groupTable.getMembersWithoutCapability(group.groupId, RecipientTable.Capabilities.ADMIN_REMOVE_AND_DELETE)).containsExactlyInAnyOrder(notSupported, unknown)
+  }
+
+  @Test
+  fun `deleted group data values account for every column`() {
+    val keptColumns = setOf(
+      GroupTable.ID,
+      GroupTable.RECIPIENT_ID,
+      GroupTable.GROUP_ID,
+      GroupTable.V2_MASTER_KEY,
+      GroupTable.TITLE,
+      GroupTable.V2_VERIFIED_NAME_HASH,
+      GroupTable.V2_REVISION,
+      GroupTable.TIMESTAMP,
+      GroupTable.TERMINATED_BY,
+      GroupTable.MMS,
+      GroupTable.SHOW_AS_STORY_STATE,
+      GroupTable.LAST_FORCE_UPDATE_TIMESTAMP
+    )
+
+    val resetColumns = groupTable.buildDeletedDisplayDataValues(DecryptedGroup()).keySet() + groupTable.buildDeletedSendDataValues().keySet()
+    val allColumns = SqlUtil.getAllColumns(groupTable.writableDatabase, GroupTable.TABLE_NAME)
+    val uncategorized = allColumns - resetColumns - keptColumns
+
+    assertThat(allColumns).isNotEmpty()
+    assertThat(uncategorized).isEmpty()
+  }
+
+  @Test
+  fun `when we leave a group without new endorsements, then remaining members keep their endorsements`() {
+    mockkStatic(SenderKeyUtil::class)
+    every { SenderKeyUtil.rotateOurKey(any()) } just Runs
+
+    val groupMasterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
+    val expiration = endorsementExpiration()
+    val group = decryptedGroup(listOf(recipients.selfAci, aliceAci(), bobAci()), revision = 0)
+    val groupId = groupTable.create(groupMasterKey, group, issueEndorsements(groupMasterKey, listOf(recipients.selfAci, aliceAci(), bobAci()), expiration))!!
+
+    groupTable.update(groupMasterKey, decryptedGroup(listOf(aliceAci(), bobAci()), revision = 1), null)
+
+    val endorsements = groupTable.getGroupSendEndorsements(groupId)
+    assertEquals(expiration.toEpochMilli(), groupTable.getGroupSendEndorsementsExpiration(groupId))
+    assertThat(endorsements.endorsements.keys).containsExactlyInAnyOrder(alice, bob)
+    assertFalse(endorsements.isMissingAnyEndorsements())
+    assertFalse(groupTable.getGroup(groupId).get().isActive)
+
+    unmockkStatic(SenderKeyUtil::class)
+  }
+
+  @Test
+  fun `when another member is removed without new endorsements, then endorsements are cleared`() {
+    mockkStatic(SenderKeyUtil::class)
+    every { SenderKeyUtil.rotateOurKey(any()) } just Runs
+
+    val groupMasterKey = GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE))
+    val group = decryptedGroup(listOf(recipients.selfAci, aliceAci(), bobAci()), revision = 0)
+    val groupId = groupTable.create(groupMasterKey, group, issueEndorsements(groupMasterKey, listOf(recipients.selfAci, aliceAci(), bobAci()), endorsementExpiration()))!!
+
+    groupTable.update(groupMasterKey, decryptedGroup(listOf(recipients.selfAci, aliceAci()), revision = 1), null)
+
+    assertEquals(0L, groupTable.getGroupSendEndorsementsExpiration(groupId))
+    assertTrue(groupTable.getGroupSendEndorsements(groupId).endorsements.values.all { it == null })
+
+    unmockkStatic(SenderKeyUtil::class)
+  }
+
+  private fun aliceAci(): ACI = Recipient.resolved(alice).requireAci()
+
+  private fun bobAci(): ACI = Recipient.resolved(bob).requireAci()
+
+  private fun decryptedGroup(members: List<ACI>, revision: Int): DecryptedGroup {
+    return DecryptedGroup.Builder()
+      .title("Test Group")
+      .members(
+        members.map { aci ->
+          DecryptedMember.Builder()
+            .aciBytes(aci.toByteString())
+            .joinedAtRevision(0)
+            .role(Member.Role.DEFAULT)
+            .build()
+        }
+      )
+      .revision(revision)
+      .build()
+  }
+
+  private fun endorsementExpiration(): Instant {
+    val dayStart = TimeUnit.DAYS.toSeconds(TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()))
+    return Instant.ofEpochSecond(dayStart + TimeUnit.DAYS.toSeconds(2))
+  }
+
+  private fun issueEndorsements(groupMasterKey: GroupMasterKey, members: List<ACI>, expiration: Instant): ReceivedGroupSendEndorsements {
+    val serverSecretParams = ServerSecretParams.generate()
+    val groupSecretParams = GroupSecretParams.deriveFromMasterKey(groupMasterKey)
+    val cipher = ClientZkGroupCipher(groupSecretParams)
+    val response = GroupSendEndorsementsResponse.issue(
+      members.map { cipher.encrypt(it.libSignalAci) },
+      GroupSendDerivedKeyPair.forExpiration(expiration, serverSecretParams)
+    )
+    val received = response.receive(
+      members.map { it.libSignalAci },
+      recipients.selfAci.libSignalAci,
+      Instant.now(),
+      groupSecretParams,
+      serverSecretParams.publicParams
+    )
+    return ReceivedGroupSendEndorsements(expiration, members, received)
+  }
+
+  private fun setThreadDate(threadId: Long, date: Long) {
+    threadTable.writableDatabase
+      .update(ThreadTable.TABLE_NAME)
+      .values(ThreadTable.DATE to date)
+      .where("${ThreadTable.ID} = ?", threadId)
+      .run()
   }
 
   private fun insertThread(groupId: GroupId): Long {

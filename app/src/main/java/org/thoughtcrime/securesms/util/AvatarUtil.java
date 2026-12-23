@@ -113,9 +113,13 @@ public final class AvatarUtil {
         .get();
   }
 
+  public static boolean isIconCompatContentUriBased() {
+    return Build.VERSION.SDK_INT > 29 && Build.VERSION.SDK_INT < 36;
+  }
+
   @WorkerThread
   public static @NonNull IconCompat getIconCompat(@NonNull Context context, @NonNull Recipient recipient) {
-    if (Build.VERSION.SDK_INT > 29 && Build.VERSION.SDK_INT < 36) {
+    if (isIconCompatContentUriBased()) {
       return IconCompat.createWithContentUri(AvatarProvider.getContentUri(recipient.getId()));
     } else {
       return IconCompat.createWithBitmap(getBitmapForNotification(context, recipient, AdaptiveBitmapMetrics.getInnerWidth()));

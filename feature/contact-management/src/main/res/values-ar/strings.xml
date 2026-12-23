@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">هل ترغبُ بحذف %1$s؟</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">سيؤدي حذف جهة الاتصال هذه إلى:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">إزالته(ها) من قائمة جهات اتصالك</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">حذف الدردشة الفردية معه وجميع رسائلها</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">حذف رسائله المستلمة في المجموعات المشتركة</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">مغادرة جميع المجموعات المشتركة</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="zero">ستغادر هذه الـ %1$d مجموعات</item>
+        <item quantity="one">ستغادر هذه المجموعة</item>
+        <item quantity="two">ستغادر هاتين الـ %1$d مجموعتين</item>
+        <item quantity="few">ستغادر هذه الـ %1$d مجموعات</item>
+        <item quantity="many">ستغادر هذه الـ %1$d مجموعة</item>
+        <item quantity="other">ستغادر هذه الـ %1$d مجموعة</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">حذف</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="zero">حذف ومغادرة %1$d مجموعات</item>
+        <item quantity="one">حذف ومغادرة %1$d مجموعة</item>
+        <item quantity="two">حذف ومغادرة %1$d مجموعتين</item>
+        <item quantity="few">حذف ومغادرة %1$d مجموعات</item>
+        <item quantity="many">حذف ومغادرة %1$d مجموعة</item>
+        <item quantity="other">حذف ومغادرة %1$d مجموعة</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">هل أنت مُتأكِّد؟</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">سيؤدي هذا إلى حذف الرسائل من جهة الاتصال هذه نهائيًا.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="zero">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعات.</item>
+        <item quantity="one">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعة.</item>
+        <item quantity="two">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعتين.</item>
+        <item quantity="few">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعات.</item>
+        <item quantity="many">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعة.</item>
+        <item quantity="other">سيؤدي هذا إلى حذف رسائل جهة الاتصال هذه نهائيًا ومغادرة %1$d مجموعة.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">جارٍ مغادرة المجموعات…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">جارٍ حذف الرسائل…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">قد يستغرق هذا بضع دقائق بحسب عدد الرسائل والمجموعات لديك.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">تعذَّر حذف جهة الاتصال</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">حدثت مشكلة أثناء إتمام عملية الحذف. تحقَّق من اتصالك بالشبكة ثم أعِد المحاولة مرّة أخرى.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">حاوِل مُجدَّدًا</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">تعذَّر إكمال حذف جهة الاتصال</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="zero">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعات مع %2$s.</item>
+        <item quantity="one">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعة مع %2$s.</item>
+        <item quantity="two">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعتين مع %2$s.</item>
+        <item quantity="few">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعات مع %2$s.</item>
+        <item quantity="many">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعة مع %2$s.</item>
+        <item quantity="other">حدثت مشكلة أثناء إكمال عملية الحذف. ما زلتَ عضوًا في %1$d مجموعة مع %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">حذف ومغادرة المجموعات</string>
+</resources>

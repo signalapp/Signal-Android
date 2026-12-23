@@ -39,19 +39,20 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.signal.core.models.database.StickerRecord;
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.ui.view.Stub;
 import org.signal.core.util.ThreadUtil;
 import org.signal.core.util.concurrent.ListenableFuture;
 import org.signal.core.util.concurrent.SettableFuture;
 import org.signal.core.util.logging.Log;
 import org.signal.glide.decryptableuri.DecryptableUri;
+import org.signal.mediakeyboard.MediaKeyboardTab;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.animation.AnimationCompleteListener;
 import org.thoughtcrime.securesms.animation.AnimationStartListener;
 import org.thoughtcrime.securesms.audio.AudioRecordingHandler;
 import org.signal.emoji.EmojiEventListener;
 import org.thoughtcrime.securesms.components.emoji.EmojiToggle;
-import org.thoughtcrime.securesms.components.emoji.MediaKeyboard;
 import org.thoughtcrime.securesms.components.voice.VoiceNotePlaybackState;
 import org.thoughtcrime.securesms.conversation.ConversationMessage;
 import org.thoughtcrime.securesms.conversation.ConversationStickerSuggestionAdapter;
@@ -62,16 +63,15 @@ import org.thoughtcrime.securesms.database.model.MessageId;
 import org.thoughtcrime.securesms.database.model.MessageRecord;
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord;
 import org.thoughtcrime.securesms.database.model.Quote;
-import org.thoughtcrime.securesms.keyboard.KeyboardPage;
 import org.thoughtcrime.securesms.linkpreview.LinkPreview;
 import org.thoughtcrime.securesms.linkpreview.LinkPreviewRepository;
+import org.thoughtcrime.securesms.mms.QuoteMissingState;
 import org.thoughtcrime.securesms.mms.QuoteModel;
 import org.thoughtcrime.securesms.mms.Slide;
 import org.thoughtcrime.securesms.mms.SlideDeck;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
 import org.thoughtcrime.securesms.util.MessageRecordUtil;
-import org.thoughtcrime.securesms.util.ViewUtil;
+import org.signal.core.ui.util.ViewUtil;
 import org.thoughtcrime.securesms.util.concurrent.AssertedSuccessListener;
 
 import java.util.Arrays;
@@ -114,11 +114,18 @@ public class InputPanel extends ConstraintLayout
   private RecordTime               recordTime;
   private ValueAnimator            quoteAnimator;
   private ValueAnimator            editMessageAnimator;
+  private ValueAnimator            editModeRevealAnimator;
+  private float                    editModeReveal;
+  private int                      editMessageTitleTopMargin;
+  private int                      editMessageThumbnailHeight;
+  private int                      editMessageCancelStartMargin;
+  private int                      editMessageCancelHiddenStartMargin;
   private Stub<VoiceNoteDraftView> voiceNoteDraftViewStub;
 
   private @Nullable Listener listener;
   private           boolean  emojiVisible;
   private           boolean  wallpaperEnabled;
+  private           int      reservedTopSpace;
 
   private boolean hideForMessageRequestState;
   private boolean hideForGroupState;
@@ -188,7 +195,45 @@ public class InputPanel extends ConstraintLayout
 
     editMessageCancel.setOnClickListener(v -> exitEditMessageMode());
 
+    MarginLayoutParams cancelParams = (MarginLayoutParams) editMessageCancel.getLayoutParams();
+
+    editMessageTitleTopMargin          = ((MarginLayoutParams) editMessageTitle.getLayoutParams()).topMargin;
+    editMessageThumbnailHeight         = editMessageThumbnail.getLayoutParams().height;
+    editMessageCancelStartMargin       = cancelParams.getMarginStart();
+    editMessageCancelHiddenStartMargin = -cancelParams.width;
+
     quickCameraToggle.setVisibility(View.GONE);
+  }
+
+  @Override
+  protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+    if (!linkPreviewStub.resolved() || linkPreviewStub.getVisibility() != VISIBLE || MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+      super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+      return;
+    }
+
+    LinkPreviewView linkPreview = linkPreviewStub.get();
+    linkPreview.setMaxDescriptionHeight(LinkPreviewView.NO_MAX_DESCRIPTION_HEIGHT);
+    super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+
+    int settledHeight     = getMeasuredHeight() - linkPreview.getMeasuredHeight() + linkPreview.getContentHeight();
+    int overflow          = settledHeight - (MeasureSpec.getSize(heightMeasureSpec) - reservedTopSpace);
+    int descriptionHeight = linkPreview.getDescriptionHeight();
+    if (overflow > 0 && descriptionHeight > 0) {
+      linkPreview.setMaxDescriptionHeight(descriptionHeight - overflow);
+    }
+
+    super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+  }
+
+  /**
+   * Space at the top of the parent this panel shouldn't grow into, such as a toolbar it is laid out beneath.
+   */
+  public void setReservedTopSpace(int reservedTopSpace) {
+    if (this.reservedTopSpace != reservedTopSpace) {
+      this.reservedTopSpace = reservedTopSpace;
+      requestLayout();
+    }
   }
 
   public void setListener(final @NonNull Listener listener) {
@@ -209,11 +254,12 @@ public class InputPanel extends ConstraintLayout
                        @NonNull Recipient author,
                        @Nullable CharSequence body,
                        @NonNull SlideDeck attachments,
-                       @NonNull QuoteModel.Type quoteType)
+                       @NonNull QuoteModel.Type quoteType,
+                       @Nullable Recipient group)
   {
     QuoteView quoteView = requireQuoteView();
 
-    quoteView.setQuote(requestManager, id, author, body, false, attachments, null, quoteType, true, null);
+    quoteView.setQuote(requestManager, id, author, body, QuoteMissingState.None, attachments, null, quoteType, true, null, group);
     if (listener != null) {
       quoteView.setOnClickListener(v -> listener.onQuoteClicked(id, author.getId()));
     }
@@ -322,45 +368,60 @@ public class InputPanel extends ConstraintLayout
       return Optional.of(new QuoteModel(quoteView.getQuoteId(),
                                         quoteView.getAuthor().getId(),
                                         quoteView.getBody().toString(),
-                                        false,
+                                        QuoteMissingState.None,
                                         quoteView.getAttachment(),
                                         quoteView.getMentions(),
                                         quoteView.getQuoteType(),
-                                        quoteView.getBodyRanges()));
+                                        quoteView.getBodyRanges(),
+                                        quoteView.getGroup() != null ? quoteView.getGroup().getId() : null));
     } else {
       return Optional.empty();
     }
   }
 
   public boolean hasLinkPreview() {
-    return linkPreviewStub.getVisibility() == View.VISIBLE;
+    return linkPreviewStub.getVisibility() == View.VISIBLE && !linkPreviewStub.get().isAnimatingOut();
   }
 
   public void setLinkPreviewLoading() {
-    LinkPreviewView linkPreview = requireLinkPreview();
-    linkPreview.setVisibility(View.VISIBLE);
+    LinkPreviewView linkPreview = showLinkPreview();
     linkPreview.setLoading();
   }
 
   public void setLinkPreviewNoPreview(@Nullable LinkPreviewRepository.Error customError) {
-    LinkPreviewView linkPreview = requireLinkPreview();
-    linkPreview.setVisibility(View.VISIBLE);
+    LinkPreviewView linkPreview = showLinkPreview();
     linkPreview.setNoPreview(customError);
   }
 
   public void setLinkPreview(@NonNull RequestManager requestManager, @NonNull Optional<LinkPreview> preview) {
     if (preview.isPresent()) {
-      LinkPreviewView linkPreview = requireLinkPreview();
-      linkPreview.setVisibility(View.VISIBLE);
+      LinkPreviewView linkPreview = showLinkPreview();
       linkPreview.setLinkPreview(requestManager, preview.get(), true);
-    } else {
-      linkPreviewStub.setVisibility(View.GONE);
+    } else if (linkPreviewStub.resolved()) {
+      LinkPreviewView linkPreview = linkPreviewStub.get();
+      if (isLaidOut()) {
+        linkPreview.animateOut();
+      } else {
+        linkPreview.cancelSizeAnimation();
+        linkPreview.setVisibility(View.GONE);
+      }
     }
 
     if (linkPreviewStub.resolved()) {
       int cornerRadius = quoteViewStub.getVisibility() == VISIBLE ? readDimen(R.dimen.message_corner_collapse_radius) : readDimen(R.dimen.message_corner_radius);
       linkPreviewStub.get().setCorners(cornerRadius, cornerRadius);
     }
+  }
+
+  private @NonNull LinkPreviewView showLinkPreview() {
+    LinkPreviewView linkPreview = requireLinkPreview();
+    if (isLaidOut()) {
+      linkPreview.animateToContentHeight();
+    } else {
+      linkPreview.cancelSizeAnimation();
+    }
+    linkPreview.setVisibility(View.VISIBLE);
+    return linkPreview;
   }
 
   private @NonNull LinkPreviewView requireLinkPreview() {
@@ -390,8 +451,8 @@ public class InputPanel extends ConstraintLayout
     mediaKeyboard.setVisibility(show ? View.VISIBLE : GONE);
   }
 
-  public void setMediaKeyboardToggleMode(@NonNull KeyboardPage page) {
-    mediaKeyboard.setStickerMode(page);
+  public void setMediaKeyboardToggleMode(@NonNull MediaKeyboardTab tab) {
+    mediaKeyboard.setStickerMode(tab);
   }
 
   public boolean isStickerMode() {
@@ -411,7 +472,7 @@ public class InputPanel extends ConstraintLayout
     return mediaKeyboard;
   }
 
-  public MediaKeyboard.MediaKeyboardListener getMediaKeyboardListener() {
+  public EmojiToggle getMediaKeyboardToggle() {
     return mediaKeyboard;
   }
 
@@ -478,7 +539,8 @@ public class InputPanel extends ConstraintLayout
     if (quote == null || clearQuote) {
       clearQuote();
     } else {
-      setQuote(requestManager, quote.getId(), Recipient.resolved(quote.getAuthor()), quote.getDisplayText(), quote.getAttachment(), quote.getQuoteType());
+      Recipient quoteGroup = quote.getGroupRecipientId() != null ? Recipient.resolved(quote.getGroupRecipientId()) : null;
+      setQuote(requestManager, quote.getId(), Recipient.resolved(quote.getAuthor()), quote.getDisplayText(), quote.getAttachment(), quote.getQuoteType(), quoteGroup);
     }
 
     this.messageToEdit = conversationMessageToEdit.getMessageRecord();
@@ -488,11 +550,7 @@ public class InputPanel extends ConstraintLayout
 
     int maxWidth = composeContainer.getWidth() - mediaKeyboard.getWidth();
     if (!fromEditMessageMode) {
-      maxWidth -= editMessageCancel.getWidth();
-      if (editMessageCancel.getLayoutParams() instanceof MarginLayoutParams) {
-        MarginLayoutParams layoutParams = (MarginLayoutParams) editMessageCancel.getLayoutParams();
-        maxWidth -= layoutParams.leftMargin;
-      }
+      maxWidth -= editMessageCancelStartMargin - editMessageCancelHiddenStartMargin;
     }
     composeTextContainer.measure(MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED);
     int finalHeight = composeTextContainer.getMeasuredHeight();
@@ -562,20 +620,70 @@ public class InputPanel extends ConstraintLayout
   private void updateEditModeUi() {
     if (inEditMessageMode()) {
       ViewUtil.focusAndShowKeyboard(composeText);
-      editMessageTitle.setVisibility(View.VISIBLE);
-      editMessageThumbnail.setVisibility(View.VISIBLE);
-      editMessageCancel.setVisibility(View.VISIBLE);
       if (listener != null) {
         listener.onEnterEditMode();
       }
     } else {
-      editMessageTitle.setVisibility(View.GONE);
-      editMessageThumbnail.setVisibility(View.GONE);
-      editMessageCancel.setVisibility(View.GONE);
       if (listener != null) {
         listener.onExitEditMode();
       }
     }
+    animateEditModeReveal(inEditMessageMode());
+  }
+
+  private void animateEditModeReveal(boolean visible) {
+    if (editModeRevealAnimator != null) {
+      editModeRevealAnimator.cancel();
+    }
+
+    if (editModeReveal == (visible ? 1f : 0f)) {
+      return;
+    }
+
+    if (visible) {
+      editMessageTitle.setVisibility(View.VISIBLE);
+      editMessageThumbnail.setVisibility(View.VISIBLE);
+      editMessageCancel.setVisibility(View.VISIBLE);
+    }
+
+    editMessageTitle.measure(MeasureSpec.makeMeasureSpec(composeContainer.getWidth(), MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED);
+    int titleHeight = editMessageTitle.getMeasuredHeight();
+
+    editModeRevealAnimator = ValueAnimator.ofFloat(editModeReveal, visible ? 1f : 0f)
+                                          .setDuration(QUOTE_REVEAL_DURATION_MILLIS);
+    editModeRevealAnimator.addUpdateListener(animation -> {
+      editModeReveal = (float) animation.getAnimatedValue();
+      applyEditModeReveal(titleHeight);
+    });
+    editModeRevealAnimator.addListener(new AnimationCompleteListener() {
+      @Override
+      public void onAnimationEnd(Animator animation) {
+        if (editModeReveal == 0f) {
+          editMessageTitle.setVisibility(View.GONE);
+          editMessageThumbnail.setVisibility(View.GONE);
+          editMessageCancel.setVisibility(View.GONE);
+        }
+      }
+    });
+    editModeRevealAnimator.start();
+  }
+
+  private void applyEditModeReveal(int titleHeight) {
+    MarginLayoutParams titleParams = (MarginLayoutParams) editMessageTitle.getLayoutParams();
+    titleParams.height    = editModeReveal == 1f ? ViewGroup.LayoutParams.WRAP_CONTENT : Math.round(titleHeight * editModeReveal);
+    titleParams.topMargin = Math.round(editMessageTitleTopMargin * editModeReveal);
+    editMessageTitle.setLayoutParams(titleParams);
+    editMessageTitle.setAlpha(editModeReveal);
+
+    ViewGroup.LayoutParams thumbnailParams = editMessageThumbnail.getLayoutParams();
+    thumbnailParams.height = Math.round(editMessageThumbnailHeight * editModeReveal);
+    editMessageThumbnail.setLayoutParams(thumbnailParams);
+    editMessageThumbnail.setAlpha(editModeReveal);
+
+    MarginLayoutParams cancelParams = (MarginLayoutParams) editMessageCancel.getLayoutParams();
+    cancelParams.setMarginStart(Math.round(editMessageCancelHiddenStartMargin + (editMessageCancelStartMargin - editMessageCancelHiddenStartMargin) * editModeReveal));
+    editMessageCancel.setLayoutParams(cancelParams);
+    editMessageCancel.setAlpha(editModeReveal);
   }
 
   public boolean inEditMessageMode() {

@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.config.CommonConfigurationKeys
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
@@ -50,15 +51,83 @@ data class RunResult(
  */
 class FastLint(rules: List<Rule> = ALL_RULES) : AutoCloseable {
 
-  private val ktCallRules = rules.filterIsInstance<KtCallRule>()
-  private val ktNameRules = rules.filterIsInstance<KtNameRule>()
-  private val ktClassRules = rules.filterIsInstance<KtClassRule>()
-  private val javaCallRules = rules.filterIsInstance<JavaCallRule>()
-  private val javaNewRules = rules.filterIsInstance<JavaNewRule>()
-  private val javaReferenceRules = rules.filterIsInstance<JavaReferenceRule>()
-  private val javaClassRules = rules.filterIsInstance<JavaClassRule>()
-  private val xmlElementRules = rules.filterIsInstance<XmlElementRule>()
-  private val xmlStringResourceRules = rules.filterIsInstance<XmlStringResourceRule>()
+  companion object {
+    /** Used when no minSdk is given: assume the oldest devices, so minSdk-gated rules stay on. */
+    const val DEFAULT_MIN_SDK = 1
+
+    private val VALUES_FILE = Regex("/res/values/.*\\.xml$")
+    private val EXCLUDED_DIRS = setOf("build", ".git", ".gradle", ".idea", "test", "testFixtures")
+
+    // Vendored third-party forks (Glide, PhotoView) are not held to Signal conventions.
+    private val EXCLUDED_MODULE_PATHS = listOf("lib/glide/", "lib/photoview/")
+
+    private val XML_INPUT_FACTORY: XMLInputFactory = XMLInputFactory.newInstance().apply {
+      setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true)
+      setProperty(XMLInputFactory.SUPPORT_DTD, false)
+    }
+
+    private fun unionIgnores(here: Set<String>, ancestors: ArrayDeque<Set<String>>): Set<String> {
+      if (here.isEmpty() && ancestors.all { it.isEmpty() }) {
+        return emptySet()
+      }
+      val result = HashSet(here)
+      ancestors.forEach { result.addAll(it) }
+      return result
+    }
+
+    /**
+     * KotlinCoreEnvironment registers the Kotlin token->IElementType converter for the new
+     * platform.syntax framework, but not Java's, so parsing Java source otherwise fails with
+     * "IElementType for token WHITE_SPACE is missing". Register the common + Java converters ourselves.
+     */
+    private fun registerJavaConverter(disposable: Disposable) {
+      val converters = ElementTypeConverters.instance
+      converters.addExplicitExtension(JavaLanguage.INSTANCE, CommonElementTypeConverterFactory(), disposable)
+      converters.addExplicitExtension(JavaLanguage.INSTANCE, JavaElementTypeConverterExtension(), disposable)
+    }
+
+    // createForProduction is K1 API (opt-in, slated to become an error in Kotlin 2.3). We
+    // deliberately use the parse-only K1 PSI environment (as ktlint does); migrating to the
+    // Analysis API is unnecessary for syntax-only checks.
+    @OptIn(K1Deprecation::class, CompilerConfiguration.Internals::class, ExperimentalCompilerApi::class)
+    private fun createKotlinEnvironment(disposable: Disposable): KotlinCoreEnvironment {
+      val config = CompilerConfiguration().apply {
+        put(CommonConfigurationKeys.MODULE_NAME, "fastlint")
+        put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
+        extensionsStorage = CompilerPluginRegistrar.ExtensionStorage()
+      }
+      return KotlinCoreEnvironment.createForProduction(disposable, config, EnvironmentConfigFiles.JVM_CONFIG_FILES)
+    }
+
+    /** Source files in [sourceSets]. Unit tests and test fixtures are always skipped. */
+    fun sourceFiles(root: File, sourceSets: Set<SourceSet> = SourceSet.MAIN_ONLY): List<File> {
+      val rootPath = root.path
+      val excludedDirs = if (SourceSet.ANDROID_TEST in sourceSets) EXCLUDED_DIRS else EXCLUDED_DIRS + "androidTest"
+      val out = ArrayList<File>(16384)
+      root.walkTopDown()
+        .onEnter { it.name !in excludedDirs }
+        .forEach { f ->
+          if (f.isFile && "/src/" in f.path && "/test/" !in f.path && SourceSet.of(f) in sourceSets) {
+            val relative = f.path.removePrefix(rootPath).trimStart('/')
+            if (EXCLUDED_MODULE_PATHS.any { relative.startsWith(it) }) {
+              return@forEach
+            }
+            when (f.extension) {
+              "kt", "java", "xml" -> out.add(f)
+            }
+          }
+        }
+      return out
+    }
+  }
+
+  private val scannedSourceSets: Set<SourceSet> = rules.flatMapTo(HashSet()) { it.sourceSets }
+  private val kotlinRules: Map<SourceSet, KotlinRules> = SourceSet.entries.associateWith { set -> KotlinRules(rules.filter { set in it.sourceSets }) }
+  private val javaRules: Map<SourceSet, JavaRules> = SourceSet.entries.associateWith { set -> JavaRules(rules.filter { set in it.sourceSets }) }
+
+  // XML resources only matter in production code.
+  private val xmlElementRules = rules.filter { SourceSet.MAIN in it.sourceSets }.filterIsInstance<XmlElementRule>()
+  private val xmlStringResourceRules = rules.filter { SourceSet.MAIN in it.sourceSets }.filterIsInstance<XmlStringResourceRule>()
 
   private val disposable: Disposable = Disposer.newDisposable()
   private val ktFactory: KtPsiFactory
@@ -71,16 +140,16 @@ class FastLint(rules: List<Rule> = ALL_RULES) : AutoCloseable {
     psiFactory = PsiFileFactory.getInstance(env.project)
   }
 
-  fun run(root: File): RunResult {
+  fun run(root: File, minSdk: Int = DEFAULT_MIN_SDK): RunResult {
     var kotlin = 0
     var java = 0
     var xml = 0
     val findings = ArrayList<Finding>()
-    for (file in sourceFiles(root)) {
+    for (file in sourceFiles(root, scannedSourceSets)) {
       val source = file.readText()
       when (file.extension) {
         "kt" -> {
-          findings.addAll(analyzeKotlin(file, source))
+          findings.addAll(analyzeKotlin(file, source, minSdk))
           kotlin++
         }
         "java" -> {
@@ -96,32 +165,55 @@ class FastLint(rules: List<Rule> = ALL_RULES) : AutoCloseable {
     return RunResult(kotlin, java, xml, findings)
   }
 
-  fun analyzeKotlin(file: File, source: String): List<Finding> {
+  fun analyzeKotlin(file: File, source: String, minSdk: Int = DEFAULT_MIN_SDK): List<Finding> {
+    val rules = kotlinRules.getValue(SourceSet.of(file))
+    if (rules.isEmpty) {
+      return emptyList()
+    }
+
     val ktFile = ktFactory.createFile(file.name, source)
-    val context = KotlinFileContext(file, ktFile)
+    val context = KotlinFileContext(file, ktFile, minSdk)
     val findings = ArrayList<Finding>()
     val reporter = SuppressingReporter(file, findings)
 
     ktFile.accept(object : KtTreeVisitorVoid() {
       override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        for (rule in ktCallRules) rule.onCall(expression, context, reporter)
+        for (rule in rules.calls) {
+          rule.onCall(expression, context, reporter)
+        }
       }
 
       override fun visitSimpleNameExpression(expression: KtSimpleNameExpression) {
         super.visitSimpleNameExpression(expression)
-        for (rule in ktNameRules) rule.onName(expression, context, reporter)
+        for (rule in rules.names) {
+          rule.onName(expression, context, reporter)
+        }
       }
 
       override fun visitClassOrObject(classOrObject: KtClassOrObject) {
         super.visitClassOrObject(classOrObject)
-        for (rule in ktClassRules) rule.onClass(classOrObject, context, reporter)
+        for (rule in rules.classes) {
+          rule.onClass(classOrObject, context, reporter)
+        }
+      }
+
+      override fun visitNamedFunction(function: KtNamedFunction) {
+        super.visitNamedFunction(function)
+        for (rule in rules.functions) {
+          rule.onFunction(function, context, reporter)
+        }
       }
     })
     return findings
   }
 
   fun analyzeJava(file: File, source: String): List<Finding> {
+    val rules = javaRules.getValue(SourceSet.of(file))
+    if (rules.isEmpty) {
+      return emptyList()
+    }
+
     val javaFile = psiFactory.createFileFromText(file.name, JavaLanguage.INSTANCE, source) as? PsiJavaFile ?: return emptyList()
     val context = JavaFileContext(file, javaFile, source)
     val findings = ArrayList<Finding>()
@@ -130,28 +222,40 @@ class FastLint(rules: List<Rule> = ALL_RULES) : AutoCloseable {
     javaFile.accept(object : JavaRecursiveElementVisitor() {
       override fun visitMethodCallExpression(call: PsiMethodCallExpression) {
         super.visitMethodCallExpression(call)
-        for (rule in javaCallRules) rule.onCall(call, context, reporter)
+        for (rule in rules.calls) {
+          rule.onCall(call, context, reporter)
+        }
       }
 
       override fun visitNewExpression(expression: PsiNewExpression) {
         super.visitNewExpression(expression)
-        for (rule in javaNewRules) rule.onNew(expression, context, reporter)
+        for (rule in rules.news) {
+          rule.onNew(expression, context, reporter)
+        }
       }
 
       override fun visitReferenceExpression(expression: PsiReferenceExpression) {
         super.visitReferenceExpression(expression)
-        for (rule in javaReferenceRules) rule.onReference(expression, context, reporter)
+        for (rule in rules.references) {
+          rule.onReference(expression, context, reporter)
+        }
       }
 
       override fun visitClass(aClass: PsiClass) {
         super.visitClass(aClass)
-        for (rule in javaClassRules) rule.onClass(aClass, context, reporter)
+        for (rule in rules.classes) {
+          rule.onClass(aClass, context, reporter)
+        }
       }
     })
     return findings
   }
 
   fun analyzeXml(file: File, source: String): List<Finding> {
+    if (SourceSet.of(file) != SourceSet.MAIN) {
+      return emptyList()
+    }
+
     val path = file.path
     val isLayout = "/res/layout" in path
     val isValues = VALUES_FILE.containsMatchIn(path)
@@ -265,69 +369,22 @@ class FastLint(rules: List<Rule> = ALL_RULES) : AutoCloseable {
       out.add(Finding(checkId, file, line, message))
     }
   }
+}
 
-  companion object {
-    private val VALUES_FILE = Regex("/res/values/.*\\.xml$")
-    private val EXCLUDED_DIRS = setOf("build", ".git", ".gradle", ".idea", "test", "androidTest", "testFixtures")
+/** The Kotlin rules that apply to one source set, partitioned by the node types they handle. */
+private class KotlinRules(rules: List<Rule>) {
+  val calls = rules.filterIsInstance<KtCallRule>()
+  val names = rules.filterIsInstance<KtNameRule>()
+  val classes = rules.filterIsInstance<KtClassRule>()
+  val functions = rules.filterIsInstance<KtFunctionRule>()
+  val isEmpty = calls.isEmpty() && names.isEmpty() && classes.isEmpty() && functions.isEmpty()
+}
 
-    // Vendored third-party forks (Glide, PhotoView) are not held to Signal conventions.
-    private val EXCLUDED_MODULE_PATHS = listOf("lib/glide/", "lib/photoview/")
-
-    private val XML_INPUT_FACTORY: XMLInputFactory = XMLInputFactory.newInstance().apply {
-      setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, true)
-      setProperty(XMLInputFactory.SUPPORT_DTD, false)
-    }
-
-    private fun unionIgnores(here: Set<String>, ancestors: ArrayDeque<Set<String>>): Set<String> {
-      if (here.isEmpty() && ancestors.all { it.isEmpty() }) {
-        return emptySet()
-      }
-      val result = HashSet(here)
-      ancestors.forEach { result.addAll(it) }
-      return result
-    }
-
-    /**
-     * KotlinCoreEnvironment registers the Kotlin token->IElementType converter for the new
-     * platform.syntax framework, but not Java's, so parsing Java source otherwise fails with
-     * "IElementType for token WHITE_SPACE is missing". Register the common + Java converters ourselves.
-     */
-    private fun registerJavaConverter(disposable: Disposable) {
-      val converters = ElementTypeConverters.instance
-      converters.addExplicitExtension(JavaLanguage.INSTANCE, CommonElementTypeConverterFactory(), disposable)
-      converters.addExplicitExtension(JavaLanguage.INSTANCE, JavaElementTypeConverterExtension(), disposable)
-    }
-
-    // createForProduction is K1 API (opt-in, slated to become an error in Kotlin 2.3). We
-    // deliberately use the parse-only K1 PSI environment (as ktlint does); migrating to the
-    // Analysis API is unnecessary for syntax-only checks.
-    @OptIn(K1Deprecation::class, CompilerConfiguration.Internals::class, ExperimentalCompilerApi::class)
-    private fun createKotlinEnvironment(disposable: Disposable): KotlinCoreEnvironment {
-      val config = CompilerConfiguration().apply {
-        put(CommonConfigurationKeys.MODULE_NAME, "fastlint")
-        put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
-        extensionsStorage = CompilerPluginRegistrar.ExtensionStorage()
-      }
-      return KotlinCoreEnvironment.createForProduction(disposable, config, EnvironmentConfigFiles.JVM_CONFIG_FILES)
-    }
-
-    fun sourceFiles(root: File): List<File> {
-      val rootPath = root.path
-      val out = ArrayList<File>(16384)
-      root.walkTopDown()
-        .onEnter { it.name !in EXCLUDED_DIRS }
-        .forEach { f ->
-          if (f.isFile && "/src/" in f.path && "/test/" !in f.path && "/androidTest/" !in f.path) {
-            val relative = f.path.removePrefix(rootPath).trimStart('/')
-            if (EXCLUDED_MODULE_PATHS.any { relative.startsWith(it) }) {
-              return@forEach
-            }
-            when (f.extension) {
-              "kt", "java", "xml" -> out.add(f)
-            }
-          }
-        }
-      return out
-    }
-  }
+/** The Java rules that apply to one source set, partitioned by the node types they handle. */
+private class JavaRules(rules: List<Rule>) {
+  val calls = rules.filterIsInstance<JavaCallRule>()
+  val news = rules.filterIsInstance<JavaNewRule>()
+  val references = rules.filterIsInstance<JavaReferenceRule>()
+  val classes = rules.filterIsInstance<JavaClassRule>()
+  val isEmpty = calls.isEmpty() && news.isEmpty() && references.isEmpty() && classes.isEmpty()
 }

@@ -144,6 +144,21 @@ public class JobManager implements ConstraintObserver.Notifier {
   }
 
   /**
+   * Notifies the listener on a background thread each time a job for the factory completes and none remain. Remove the
+   * returned listener with {@link #removeListener(JobTracker.JobListener)} when no longer needed.
+   */
+  public @NonNull JobTracker.JobListener addFactoryEmptyListener(@NonNull String factoryKey, @NonNull FactoryEmptyListener listener) {
+    JobTracker.JobListener jobListener = (job, jobState) -> {
+      if (jobState.isComplete() && areFactoriesEmpty(Collections.singleton(factoryKey))) {
+        listener.onFactoryEmpty();
+      }
+    };
+
+    jobTracker.addListener(job -> factoryKey.equals(job.getFactoryKey()), jobListener);
+    return jobListener;
+  }
+
+  /**
    * Unsubscribe the provided listener from all job updates.
    */
   public void removeListener(@NonNull JobTracker.JobListener listener) {
@@ -309,6 +324,15 @@ public class JobManager implements ConstraintObserver.Notifier {
   public @NonNull List<MinimalJobSpec> findMinimalJobs(@NonNull Predicate<MinimalJobSpec> predicate) {
     waitUntilInitialized();
     return jobController.findMinimalJobs(predicate);
+  }
+
+  /**
+   * Gets the full {@link JobSpec} for each still enqueued job id. Unlike {@link #find(Predicate)}, this only loads the requested jobs instead of every job.
+   */
+  @WorkerThread
+  public @NonNull List<JobSpec> getJobSpecs(@NonNull Collection<String> ids) {
+    waitUntilInitialized();
+    return jobController.getJobSpecs(ids);
   }
 
   /**
@@ -522,6 +546,10 @@ public class JobManager implements ConstraintObserver.Notifier {
 
   public interface EmptyQueueListener {
     void onQueueEmpty();
+  }
+
+  public interface FactoryEmptyListener {
+    void onFactoryEmpty();
   }
 
   public static class JobIdFilter implements JobTracker.JobFilter {

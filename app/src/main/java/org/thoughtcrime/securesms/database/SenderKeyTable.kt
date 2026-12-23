@@ -3,15 +3,15 @@ package org.thoughtcrime.securesms.database
 import android.content.Context
 import android.database.Cursor
 import androidx.core.content.contentValuesOf
+import org.signal.core.database.delete
+import org.signal.core.database.deleteAll
+import org.signal.core.database.select
+import org.signal.core.database.update
+import org.signal.core.database.withinTransaction
 import org.signal.core.util.CursorUtil
-import org.signal.core.util.delete
-import org.signal.core.util.deleteAll
 import org.signal.core.util.firstOrNull
 import org.signal.core.util.logging.Log
 import org.signal.core.util.requireLong
-import org.signal.core.util.select
-import org.signal.core.util.update
-import org.signal.core.util.withinTransaction
 import org.signal.libsignal.protocol.InvalidMessageException
 import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.groups.state.SenderKeyRecord
@@ -105,6 +105,16 @@ class SenderKeyTable internal constructor(context: Context?, databaseHelper: Sig
     writableDatabase
       .delete(TABLE_NAME)
       .where("$ADDRESS = ? AND $DISTRIBUTION_ID = ?", addressName, distributionId)
+      .run()
+  }
+
+  /**
+   * Removes all sender key session state for all devices for the provided address, across every distributionId.
+   */
+  fun deleteAllFor(addressName: String) {
+    writableDatabase
+      .delete(TABLE_NAME)
+      .where("$ADDRESS = ?", addressName)
       .run()
   }
 

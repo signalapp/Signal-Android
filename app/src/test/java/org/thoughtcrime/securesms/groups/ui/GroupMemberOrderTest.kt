@@ -49,6 +49,20 @@ class GroupMemberOrderTest {
     assertThat(sorted).isEqualTo(listOf(self, admin, arzte, bernd, unnamed))
   }
 
+  @Test
+  fun `selfThenDisplayNameComparator - self first, then named members alphabetically ignoring admin`() {
+    val self = Member("Zoe", isSelf = true)
+    val admin = Member("Yannick", isAdmin = true)
+    val bernd = Member("Bernd")
+    val arzte = Member("Ärzte")
+    val unnamed = Member("+15551234567", hasDisplayName = false)
+
+    val sorted = listOf(bernd, unnamed, admin, arzte, self)
+      .sortedWith(GroupMemberOrder.selfThenDisplayNameComparator({ it.isSelf }, { it.hasDisplayName }, { it.name }))
+
+    assertThat(sorted).isEqualTo(listOf(self, arzte, bernd, admin, unnamed))
+  }
+
   private data class Member(
     val name: String,
     val isSelf: Boolean = false,

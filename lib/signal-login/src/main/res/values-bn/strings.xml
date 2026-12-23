@@ -36,11 +36,23 @@
     <!-- Suggested file name prefilled in the system save dialog when saving the Signal Login as a PDF. Keep the .pdf extension. -->
     <string name="SignalLoginViewDetailsScreen__signal_login_pdf">Signal Login.pdf</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginViewDetailsScreen__no_password_manager_available">আপনার কোনো পাসওয়ার্ড ম্যানেজার সেট আপ করা নেই।</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginViewDetailsScreen__only_store_your_credentials">আপনার লগইন তথ্য কেবল এমন কোনো পাসওয়ার্ড ম্যানেজারে সংরক্ষণ করুন যেটি আপনার কাছে সুরক্ষিত বলে মনে হয়। কোন পাসওয়ার্ড ম্যানেজার আপনার জন্য সঠিক সে বিষয়ে Signal পরামর্শ দেয় না।</string>
     <!-- Toast shown when saving the Signal Login PDF fails. -->
     <string name="SignalLoginViewDetailsScreen__unable_to_save_pdf">PDF সেভ করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।</string>
     <!-- Toast shown when the location the user picked for the Signal Login PDF refuses the write. -->
     <string name="SignalLoginViewDetailsScreen__cant_save_pdf_to_the_selected_location">বাছাই করা স্থানে PDF সেভ করা যাচ্ছে না।</string>
+
+    <!-- Do not share warning sheet, shown before the user copies or saves their Signal Login -->
+    <!-- Title of the sheet warning the user not to share their Signal Login. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login">আপনার Signal Login তথ্য শেয়ার করবেন না</string>
+    <!-- Body of the warning sheet. The text inside the <b> tags is shown in bold; keep the tags around the equivalent phrase. -->
+    <string name="DoNotShareLoginBottomSheet__do_not_share_your_signal_login_with_anyone">আপনার Signal Login তথ্য কারো সাথেই শেয়ার করবেন না। শেয়ার করলে তারা আপনার অ্যাকাউন্ট দখলে নিয়ে নিতে পারেন। <b>Signal কখনোই আপনাকে মেসেজ দিয়ে</b> আপনার অ্যাকাউন্ট আইডি বা পুনরুদ্ধারের \'কি\' চাইবে না। Signal-এর প্রতিনিধি হওয়ার ছদ্মবেশ ধারণ করেন এমন কোনো চ্যাটের উত্তর দিবেন না।</string>
+    <!-- Button acknowledging the warning and continuing with the copy or save the user started. -->
+    <string name="DoNotShareLoginBottomSheet__got_it">বুঝতে পেরেছি</string>
+    <!-- Button opening a help article with more information about keeping the Signal Login safe. -->
+    <string name="DoNotShareLoginBottomSheet__learn_more">আরো জানুন</string>
 
     <!-- Signal Login PDF -->
     <!-- Title at the top of the PDF that holds the user\'s Signal Login. -->
@@ -51,4 +63,6 @@
     <string name="SignalLoginPdf__account_id">অ্যাকাউন্ট আইডি</string>
     <!-- Section header above the recovery key in the PDF. -->
     <string name="SignalLoginPdf__recovery_key">পুনরুদ্ধার \'কি\'</string>
+    <!-- Footer at the bottom of the PDF that holds the user\'s Signal Login. Non-English translations should use "Signal is a nonprofit" instead, dropping the 501c3 reference. -->
+    <string name="SignalLoginPdf__signal_is_a_501c3_nonprofit">Signal একটি অলাভজনক প্রতিষ্ঠান</string>
 </resources>

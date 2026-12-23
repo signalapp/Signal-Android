@@ -6,17 +6,17 @@ package org.thoughtcrime.securesms.jobs
 
 import android.content.Context
 import android.text.TextUtils
-import org.greenrobot.eventbus.EventBus
+import okio.ByteString.Companion.toByteString
 import org.signal.blurhash.BlurHash
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.util.Base64
 import org.signal.core.util.Hex
 import org.signal.core.util.Util
+import org.signal.core.util.eventbus.EventBus
 import org.signal.core.util.logging.Log
 import org.signal.libsignal.zkgroup.InvalidInputException
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
-import org.signal.network.service.CdnService
 import org.thoughtcrime.securesms.BuildConfig
 import org.thoughtcrime.securesms.TextSecureExpiredException
 import org.thoughtcrime.securesms.attachments.Attachment
@@ -42,6 +42,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.OutgoingMessage
 import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.net.NotPushRegisteredException
+import org.thoughtcrime.securesms.net.SignalNetwork
 import org.thoughtcrime.securesms.notifications.v2.ConversationId.Companion.forConversation
 import org.thoughtcrime.securesms.notifications.v2.ConversationId.Companion.fromThreadAndReply
 import org.thoughtcrime.securesms.recipients.Recipient
@@ -239,7 +240,7 @@ abstract class PushSendJob protected constructor(parameters: Parameters) : BaseJ
 
       val inputStream = PartAuthority.getAttachmentStream(context, attachment.uri!!)
       val ciphertextLength = getCiphertextLength(PaddingInputStream.getPaddedSize(attachment.size))
-      val uploadSpec = CdnService(AppDependencies.signalRestClient, AppDependencies.attachmentApi).getResumableUploadSpecBlocking(ciphertextLength)
+      val uploadSpec = SignalNetwork.cdnService.getResumableUploadSpecBlocking(ciphertextLength)
 
       return SignalServiceAttachment.newStreamBuilder()
         .withStream(inputStream)
@@ -257,7 +258,7 @@ abstract class PushSendJob protected constructor(parameters: Parameters) : BaseJ
         .withResumableUploadSpec(uploadSpec)
         .withListener(object : SignalServiceAttachment.ProgressListener {
           override fun onAttachmentProgress(progress: AttachmentTransferProgress) {
-            EventBus.getDefault().postSticky(PartProgressEvent(attachment, PartProgressEvent.Type.NETWORK, progress))
+            EventBus.default.postSticky(PartProgressEvent(attachment, PartProgressEvent.Type.NETWORK, progress))
           }
 
           override fun shouldCancel(): Boolean {
@@ -385,7 +386,8 @@ abstract class PushSendJob protected constructor(parameters: Parameters) : BaseJ
           attachments = quoteAttachments,
           mentions = quoteMentions,
           type = quoteType.dataMessageType,
-          bodyRanges = bodyRanges
+          bodyRanges = bodyRanges,
+          groupId = message.outgoingQuote.groupRecipientId?.let { Recipient.resolved(it).requireGroupId().decodedId.toByteString() }
         )
       )
     } else {

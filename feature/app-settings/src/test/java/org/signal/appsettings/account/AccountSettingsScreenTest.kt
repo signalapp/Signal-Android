@@ -64,6 +64,8 @@ class AccountSettingsScreenTest {
   val composeTestRule = createComposeRule()
 
   private val events = mutableListOf<AccountSettingsEvent>()
+  private val interactionEvents: List<AccountSettingsEvent>
+    get() = events.filterNot { it == AccountSettingsEvent.ScreenResumed }
 
   @Test
   fun givenANormalRegisteredUserWithAPin_whenIClickModifyPin_thenIExpectModifyPinEvent() {
@@ -71,7 +73,7 @@ class AccountSettingsScreenTest {
 
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.ROW_MODIFY_PIN).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.ModifyPinClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.ModifyPinClicked)
   }
 
   @Test
@@ -83,7 +85,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.PinRemindersToggled(false))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.PinRemindersToggled(false))
   }
 
   @Test
@@ -104,7 +106,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RegistrationLockToggled(false))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RegistrationLockToggled(false))
   }
 
   @Test
@@ -125,7 +127,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.AdvancedPinSettingsClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.AdvancedPinSettingsClicked)
   }
 
   @Test
@@ -139,7 +141,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.ChangePhoneNumberClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.ChangePhoneNumberClicked)
   }
 
   @Test(expected = AssertionError::class)
@@ -160,7 +162,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.TransferAccountClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.TransferAccountClicked)
   }
 
   @Test
@@ -174,7 +176,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RequestAccountDataClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RequestAccountDataClicked)
   }
 
   @Test
@@ -188,7 +190,7 @@ class AccountSettingsScreenTest {
       .assertHasClickAction()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.UpdateSignalClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.UpdateSignalClicked)
   }
 
   @Test
@@ -202,7 +204,7 @@ class AccountSettingsScreenTest {
       .assertHasClickAction()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.ReRegisterClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.ReRegisterClicked)
   }
 
   @Test
@@ -215,7 +217,7 @@ class AccountSettingsScreenTest {
       .assertIsDisplayed()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.DeleteAllDataClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.DeleteAllDataClicked)
   }
 
   @Test
@@ -250,7 +252,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.DisablePinRemindersConfirmed)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.DisablePinRemindersConfirmed)
   }
 
   @Test
@@ -259,7 +261,7 @@ class AccountSettingsScreenTest {
 
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.PIN_KEYBOARD_TOGGLE).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.PinKeyboardToggled)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.PinKeyboardToggled)
   }
 
   @Test
@@ -273,7 +275,7 @@ class AccountSettingsScreenTest {
       .assertIsEnabled()
       .performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.DeleteAccountClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.DeleteAccountClicked)
   }
 
   @Test
@@ -341,7 +343,7 @@ class AccountSettingsScreenTest {
 
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.CARD_SIGNAL_LOGIN).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.AccountAndRecoveryClicked)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.AccountAndRecoveryClicked)
   }
 
   @Test
@@ -351,17 +353,7 @@ class AccountSettingsScreenTest {
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.ROW_SET_UP_TWO_FACTOR).performClick()
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_AUTHENTICATOR_APP).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.AddTotpAppClicked)
-  }
-
-  /** Passkeys aren't supported yet, so the menu can't offer to set one up. */
-  @Test
-  fun givenTheSetUpMenu_whenItIsOpen_thenPasskeyIsNotOffered() {
-    setContent(createState(signalLogin = signalLogin()))
-
-    composeTestRule.onNodeWithTag(AccountSettingsTestTags.ROW_SET_UP_TWO_FACTOR).performClick()
-
-    composeTestRule.onNodeWithText(context.getString(R.string.AccountSettingsFragment__passkey)).assertDoesNotExist()
+    assertThat(interactionEvents).contains(AccountSettingsEvent.AddTotpAppClicked)
   }
 
   @Test
@@ -388,7 +380,7 @@ class AccountSettingsScreenTest {
     composeTestRule.onAllNodesWithTag(AccountSettingsTestTags.BUTTON_METHOD_MENU)[0].performClick()
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_REMOVE).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RemoveMethodClicked(method))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RemoveMethodClicked(method))
   }
 
   /** Authenticator apps and passkeys share one list, so a row's subtitle is what says which kind it is. */
@@ -411,7 +403,7 @@ class AccountSettingsScreenTest {
     composeTestRule.onAllNodesWithTag(AccountSettingsTestTags.BUTTON_METHOD_MENU)[0].performClick()
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_RENAME).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RenameMethodClicked(METHODS[0]))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RenameMethodClicked(METHODS[0]))
   }
 
   @Test
@@ -422,17 +414,48 @@ class AccountSettingsScreenTest {
     composeTestRule.onAllNodesWithTag(AccountSettingsTestTags.BUTTON_METHOD_MENU)[0].performClick()
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_REMOVE).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RemoveMethodClicked(METHODS[0]))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RemoveMethodClicked(METHODS[0]))
   }
 
   @Test
-  fun givenTheConfirmRemoveDialog_whenIConfirm_thenIExpectRemoveTotpAppConfirmedForThatApp() {
-    setContent(createState(signalLogin = signalLogin(twoFactorMethods = METHODS), dialog = Dialog.ConfirmRemoveTotpApp(METHODS[0].id)))
+  fun givenTheConfirmRemoveDialog_whenIConfirm_thenIExpectRemoveMethodConfirmedForThatMethod() {
+    setContent(createState(signalLogin = signalLogin(twoFactorMethods = METHODS), dialog = Dialog.ConfirmRemoveMethod(METHODS[0])))
 
-    composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_CONFIRM_REMOVE_TOTP_APP).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_CONFIRM_REMOVE_METHOD).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.RemoveTotpAppConfirmed(METHODS[0].id))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RemoveMethodConfirmed(METHODS[0]))
+  }
+
+  @Test
+  fun givenTheConfirmRemoveDialogForAPasskey_whenIConfirm_thenIExpectRemoveMethodConfirmedForThatPasskey() {
+    setContent(createState(signalLogin = signalLogin(twoFactorMethods = METHODS), dialog = Dialog.ConfirmRemoveMethod(METHODS[1])))
+
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_CONFIRM_REMOVE_METHOD).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_CONFIRM_BUTTON).performClick()
+
+    assertThat(interactionEvents).contains(AccountSettingsEvent.RemoveMethodConfirmed(METHODS[1]))
+  }
+
+  @Test
+  fun givenTheSetUpMenu_whenITapPasskey_thenIExpectAddPasskeyClicked() {
+    setContent(createState(signalLogin = signalLogin()))
+
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.ROW_SET_UP_TWO_FACTOR).performClick()
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_PASSKEY).performClick()
+
+    assertThat(interactionEvents).contains(AccountSettingsEvent.AddPasskeyClicked)
+  }
+
+  /** A device with no way to run a passkey ceremony shouldn't be offered one. */
+  @Test
+  fun givenPasskeysAreUnsupported_whenIOpenTheSetUpMenu_thenIExpectNoPasskeyOption() {
+    setContent(createState(signalLogin = signalLogin(), arePasskeysSupported = false))
+
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.ROW_SET_UP_TWO_FACTOR).performClick()
+
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_PASSKEY).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.MENU_ITEM_AUTHENTICATOR_APP).assertIsDisplayed()
   }
 
   @Test
@@ -442,19 +465,19 @@ class AccountSettingsScreenTest {
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_MAX_TOTP_APPS_REACHED).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_DISMISS_BUTTON).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
-    assertThat(events).contains(AccountSettingsEvent.DialogDismissed)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.DialogDismissed)
   }
 
   @Test
-  fun givenTheMaxMfaKeysDialog_whenIClickLearnMore_thenIExpectLearnMoreAndDismissEvents() {
-    setContent(createState(signalLogin = signalLogin(), dialog = Dialog.MaxMfaKeysReached))
+  fun givenTheMaxTwoFactorMethodsDialog_whenIClickLearnMore_thenIExpectLearnMoreAndDismissEvents() {
+    setContent(createState(signalLogin = signalLogin(), dialog = Dialog.MaxTwoFactorMethodsReached))
 
-    composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_MAX_MFA_KEYS_REACHED).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(AccountSettingsTestTags.DIALOG_MAX_TWO_FACTOR_METHODS_REACHED).assertIsDisplayed()
     composeTestRule.onNodeWithTag(Dialogs.TEST_TAG_ALERT_DIALOG_DISMISS_BUTTON).performClick()
 
-    assertThat(events).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
-    assertThat(events).contains(AccountSettingsEvent.DialogDismissed)
+    assertThat(interactionEvents).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.DialogDismissed)
   }
 
   @Test
@@ -464,7 +487,7 @@ class AccountSettingsScreenTest {
     scrollTo(AccountSettingsTestTags.LINK_SIGNAL_LOGIN_LEARN_MORE)
     clickLink(AccountSettingsTestTags.LINK_SIGNAL_LOGIN_LEARN_MORE)
 
-    assertThat(events).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11197884108826"))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11197884108826"))
   }
 
   @Test
@@ -474,7 +497,7 @@ class AccountSettingsScreenTest {
     scrollTo(AccountSettingsTestTags.LINK_TWO_FACTOR_LEARN_MORE)
     clickLink(AccountSettingsTestTags.LINK_TWO_FACTOR_LEARN_MORE)
 
-    assertThat(events).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
+    assertThat(interactionEvents).contains(AccountSettingsEvent.LearnMoreClicked("https://support.signal.org/hc/articles/11228705649690"))
   }
 
   @Test
@@ -525,9 +548,9 @@ class AccountSettingsScreenTest {
     twoFactorMethods: List<TwoFactorMethod> = emptyList(),
     loadState: LoadState = LoadState.LOADED,
     maxTotpApps: Int = 2,
-    maxMfaKeys: Int = 10
+    maxTwoFactorMethods: Int = 10
   ): AccountSettingsState.SignalLogin {
-    return AccountSettingsState.SignalLogin(twoFactorMethods = twoFactorMethods, loadState = loadState, maxTotpApps = maxTotpApps, maxMfaKeys = maxMfaKeys)
+    return AccountSettingsState.SignalLogin(twoFactorMethods = twoFactorMethods, loadState = loadState, maxTotpApps = maxTotpApps, maxTwoFactorMethods = maxTwoFactorMethods)
   }
 
   /** Links inside an [androidx.compose.ui.text.AnnotatedString] have no bounds to tap, so their click action is invoked directly. */
@@ -552,6 +575,7 @@ class AccountSettingsScreenTest {
     clientDeprecated: Boolean = false,
     canTransferWhileUnregistered: Boolean = true,
     isPhoneNumberless: Boolean = false,
+    arePasskeysSupported: Boolean = true,
     signalLogin: AccountSettingsState.SignalLogin? = null,
     dialog: Dialog = Dialog.None
   ): AccountSettingsState {
@@ -564,6 +588,7 @@ class AccountSettingsScreenTest {
       clientDeprecated = clientDeprecated,
       canTransferWhileUnregistered = canTransferWhileUnregistered,
       isPhoneNumberless = isPhoneNumberless,
+      arePasskeysSupported = arePasskeysSupported,
       signalLogin = signalLogin,
       dialog = dialog
     )

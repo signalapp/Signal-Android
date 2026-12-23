@@ -5,9 +5,16 @@
 
 package org.thoughtcrime.securesms.testing
 
+import android.app.Activity
+import android.content.Intent
 import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import io.reactivex.rxjava3.schedulers.TestScheduler
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Timing primitives for in-app-payment instrumentation tests.
@@ -53,5 +60,29 @@ fun TestScheduler.flushUntil(timeoutMs: Long = 15_000, condition: () -> Boolean)
     }
 
     Thread.sleep(50)
+  }
+}
+
+/**
+ * [ActivityScenario.launch], flushing this [TestScheduler] until the launch returns. Throws if the screen has not launched within [timeoutMs].
+ */
+fun <A : Activity> TestScheduler.launchAndFlush(intent: Intent, timeoutMs: Long = 30_000): ActivityScenario<A> {
+  val launch = FutureTask { ActivityScenario.launch<A>(intent) }
+  Thread(launch, "activity-scenario-launch").apply { isDaemon = true }.start()
+
+  val deadline = SystemClock.uptimeMillis() + timeoutMs
+
+  while (true) {
+    triggerActions()
+
+    try {
+      return launch.get(50, TimeUnit.MILLISECONDS)
+    } catch (e: TimeoutException) {
+      if (SystemClock.uptimeMillis() >= deadline) {
+        throw AssertionError("${intent.component?.shortClassName} did not finish launching within ${timeoutMs}ms.", e)
+      }
+    } catch (e: ExecutionException) {
+      throw e.cause ?: e
+    }
   }
 }

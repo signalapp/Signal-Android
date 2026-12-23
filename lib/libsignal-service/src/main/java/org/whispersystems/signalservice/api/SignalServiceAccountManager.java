@@ -9,6 +9,7 @@ package org.whispersystems.signalservice.api;
 import org.signal.libsignal.net.Network;
 import org.whispersystems.signalservice.api.account.AccountApi;
 import org.whispersystems.signalservice.api.groupsv2.ClientZkOperations;
+import org.whispersystems.signalservice.api.groupsv2.GroupAvatarUploader;
 import org.whispersystems.signalservice.api.groupsv2.GroupsV2Api;
 import org.whispersystems.signalservice.api.groupsv2.GroupsV2Operations;
 import org.signal.core.models.ServiceId.ACI;
@@ -42,6 +43,7 @@ public class SignalServiceAccountManager {
   private final SignalServiceConfiguration             configuration;
   private final SignalWebSocket.AuthenticatedWebSocket authWebSocket;
   private final AccountApi                             accountApi;
+  private final GroupAvatarUploader                    groupAvatarUploader;
 
   /**
    * Construct a SignalServiceAccountManager.
@@ -69,6 +71,7 @@ public class SignalServiceAccountManager {
         null,
         null,
         new PushServiceSocket(configuration, credentialProvider, signalAgent, automaticNetworkRetry),
+        null,
         gv2Operations
     );
   }
@@ -76,12 +79,14 @@ public class SignalServiceAccountManager {
   public SignalServiceAccountManager(@Nullable SignalWebSocket.AuthenticatedWebSocket authWebSocket,
                                      @Nullable AccountApi accountApi,
                                      @Nonnull PushServiceSocket pushServiceSocket,
+                                     @Nullable GroupAvatarUploader groupAvatarUploader,
                                      @Nonnull GroupsV2Operations groupsV2Operations) {
-    this.authWebSocket      = authWebSocket;
-    this.accountApi         = accountApi;
-    this.groupsV2Operations = groupsV2Operations;
-    this.pushServiceSocket  = pushServiceSocket;
-    this.configuration      = pushServiceSocket.getConfiguration();
+    this.authWebSocket       = authWebSocket;
+    this.accountApi          = accountApi;
+    this.groupAvatarUploader = groupAvatarUploader;
+    this.groupsV2Operations  = groupsV2Operations;
+    this.pushServiceSocket   = pushServiceSocket;
+    this.configuration       = pushServiceSocket.getConfiguration();
   }
 
   public SecureValueRecoveryV2 getSecureValueRecoveryV2(String mrEnclave) {
@@ -117,7 +122,7 @@ public class SignalServiceAccountManager {
   }
 
   public GroupsV2Api getGroupsV2Api() {
-    return new GroupsV2Api(authWebSocket, pushServiceSocket, groupsV2Operations);
+    return new GroupsV2Api(authWebSocket, pushServiceSocket, groupAvatarUploader, groupsV2Operations);
   }
 
   public RegistrationApi getRegistrationApi() {

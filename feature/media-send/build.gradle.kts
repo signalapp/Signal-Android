@@ -44,10 +44,10 @@ dependencies {
   // Project dependencies
   implementation(project(":core:ui"))
   implementation(project(":core:util"))
-  implementation(project(":core:models"))
   implementation(project(":lib:image-editor"))
   implementation(project(":lib:glide"))
   implementation(project(":lib:video"))
+  implementation(project(":lib:remote-config"))
   implementation(project(":feature:camera"))
 
   // Compose BOM
@@ -66,6 +66,9 @@ dependencies {
   // Navigation 3
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.navigation3.ui)
+
+  // Paging
+  implementation(libs.androidx.paging.compose)
 
   // Kotlinx Serialization
   implementation(libs.kotlinx.serialization.json)
@@ -88,6 +91,7 @@ dependencies {
 
   // Testing
   testImplementation(testFixtures(project(":core:ui")))
+  testImplementation(testFixtures(project(":lib:remote-config")))
   testImplementation(testLibs.junit.junit)
   testImplementation(testLibs.mockk)
   testImplementation(testLibs.assertk)

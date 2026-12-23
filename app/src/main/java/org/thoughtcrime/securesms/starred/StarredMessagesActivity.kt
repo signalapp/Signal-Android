@@ -40,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnNextLayout
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,9 +49,11 @@ import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.compose.Scaffolds
 import org.signal.core.ui.compose.SignalIcons
 import org.signal.core.ui.compose.theme.SignalTheme
+import org.signal.core.ui.viewModel
 import org.signal.ringrtc.CallLinkRootKey
 import org.thoughtcrime.securesms.PassphraseRequiredActivity
 import org.thoughtcrime.securesms.R
@@ -61,22 +62,19 @@ import org.thoughtcrime.securesms.components.menu.SignalContextMenu
 import org.thoughtcrime.securesms.components.recyclerview.SmoothScrollingLinearLayoutManager
 import org.thoughtcrime.securesms.components.voice.VoiceNotePlaybackState
 import org.thoughtcrime.securesms.contactshare.Contact
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 import org.thoughtcrime.securesms.conversation.ConversationIntents
 import org.thoughtcrime.securesms.conversation.ConversationItem
 import org.thoughtcrime.securesms.conversation.ConversationItemDisplayMode
 import org.thoughtcrime.securesms.conversation.ConversationMessage
 import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.InMemoryMessageRecord
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ItemDecoration
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackController
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackPolicy
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionPlayerHolder
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionRecycler
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.GroupMigrationMembershipChange
 import org.thoughtcrime.securesms.linkpreview.LinkPreview
@@ -85,10 +83,8 @@ import org.thoughtcrime.securesms.mms.StickerSlide
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
-import org.thoughtcrime.securesms.util.viewModel
-import java.util.Locale
+import org.thoughtcrime.securesms.video.inline.InlineVideoController
+import org.signal.core.ui.R as CoreUiR
 
 class StarredMessagesActivity : PassphraseRequiredActivity() {
 
@@ -163,7 +159,7 @@ private fun StarredMessagesScreen(
         title = stringResource(R.string.StarredMessagesActivity__starred_messages),
         titleContent = { _, title -> Text(text = title, style = MaterialTheme.typography.titleLarge) },
         navigationIcon = SignalIcons.ArrowStart.imageVector,
-        navigationContentDescription = stringResource(R.string.DefaultTopAppBar__navigate_up_content_description),
+        navigationContentDescription = stringResource(CoreUiR.string.DefaultTopAppBar__navigate_up_content_description),
         onNavigationClick = onNavigateBack,
         scrollBehavior = scrollBehavior
       )
@@ -229,21 +225,20 @@ private fun StarredMessageList(
   val adapter = remember {
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
-    ConversationAdapter(
-      context,
-      lifecycleOwner,
-      Glide.with(context),
-      Locale.getDefault(),
-      StarredMessageClickListener(
+    ConversationAdapterV2(
+      lifecycleOwner = lifecycleOwner,
+      requestManager = Glide.with(context),
+      clickListener = StarredMessageClickListener(
         onItemClick = { onItemClickState.value(it) },
         onQuoteClick = { onQuoteClickState.value(it) },
         onUnstarMessage = { onUnstarMessageState.value(it) },
         context = context
       ),
-      false,
-      colorizer
+      hasWallpaper = false,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.Starred
     ).apply {
-      setCondensedMode(ConversationItemDisplayMode.Starred)
+      setMessageRequestIsAccepted(true)
     }
   }
 
@@ -254,14 +249,6 @@ private fun StarredMessageList(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.MATCH_PARENT
         )
-
-        val videoContainer = FrameLayout(ctx).apply {
-          layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-          )
-        }
-        addView(videoContainer)
 
         val recyclerView = RecyclerView(ctx).apply {
           layoutParams = FrameLayout.LayoutParams(
@@ -274,29 +261,19 @@ private fun StarredMessageList(
           this.adapter = adapter
           itemAnimator = null
           doOnNextLayout {
-            addItemDecoration(StickyHeaderDecoration(adapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE))
+            addItemDecoration(ConversationDateHeaderAdapter.createDecoration(adapter, false))
           }
         }
         addView(recyclerView)
 
-        initializeGiphyMp4(lifecycleOwner.lifecycle, videoContainer, recyclerView)
+        InlineVideoController.attachForConversation(recyclerView, lifecycleOwner)
       }
     },
     update = {
-      adapter.submitList(messages)
+      adapter.submitList(messages.map { it.toConversationElement(context) })
     },
     modifier = modifier
   )
-}
-
-private fun initializeGiphyMp4(lifecycle: Lifecycle, videoContainer: ViewGroup, list: RecyclerView) {
-  val context = list.context
-  val maxPlayback = GiphyMp4PlaybackPolicy.maxSimultaneousPlaybackInConversation()
-  val holders = GiphyMp4ProjectionPlayerHolder.injectVideoViews(context, lifecycle, videoContainer, maxPlayback)
-  val callback = GiphyMp4ProjectionRecycler(holders)
-
-  GiphyMp4PlaybackController.attach(list, callback, maxPlayback)
-  list.addItemDecoration(GiphyMp4ItemDecoration(callback), 0)
 }
 
 @Composable
@@ -337,7 +314,7 @@ private class StarredMessageClickListener(
   private val onQuoteClick: (MessageRecord) -> Unit,
   private val onUnstarMessage: (Long) -> Unit,
   private val context: Context
-) : ConversationAdapter.ItemClickListener {
+) : ConversationAdapterV2.ItemClickListener {
 
   override fun onItemClick(item: MultiselectPart) {
     onItemClick(item.getMessageRecord())
@@ -371,6 +348,7 @@ private class StarredMessageClickListener(
   override fun onAddToContactsClicked(contact: Contact) = Unit
   override fun onMessageSharedContactClicked(contact: Contact, choices: MutableList<Recipient>) = Unit
   override fun onInviteSharedContactClicked(contact: Contact) = Unit
+  override fun onAddSharedContactToGroupClicked(contact: Contact) = Unit
   override fun onReactionClicked(multiselectPart: MultiselectPart, messageId: Long, isMms: Boolean) = Unit
   override fun onGroupMemberClicked(recipientId: RecipientId, groupId: GroupId) = Unit
   override fun onMessageWithErrorClicked(messageRecord: MessageRecord) = Unit
@@ -415,6 +393,7 @@ private class StarredMessageClickListener(
   override fun goToMediaPreview(parent: ConversationItem, sharedElement: View, args: MediaIntentFactory.MediaPreviewArgs) = Unit
   override fun onShowGroupDescriptionClicked(groupName: String, description: String, shouldLinkifyWebLinks: Boolean) = Unit
   override fun onJoinCallLink(callLinkRootKey: CallLinkRootKey) = Unit
+  override fun onViewStickerPackLink(packId: String, packKey: String) = Unit
   override fun onPaymentTombstoneClicked() = Unit
   override fun onDisplayMediaNoLongerAvailableSheet() = Unit
   override fun onShowUnverifiedProfileSheet(forGroup: Boolean) = Unit
@@ -423,4 +402,5 @@ private class StarredMessageClickListener(
   override fun onViewPinnedMessage(messageId: Long) = Unit
   override fun onCollapseEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
   override fun onExpandEvents(messageId: Long, itemView: View, collapsedSize: Int) = Unit
+  override fun onFirstLargeAttachmentDownloadStarted() = Unit
 }

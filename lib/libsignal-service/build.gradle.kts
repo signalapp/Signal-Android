@@ -118,13 +118,13 @@ dependencies {
 
   api(project(":core:network"))
   implementation(project(":core:util-jvm"))
-  implementation(project(":core:models-jvm"))
   implementation(project(":core:serialization"))
 
   testImplementation(testLibs.junit.junit)
   testImplementation(testLibs.assertk)
   testImplementation(testLibs.conscrypt.openjdk.uber)
   testImplementation(testLibs.mockk)
+  testImplementation(testLibs.kotlinx.coroutines.test)
   testImplementation(testFixtures(project(":core:serialization")))
 
   testFixturesImplementation(libs.libsignal.client)

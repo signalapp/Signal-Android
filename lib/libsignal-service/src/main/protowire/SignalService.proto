@@ -257,6 +257,9 @@ message DataMessage {
     repeated BodyRange bodyRanges = 6;
     optional Type type = 7;
     optional bytes authorAciBinary = 8; // 16-byte UUID
+    // Set when you're quoting a message from a different group (i.e. private reply).
+    // If unset, it is assumed that the message exists in the same thread that message was sent to.
+    optional bytes groupId = 9;
   }
 
   message Contact {
@@ -881,6 +884,10 @@ message SyncMessage {
 
   message UsernameChange {}
 
+  message DeleteContact {
+    optional bytes serviceId = 1; // service ID binary (i.e. 16 byte UUID for ACI, 1 byte prefix + 16 byte UUID for PNI)
+  }
+
   oneof content {
     Sent sent = 1;
     Contacts contacts = 2;
@@ -902,6 +909,7 @@ message SyncMessage {
     AttachmentBackfillRequest attachmentBackfillRequest = 24;
     AttachmentBackfillResponse attachmentBackfillResponse = 25;
     UsernameChange usernameChange = 26;
+    DeleteContact deleteContact = 27;
   }
 
   reserved /*groups*/ 3;
@@ -959,9 +967,17 @@ message AttachmentPointer {
 }
 
 message GroupContextV2 {
+  message DeleteData {
+    // ACIs that are removed via groupChange and should delete data
+    repeated bytes memberAcis = 1;
+    // If change includes a terminate action, should delete data
+    optional bool terminate = 2;
+  }
+
   optional bytes masterKey = 1;
   optional uint32 revision = 2;
   optional bytes groupChange = 3;
+  optional DeleteData deleteData = 4;
 }
 
 message ContactDetails {

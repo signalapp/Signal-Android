@@ -7,15 +7,16 @@ import android.net.wifi.p2p.WifiP2pInfo;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
+import android.os.SystemClock;
 
 import androidx.annotation.AnyThread;
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.greenrobot.eventbus.EventBus;
 import org.signal.core.util.ThreadUtil;
 import org.signal.core.util.concurrent.SignalExecutors;
+import org.signal.core.util.eventbus.EventBus;
 import org.signal.core.util.logging.Log;
 
 import java.util.concurrent.TimeUnit;
@@ -53,6 +54,12 @@ final class DeviceTransferClient implements Handler.Callback {
   private static final int IP_EXCHANGE_SUCCESS        = 7;
   private static final int SET_VERIFIED               = 8;
   private static final int NETWORK_CONNECTION_CHANGED = 9;
+  private static final int REDISCOVER_SERVICES        = 10;
+  private static final int SERVICES_REQUESTED         = 11;
+
+  private static final long AUTO_RESTART_INTERVAL = TimeUnit.SECONDS.toMillis(30);
+  private static final long REDISCOVER_DELAY      = TimeUnit.SECONDS.toMillis(10);
+  private static final long LATEST_REDISCOVER     = AUTO_RESTART_INTERVAL - TimeUnit.SECONDS.toMillis(10);
 
   private final Context                     context;
   private       int                         remotePort;
@@ -63,10 +70,16 @@ final class DeviceTransferClient implements Handler.Callback {
   private       WifiDirect                  wifiDirect;
   private       NetworkClientThread         clientThread;
   private final Runnable                    autoRestart;
+  private final Runnable                    rediscover;
   private       IpExchange.IpExchangeThread ipExchangeThread;
+  private       boolean                     searching;
+  private       long                        searchStartTime;
 
   private final AtomicBoolean started = new AtomicBoolean(false);
   private final AtomicBoolean stopped = new AtomicBoolean(false);
+
+  private boolean  terminated;
+  private Runnable onStopped;
 
   private static void update(@NonNull TransferStatus transferStatus) {
     Log.d(TAG, "transferStatus: " + transferStatus.getTransferMode().name());
@@ -87,6 +100,7 @@ final class DeviceTransferClient implements Handler.Callback {
       Log.i(TAG, "Restarting WiFi Direct since we haven't found anything yet and it could be us.");
       handler.sendEmptyMessage(RESTART_CLIENT);
     };
+    this.rediscover              = () -> handler.sendEmptyMessage(REDISCOVER_SERVICES);
   }
 
   @MainThread
@@ -98,7 +112,14 @@ final class DeviceTransferClient implements Handler.Callback {
   }
 
   @MainThread
-  public void stop() {
+  public void stop(@NonNull Runnable onStopped) {
+    if (terminated) {
+      ThreadUtil.postToMain(onStopped);
+      return;
+    }
+
+    this.onStopped = onStopped;
+
     if (stopped.compareAndSet(false, true)) {
       handler.sendEmptyMessage(STOP_CLIENT);
     }
@@ -124,12 +145,24 @@ final class DeviceTransferClient implements Handler.Callback {
     }
 
     EventBus.getDefault().removeStickyEvent(TransferStatus.class);
+
+    ThreadUtil.postToMain(this::onTerminated);
+  }
+
+  @MainThread
+  private void onTerminated() {
+    terminated = true;
+    if (onStopped != null) {
+      Runnable callback = onStopped;
+      onStopped = null;
+      callback.run();
+    }
   }
 
   private void internalShutdown() {
     shutdown();
     if (shutdownCallback != null) {
-      shutdownCallback.shutdown();
+      ThreadUtil.postToMain(shutdownCallback::shutdown);
     }
   }
 
@@ -172,6 +205,14 @@ final class DeviceTransferClient implements Handler.Callback {
       case NETWORK_CONNECTION_CHANGED:
         requestNetworkInfo((Boolean) message.obj);
         break;
+      case REDISCOVER_SERVICES:
+        if (searching && wifiDirect != null) {
+          wifiDirect.rediscoverServices("No service response in " + REDISCOVER_DELAY + "ms");
+        }
+        break;
+      case SERVICES_REQUESTED:
+        scheduleRediscover();
+        break;
       case NetworkClientThread.NETWORK_CLIENT_SSL_ESTABLISHED:
         update(TransferStatus.verificationRequired((Integer) message.obj));
         break;
@@ -201,12 +242,14 @@ final class DeviceTransferClient implements Handler.Callback {
     update(TransferStatus.startingUp());
 
     try {
-      wifiDirect = new WifiDirect(context);
+      searching       = true;
+      searchStartTime = SystemClock.elapsedRealtime();
+      wifiDirect      = new WifiDirect(context);
       wifiDirect.initialize(new WifiDirectListener());
       wifiDirect.discoverService();
       Log.i(TAG, "Started service discovery, searching for service...");
       update(TransferStatus.discovery());
-      handler.postDelayed(autoRestart, TimeUnit.SECONDS.toMillis(15));
+      handler.postDelayed(autoRestart, AUTO_RESTART_INTERVAL);
     } catch (WifiDirectUnavailableException e) {
       Log.e(TAG, e);
       internalShutdown();
@@ -233,8 +276,23 @@ final class DeviceTransferClient implements Handler.Callback {
     }
   }
 
+  private void scheduleRediscover() {
+    handler.removeCallbacks(rediscover);
+
+    if (!searching) {
+      return;
+    }
+
+    long rediscoverAt = SystemClock.elapsedRealtime() - searchStartTime + REDISCOVER_DELAY;
+    if (rediscoverAt <= LATEST_REDISCOVER) {
+      handler.postDelayed(rediscover, REDISCOVER_DELAY);
+    }
+  }
+
   private void stopWifiDirect() {
+    searching = false;
     handler.removeCallbacks(autoRestart);
+    handler.removeCallbacks(rediscover);
 
     if (wifiDirect != null) {
       Log.i(TAG, "Shutting down WiFi Direct");
@@ -282,7 +340,9 @@ final class DeviceTransferClient implements Handler.Callback {
       return;
     }
 
+    searching = false;
     handler.removeCallbacks(autoRestart);
+    handler.removeCallbacks(rediscover);
 
     int tries = 5;
     while ((tries--) > 0) {
@@ -380,6 +440,11 @@ final class DeviceTransferClient implements Handler.Callback {
     @Override
     public void onConnectionChanged(@NonNull NetworkInfo networkInfo) {
       handler.sendMessage(handler.obtainMessage(NETWORK_CONNECTION_CHANGED, networkInfo.isConnected()));
+    }
+
+    @Override
+    public void onServicesRequested() {
+      handler.sendEmptyMessage(SERVICES_REQUESTED);
     }
 
   }

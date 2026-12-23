@@ -6,7 +6,6 @@
 package org.thoughtcrime.securesms.components.webrtc.v2
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -17,34 +16,40 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import org.signal.core.ui.compose.NightPreview
 import org.signal.core.ui.compose.SignalPreviewWrapper
+import org.signal.core.ui.compose.Tooltips
 import org.signal.core.ui.compose.TriggerAlignedPopupState.Companion.popupTrigger
 import org.signal.core.ui.compose.TriggerAlignedPopupState.Companion.rememberTriggerAlignedPopupState
 import org.signal.core.ui.compose.spaceBetweenUpTo
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.components.webrtc.CallParticipantsState
 import org.thoughtcrime.securesms.components.webrtc.ToggleButtonOutputState
 import org.thoughtcrime.securesms.components.webrtc.WebRtcAudioOutput
 import org.thoughtcrime.securesms.components.webrtc.WebRtcControls
-import org.thoughtcrime.securesms.util.RemoteConfig
+import org.signal.core.ui.R as CoreUiR
 
 /**
  * Renders the button strip / start call button in the call screen
  * bottom sheet.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalPermissionsApi::class)
 @Composable
 fun CallControls(
   displayVideoTooltip: Boolean,
@@ -78,12 +83,16 @@ fun CallControls(
         )
       }
 
-      val hasCameraPermission = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+      val hasCameraPermission = rememberPermissionState(Manifest.permission.CAMERA).status.isGranted
       if (callControlsState.displayVideoToggle && !callControlsState.isLocalScreenSharing) {
-        CallScreenTooltipBox(
-          text = stringResource(R.string.WebRtcCallActivity__tap_here_to_turn_on_your_video),
-          displayTooltip = displayVideoTooltip,
-          onTooltipDismissed = callScreenSheetDisplayListener::onVideoTooltipDismissed
+        Tooltips.Popup(
+          isTooltipVisible = displayVideoTooltip,
+          onDismiss = callScreenSheetDisplayListener::onVideoTooltipDismissed,
+          tooltipContent = { Text(text = stringResource(R.string.WebRtcCallActivity__tap_here_to_turn_on_your_video)) },
+          isPersistent = false,
+          enableUserInput = true,
+          containerColor = colorResource(CoreUiR.color.signal_light_colorPrimary),
+          contentColor = colorResource(CoreUiR.color.signal_light_colorOnPrimary)
         ) {
           ToggleVideoButton(
             isVideoEnabled = callControlsState.isVideoEnabled && hasCameraPermission,
@@ -92,7 +101,7 @@ fun CallControls(
         }
       }
 
-      val hasRecordAudioPermission = ContextCompat.checkSelfPermission(LocalContext.current, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+      val hasRecordAudioPermission = rememberPermissionState(Manifest.permission.RECORD_AUDIO).status.isGranted
       if (callControlsState.displayMicToggle) {
         ToggleMicButton(
           isMicEnabled = callControlsState.isMicEnabled && hasRecordAudioPermission,
@@ -359,6 +368,13 @@ private fun OneToOneOngoingCallControlsPreview() {
 }
 
 @PreviewWrapper(SignalPreviewWrapper::class)
+@Preview(name = "night mode, 360dp", uiMode = Configuration.UI_MODE_NIGHT_YES, device = "spec:width=360dp,height=780dp,dpi=420")
+@Composable
+private fun OneToOneOngoingNarrowCallControlsPreview() {
+  CallControlsPreview(CallControlsPreviewState.ONE_TO_ONE_ONGOING)
+}
+
+@PreviewWrapper(SignalPreviewWrapper::class)
 @NightPreview
 @Composable
 private fun GroupPreJoinCallControlsPreview() {
@@ -440,7 +456,8 @@ data class CallControlsState(
   val displayStartCallButton: Boolean = false,
   val startCallButtonText: Int = R.string.WebRtcCallView__start_call,
   val displayEndCallButton: Boolean = false,
-  val isLocalScreenSharing: Boolean = false
+  val isLocalScreenSharing: Boolean = false,
+  val usesTelecom: Boolean = false
 ) {
 
   val hasAnyControls: Boolean
@@ -484,7 +501,8 @@ data class CallControlsState(
         displayStartCallButton = webRtcControls.displayStartCallControls(),
         startCallButtonText = webRtcControls.startCallButtonText,
         displayEndCallButton = webRtcControls.displayEndCall(),
-        isLocalScreenSharing = isLocalScreenSharing
+        isLocalScreenSharing = isLocalScreenSharing,
+        usesTelecom = callParticipantsState.usesTelecom
       )
     }
   }

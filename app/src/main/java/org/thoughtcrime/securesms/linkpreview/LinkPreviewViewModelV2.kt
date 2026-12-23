@@ -19,6 +19,7 @@ import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.util.delegate
 import org.thoughtcrime.securesms.util.rx.RxStore
 import java.util.Optional
+import java.util.concurrent.TimeUnit
 
 /**
  * Rewrite of [LinkPreviewViewModel] preferring Rx and Kotlin
@@ -33,6 +34,7 @@ class LinkPreviewViewModelV2(
     private const val ACTIVE_URL = "active_url"
     private const val USER_CANCELLED = "user_cancelled"
     private const val LINK_PREVIEW_STATE = "link_preview_state"
+    private const val REQUEST_TIMEOUT_SECONDS = 10L
   }
 
   private var enabled = SignalStore.settings.isLinkPreviewsEnabled
@@ -73,6 +75,19 @@ class LinkPreviewViewModelV2(
     return currentState.linkPreview.map { listOf(it) }.orElse(emptyList())
   }
 
+  /**
+   * Adopt a link preview that has already been resolved elsewhere (e.g. the text story link entry
+   * dialog) so that a subsequent [onTextChanged] for the same URL short-circuits instead of kicking
+   * off a redundant fetch.
+   */
+  fun onLinkPreviewResolved(resolvedState: LinkPreviewState) {
+    activeRequest.dispose()
+    debouncer.clear()
+    userCancelled = false
+    activeUrl = resolvedState.url
+    setLinkPreviewState(resolvedState)
+  }
+
   fun onTextChanged(text: String, cursorStart: Int, cursorEnd: Int) {
     if (!enabled && !enablePlaceholder) {
       return
@@ -87,7 +102,7 @@ class LinkPreviewViewModelV2(
         return@publish
       }
 
-      val link: Optional<Link> = LinkPreviewUtil.findValidPreviewUrls(text).findFirst()
+      val link: Optional<Link> = LinkPreviewUtil.findComposerPreviewUrl(text)
       if (link.isPresent && link.get().url == activeUrl) {
         return@publish
       }
@@ -153,6 +168,7 @@ class LinkPreviewViewModelV2(
 
   private fun performRequest(url: String): Disposable {
     return linkPreviewRepository.getLinkPreview(url)
+      .timeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS, Single.just(Result.failure(LinkPreviewRepository.Error.PREVIEW_NOT_AVAILABLE)))
       .observeOn(AndroidSchedulers.mainThread())
       .subscribeBy { result ->
         if (!userCancelled) {

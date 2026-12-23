@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">เชื่อมโยงอุปกรณ์</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">เรียนรู้เพิ่มเติม</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">การตรวจยืนยันที่คุณใส่ถูกปฏิเสธ โปรดลองอีกครั้งหรือติดต่อฝ่ายสนับสนุนหากยังพบปัญหาอยู่</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">ติดต่อฝ่ายสนับสนุน</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">การลงทะเบียน Signal - CAPTCHA ถูกปฏิเสธสำหรับ Android</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">ไม่พบข้อมูลสำรอง</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">กุญแจกู้คืนที่คุณใส่ถูกต้อง แต่ระบบไม่พบข้อมูลสำรอง Signal ของบัญชีนี้ โปรดกลับไปเลือกวิธีกู้คืนวิธีอื่นหรือดำเนินการต่อโดยไม่กู้คืน</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">กุญแจกู้คืนไม่ถูกต้อง</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">โปรดตรวจสอบให้แน่ใจว่าคุณกำลังลงทะเบียนโดยใช้หมายเลขโทรศัพท์และกุญแจกู้คืน 64 ตัวเดียวกันกับที่บันทึกไว้ในตอนที่เปิดใช้งานการสำรองข้อมูลของ Signal หากไม่มีกุญแจนี้ คุณจะไม่สามารถกู้คืนข้อมูลสำรองได้</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">ลองอีกครั้ง</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">ลองวิธีอื่น</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">ความช่วยเหลือเกี่ยวกับกุญแจกู้คืน</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">ยืนยันด้วยรหัส SMS ใช่หรือไม่</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">คุณสามารถลงทะเบียนใช้งานบัญชีได้ด้วยการยืนยันผ่านรหัส SMS ที่ส่งโดย Signal เมื่อใส่รหัสแล้ว คุณจะสามารถลองกู้คืนข้อมูลสำรองอีกครั้งด้วยกุญแจกู้คืนของคุณ</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">ส่งรหัส</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">กำลังเตรียมการกู้คืน…</string>
     <!-- Title shown while restore is in progress -->
@@ -647,7 +671,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">บันทึกไปยังตัวจัดการรหัสผ่าน</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">คุณยังไม่ได้ตั้งค่าตัวจัดการรหัสผ่าน</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">โปรดเก็บรหัสของคุณไว้กับตัวจัดการรหัสผ่านที่คุณมั่นใจว่าปลอดภัยเท่านั้น โดย Signal จะไม่แนะนำตัวจัดการรหัสผ่านที่เหมาะกับคุณตัวใดตัวหนึ่งเป็นพิเศษ</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">บันทึกด้วยตัวเอง</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -716,6 +742,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">แสดงข้อมูลลงชื่อเข้าใช้อีกครั้ง</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">ข้อมูลไม่ตรงกับ Signal Login ที่คุณได้รับ</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">ใส่ Signal Login ของคุณเพื่อยืนยันว่าคุณยังคงทราบข้อมูลนี้</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -798,4 +826,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">ใส่รหัสแบบใช้ครั้งเดียวที่สร้างโดยแอปยืนยันตัวตนของคุณ</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">ยกเลิก</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">เกิดข้อผิดพลาดเกี่ยวกับพาสคีย์ของคุณ โปรดลองอีกครั้งหรือเลือกวิธีอื่น</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">การยืนยันตัวตนแบบสองขั้นตอน</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">โปรดตรวจยืนยันบัญชีของคุณด้วยพาสคีย์เพื่อดำเนินการต่อ</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">ดำเนินการต่อ</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">ยกเลิก</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">เกิดข้อผิดพลาดเกี่ยวกับพาสคีย์ของคุณ โปรดลองอีกครั้ง</string>
 </resources>

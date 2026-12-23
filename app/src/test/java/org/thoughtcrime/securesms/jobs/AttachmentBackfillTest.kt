@@ -222,11 +222,11 @@ class AttachmentBackfillTest {
     val previewId = AttachmentId(messageId)
     val preview = mockk<LinkPreview>()
     every { preview.attachmentId } returns previewId
-    val mmsRecord = mockk<MmsMessageRecord>(relaxed = true)
-    every { mmsRecord.storyType } returns StoryType.NONE
-    every { mmsRecord.linkPreviews } returns listOf(preview)
-    every { mmsRecord.sharedContacts } returns emptyList()
-    every { messages.getMessageRecordOrNull(any()) } returns mmsRecord
+    val messageRecord = mockk<MmsMessageRecord>(relaxed = true)
+    every { messageRecord.storyType } returns StoryType.NONE
+    every { messageRecord.linkPreviews } returns listOf(preview)
+    every { messageRecord.sharedContacts } returns emptyList()
+    every { messages.getMessageRecordOrNull(any()) } returns messageRecord
 
     AttachmentBackfill.maybeRequest(messageId, databaseAttachment(attachmentId = previewId))
 
@@ -242,11 +242,11 @@ class AttachmentBackfillTest {
     every { avatar.attachmentId } returns avatarId
     val contact = mockk<Contact>()
     every { contact.avatar } returns avatar
-    val mmsRecord = mockk<MmsMessageRecord>(relaxed = true)
-    every { mmsRecord.storyType } returns StoryType.NONE
-    every { mmsRecord.linkPreviews } returns emptyList()
-    every { mmsRecord.sharedContacts } returns listOf(contact)
-    every { messages.getMessageRecordOrNull(any()) } returns mmsRecord
+    val messageRecord = mockk<MmsMessageRecord>(relaxed = true)
+    every { messageRecord.storyType } returns StoryType.NONE
+    every { messageRecord.linkPreviews } returns emptyList()
+    every { messageRecord.sharedContacts } returns listOf(contact)
+    every { messages.getMessageRecordOrNull(any()) } returns messageRecord
 
     AttachmentBackfill.maybeRequest(messageId, databaseAttachment(attachmentId = avatarId))
 
@@ -290,11 +290,11 @@ class AttachmentBackfillTest {
     val sharedContact = mockk<Contact>()
     every { sharedContact.avatar } returns avatar
 
-    val mmsRecord = mockk<MmsMessageRecord>(relaxed = true)
-    every { mmsRecord.storyType } returns StoryType.NONE
-    every { mmsRecord.linkPreviews } returns listOf(linkPreview)
-    every { mmsRecord.sharedContacts } returns listOf(sharedContact)
-    every { messages.getMessageRecordOrNull(any()) } returns mmsRecord
+    val messageRecord = mockk<MmsMessageRecord>(relaxed = true)
+    every { messageRecord.storyType } returns StoryType.NONE
+    every { messageRecord.linkPreviews } returns listOf(linkPreview)
+    every { messageRecord.sharedContacts } returns listOf(sharedContact)
+    every { messages.getMessageRecordOrNull(any()) } returns messageRecord
 
     val attachmentsTable = mockk<AttachmentTable>()
     every { SignalDatabase.attachments } returns attachmentsTable

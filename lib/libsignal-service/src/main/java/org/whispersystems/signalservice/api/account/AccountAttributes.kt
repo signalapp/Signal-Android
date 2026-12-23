@@ -59,6 +59,8 @@ class AccountAttributes @JsonCreator constructor(
     @JsonProperty val attachmentBackfill: Boolean,
     @JsonProperty val spqr: Boolean,
     @JsonProperty val usernameChangeSyncMessage: Boolean,
-    @JsonProperty val optionalPhoneNumber: Boolean
+    @JsonProperty val optionalPhoneNumber: Boolean,
+    @JsonProperty val replyPrivately: Boolean,
+    @JsonProperty val adminRemoveAndDelete: Boolean
   )
 }

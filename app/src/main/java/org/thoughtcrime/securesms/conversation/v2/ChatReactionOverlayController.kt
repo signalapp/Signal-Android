@@ -28,6 +28,8 @@ import org.thoughtcrime.securesms.conversation.ReactionOverlayPlacement
 import org.thoughtcrime.securesms.conversation.ReactionScrubber
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.keyvalue.getPreferredVariation
+import org.thoughtcrime.securesms.keyvalue.reactions
 import org.thoughtcrime.securesms.recipients.Recipient
 import kotlin.math.roundToInt
 
@@ -45,7 +47,7 @@ class ChatReactionOverlayController(
   private val onReactionSelected: (MessageRecord, String) -> Unit,
   private val onCustomReactionSelected: (MessageRecord, Boolean) -> Unit,
   private val onActionSelected: (ReactionAction) -> Unit,
-  private val onStartHide: (View?) -> Unit,
+  private val onStartHide: (View?) -> Boolean,
   private val onHidden: () -> Unit
 ) {
 
@@ -56,6 +58,10 @@ class ChatReactionOverlayController(
     private set
 
   var selectedIndex: Int by mutableIntStateOf(ReactionScrubber.NO_SELECTION)
+    private set
+
+  /** Whether the hide in progress brought the system keyboard back, which moves the row it returns to. */
+  var isKeyboardReturning: Boolean by mutableStateOf(false)
     private set
 
   /** Read during composition to size the placement, so it has to be observable. */
@@ -88,11 +94,12 @@ class ChatReactionOverlayController(
   private data class Strip(
     val emojiStrings: List<String>,
     val drawables: List<Drawable?>,
+    val labels: List<String?>,
     val appliedIndex: Int,
     val customSlotHasEmoji: Boolean
   ) {
     companion object {
-      val EMPTY = Strip(emptyList(), emptyList(), ReactionScrubber.NO_SELECTION, false)
+      val EMPTY = Strip(emptyList(), emptyList(), emptyList(), ReactionScrubber.NO_SELECTION, false)
     }
   }
 
@@ -129,6 +136,7 @@ class ChatReactionOverlayController(
     this.menu = ConversationContextMenu(menuAnchor(), builtMenu.items)
 
     selectedIndex = ReactionScrubber.NO_SELECTION
+    isKeyboardReturning = false
 
     // Holds window coordinates from a view a re-entered conversation has already replaced.
     scrubber.geometry = ReactionScrubber.Geometry()
@@ -143,6 +151,7 @@ class ChatReactionOverlayController(
       isMessageOnLeft = snapshot.isMessageOnLeft,
       lastSeenDownY = lastSeenDownPoint.y,
       emoji = strip.drawables,
+      emojiLabels = strip.labels,
       appliedEmojiIndex = strip.appliedIndex,
       canReact = builtMenu.canReact,
       returnPosition = snapshot.returnPosition
@@ -160,7 +169,7 @@ class ChatReactionOverlayController(
     scrubber.close()
     menu?.dismiss()
 
-    onStartHide(if (pendingAction == ReactionAction.VIEW_INFO) null else focusedView)
+    isKeyboardReturning = onStartHide(if (pendingAction == ReactionAction.VIEW_INFO) null else focusedView)
   }
 
   /**
@@ -184,6 +193,7 @@ class ChatReactionOverlayController(
     menu = null
     pendingAction = null
     selectedIndex = ReactionScrubber.NO_SELECTION
+    isKeyboardReturning = false
 
     onHidden()
 
@@ -244,6 +254,15 @@ class ChatReactionOverlayController(
     return outcome.consumed
   }
 
+  /** A slot activated without the scrub gesture, as an accessibility service does. */
+  fun onEmojiClicked(index: Int) {
+    if (!isShowing || !isRevealed) {
+      return
+    }
+
+    commit(index)
+  }
+
   private fun commit(index: Int) {
     val record = messageRecord ?: return
 
@@ -270,6 +289,7 @@ class ChatReactionOverlayController(
     var appliedIndex = ReactionScrubber.NO_SELECTION
     var customSlotHasEmoji = false
     val drawables = mutableListOf<Drawable?>()
+    val labels = mutableListOf<String?>()
 
     for (index in 0 until REACTION_EMOJI_COUNT) {
       val isCustomSlot = index == customIndex
@@ -288,19 +308,26 @@ class ChatReactionOverlayController(
         if (isCustomSlot) {
           customSlotHasEmoji = true
           drawables += EmojiProvider.getEmojiDrawable(context, applied, true)
+          labels += context.getString(R.string.ChatReactionOverlay__remove_reaction, applied)
         } else {
-          drawables += EmojiProvider.getEmojiDrawable(context, SignalStore.emoji.getPreferredVariation(stripEmoji!!), true)
+          val preferred = SignalStore.emoji.getPreferredVariation(stripEmoji!!)
+          drawables += EmojiProvider.getEmojiDrawable(context, preferred, true)
+          labels += context.getString(R.string.ChatReactionOverlay__remove_reaction, preferred)
         }
       } else if (isCustomSlot) {
         drawables += ContextCompat.getDrawable(context, R.drawable.ic_any_emoji_32)
+        labels += context.getString(R.string.ChatReactionOverlay__more_reactions)
       } else {
-        drawables += stripEmoji?.let { EmojiProvider.getEmojiDrawable(context, SignalStore.emoji.getPreferredVariation(it), true) }
+        val preferred = stripEmoji?.let { SignalStore.emoji.getPreferredVariation(it) }
+        drawables += preferred?.let { EmojiProvider.getEmojiDrawable(context, it, true) }
+        labels += preferred?.let { context.getString(R.string.ChatReactionOverlay__react_with, it) }
       }
     }
 
     return Strip(
       emojiStrings = emojiStrings,
       drawables = drawables,
+      labels = labels,
       appliedIndex = appliedIndex,
       customSlotHasEmoji = customSlotHasEmoji
     )
@@ -309,7 +336,8 @@ class ChatReactionOverlayController(
 
 /** What the overlay reports back as it goes away, matching the pair the view code had. */
 interface ReactionOverlayHideListener {
-  fun startHide(focusedView: View?)
+  /** @return Whether the system keyboard was asked back. */
+  fun startHide(focusedView: View?): Boolean
 
   fun onHide()
 }

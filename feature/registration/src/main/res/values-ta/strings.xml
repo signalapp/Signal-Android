@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">கருவியை இனைக்க</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">மேலும் அறிக</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">உங்கள் உறுதிப்படுத்தல் பதில் ஏற்கப்படவில்லை. மீண்டும் முயலவும் அல்லது சிக்கல் தொடர்ந்தால் ஆதரவுக் குழுவைத் தொடர்புகொள்ளவும்.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">ஆதரவைத் தொடர்பு கொள்க</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Signal பதிவுசெய்தல் - ஆண்ட்ராய்டுக்கான கேப்ட்சா ஏற்கப்படவில்லை</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">காப்புப்பிரதி கிடைக்கவில்லை</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">உங்கள் மீட்புக் குறியீடு சரியானது, ஆனால் இந்தக் கணக்கிற்கு Signal காப்புப்பிரதி எதுவும் இல்லை. மீட்டமைப்பதற்கான வேறொரு வழியைத் தேர்வுசெய்ய பின்செல்லவும் அல்லது மீட்டமைக்காமல் தொடரவும்.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">தவறான மீட்புக் குறியீடு</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">Signal காப்புப்பிரதிகளைச் செயல்படுததும்போது நீங்கள் சேமித்த அதே தொலைபேசி எண் மற்றும் 64-எழுத்து மீட்புக் குறியீட்டைக் கொண்டு பதிவுசெய்கிறீர்கள் என்பதை உறுதிப்படுத்திக்கொள்ளுங்கள். இந்தக் குறியீடு இல்லாமல் காப்புப்பிரதிகளை மீட்டெடுக்க முடியாது.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">மீண்டும் முயற்சிக்கவும்</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">வேறொரு வழியில் முயலவும்</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">மீட்புக் குறியீடு உதவி</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">SMS குறியீடு மூலம் சரிபார்க்கவா?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Signal உங்களுக்கு அனுப்பும் SMS குறியீடு மூலம் சரிபார்த்து உங்கள் கணக்கைப் பதிவுசெய்யலாம். குறியீட்டை உள்ளிட்ட பிறகு, உங்கள் மீட்புக் குறியீட்டைக் கொண்டு காப்புப்பிரதியை மீண்டும் மீட்டமைக்க முயலலாம்.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">குறியீட்டை அனுப்பு</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">மீட்டமைக்கத் தயாராகிறது…</string>
     <!-- Title shown while restore is in progress -->
@@ -649,7 +673,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">கடவுச்சொல் மேலாளரில் சேமித்திடுக</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">நீங்கள் கடவுச்சொல் மேலாளரை அமைக்கவில்லை.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">பாதுகாப்பானது என நீங்கள் நம்பும் கடவுச்சொல் மேலாளரில் மட்டுமே உங்களின் உள்நுழைவுச் சான்றுகளைச் சேமித்து வைக்கவும். உங்களுக்கு எந்தக் கடவுச்சொல் மேலாளர் சரியானது என்பது குறித்து Signal எந்தப் பரிந்துரையும் செய்வதில்லை.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">கைமுறையாகச் சேமி</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -718,6 +744,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">உள்நுழைவுத் தகவலை மீண்டும் காட்டு</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">அது உங்களுக்குக் காண்பிக்கப்பட்ட Signal Login உடன் பொருந்தவில்லை</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">உங்கள் Signal Login உங்களுக்கு இன்னும் நினைவிருக்கிறதா என்பதைச் சரிபார்க்க, அதை உள்ளிடவும்.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -800,4 +828,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">உங்கள் அங்கீகரிப்புச் செயலியில் உருவாக்கப்பட்ட ஒருமுறைப் பயன்படுத்தும் குறியீட்டை உள்ளிடவும்.</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">ரத்துசெய்</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">உங்கள் கடவுக்குறியீட்டில் ஏதோ தவறு ஏற்பட்டுள்ளது. மீண்டும் முயலவும் அல்லது வேறொரு முறையைத் தேர்வுசெய்யவும்.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">இரு படிநிலை அங்கீகரிப்பு</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">தொடர, உங்களின் கடவுக்குறியீட்டைக் கொண்டு உங்கள் கணக்கைச் சரிபார்க்கவும்.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">தொடர்க</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">ரத்துசெய்</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">உங்கள் கடவுக்குறியீட்டில் ஏதோ தவறு ஏற்பட்டுள்ளது. மீண்டும் முயலுங்கள்.</string>
 </resources>

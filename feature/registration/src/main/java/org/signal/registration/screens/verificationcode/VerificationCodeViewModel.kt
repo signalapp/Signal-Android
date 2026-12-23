@@ -321,8 +321,15 @@ class VerificationCodeViewModel(
 
     parentEventEmitter(RegistrationFlowEvent.VerificationCodeAccepted(code))
 
-    // Attempt to register
-    val registerResult = repository.registerAccountWithSession(e164 = state.e164, sessionId = sessionMetadata.id, skipDeviceTransfer = true)
+    // If this install was already registered with this number, its key material has to carry forward
+    val preExistingRegistrationData = parentState.value.preExistingRegistrationData?.takeIf { it.e164 == state.e164 }
+
+    val registerResult = repository.registerAccountWithSession(
+      e164 = state.e164,
+      sessionId = sessionMetadata.id,
+      skipDeviceTransfer = true,
+      preExistingRegistrationData = preExistingRegistrationData
+    )
 
     return when (registerResult) {
       is RequestResult.Success -> {
@@ -336,7 +343,7 @@ class VerificationCodeViewModel(
             Log.i(TAG, "[Register] A restore was deferred until after SMS verification. Resuming it now.")
             parentEventEmitter.navigateTo(pendingRestore)
           }
-          response.reregistration && parentState.value.pendingRestoreOption == null && parentState.value.preExistingRegistrationData == null -> parentEventEmitter.navigateTo(RegistrationRoute.ArchiveRestoreSelection.forPostRegisterWithPinUnknown())
+          response.reregistration && parentState.value.pendingRestoreOption == null && !parentState.value.hasRestoredBackup && parentState.value.preExistingRegistrationData == null -> parentEventEmitter.navigateTo(RegistrationRoute.ArchiveRestoreSelection.forPostRegisterWithPinUnknown())
           response.storageCapable -> parentEventEmitter.navigateTo(RegistrationRoute.PinEntryForSvrRestore)
           else -> parentEventEmitter.navigateTo(RegistrationRoute.PinCreate)
         }

@@ -2,8 +2,10 @@ package org.thoughtcrime.securesms.components;
 
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -16,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
+import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.android.material.imageview.ShapeableImageView;
@@ -27,6 +30,7 @@ import org.signal.core.ui.view.Stub;
 import org.signal.core.util.DimensionUnit;
 import org.signal.core.util.Util;
 import org.signal.core.util.logging.Log;
+import org.signal.glide.apng.ApngOptions;
 import org.signal.glide.decryptableuri.DecryptableUri;
 import org.thoughtcrime.securesms.R;
 import org.thoughtcrime.securesms.attachments.Attachment;
@@ -38,7 +42,9 @@ import org.thoughtcrime.securesms.conversation.MessageStyler;
 import org.thoughtcrime.securesms.conversation.v2.items.SenderNameWithLabelView;
 import org.thoughtcrime.securesms.database.model.Mention;
 import org.thoughtcrime.securesms.database.model.databaseprotos.BodyRangeList;
+import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackPolicy;
 import org.thoughtcrime.securesms.groups.memberlabel.MemberLabel;
+import org.thoughtcrime.securesms.mms.QuoteMissingState;
 import org.thoughtcrime.securesms.mms.QuoteModel;
 import org.thoughtcrime.securesms.mms.Slide;
 import org.thoughtcrime.securesms.mms.SlideDeck;
@@ -46,6 +52,7 @@ import org.thoughtcrime.securesms.recipients.LiveRecipient;
 import org.thoughtcrime.securesms.recipients.Recipient;
 import org.thoughtcrime.securesms.recipients.RecipientForeverObserver;
 import org.thoughtcrime.securesms.stories.StoryTextPostModel;
+import org.thoughtcrime.securesms.stickers.StickerAnimationPolicy;
 import org.thoughtcrime.securesms.util.MediaUtil;
 import org.thoughtcrime.securesms.util.Projection;
 
@@ -93,19 +100,21 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
   private EmojiImageView          missingStoryReaction;
   private EmojiImageView          storyReactionEmoji;
 
-  private           long            id;
-  private           LiveRecipient   author;
-  private           CharSequence    body;
-  private           TextView        mediaDescriptionText;
-  private           Stub<TextView>  missingLinkTextStub;
-  private           SlideDeck       attachments;
-  private           MessageType     messageType;
-  private           int             largeCornerRadius;
-  private           int             smallCornerRadius;
-  private           CornerMask      cornerMask;
-  private           QuoteModel.Type quoteType;
-  private           boolean         isWallpaperEnabled;
-  @Nullable private MemberLabel     memberLabel;
+  private           long              id;
+  private           LiveRecipient     author;
+  private           CharSequence      body;
+  private           TextView          mediaDescriptionText;
+  private           Stub<TextView>    missingLinkTextStub;
+  private           SlideDeck         attachments;
+  private           MessageType       messageType;
+  private           int               largeCornerRadius;
+  private           int               smallCornerRadius;
+  private           CornerMask        cornerMask;
+  private           QuoteModel.Type   quoteType;
+  private           boolean           isWallpaperEnabled;
+  @Nullable private MemberLabel       memberLabel;
+  @Nullable private Recipient         group;
+  private           QuoteMissingState missingState = QuoteMissingState.None;
 
   private int thumbHeight;
   private int thumbWidth;
@@ -148,6 +157,8 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
     this.smallCornerRadius          = getResources().getDimensionPixelSize(R.dimen.quote_corner_radius_bottom);
 
     cornerMask = new CornerMask(this);
+
+    authorView.applyQuoteAuthorStyle();
 
     if (attrs != null) {
       TypedArray typedArray = getContext().getTheme().obtainStyledAttributes(attrs, R.styleable.QuoteView, 0, 0);
@@ -203,12 +214,13 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
                        long id,
                        @NonNull Recipient author,
                        @Nullable CharSequence body,
-                       boolean originalMissing,
+                       @NonNull QuoteMissingState missingState,
                        @NonNull SlideDeck attachments,
                        @Nullable String storyReaction,
                        @NonNull QuoteModel.Type quoteType,
                        boolean composeMode,
-                       @Nullable MemberLabel memberLabel)
+                       @Nullable MemberLabel memberLabel,
+                       @Nullable Recipient group)
   {
     if (this.author != null) this.author.removeForeverObserver(this);
 
@@ -217,7 +229,9 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
     this.body        = body;
     this.attachments = attachments;
     this.quoteType   = quoteType;
-    this.memberLabel = memberLabel;
+    this.memberLabel  = memberLabel;
+    this.group        = group;
+    this.missingState = missingState;
 
     this.author.observeForever(this);
 
@@ -230,10 +244,12 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
       quoteTargetContentType = Optional.ofNullable(slide).map(Slide::getQuoteTargetContentType).orElse(null);
     }
 
+    boolean originalMissing = missingState != QuoteMissingState.None;
+
     setQuoteAuthor(author);
     setQuoteText(resolveBody(body, quoteType), slide, originalMissing, storyReaction, quoteTargetContentType);
     setQuoteAttachment(requestManager, body, slide, originalMissing, quoteTargetContentType);
-    setQuoteMissingFooter(originalMissing);
+    setQuoteMissingFooter(missingState);
     applyColorTheme();
   }
 
@@ -256,9 +272,11 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
   public void dismiss() {
     if (this.author != null) this.author.removeForeverObserver(this);
 
-    this.id     = 0;
-    this.author = null;
-    this.body   = null;
+    this.id           = 0;
+    this.author       = null;
+    this.body         = null;
+    this.group        = null;
+    this.missingState = QuoteMissingState.None;
 
     setVisibility(GONE);
   }
@@ -277,15 +295,30 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
     return new Projection.Corners(cornerMask.getRadii());
   }
 
-  private void setQuoteAuthor(@NonNull Recipient author) {
-    String name;
+  private @NonNull String getAuthorLabel(@NonNull Recipient author) {
+    Context context = getContext();
+
     if (isStoryReply()) {
-      name = author.isSelf() ? getContext().getString(R.string.QuoteView_your_story)
-                             : getContext().getString(R.string.QuoteView_s_story, author.getDisplayName(getContext()));
-    } else {
-      name = author.isSelf() ? getContext().getString(R.string.QuoteView_you)
-                             : author.getDisplayName(getContext());
+      return author.isSelf() ? context.getString(R.string.QuoteView_your_story)
+                             : context.getString(R.string.QuoteView_s_story, author.getDisplayName(context));
     }
+
+    String name = author.isSelf() ? context.getString(R.string.QuoteView_you)
+                                  : author.getDisplayName(context);
+
+    if (group != null) {
+      return context.getString(R.string.QuoteView_author_with_suffix, name, group.getDisplayName(context));
+    }
+
+    if (missingState == QuoteMissingState.OriginalAndGroup) {
+      return context.getString(R.string.QuoteView_author_with_suffix, name, context.getString(R.string.QuoteView_unknown_group));
+    }
+
+    return name;
+  }
+
+  private void setQuoteAuthor(@NonNull Recipient author) {
+    String name = getAuthorLabel(author);
 
     QuoteViewColorTheme colorTheme      = getColorTheme();
     int                 foregroundColor = colorTheme.getForegroundColor(getContext());
@@ -460,11 +493,17 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
         attachmentVideoOVerlayStub.setVisibility(VISIBLE);
       }
 
-      requestManager.load(slide.getUri() != null ? new DecryptableUri(slide.getUri()) : null)
-                    .centerCrop()
-                    .override(thumbWidth, thumbHeight)
-                    .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-                    .into(thumbnailView);
+      RequestBuilder<Drawable> request = requestManager.load(slide.getUri() != null ? new DecryptableUri(slide.getUri(), 0, slide.getContentType()) : null)
+                                                       .centerCrop()
+                                                       .override(thumbWidth, thumbHeight)
+                                                       .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                                                       .set(ApngOptions.ANIMATE, !slide.hasSticker() || StickerAnimationPolicy.allowAnimation());
+
+      if (MediaUtil.isGif(slide.getContentType()) && !GiphyMp4PlaybackPolicy.autoplay()) {
+        request = request.decode(Bitmap.class);
+      }
+
+      request.into(thumbnailView);
     } else if (MediaUtil.isAudioType(quoteTargetContentType) || MediaUtil.isLongTextType(quoteTargetContentType)) {
       thumbnailView.setVisibility(GONE);
       attachmentNameViewStub.setVisibility(GONE);
@@ -479,8 +518,14 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
     }
   }
 
-  private void setQuoteMissingFooter(boolean missing) {
-    missingLinkTextStub.setVisibility(missing && !isStoryReply() ? VISIBLE : GONE);
+  private void setQuoteMissingFooter(@NonNull QuoteMissingState missingState) {
+    if (missingState == QuoteMissingState.None || isStoryReply()) {
+      missingLinkTextStub.setVisibility(GONE);
+      return;
+    }
+
+    missingLinkTextStub.setVisibility(VISIBLE);
+    missingLinkTextStub.get().setText(missingState == QuoteMissingState.OriginalAndGroup ? R.string.QuoteView_original_and_group_missing : R.string.QuoteView_original_missing);
   }
 
   private @Nullable StoryTextPostModel getStoryTextPost(@Nullable CharSequence body) {
@@ -509,6 +554,10 @@ public class QuoteView extends ConstraintLayout implements RecipientForeverObser
 
   public CharSequence getBody() {
     return body;
+  }
+
+  public @Nullable Recipient getGroup() {
+    return group;
   }
 
   public @Nullable Attachment getAttachment() {

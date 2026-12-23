@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.signal.core.models.recipients.RecipientId;
 import org.signal.core.util.logging.Log;
 import org.signal.libsignal.protocol.IdentityKey;
 import org.signal.libsignal.protocol.SignalProtocolAddress;
@@ -21,7 +22,7 @@ import org.thoughtcrime.securesms.database.model.IdentityStoreRecord;
 import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 import org.thoughtcrime.securesms.recipients.Recipient;
-import org.thoughtcrime.securesms.recipients.RecipientId;
+import org.thoughtcrime.securesms.recipients.RecipientIds;
 import org.thoughtcrime.securesms.util.IdentityUtil;
 import org.signal.core.util.LRUCache;
 import org.whispersystems.signalservice.api.SignalSessionLock;
@@ -73,7 +74,7 @@ public class SignalBaseIdentityKeyStore {
   public @NonNull SaveResult saveIdentity(SignalProtocolAddress address, IdentityKey identityKey, boolean nonBlockingApproval) {
     try (SignalSessionLock.Lock unused = ReentrantSessionLock.INSTANCE.acquire()) {
       IdentityStoreRecord identityRecord   = cache.get(address.getName());
-      RecipientId         recipientId      = RecipientId.from(ServiceId.fromLibSignal(address.getServiceId()));
+      RecipientId         recipientId      = RecipientIds.from(ServiceId.fromLibSignal(address.getServiceId()));
 
       if (identityRecord == null) {
         Log.i(TAG, "Saving new identity for " + address);
@@ -126,9 +127,9 @@ public class SignalBaseIdentityKeyStore {
   }
 
   public boolean isTrustedIdentity(SignalProtocolAddress address, IdentityKey identityKey, IdentityKeyStore.Direction direction) {
-    boolean isSelf = address.getName().equals(SignalStore.account().requireAci().toString()) ||
-                     (SignalStore.account().getPni() != null && address.getName().equals(SignalStore.account().requirePni().toString())) ||
-                     (SignalStore.account().getE164() != null && address.getName().equals(SignalStore.account().getE164()));
+    ServiceId serviceId = ServiceId.parseOrNull(address.getName(), false);
+    boolean   isSelf    = (serviceId != null && (serviceId.equals(SignalStore.account().requireAci()) || serviceId.equals(SignalStore.account().getPni()))) ||
+                          (SignalStore.account().getE164() != null && address.getName().equals(SignalStore.account().getE164()));
 
     if (isSelf) {
       return identityKey.equals(SignalStore.account().getAciIdentityKey().getPublicKey());
@@ -228,6 +229,10 @@ public class SignalBaseIdentityKeyStore {
 
   public void invalidate(@NonNull String addressName) {
     cache.invalidate(addressName);
+  }
+
+  public void invalidateAll() {
+    cache.invalidateAll();
   }
 
   private boolean isTrustedForSending(@NonNull IdentityKey identityKey, @Nullable IdentityStoreRecord identityRecord) {
@@ -337,6 +342,10 @@ public class SignalBaseIdentityKeyStore {
       synchronized (this) {
         cache.remove(addressName);
       }
+    }
+
+    public synchronized void invalidateAll() {
+      cache.clear();
     }
 
     /**

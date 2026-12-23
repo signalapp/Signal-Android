@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,14 +24,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import org.signal.core.ui.util.ViewUtil
 import org.thoughtcrime.securesms.R
-import org.thoughtcrime.securesms.util.ViewUtil
 
 /**
  * A bar that displays a set of action buttons. Intended as a replacement for ActionModes, this gives you a simple interface to add a bunch of actions, and
@@ -159,6 +161,22 @@ fun SignalBottomActionBar(
   items: List<ActionItem>,
   modifier: Modifier = Modifier
 ) {
+  val visibleState = remember { MutableTransitionState(visible) }
+  visibleState.targetState = visible
+
+  SignalBottomActionBar(visibleState = visibleState, items = items, modifier = modifier)
+}
+
+/**
+ * For a caller that only composes the bar while it is showing or on its way in or out, which needs to own the
+ * [visibleState] for the bar to animate in from its first composition.
+ */
+@Composable
+fun SignalBottomActionBar(
+  visibleState: MutableTransitionState<Boolean>,
+  items: List<ActionItem>,
+  modifier: Modifier = Modifier
+) {
   val slideAnimationOffset = with(LocalDensity.current) { 40.dp.roundToPx() }
 
   val enterAnimation = slideInVertically(
@@ -176,7 +194,7 @@ fun SignalBottomActionBar(
   )
 
   AnimatedVisibility(
-    visible = visible,
+    visibleState = visibleState,
     enter = enterAnimation,
     exit = exitAnimation,
     modifier = modifier

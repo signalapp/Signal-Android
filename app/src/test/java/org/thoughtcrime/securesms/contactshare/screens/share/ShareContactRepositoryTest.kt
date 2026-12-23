@@ -16,7 +16,9 @@ import assertk.assertions.isNull
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -25,14 +27,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.signal.core.models.recipients.RecipientId
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.contactshare.Contact
 import org.thoughtcrime.securesms.contactshare.ContactCardReader
 import org.thoughtcrime.securesms.contactshare.SharedContactSource
 import org.thoughtcrime.securesms.contactshare.screens.editname.ContactNameParts
 import org.thoughtcrime.securesms.database.SignalDatabase
+import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.AccountValues
+import org.thoughtcrime.securesms.keyvalue.SettingsValues
+import org.thoughtcrime.securesms.profiles.AvatarHelper
+import org.thoughtcrime.securesms.profiles.ProfileName
+import org.thoughtcrime.securesms.recipients.Recipient
+import org.thoughtcrime.securesms.testutil.MockAppDependenciesRule
 import org.thoughtcrime.securesms.testutil.MockSignalStoreRule
-import org.thoughtcrime.securesms.util.RemoteConfig
+import org.thoughtcrime.securesms.util.SignalE164Util
 import java.util.Locale
 import java.util.Optional
 
@@ -44,7 +54,10 @@ import java.util.Optional
 class ShareContactRepositoryTest {
 
   @get:Rule
-  val signalStore = MockSignalStoreRule(relaxed = setOf(AccountValues::class))
+  val signalStore = MockSignalStoreRule(relaxed = setOf(AccountValues::class, SettingsValues::class))
+
+  @get:Rule
+  val appDependencies = MockAppDependenciesRule()
 
   private val repository = ShareContactRepository(context = ApplicationProvider.getApplicationContext())
 
@@ -81,6 +94,41 @@ class ShareContactRepositoryTest {
     val loaded = load(contact(name = Contact.Name("Paige", "Hall", null, null, null, null), avatar = Contact.Avatar(Uri.parse("content://address-book/1"), false)))
 
     assertThat(loaded.state.avatar?.isEditable).isEqualTo(true)
+  }
+
+  @Test
+  fun `the address book photo is the default when system contact photos are preferred`() = runTest {
+    every { signalStore.settings.isPreferSystemContactPhotos } returns true
+
+    val loaded = loadWithBothPhotos()
+
+    assertThat(loaded.photoOptions.map { it.id }).containsExactly("address-book", "signal-profile", "none")
+    assertThat(loaded.state.avatar?.photo?.isProfile).isEqualTo(false)
+  }
+
+  @Test
+  fun `the profile photo is the default when system contact photos are not preferred`() = runTest {
+    every { signalStore.settings.isPreferSystemContactPhotos } returns false
+
+    val loaded = loadWithBothPhotos()
+
+    assertThat(loaded.photoOptions.map { it.id }).containsExactly("signal-profile", "address-book", "none")
+    assertThat(loaded.state.avatar?.photo?.isProfile).isEqualTo(true)
+  }
+
+  @Test
+  fun `the address book photo is still offered when the contact has no profile photo`() = runTest {
+    every { signalStore.settings.isPreferSystemContactPhotos } returns false
+
+    val loaded = load(contact(name = Contact.Name("Paige", "Hall", null, null, null, null), avatar = Contact.Avatar(Uri.parse("content://address-book/1"), false)))
+
+    assertThat(loaded.photoOptions.map { it.id }).containsExactly("address-book", "none")
+  }
+
+  @Test
+  fun `a company only card is marked as an organization`() = runTest {
+    assertThat(load(contact(organization = "Pacific Plumbing")).state.name?.isOrgOnly).isEqualTo(true)
+    assertThat(load(contact(name = Contact.Name("Paige", "Hall", null, null, null, null), organization = "Signal Messenger")).state.name?.isOrgOnly).isEqualTo(false)
   }
 
   @Test
@@ -258,8 +306,111 @@ class ShareContactRepositoryTest {
     assertThat(card.note).isEqualTo("Met in 2017")
   }
 
+  @Test
+  fun `a signal connection is shared under their system contact name first`() = runTest {
+    val contact = loadSignalContact(
+      Recipient(
+        id = RecipientId.from(5),
+        isResolving = false,
+        systemProfileName = ProfileName.fromParts("Paige", "Hall"),
+        profileName = ProfileName.fromParts("P", "H"),
+        nickname = ProfileName.fromParts("Pidge", null)
+      )
+    )
+
+    assertThat(contact?.name?.givenName).isEqualTo("Paige")
+    assertThat(contact?.name?.familyName).isEqualTo("Hall")
+  }
+
+  @Test
+  fun `a signal connection without a system contact name is shared under their profile name`() = runTest {
+    val contact = loadSignalContact(
+      Recipient(
+        id = RecipientId.from(5),
+        isResolving = false,
+        profileName = ProfileName.fromParts("Paige", "Hall"),
+        nickname = ProfileName.fromParts("Pidge", null)
+      )
+    )
+
+    assertThat(contact?.name?.givenName).isEqualTo("Paige")
+    assertThat(contact?.name?.familyName).isEqualTo("Hall")
+  }
+
+  @Test
+  fun `a signal connection known only by nickname is shared under that nickname`() = runTest {
+    val contact = loadSignalContact(Recipient(id = RecipientId.from(5), isResolving = false, nickname = ProfileName.fromParts("Pidge", null)))
+
+    assertThat(contact?.name?.givenName).isEqualTo("Pidge")
+  }
+
+  @Test
+  fun `a signal connection known only by username is shared under that username`() = runTest {
+    val contact = loadSignalContact(Recipient(id = RecipientId.from(5), isResolving = false, usernameValue = "paige.01"))
+
+    assertThat(contact?.name?.givenName).isEqualTo("paige.01")
+    assertThat(contact?.name?.familyName).isNull()
+  }
+
+  @Test
+  fun `a signal connection known only by phone number is shared by name and number without an aci`() = runTest {
+    val contact = loadSignalContact(
+      Recipient(
+        id = RecipientId.from(5),
+        isResolving = false,
+        e164Value = "+15105550001",
+        systemProfileName = ProfileName.fromParts("Paige", "Hall")
+      )
+    )
+
+    assertThat(contact?.name?.givenName).isEqualTo("Paige")
+    assertThat(contact?.phoneNumbers?.map { it.number }).isEqualTo(listOf("+15105550001"))
+    assertThat(contact?.aci).isNull()
+  }
+
+  @Test
+  fun `a signal connection with no name at all is shared under their formatted number`() = runTest {
+    val contact = loadSignalContact(Recipient(id = RecipientId.from(5), isResolving = false, e164Value = "+15105550001"))
+
+    assertThat(contact?.name?.givenName).isEqualTo(SignalE164Util.prettyPrint("+15105550001"))
+    assertThat(contact?.name?.familyName).isNull()
+  }
+
+  @Test
+  fun `a signal connection with nothing to call them by cannot be shared`() = runTest {
+    assertThat(loadSignalContact(Recipient(id = RecipientId.from(5), isResolving = false))).isNull()
+  }
+
+  private suspend fun loadSignalContact(recipient: Recipient): Contact? {
+    mockkObject(Recipient.Companion)
+    try {
+      every { Recipient.resolved(recipient.id) } returns recipient
+      return repository.load(source = SharedContactSource.SignalContact(recipient.id), recipientId = null)?.contact
+    } finally {
+      unmockkObject(Recipient.Companion)
+    }
+  }
+
+  private suspend fun loadWithBothPhotos(): LoadedContact {
+    val recipient = Recipient(id = RecipientId.from(7), isResolving = false)
+    val card = contact(name = Contact.Name("Paige", "Hall", null, null, null, null), avatar = Contact.Avatar(Uri.parse("content://address-book/1"), false))
+    mockkObject(Recipient.Companion)
+    mockkStatic(AvatarHelper::class)
+    try {
+      every { Recipient.resolved(recipient.id) } returns recipient
+      every { AvatarHelper.hasAvatar(any(), recipient.id) } returns true
+      every { AvatarHelper.getAvatarBytes(any(), recipient.id) } returns byteArrayOf(1)
+      every { AppDependencies.blobs.forData(any<ByteArray>()).createForSingleSessionOnDisk(any()) } returns Uri.parse("content://blob/1")
+
+      return load(card, source = SharedContactSource.AddressBook(Uri.EMPTY, recipient.id))
+    } finally {
+      unmockkStatic(AvatarHelper::class)
+      unmockkObject(Recipient.Companion)
+    }
+  }
+
   /** Drives the real load path with a stubbed reader, so the defaults come from buildDetails. */
-  private suspend fun load(contact: Contact): LoadedContact {
+  private suspend fun load(contact: Contact, source: SharedContactSource = SharedContactSource.AddressBook(Uri.EMPTY)): LoadedContact {
     val reader: ContactCardReader = mockk { every { readSystemContact(any()) } returns contact }
     val repository = ShareContactRepository(
       context = ApplicationProvider.getApplicationContext(),
@@ -267,7 +418,7 @@ class ShareContactRepositoryTest {
       reader = reader
     )
 
-    return repository.load(source = SharedContactSource.AddressBook(Uri.EMPTY), recipientId = null)!!
+    return repository.load(source = source, recipientId = null)!!
   }
 
   private fun selection(

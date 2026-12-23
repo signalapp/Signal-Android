@@ -71,6 +71,14 @@
     <string name="RegistrationActivity_link_device">Pridať zariadenie</string>
     <!-- Clickable text that opens a corresponding URL -->
     <string name="RegistrationActivity_learn_more">Zistiť viac</string>
+    <!-- Dialog message shown when the server rejects the user\'s captcha response during registration -->
+    <string name="PhoneNumberEntryScreen__captcha_not_accepted">Vaša overovacia odpoveď nebola prijatá. Skúste to znova alebo ak problém pretrváva, kontaktujte podporu.</string>
+    <!-- Dialog button that lets the user contact support after their captcha response was rejected -->
+    <string name="PhoneNumberEntryScreen__contact_support">Kontaktovať podporu</string>
+    <!-- Subject line of the support email composed when the user\'s captcha response was rejected during registration -->
+    <string name="PhoneNumberEntryScreen__contact_support_email_subject">Signal registrácia - Captcha nie je akceptovaná pre Android</string>
+    <!-- Text placed in the body of the support email composed when the user\'s captcha response was rejected. Used to route the request, so it is not translated. -->
+  <!-- Removed by excludeNonTranslatables <string name="PhoneNumberEntryScreen__contact_support_email_filter" translatable="false">Signal Registration - Captcha Not Accepted for Android</string> -->
 
     <!-- CountryCodePickerScreen -->
     <!-- Title of the country code selection screen -->
@@ -240,6 +248,22 @@
     <string name="EnterAepScreen__no_backup_found">Nenašla sa žiadna záloha</string>
     <!-- Body of the dialog shown when the entered recovery key is correct, but the account has no Signal Backup to restore -->
     <string name="EnterAepScreen__no_backup_found_body">Váš kľúč na obnovenie je správny, ale pre tento účet neexistuje žiadna záloha Signal. Vráťte sa späť a vyberte si iný spôsob obnovenia alebo pokračujte bez obnovenia.</string>
+    <!-- Title of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_title">Nesprávny kľúč na obnovenie</string>
+    <!-- Body of the dialog shown when the entered recovery key does not match the account being registered -->
+    <string name="EnterAepScreen__incorrect_recovery_key_dialog_body">Uistite sa, že sa registrujete pomocou rovnakého telefónneho čísla a 64-miestneho záložného kľúča, ktoré ste si uložili pri povolení Záloh Signal. Zálohy nie je možné obnoviť bez tohto kľúča.</string>
+    <!-- Button in the incorrect recovery key dialog that dismisses it so the user can re-enter their key -->
+    <string name="EnterAepScreen__try_again">Skúsiť znova</string>
+    <!-- Button in the incorrect recovery key dialog that offers to verify the phone number over SMS instead -->
+    <string name="EnterAepScreen__try_another_way">Skúsiť iný spôsob</string>
+    <!-- Button in the incorrect recovery key dialog that opens a support article about recovery keys -->
+    <string name="EnterAepScreen__recovery_key_help">Pomoc s kľúčom na obnovenie</string>
+    <!-- Title of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code">Overiť pomocou SMS kódu?</string>
+    <!-- Body of the dialog offering to verify the phone number with an SMS code instead of the recovery key -->
+    <string name="EnterAepScreen__verify_with_sms_code_body">Svoj účet si môžete zaregistrovať overením pomocou SMS kódu, ktorý vám Signal pošle. Po zadaní kódu môžete znova skúsiť obnoviť zálohu pomocou kľúča na obnovenie.</string>
+    <!-- Confirm button in the verify with SMS code dialog that requests an SMS verification code -->
+    <string name="EnterAepScreen__send_code">Odoslať kód</string>
     <!-- Text shown while preparing the restore -->
     <string name="LocalBackupRestoreScreen__preparing_restore">Pripravuje sa obnovenie…</string>
     <!-- Title shown while restore is in progress -->
@@ -653,7 +677,9 @@
     <!-- Action button that stores the Signal Login in the device password manager. -->
     <string name="SignalLoginInfoScreen__save_to_password_manager">Uložiť do správcu hesiel</string>
     <!-- Toast shown when the user taps the disabled save to password manager button and the device has no password manager. -->
-    <string name="SignalLoginInfoScreen__no_password_manager_available">You don\'t have a password manager set up.</string>
+    <string name="SignalLoginInfoScreen__no_password_manager_available">Nemáte nastaveného správcu hesiel.</string>
+    <!-- Body of the dialog asking the user to confirm saving their Signal Login credentials to the device password manager. -->
+    <string name="SignalLoginInfoScreen__only_store_your_credentials">Svoje prihlasovacie údaje ukladajte iba do takého správcu hesiel, ktorému dôverujete, že je bezpečný. Signal neposkytuje odporúčania, ktorý správca hesiel je pre vás ten správny.</string>
     <!-- Action button for users who would rather write the Signal Login down themselves. -->
     <string name="SignalLoginInfoScreen__save_manually">Uložiť manuálne</string>
     <!-- Error shown when the Signal Login could not be stored in the password manager. -->
@@ -722,6 +748,8 @@
     <string name="SignalLoginCredentialEntryScreen__show_login_info_again">Znova zobraziť prihlasovacie údaje</string>
     <!-- Error shown when what the user typed back doesn\'t match the Signal Login they were given. -->
     <string name="SignalLoginCredentialEntryScreen__that_doesnt_match_the_signal_login_you_were_shown">Toto sa nezhoduje so Signal Login, ktorý sa vám zobrazil</string>
+    <!-- Subtitle on the Signal Login entry screen when the user opened it from a reminder to check they still know their login -->
+    <string name="SignalLoginCredentialEntryScreen__enter_your_signal_login_to_verify_you_still_know_it">Zadajte svoj Signal Login, aby ste si overili, že si ho pamätáte.</string>
 
     <!-- Add username screen -->
     <!-- Title of the screen offering the user an optional username. -->
@@ -804,4 +832,18 @@
     <string name="TwoFactorSelectionScreen__enter_a_one_time_code">Zadajte jednorazový kód vygenerovaný vašou aplikáciou na autentifikáciu</string>
     <!-- Button text to cancel two-factor authentication -->
     <string name="TwoFactorSelectionScreen__cancel">Zrušiť</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="TwoFactorSelectionScreen__something_went_wrong_with_your_passkey">Vyskytol sa problém s vaším prístupovým kľúčom. Skúste to znova alebo vyberte iný spôsob.</string>
+
+    <!-- PasskeyVerificationScreen -->
+    <!-- Title of the screen asking the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__two_factor_authentication">Dvojfaktorová autentifikácia</string>
+    <!-- Subtitle telling the user to verify their account with their passkey -->
+    <string name="PasskeyVerificationScreen__to_continue_verify_your_account">Ak chcete pokračovať, overte svoj účet pomocou prístupového kľúča.</string>
+    <!-- Button text to start verifying with a passkey -->
+    <string name="PasskeyVerificationScreen__continue">Pokračovať</string>
+    <!-- Button text to cancel two-factor authentication -->
+    <string name="PasskeyVerificationScreen__cancel">Zrušiť</string>
+    <!-- Dialog message shown when a passkey verification attempt fails for a reason the user can\'t act on -->
+    <string name="PasskeyVerificationScreen__something_went_wrong_with_your_passkey">Vyskytol sa problém s vaším prístupovým kľúčom. Skúste to znova.</string>
 </resources>

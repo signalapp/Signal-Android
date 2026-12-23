@@ -21,16 +21,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.signal.core.database.SqlUtil
+import org.signal.core.database.update
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.ServiceId.PNI
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.CursorUtil
-import org.signal.core.util.SqlUtil
-import org.signal.core.util.update
+import org.signal.libsignal.zkgroup.groups.GroupMasterKey
+import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.profiles.ProfileName
+import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientCreator
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.releasechannel.ReleaseChannel
+import org.thoughtcrime.securesms.storage.StorageSyncHelper
 import org.thoughtcrime.securesms.testutil.RecipientTestRule
 import java.util.UUID
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class)
@@ -46,6 +52,54 @@ class RecipientTableTest {
   fun setUp() {
     target = recipients.createRecipient("Target Person")
     other = recipients.createRecipient("Other Person")
+  }
+
+  @Test
+  fun `hiding a recipient records when they were hidden`() {
+    SignalDatabase.recipients.markHidden(target)
+
+    assertTrue(SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target) > 0)
+  }
+
+  @Test
+  fun `moving a hidden recipient to a message request keeps their hidden time`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN_AT to 1234L)
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    SignalDatabase.recipients.markHidden(target, clearProfileKey = false, showMessageRequest = true)
+
+    assertEquals(1234L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
+  }
+
+  @Test
+  fun `moving a hidden recipient to a message request keeps an unknown hidden time unknown`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN_AT to 0L)
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    SignalDatabase.recipients.markHidden(target, clearProfileKey = false, showMessageRequest = true)
+
+    assertEquals(0L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
+  }
+
+  @Test
+  fun `unhiding a recipient clears their hidden time`() {
+    SignalDatabase.recipients.markHidden(target)
+    SignalDatabase.recipients.setProfileSharing(target, true)
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.HIDDEN to Recipient.HiddenState.HIDDEN.serialize())
+      .where("${RecipientTable.ID} = ?", target)
+      .run()
+
+    assertEquals(0L, SignalDatabase.recipients.getHiddenIdsWithTimestamps().getValue(target))
   }
 
   @Test
@@ -213,7 +267,7 @@ class RecipientTableTest {
   }
 
   /**
-   * Guards [RecipientTable.clearGroupRecipient]: every recipient column must be either blanked by [RecipientTable.buildClearedGroupRecipientValues]
+   * Guards [RecipientTable.clearGroupRecipient]: every recipient column must be either blanked by [RecipientTable.buildCoreClearRecipientValues]
    * or explicitly listed here as intentionally preserved. Adding a column without categorizing it fails this test so we don't silently leak it.
    */
   @Test
@@ -227,7 +281,7 @@ class RecipientTableTest {
       RecipientTable.STORAGE_SERVICE_ID
     )
 
-    val clearedColumns = SignalDatabase.recipients.buildClearedGroupRecipientValues().keySet()
+    val clearedColumns = SignalDatabase.recipients.buildCoreClearRecipientValues().keySet()
     val allColumns = SqlUtil.getAllColumns(SignalDatabase.recipients.writableDatabase, RecipientTable.TABLE_NAME)
     val uncategorized = allColumns - clearedColumns - keptColumns
 
@@ -428,6 +482,46 @@ class RecipientTableTest {
       "Self always has profile sharing enabled and must not count as an existing contact",
       SignalDatabase.recipients.hasAnyProfileSharingOrSystemContact(listOf(recipients.self, other))
     )
+  }
+
+  @Test
+  fun givenADesktopReleaseNotesRecipientWithAStorageId_whenIGetContactStorageSyncIds_thenIExpectItToBeExcluded() {
+    val contact = SignalDatabase.recipients.getOrInsertFromServiceId(ACI_A)
+    val releaseNotes = SignalDatabase.recipients.getOrInsertFromServiceId(ReleaseChannel.DESKTOP_RELEASE_NOTES_ACI)
+    SignalDatabase.recipients.updateStorageId(contact, StorageSyncHelper.generateKey())
+    SignalDatabase.recipients.updateStorageId(releaseNotes, StorageSyncHelper.generateKey())
+
+    val storageIds = SignalDatabase.recipients.getContactStorageSyncIdsMap()
+
+    assertTrue(contact in storageIds)
+    assertFalse(releaseNotes in storageIds)
+  }
+
+  @Test
+  fun givenANewGroupV2Id_whenIGetOrInsertIt_thenIExpectGv2TypeAndAStorageId() {
+    val groupId = GroupId.v2(GroupMasterKey(Random.nextBytes(GroupMasterKey.SIZE)))
+
+    val recipientId = SignalDatabase.recipients.getOrInsertFromGroupId(groupId)
+
+    assertEquals(RecipientTable.RecipientType.GV2, SignalDatabase.recipients.getRecord(recipientId).recipientType)
+    assertNotNull(SignalDatabase.recipients.getRecord(recipientId).storageId)
+  }
+
+  @Test
+  fun givenAGroupV2RecipientLeftWithTheDefaultTypeAndNoStorageId_whenIGetContactStorageSyncIds_thenIExpectItToBeRepaired() {
+    val recipientId = recipients.createGroup().recipientId
+
+    SignalDatabase.recipients.writableDatabase
+      .update(RecipientTable.TABLE_NAME)
+      .values(RecipientTable.TYPE to RecipientTable.RecipientType.INDIVIDUAL.id, RecipientTable.STORAGE_SERVICE_ID to null)
+      .where("${RecipientTable.ID} = ?", recipientId)
+      .run()
+
+    val storageIds = SignalDatabase.recipients.getContactStorageSyncIdsMap()
+
+    assertTrue(recipientId in storageIds)
+    assertEquals(RecipientTable.RecipientType.GV2, SignalDatabase.recipients.getRecord(recipientId).recipientType)
+    assertTrue(SignalDatabase.recipients.getRecord(recipientId).storageId!!.contentEquals(storageIds[recipientId]!!.raw))
   }
 
   private fun recipientFor(id: RecipientId) = RecipientCreator.forRecord(SignalDatabase.recipients.getRecord(id))

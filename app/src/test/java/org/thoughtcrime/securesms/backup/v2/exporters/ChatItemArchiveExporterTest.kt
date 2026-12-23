@@ -12,17 +12,33 @@ import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isLessThan
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import io.mockk.mockk
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.signal.core.models.recipients.RecipientId
+import org.signal.libsignal.zkgroup.ServerSecretParams
+import org.signal.libsignal.zkgroup.receipts.ClientZkReceiptOperations
+import org.signal.libsignal.zkgroup.receipts.ReceiptSerial
+import org.signal.libsignal.zkgroup.receipts.ServerZkReceiptOperations
+import org.thoughtcrime.securesms.backup.v2.BackupMode
 import org.thoughtcrime.securesms.backup.v2.ExportState
 import org.thoughtcrime.securesms.database.MessageTable
 import org.thoughtcrime.securesms.database.SignalDatabase
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.database.model.databaseprotos.GiftBadge
+import org.thoughtcrime.securesms.mms.QuoteMissingState
+import org.thoughtcrime.securesms.polls.PollOption
+import org.thoughtcrime.securesms.polls.PollRecord
+import org.signal.archive.proto.GiftBadge as BackupGiftBadge
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -128,6 +144,244 @@ class ChatItemArchiveExporterTest {
     assertThat(exported).isEqualTo(rows.sortedBy { it.dateReceived }.map { it.id })
   }
 
+  @Test
+  fun `poll question of 200 multi-codepoint graphemes is valid for export`() {
+    assertThat(poll(question = FAMILY_EMOJI.repeat(200)).hasValidQuestionForExport()).isTrue()
+  }
+
+  @Test
+  fun `poll question exceeding 200 multi-codepoint graphemes is invalid for export`() {
+    assertThat(poll(question = FAMILY_EMOJI.repeat(201)).hasValidQuestionForExport()).isFalse()
+  }
+
+  @Test
+  fun `empty poll question is invalid for export`() {
+    assertThat(poll(question = "").hasValidQuestionForExport()).isFalse()
+  }
+
+  @Test
+  fun `poll options of 100 multi-codepoint graphemes are valid for export`() {
+    assertThat(poll(options = listOf(FLAG_EMOJI.repeat(100), "e\u0301".repeat(100))).hasValidOptionsForExport()).isTrue()
+  }
+
+  @Test
+  fun `poll option exceeding 100 multi-codepoint graphemes is invalid for export`() {
+    assertThat(poll(options = listOf(FLAG_EMOJI.repeat(101), "option2")).hasValidOptionsForExport()).isFalse()
+  }
+
+  @Test
+  fun `empty poll option is invalid for export`() {
+    assertThat(poll(options = listOf("", "option2")).hasValidOptionsForExport()).isFalse()
+  }
+
+  @Test
+  fun `poll with too many options is invalid for export`() {
+    assertThat(poll(options = List(11) { "option$it" }).hasValidOptionsForExport()).isFalse()
+  }
+
+  @Test
+  fun `gift badge with a valid presentation keeps its token and state`() {
+    val token = validReceiptCredentialPresentation()
+    val result = GiftBadge(redemptionToken = token, redemptionState = GiftBadge.RedemptionState.REDEEMED).toBackupGiftBadgeOrNull()
+
+    assertThat(result).isEqualTo(BackupGiftBadge(receiptCredentialPresentation = token, state = BackupGiftBadge.State.REDEEMED))
+  }
+
+  @Test
+  fun `gift badge with an invalid presentation is not exported`() {
+    val result = GiftBadge(redemptionToken = byteArrayOf(1, 2, 3).toByteString(), redemptionState = GiftBadge.RedemptionState.PENDING).toBackupGiftBadgeOrNull()
+
+    assertThat(result).isNull()
+  }
+
+  @Test
+  fun `gift badge with an empty presentation is not exported`() {
+    val result = GiftBadge(redemptionToken = ByteString.EMPTY, redemptionState = GiftBadge.RedemptionState.STARTED).toBackupGiftBadgeOrNull()
+
+    assertThat(result).isNull()
+  }
+
+  @Test
+  fun `failed gift badge with a token is exported with an empty presentation`() {
+    val result = GiftBadge(redemptionToken = validReceiptCredentialPresentation(), redemptionState = GiftBadge.RedemptionState.FAILED).toBackupGiftBadgeOrNull()
+
+    assertThat(result).isEqualTo(BackupGiftBadge(receiptCredentialPresentation = ByteString.EMPTY, state = BackupGiftBadge.State.FAILED))
+  }
+
+  @Test
+  fun `failed gift badge without a token is exported with an empty presentation`() {
+    val result = GiftBadge(redemptionToken = ByteString.EMPTY, redemptionState = GiftBadge.RedemptionState.FAILED).toBackupGiftBadgeOrNull()
+
+    assertThat(result).isEqualTo(BackupGiftBadge(receiptCredentialPresentation = ByteString.EMPTY, state = BackupGiftBadge.State.FAILED))
+  }
+
+  @Test
+  fun `outgoing private reply quoting the other person keeps its group`() {
+    val quote = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = CONTACT_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNotNull()
+    assertThat(quote!!.privateReplyGroupRecipientId).isEqualTo(GROUP_ID)
+    assertThat(quote.targetSentTimestamp).isEqualTo(QUOTE_TIMESTAMP)
+  }
+
+  @Test
+  fun `incoming private reply quoting self keeps its group`() {
+    val quote = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = SELF_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = CONTACT_ID)
+
+    assertThat(quote).isNotNull()
+    assertThat(quote!!.privateReplyGroupRecipientId).isEqualTo(GROUP_ID)
+  }
+
+  @Test
+  fun `private reply whose group is missing is exported as unknown without a target`() {
+    val record = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = CONTACT_ID, quoteGroupRecipientId = null, quoteMissingState = QuoteMissingState.OriginalAndGroup)
+
+    val quote = record.toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNotNull()
+    assertThat(quote!!.unknownPrivateReply).isEqualTo(true)
+    assertThat(quote.privateReplyGroupRecipientId).isNull()
+    assertThat(quote.targetSentTimestamp).isNull()
+  }
+
+  @Test
+  fun `private reply in a group chat drops the quote`() {
+    val quote = privateReplyRecord(threadId = GROUP_THREAD_ID, quoteAuthor = CONTACT_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `private reply in Note to Self drops the quote`() {
+    val quote = privateReplyRecord(threadId = NOTE_TO_SELF_THREAD_ID, quoteAuthor = SELF_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `private reply in the release notes chat drops the quote`() {
+    val quote = privateReplyRecord(threadId = RELEASE_NOTES_THREAD_ID, quoteAuthor = SELF_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = RELEASE_NOTES_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `outgoing private reply quoting self drops the quote`() {
+    val quote = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = SELF_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `incoming private reply quoting the sender drops the quote`() {
+    val quote = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = CONTACT_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = CONTACT_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `private reply quoting a third person drops the quote`() {
+    val quote = privateReplyRecord(threadId = CONTACT_THREAD_ID, quoteAuthor = OTHER_CONTACT_ID).toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNull()
+  }
+
+  @Test
+  fun `normal quote in Note to Self is kept`() {
+    val record = privateReplyRecord(threadId = NOTE_TO_SELF_THREAD_ID, quoteAuthor = SELF_ID, quoteGroupRecipientId = null)
+
+    val quote = record.toRemoteQuote(privateReplyExportState(), chatItemAuthorId = SELF_ID)
+
+    assertThat(quote).isNotNull()
+    assertThat(quote!!.privateReplyGroupRecipientId).isNull()
+    assertThat(quote.unknownPrivateReply).isNull()
+  }
+
+  private fun privateReplyExportState(): ExportState {
+    return ExportState(backupTime = 0, backupMode = BackupMode.REMOTE, selfRecipientId = RecipientId.from(SELF_ID)).apply {
+      recipientIds += listOf(SELF_ID, CONTACT_ID, OTHER_CONTACT_ID, RELEASE_NOTES_ID, GROUP_ID)
+      contactRecipientIds += listOf(SELF_ID, CONTACT_ID, OTHER_CONTACT_ID, RELEASE_NOTES_ID)
+      groupRecipientIds += GROUP_ID
+      releaseNoteRecipientId = RELEASE_NOTES_ID
+      listOf(SELF_ID, CONTACT_ID, OTHER_CONTACT_ID).forEach { recipientIdToAci[it] = ByteString.of(it.toByte()) }
+      threadIdToRecipientId[CONTACT_THREAD_ID] = CONTACT_ID
+      threadIdToRecipientId[NOTE_TO_SELF_THREAD_ID] = SELF_ID
+      threadIdToRecipientId[RELEASE_NOTES_THREAD_ID] = RELEASE_NOTES_ID
+      threadIdToRecipientId[GROUP_THREAD_ID] = GROUP_ID
+    }
+  }
+
+  private fun privateReplyRecord(
+    threadId: Long,
+    quoteAuthor: Long,
+    quoteGroupRecipientId: Long? = GROUP_ID,
+    quoteMissingState: QuoteMissingState = QuoteMissingState.None
+  ): BackupMessageRecord {
+    return BackupMessageRecord(
+      id = 1,
+      dateSent = 1_000,
+      dateReceived = 1_000,
+      dateServer = 1_000,
+      type = 0,
+      threadId = threadId,
+      body = "reply",
+      bodyRanges = null,
+      fromRecipientId = SELF_ID,
+      toRecipientId = CONTACT_ID,
+      expiresIn = 0,
+      expireStarted = 0,
+      sealedSender = false,
+      linkPreview = null,
+      sharedContacts = null,
+      quoteTargetSentTimestamp = QUOTE_TIMESTAMP,
+      quoteAuthor = quoteAuthor,
+      quoteBody = "original",
+      quoteMissingState = quoteMissingState,
+      quoteBodyRanges = null,
+      quoteType = 0,
+      quoteGroupRecipientId = quoteGroupRecipientId,
+      originalMessageId = null,
+      parentStoryId = 0,
+      latestRevisionId = null,
+      hasDeliveryReceipt = false,
+      hasReadReceipt = false,
+      viewed = false,
+      receiptTimestamp = 0,
+      read = true,
+      networkFailureRecipientIds = emptySet(),
+      identityMismatchRecipientIds = emptySet(),
+      baseType = 0,
+      messageExtras = null,
+      viewOnce = false,
+      pinnedAt = 0,
+      pinnedUntil = 0,
+      deletedBy = null,
+      messageExtrasSize = 0
+    )
+  }
+
+  private fun validReceiptCredentialPresentation(): ByteString {
+    val serverSecretParams = ServerSecretParams.generate()
+    val clientOperations = ClientZkReceiptOperations(serverSecretParams.publicParams)
+    val context = clientOperations.createReceiptCredentialRequestContext(ReceiptSerial(ByteArray(ReceiptSerial.SIZE)))
+    val response = ServerZkReceiptOperations(serverSecretParams).issueReceiptCredential(context.request, 86400L, 100L)
+    val credential = clientOperations.receiveReceiptCredential(context, response)
+
+    return clientOperations.createReceiptCredentialPresentation(credential).serialize().toByteString()
+  }
+
+  private fun poll(question: String = "how are you", options: List<String> = listOf("option1", "option2")): PollRecord {
+    return PollRecord(
+      id = 1,
+      question = question,
+      pollOptions = options.mapIndexed { index, text -> PollOption(id = index.toLong(), text = text, voters = emptyList()) },
+      allowMultipleVotes = false,
+      hasEnded = false,
+      authorId = 1,
+      messageId = 1
+    )
+  }
+
   private fun ChatItemArchiveExporter.drain(): List<Long> {
     return drainBatches().flatten()
   }
@@ -195,8 +449,22 @@ class ChatItemArchiveExporterTest {
     private const val SMALL_BODY = 10
     private const val MAX_READS = 10_000
 
+    private const val SELF_ID = 1L
+    private const val CONTACT_ID = 2L
+    private const val OTHER_CONTACT_ID = 3L
+    private const val RELEASE_NOTES_ID = 4L
+    private const val GROUP_ID = 5L
+    private const val CONTACT_THREAD_ID = 10L
+    private const val NOTE_TO_SELF_THREAD_ID = 11L
+    private const val RELEASE_NOTES_THREAD_ID = 12L
+    private const val GROUP_THREAD_ID = 13L
+    private const val QUOTE_TIMESTAMP = 500L
+
     /** Mirrors ChatItemArchiveExporter.MIN_ROW_LIMIT, which is private. */
     private const val MIN_ROW_LIMIT = 100
+
+    private const val FAMILY_EMOJI = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66"
+    private const val FLAG_EMOJI = "\uD83C\uDDFA\uD83C\uDDF8"
 
     private val COLUMNS = arrayOf(
       MessageTable.ID,
@@ -220,6 +488,7 @@ class ChatItemArchiveExporterTest {
       MessageTable.QUOTE_MISSING,
       MessageTable.QUOTE_BODY_RANGES,
       MessageTable.QUOTE_TYPE,
+      MessageTable.QUOTE_GROUP_RECIPIENT_ID,
       MessageTable.ORIGINAL_MESSAGE_ID,
       MessageTable.LATEST_REVISION_ID,
       MessageTable.HAS_DELIVERY_RECEIPT,

@@ -53,7 +53,7 @@ object StorageServiceRestore {
 
       RegistrationUtil.maybeMarkRegistrationComplete()
       if (!isMissingProfileData && SignalStore.account.isPrimaryDevice) {
-        AppDependencies.jobManager.add(ProfileUploadJob())
+        AppDependencies.jobManager.add(ProfileUploadJob.create())
       }
     }
   }

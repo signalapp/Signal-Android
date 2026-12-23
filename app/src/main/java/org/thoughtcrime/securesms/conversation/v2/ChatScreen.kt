@@ -6,7 +6,6 @@
 package org.thoughtcrime.securesms.conversation.v2
 
 import android.view.View
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,25 +21,26 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.fragment.compose.AndroidFragment
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import org.signal.core.ui.compose.Fragments
 import org.signal.core.ui.compose.keyboard.KeyboardSheetAction
 import org.signal.core.ui.compose.keyboard.KeyboardSheetController
 import org.signal.core.ui.compose.keyboard.KeyboardSheetHeight
 import org.signal.core.ui.compose.keyboard.KeyboardSheetScaffold
 import org.signal.core.ui.compose.navigationBarsCompat
+import org.signal.core.ui.compose.rememberViewModelStoreOwner
 import org.signal.core.ui.compose.safeDrawingCompat
 import org.signal.core.ui.compose.statusBarsCompat
-import org.signal.core.ui.util.ThemeUtil
+import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.mediakeyboard.MediaKeyboard
 import org.signal.mediakeyboard.MediaKeyboardAction
 import org.signal.mediakeyboard.MediaKeyboardTab
@@ -91,15 +91,12 @@ fun ChatScreen(
 ) {
   val minimumHeight = dimensionResource(R.dimen.default_custom_keyboard_size)
   val topMargin = dimensionResource(R.dimen.min_custom_keyboard_top_margin_portrait)
-  val mediaKeyboardColor = Color(ThemeUtil.getThemedColor(LocalContext.current, R.attr.mediaKeyboardBottomBarBackgroundColor))
+  val mediaKeyboardColor = SignalTheme.colors.colorSurface1
   val attachmentKeyboardColor = scrims.attachmentKeyboardColor
 
   val minimumVisibleContent = with(LocalDensity.current) { minimumVisibleContentPx.toDp() }
 
-  val stickerBlurRadius by animateDpAsState(
-    targetValue = if (stickerConfirmation.isShowing) StickerConfirmationBlurRadius else 0.dp,
-    label = "stickerBlurRadius"
-  )
+  val stickerConfirmationFade = rememberStickerConfirmationFade(stickerConfirmation)
 
   val keyboardHeight = remember(minimumHeight, topMargin, minimumVisibleContent, isBubble) {
     KeyboardSheetHeight(
@@ -113,6 +110,11 @@ fun ChatScreen(
       }
     )
   }
+
+  // The media keyboard's view models keep the callback, repository, and controller they were built
+  // with, all of which belong to one fragment instance. The fragment's own store outlives that
+  // instance across a configuration change, so they get a store that goes away with this screen.
+  val mediaKeyboardViewModelStoreOwner = rememberViewModelStoreOwner()
 
   Box(
     modifier = modifier
@@ -148,24 +150,27 @@ fun ChatScreen(
           overlay = {
             ChatStickerConfirmation(
               controller = stickerConfirmation,
+              fade = stickerConfirmationFade,
               modifier = Modifier.fillMaxSize()
             )
           },
-          blurRadius = { stickerBlurRadius }
+          blurRadius = { StickerConfirmationBlurRadius * stickerConfirmationFade.value }
         ) {
-          MediaKeyboard(
-            repository = mediaKeyboardRepository,
-            onAction = onMediaKeyboardAction,
-            tabs = mediaKeyboardTabs,
-            initialTab = mediaKeyboardInitialTab
-          )
+          CompositionLocalProvider(LocalViewModelStoreOwner provides mediaKeyboardViewModelStoreOwner) {
+            MediaKeyboard(
+              repository = mediaKeyboardRepository,
+              onAction = onMediaKeyboardAction,
+              tabs = mediaKeyboardTabs,
+              initialTab = mediaKeyboardInitialTab
+            )
+          }
         }
 
         keyboard(
           key = ChatKeyboards.Attachment,
           containerColor = attachmentKeyboardColor
         ) {
-          AndroidFragment(
+          Fragments.Fragment(
             clazz = AttachmentKeyboardFragment::class.java,
             modifier = Modifier
               .fillMaxSize()

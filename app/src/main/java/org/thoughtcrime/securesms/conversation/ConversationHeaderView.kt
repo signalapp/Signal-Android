@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
+import org.signal.core.models.badges.Badge
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.compose.Buttons
 import org.signal.core.ui.compose.DayNightPreviews
 import org.signal.core.ui.compose.Previews
@@ -72,7 +74,6 @@ import org.signal.core.ui.fonts.SignalSymbols.signalSymbolText
 import org.signal.core.util.BidiUtil
 import org.thoughtcrime.securesms.R
 import org.thoughtcrime.securesms.avatar.AvatarImage
-import org.thoughtcrime.securesms.badges.models.Badge
 import org.thoughtcrime.securesms.components.emoji.EmojiTextView
 import org.thoughtcrime.securesms.components.settings.app.subscription.BadgeImageLarge
 import org.thoughtcrime.securesms.conversation.colors.AvatarGradientColors
@@ -81,7 +82,6 @@ import org.thoughtcrime.securesms.groups.v2.GroupDescriptionUtil
 import org.thoughtcrime.securesms.messagerequests.GroupInfo
 import org.thoughtcrime.securesms.messagerequests.MessageRequestRecipientInfo
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.util.LongClickMovementMethod
 import org.thoughtcrime.securesms.util.SignalE164Util
 import org.signal.core.ui.R as CoreUiR
@@ -145,7 +145,7 @@ class ConversationHeaderView : AbstractComposeView {
         isGroup = recipient.isGroup,
         hasWallpaper = recipient.hasWallpaper,
         phoneNumber = phoneNumber,
-        groupInfo = if (recipient.isGroup) groupInfo else null,
+        groupInfo = if (recipient.isGroup && !groupInfo.isDataDeleted) groupInfo else null,
         groupDescription = if (recipient.isGroup) groupInfo.description else null,
         linkifyGroupDescription = info.messageRequestState?.isAccepted == true,
         sharedGroups = info.sharedGroups,

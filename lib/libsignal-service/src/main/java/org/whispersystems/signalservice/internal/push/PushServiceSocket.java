@@ -23,10 +23,8 @@ import org.signal.storageservice.storage.protos.groups.GroupChanges;
 import org.signal.storageservice.storage.protos.groups.GroupJoinInfo;
 import org.signal.storageservice.storage.protos.groups.GroupResponse;
 import org.signal.storageservice.storage.protos.groups.Member;
-import org.signal.network.NetworkResult;
 import org.whispersystems.signalservice.api.account.AccountAttributes;
 import org.whispersystems.signalservice.api.account.PreKeyCollection;
-import org.whispersystems.signalservice.api.crypto.SealedSenderAccess;
 import org.whispersystems.signalservice.api.groupsv2.GroupsV2AuthorizationString;
 import org.whispersystems.signalservice.api.messages.AttachmentTransferProgress;
 import org.whispersystems.signalservice.api.messages.SignalServiceAttachment.ProgressListener;
@@ -54,14 +52,12 @@ import org.whispersystems.signalservice.api.push.exceptions.MustRequestNewCodeEx
 import org.whispersystems.signalservice.api.push.exceptions.NoContentException;
 import org.whispersystems.signalservice.api.push.exceptions.NoSuchSessionException;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
-import org.whispersystems.signalservice.api.push.exceptions.NonSuccessfulResumableUploadResponseCodeException;
 import org.whispersystems.signalservice.api.push.exceptions.NotFoundException;
 import org.whispersystems.signalservice.api.push.exceptions.ProofRequiredException;
 import org.signal.network.exceptions.PushNetworkException;
 import org.whispersystems.signalservice.api.push.exceptions.RangeException;
 import org.whispersystems.signalservice.api.push.exceptions.RateLimitException;
 import org.whispersystems.signalservice.api.push.exceptions.RequestVerificationCodeRateLimitException;
-import org.whispersystems.signalservice.api.push.exceptions.ResumeLocationInvalidException;
 import org.whispersystems.signalservice.api.push.exceptions.ServerRejectedException;
 import org.whispersystems.signalservice.api.push.exceptions.SubmitVerificationCodeRateLimitException;
 import org.whispersystems.signalservice.api.push.exceptions.TokenNotAcceptedException;
@@ -75,7 +71,7 @@ import org.signal.network.config.SignalCdnUrl;
 import org.signal.network.config.SignalProxy;
 import org.signal.network.config.SignalServiceConfiguration;
 import org.signal.network.config.SignalUrl;
-import org.whispersystems.signalservice.internal.crypto.AttachmentDigest;
+import org.signal.network.crypto.SealedSenderAccess;
 import org.whispersystems.signalservice.internal.push.exceptions.ForbiddenException;
 import org.whispersystems.signalservice.internal.push.exceptions.GroupExistsException;
 import org.whispersystems.signalservice.internal.push.exceptions.GroupNotFoundException;
@@ -84,11 +80,6 @@ import org.whispersystems.signalservice.internal.push.exceptions.GroupTerminated
 import org.whispersystems.signalservice.internal.push.exceptions.MismatchedDevicesException;
 import org.whispersystems.signalservice.internal.push.exceptions.NotInGroupException;
 import org.whispersystems.signalservice.internal.push.exceptions.StaleDevicesException;
-import org.whispersystems.signalservice.internal.push.http.CancelationSignal;
-import org.whispersystems.signalservice.internal.push.http.DigestingRequestBody;
-import org.whispersystems.signalservice.internal.push.http.NoCipherOutputStreamFactory;
-import org.whispersystems.signalservice.internal.push.http.OutputStreamFactory;
-import org.whispersystems.signalservice.internal.push.http.ResumableUploadSpec;
 import org.whispersystems.signalservice.internal.storage.protos.ReadOperation;
 import org.whispersystems.signalservice.internal.storage.protos.StorageItems;
 import org.whispersystems.signalservice.internal.storage.protos.StorageManifest;
@@ -97,7 +88,6 @@ import org.whispersystems.signalservice.internal.util.BlacklistingTrustManager;
 import org.signal.network.util.JsonUtil;
 import org.whispersystems.signalservice.internal.util.Util;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -123,6 +113,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import javax.annotation.Nonnull;
@@ -139,13 +130,11 @@ import okhttp3.Dns;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.MediaType;
-import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import okhttp3.internal.http2.StreamResetException;
 
 /**
  * @author Moxie Marlinspike
@@ -160,7 +149,6 @@ public class PushServiceSocket {
 
   private static final String ATTACHMENT_KEY_DOWNLOAD_PATH   = "attachments/%s";
   private static final String ATTACHMENT_ID_DOWNLOAD_PATH    = "attachments/%d";
-  private static final String AVATAR_UPLOAD_PATH             = "";
 
   private static final String STICKER_MANIFEST_PATH          = "stickers/%s/manifest.proto";
   private static final String STICKER_PATH                   = "stickers/%s/full/%d";
@@ -190,8 +178,6 @@ public class PushServiceSocket {
   private static final ResponseCodeHandler UNOPINIONATED_HANDLER              = new UnopinionatedResponseCodeHandler();
   private static final ResponseCodeHandler UNOPINIONATED_BINARY_ERROR_HANDLER = new UnopinionatedBinaryErrorResponseCodeHandler();
 
-  public static final long CDN2_RESUMABLE_LINK_LIFETIME_MILLIS = TimeUnit.DAYS.toMillis(7);
-
   private static final int MAX_FOLLOW_UPS = 20;
 
   private       long      soTimeoutMillis = TimeUnit.SECONDS.toMillis(30);
@@ -200,6 +186,10 @@ public class PushServiceSocket {
   private final ServiceConnectionHolder[]        serviceClients;
   private final Map<Integer, ConnectionHolder[]> cdnClientsMap;
   private final ConnectionHolder[]               storageClients;
+
+  private final Map<Integer, ConnectionHolder[]> directCdnClientsMap;
+  private final ConnectionHolder[]               directStorageClients;
+  private final BooleanSupplier                  preferDirectRoute;
 
   private final SignalServiceConfiguration       configuration;
   private final CredentialsProvider              credentialsProvider;
@@ -212,6 +202,20 @@ public class PushServiceSocket {
                            String signalAgent,
                            boolean automaticNetworkRetry)
   {
+    this(configuration, configuration, () -> false, credentialsProvider, signalAgent, automaticNetworkRetry);
+  }
+
+  /**
+   * @param uncensoredConfiguration Its CDN and storage URLs are used instead of {@code configuration}'s whenever {@code preferDirectRoute} returns true.
+   * @param preferDirectRoute       Consulted once per CDN or storage request.
+   */
+  public PushServiceSocket(SignalServiceConfiguration configuration,
+                           SignalServiceConfiguration uncensoredConfiguration,
+                           BooleanSupplier preferDirectRoute,
+                           CredentialsProvider credentialsProvider,
+                           String signalAgent,
+                           boolean automaticNetworkRetry)
+  {
     this.configuration             = configuration;
     this.credentialsProvider       = credentialsProvider;
     this.signalAgent               = signalAgent;
@@ -219,7 +223,19 @@ public class PushServiceSocket {
     this.serviceClients            = createServiceConnectionHolders(configuration.getSignalServiceUrls(), configuration.getNetworkInterceptors(), configuration.getDns(), configuration.getSignalProxy());
     this.cdnClientsMap             = createCdnClientsMap(configuration.getSignalCdnUrlMap(), configuration.getNetworkInterceptors(), configuration.getDns(), configuration.getSignalProxy());
     this.storageClients            = createConnectionHolders(configuration.getSignalStorageUrls(), configuration.getNetworkInterceptors(), configuration.getDns(), configuration.getSignalProxy());
+    // Share the existing holders when there is no separate uncensored configuration, rather than building a second set.
+    this.directCdnClientsMap       = uncensoredConfiguration != configuration ? createCdnClientsMap(uncensoredConfiguration.getSignalCdnUrlMap(), uncensoredConfiguration.getNetworkInterceptors(), uncensoredConfiguration.getDns(), uncensoredConfiguration.getSignalProxy()) : this.cdnClientsMap;
+    this.directStorageClients      = uncensoredConfiguration != configuration ? createConnectionHolders(uncensoredConfiguration.getSignalStorageUrls(), uncensoredConfiguration.getNetworkInterceptors(), uncensoredConfiguration.getDns(), uncensoredConfiguration.getSignalProxy()) : this.storageClients;
+    this.preferDirectRoute         = preferDirectRoute;
     this.random                    = new SecureRandom();
+  }
+
+  private Map<Integer, ConnectionHolder[]> getCdnClientsMap() {
+    return preferDirectRoute.getAsBoolean() ? directCdnClientsMap : cdnClientsMap;
+  }
+
+  private ConnectionHolder[] getStorageClients() {
+    return preferDirectRoute.getAsBoolean() ? directStorageClients : storageClients;
   }
 
   public SignalServiceConfiguration getConfiguration() {
@@ -436,31 +452,13 @@ public class PushServiceSocket {
     }
   }
 
-  /**
-   * Only used to upload self profile avatar as part of writing the profile to the service.
-   *
-   * @return Profile avatar key
-   */
-  public NetworkResult<String> uploadProfileAvatar(ProfileAvatarUploadAttributes formAttributes, ProfileAvatarData profileAvatar) {
-    return NetworkResult.fromFetch(() -> {
-      uploadToCdn0(AVATAR_UPLOAD_PATH, formAttributes.getAcl(), formAttributes.getKey(),
-                   formAttributes.getPolicy(), formAttributes.getAlgorithm(),
-                   formAttributes.getCredential(), formAttributes.getDate(),
-                   formAttributes.getSignature(), profileAvatar.getData(),
-                   profileAvatar.getContentType(), profileAvatar.getDataLength(), false,
-                   profileAvatar.getOutputStreamFactory(), null, null);
-
-      return formAttributes.getKey();
-    });
-  }
-
-  public BackupV2AuthCheckResponse checkSvr2AuthCredentials(@Nullable String number, @Nonnull List<String> passwords) throws IOException {
-    String response = makeServiceRequest(BACKUP_AUTH_CHECK_V2, "POST", JsonUtil.toJson(new BackupAuthCheckRequest(number, passwords)), NO_HEADERS, UNOPINIONATED_HANDLER, SealedSenderAccess.NONE);
+  public BackupV2AuthCheckResponse checkSvr2AuthCredentials(@Nullable String number, @Nonnull List<String> tokens) throws IOException {
+    String response = makeServiceRequest(BACKUP_AUTH_CHECK_V2, "POST", JsonUtil.toJson(new BackupAuthCheckRequest(number, tokens)), NO_HEADERS, UNOPINIONATED_HANDLER, SealedSenderAccess.NONE);
     return JsonUtil.fromJson(response, BackupV2AuthCheckResponse.class);
   }
 
-  public BackupV3AuthCheckResponse checkSvr3AuthCredentials(@Nullable String number, @Nonnull List<String> passwords) throws IOException {
-    String response = makeServiceRequest(BACKUP_AUTH_CHECK_V3, "POST", JsonUtil.toJson(new BackupAuthCheckRequest(number, passwords)), NO_HEADERS, UNOPINIONATED_HANDLER, SealedSenderAccess.NONE);
+  public BackupV3AuthCheckResponse checkSvr3AuthCredentials(@Nullable String number, @Nonnull List<String> tokens) throws IOException {
+    String response = makeServiceRequest(BACKUP_AUTH_CHECK_V3, "POST", JsonUtil.toJson(new BackupAuthCheckRequest(number, tokens)), NO_HEADERS, UNOPINIONATED_HANDLER, SealedSenderAccess.NONE);
     return JsonUtil.fromJson(response, BackupV3AuthCheckResponse.class);
   }
 
@@ -483,7 +481,7 @@ public class PushServiceSocket {
   }
 
   public void writeStorageItems(String authToken, WriteOperation writeOperation) throws IOException {
-    makeStorageRequest(authToken, "/v1/storage", "PUT", protobufRequestBody(writeOperation), UNOPINIONATED_BINARY_ERROR_HANDLER);
+    makeStorageRequest(authToken, "/v1/storage?sendRemoteManifestOnConflict=false", "PUT", protobufRequestBody(writeOperation), UNOPINIONATED_BINARY_ERROR_HANDLER);
   }
 
   public void pingStorageService() throws IOException {
@@ -502,57 +500,6 @@ public class PushServiceSocket {
     }
   }
 
-  public AttachmentDigest uploadGroupV2Avatar(byte[] avatarCipherText, AvatarUploadAttributes uploadAttributes)
-      throws IOException
-  {
-    return uploadToCdn0(AVATAR_UPLOAD_PATH, uploadAttributes.acl, uploadAttributes.key,
-                       uploadAttributes.policy, uploadAttributes.algorithm,
-                       uploadAttributes.credential, uploadAttributes.date,
-                       uploadAttributes.signature,
-                       new ByteArrayInputStream(avatarCipherText),
-                       "application/octet-stream", avatarCipherText.length, false,
-                       new NoCipherOutputStreamFactory(),
-                       null, null);
-  }
-
-  public ResumableUploadSpec getResumableUploadSpec(AttachmentUploadForm uploadForm) throws IOException {
-    return new ResumableUploadSpec(Util.getSecretBytes(64),
-                                   Util.getSecretBytes(16),
-                                   uploadForm.key,
-                                   uploadForm.cdn,
-                                   getResumableUploadUrl(uploadForm),
-                                   System.currentTimeMillis() + CDN2_RESUMABLE_LINK_LIFETIME_MILLIS,
-                                   uploadForm.headers);
-  }
-
-  public AttachmentDigest uploadAttachment(PushAttachmentData attachment) throws IOException {
-
-    if (attachment.getResumableUploadSpec().getExpirationTimestamp() < System.currentTimeMillis()) {
-      throw new ResumeLocationInvalidException();
-    }
-
-    if (attachment.getResumableUploadSpec().getCdnNumber() == 2) {
-      return uploadToCdn2(attachment.getResumableUploadSpec().getResumeLocation(),
-                          attachment.getData(),
-                          "application/octet-stream",
-                          attachment.getDataSize(),
-                          attachment.getIncremental(),
-                          attachment.getOutputStreamFactory(),
-                          attachment.getListener(),
-                          attachment.getCancelationSignal());
-    } else {
-      return uploadToCdn3(attachment.getResumableUploadSpec().getResumeLocation(),
-                          attachment.getData(),
-                          "application/offset+octet-stream",
-                          attachment.getDataSize(),
-                          attachment.getIncremental(),
-                          attachment.getOutputStreamFactory(),
-                          attachment.getListener(),
-                          attachment.getCancelationSignal(),
-                          attachment.getResumableUploadSpec().getHeaders());
-    }
-  }
-
   private void downloadFromCdn(File destination, int cdnNumber, Map<String, String> headers, String path, long maxSizeBytes, ProgressListener listener)
       throws IOException, MissingConfigurationException
   {
@@ -563,9 +510,10 @@ public class PushServiceSocket {
 
   private void downloadFromCdn(OutputStream outputStream, long offset, int cdnNumber, Map<String, String> headers, String path, long maxSizeBytes, ProgressListener listener)
       throws PushNetworkException, NonSuccessfulResponseCodeException, MissingConfigurationException {
-    ConnectionHolder[] cdnNumberClients = cdnClientsMap.get(cdnNumber);
+    Map<Integer, ConnectionHolder[]> clientsByCdn     = getCdnClientsMap();
+    ConnectionHolder[]               cdnNumberClients = clientsByCdn.get(cdnNumber);
     if (cdnNumberClients == null) {
-      throw new MissingConfigurationException("Attempted to download from unsupported CDN number: " + cdnNumber + ", Our configuration supports: " + cdnClientsMap.keySet());
+      throw new MissingConfigurationException("Attempted to download from unsupported CDN number: " + cdnNumber + ", Our configuration supports: " + clientsByCdn.keySet());
     }
     ConnectionHolder   connectionHolder = getRandom(cdnNumberClients, random);
     OkHttpClient       okHttpClient     = connectionHolder.getClient()
@@ -637,9 +585,10 @@ public class PushServiceSocket {
   }
 
   public @Nonnull ZonedDateTime getCdnLastModifiedTime(int cdnNumber, Map<String, String> headers, String path) throws MissingConfigurationException, PushNetworkException, NonSuccessfulResponseCodeException, MalformedResponseException {
-    ConnectionHolder[] cdnNumberClients = cdnClientsMap.get(cdnNumber);
+    Map<Integer, ConnectionHolder[]> clientsByCdn     = getCdnClientsMap();
+    ConnectionHolder[]               cdnNumberClients = clientsByCdn.get(cdnNumber);
     if (cdnNumberClients == null) {
-      throw new MissingConfigurationException("Attempted to download from unsupported CDN number: " + cdnNumber + ", Our configuration supports: " + cdnClientsMap.keySet());
+      throw new MissingConfigurationException("Attempted to download from unsupported CDN number: " + cdnNumber + ", Our configuration supports: " + clientsByCdn.keySet());
     }
     ConnectionHolder   connectionHolder = getRandom(cdnNumberClients, random);
     OkHttpClient       okHttpClient     = connectionHolder.getClient()
@@ -683,453 +632,6 @@ public class PushServiceSocket {
         connections.remove(call);
       }
     }
-  }
-
-  private AttachmentDigest uploadToCdn0(String path, String acl, String key, String policy, String algorithm,
-                                        String credential, String date, String signature,
-                                        InputStream data, String contentType, long length, boolean incremental,
-                                        OutputStreamFactory outputStreamFactory, ProgressListener progressListener,
-                                        CancelationSignal cancelationSignal)
-      throws PushNetworkException, NonSuccessfulResponseCodeException
-  {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(0), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    DigestingRequestBody file = new DigestingRequestBody(data, outputStreamFactory, contentType, length, incremental, progressListener, cancelationSignal, 0);
-
-    RequestBody requestBody = new MultipartBody.Builder()
-                                               .setType(MultipartBody.FORM)
-                                               .addFormDataPart("acl", acl)
-                                               .addFormDataPart("key", key)
-                                               .addFormDataPart("policy", policy)
-                                               .addFormDataPart("Content-Type", contentType)
-                                               .addFormDataPart("x-amz-algorithm", algorithm)
-                                               .addFormDataPart("x-amz-credential", credential)
-                                               .addFormDataPart("x-amz-date", date)
-                                               .addFormDataPart("x-amz-signature", signature)
-                                               .addFormDataPart("file", "file", file)
-                                               .build();
-
-    Request.Builder request = new Request.Builder()
-                                         .url(connectionHolder.getUrl() + "/" + path)
-                                         .post(requestBody);
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.addHeader("Host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) return file.getAttachmentDigest();
-      else                         throw new NonSuccessfulResponseCodeException(response.code(), "Response: " + response);
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-  }
-
-  public String getResumableUploadUrl(AttachmentUploadForm uploadForm) throws IOException {
-    return getResumableUploadUrl(uploadForm, null);
-  }
-
-  public String getResumableUploadUrl(AttachmentUploadForm uploadForm, @Nullable String checksumSha256) throws IOException {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(uploadForm.cdn), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, uploadForm.signedUploadLocation))
-                                                   .post(RequestBody.create(null, ""));
-
-    for (Map.Entry<String, String> header : uploadForm.headers.entrySet()) {
-      if (!header.getKey().equalsIgnoreCase("host")) {
-        request.header(header.getKey(), header.getValue());
-      }
-    }
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    request.addHeader("Content-Length", "0");
-
-    if (uploadForm.cdn == 2) {
-      request.addHeader("Content-Type", "application/octet-stream");
-    } else if (uploadForm.cdn == 3) {
-      request.addHeader("Upload-Defer-Length", "1")
-             .addHeader("Tus-Resumable", "1.0.0");
-      if (checksumSha256 != null) {
-        request.addHeader("x-signal-checksum-sha256", checksumSha256);
-      }
-    } else {
-      throw new AssertionError("Unknown CDN version: " + uploadForm.cdn);
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) {
-        return response.header("location");
-      } else {
-        throw new NonSuccessfulResponseCodeException(response.code(), "Response: " + response);
-      }
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-  }
-
-  public AttachmentDigest createAndUploadToCdn3(AttachmentUploadForm uploadForm,
-                                                @Nullable String checksumSha256,
-                                                PushAttachmentData attachmentData)
-      throws IOException
-  {
-    ConnectionHolder     connectionHolder = getRandom(cdnClientsMap.get(3), random);
-    OkHttpClient         okHttpClient     = connectionHolder.getClient()
-                                                            .newBuilder()
-                                                            .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                            .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                            .build();
-    DigestingRequestBody file             = new DigestingRequestBody(attachmentData.getData(), attachmentData.getOutputStreamFactory(), "application/offset+octet-stream", attachmentData.getDataSize(), attachmentData.getIncremental(), attachmentData.getListener(), attachmentData.getCancelationSignal(), 0);
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, uploadForm.signedUploadLocation))
-                                                   .post(file)
-                                                   .addHeader("Upload-Length", String.valueOf(attachmentData.getDataSize()))
-                                                   .addHeader("Tus-Resumable", "1.0.0");
-
-    for (Map.Entry<String, String> header : uploadForm.headers.entrySet()) {
-      if (!header.getKey().equalsIgnoreCase("host")) {
-        request.header(header.getKey(), header.getValue());
-      }
-    }
-
-    if (checksumSha256 != null) {
-      request.addHeader("x-signal-checksum-sha256", checksumSha256);
-    }
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) {
-        return file.getAttachmentDigest();
-      } else {
-        throw new NonSuccessfulResponseCodeException(response.code(), "Response: " + response, response.body().string());
-      }
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      if (e instanceof StreamResetException) {
-        throw e;
-      }
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-  }
-
-  public void uploadBackupFile(AttachmentUploadForm uploadForm,
-                               @Nullable String checksumSha256,
-                               InputStream data,
-                               long length,
-                               ProgressListener progressListener,
-                               CancelationSignal cancelationSignal)
-      throws IOException
-  {
-    createAndUploadToCdn3(uploadForm, checksumSha256, new PushAttachmentData(null, data, length, false, new NoCipherOutputStreamFactory(), progressListener, cancelationSignal, null));
-  }
-
-  private AttachmentDigest uploadToCdn2(String resumableUrl, InputStream data, String contentType, long length, boolean incremental, OutputStreamFactory outputStreamFactory, ProgressListener progressListener, CancelationSignal cancelationSignal) throws IOException {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(2), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    ResumeInfo           resumeInfo = getResumeInfoCdn2(resumableUrl, length);
-    DigestingRequestBody file       = new DigestingRequestBody(data, outputStreamFactory, contentType, length, incremental, progressListener, cancelationSignal, resumeInfo.contentStart);
-
-    if (resumeInfo.contentStart == length) {
-      Log.w(TAG, "Resume start point == content length");
-      try (NowhereBufferedSink buffer = new NowhereBufferedSink()) {
-        file.writeTo(buffer);
-      }
-      return file.getAttachmentDigest();
-    }
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, resumableUrl))
-                                                   .put(file)
-                                                   .addHeader("Content-Range", resumeInfo.contentRange);
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) return file.getAttachmentDigest();
-      else                         throw new NonSuccessfulResponseCodeException(response.code(), "Response: " + response);
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      if (e instanceof StreamResetException) {
-        throw e;
-      }
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-  }
-
-  public void uploadBackupFile(AttachmentUploadForm uploadForm, String resumableUploadUrl, InputStream data, long dataLength) throws IOException {
-    uploadBackupFile(uploadForm, resumableUploadUrl, data, dataLength, null);
-  }
-
-  public void uploadBackupFile(AttachmentUploadForm uploadForm, String resumableUploadUrl, InputStream data, long dataLength, ProgressListener progressListener) throws IOException {
-    if (uploadForm.cdn == 2) {
-      uploadToCdn2(resumableUploadUrl, data, "application/octet-stream", dataLength, false, new NoCipherOutputStreamFactory(), progressListener, null);
-    } else {
-      uploadToCdn3(resumableUploadUrl, data, "application/offset+octet-stream", dataLength, false, new NoCipherOutputStreamFactory(), progressListener, null, uploadForm.headers);
-    }
-  }
-
-  private AttachmentDigest uploadToCdn3(String resumableUrl,
-                                        InputStream data,
-                                        String contentType,
-                                        long length,
-                                        boolean incremental,
-                                        OutputStreamFactory outputStreamFactory,
-                                        ProgressListener progressListener,
-                                        CancelationSignal cancelationSignal,
-                                        Map<String, String> headers)
-      throws IOException
-  {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(3), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    ResumeInfo           resumeInfo = getResumeInfoCdn3(resumableUrl, headers);
-    DigestingRequestBody file       = new DigestingRequestBody(data, outputStreamFactory, contentType, length, incremental, progressListener, cancelationSignal, resumeInfo.contentStart);
-
-    if (resumeInfo.contentStart == length) {
-      Log.w(TAG, "Resume start point == content length");
-      try (NowhereBufferedSink buffer = new NowhereBufferedSink()) {
-        file.writeTo(buffer);
-      }
-      return file.getAttachmentDigest();
-    } else if (resumeInfo.contentStart != 0) {
-      Log.w(TAG, "Resuming previous attachment upload");
-    }
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, resumableUrl))
-                                                   .patch(file)
-                                                   .addHeader("Upload-Offset", String.valueOf(resumeInfo.contentStart))
-                                                   .addHeader("Upload-Length", String.valueOf(length))
-                                                   .addHeader("Tus-Resumable", "1.0.0");
-
-    for (Map.Entry<String, String> entry : headers.entrySet()) {
-      request.addHeader(entry.getKey(), entry.getValue());
-    }
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) {
-        return file.getAttachmentDigest();
-      } else {
-        throw new NonSuccessfulResponseCodeException(response.code(), "Response: " + response, response.body().string());
-      }
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      if (e instanceof StreamResetException) {
-        throw e;
-      }
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-  }
-
-  private ResumeInfo getResumeInfoCdn2(String resumableUrl, long contentLength) throws IOException {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(2), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    final long   offset;
-    final String contentRange;
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, resumableUrl))
-                                                   .put(RequestBody.create(null, ""))
-                                                   .addHeader("Content-Range", String.format(Locale.US, "bytes */%d", contentLength));
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) {
-        offset       = contentLength;
-        contentRange = null;
-      } else if (response.code() == 308) {
-        String rangeCompleted = response.header("Range");
-
-        if (rangeCompleted == null) {
-          offset = 0;
-        } else {
-          offset = Long.parseLong(rangeCompleted.split("-")[1]) + 1;
-        }
-
-        contentRange = String.format(Locale.US, "bytes %d-%d/%d", offset, contentLength - 1, contentLength);
-      } else if (response.code() == 404) {
-        throw new ResumeLocationInvalidException();
-      } else {
-        throw new NonSuccessfulResumableUploadResponseCodeException(response.code(), "Response: " + response);
-      }
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-
-    return new ResumeInfo(contentRange, offset);
-  }
-
-  private ResumeInfo getResumeInfoCdn3(String resumableUrl, Map<String, String> headers) throws IOException {
-    ConnectionHolder connectionHolder = getRandom(cdnClientsMap.get(3), random);
-    OkHttpClient     okHttpClient     = connectionHolder.getClient()
-                                                        .newBuilder()
-                                                        .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .readTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
-                                                        .build();
-
-    final long   offset;
-
-    Request.Builder request = new Request.Builder().url(buildConfiguredUrl(connectionHolder, resumableUrl))
-                                                   .head()
-                                                   .addHeader("Tus-Resumable", "1.0.0");
-
-    for (Map.Entry<String, String> entry : headers.entrySet()) {
-      request.addHeader(entry.getKey(), entry.getValue());
-    }
-
-    if (connectionHolder.getHostHeader().isPresent()) {
-      request.header("host", connectionHolder.getHostHeader().get());
-    }
-
-    Call call = okHttpClient.newCall(request.build());
-
-    synchronized (connections) {
-      connections.add(call);
-    }
-
-    try (Response response = call.execute()) {
-      if (response.isSuccessful()) {
-        offset = Long.parseLong(Objects.requireNonNull(response.header("Upload-Offset")));
-      } else {
-        throw new ResumeLocationInvalidException("Response: " + response);
-      }
-    } catch (PushNetworkException | NonSuccessfulResponseCodeException e) {
-      throw e;
-    } catch (IOException e) {
-      if (e instanceof StreamResetException || e instanceof ResumeLocationInvalidException) {
-        throw e;
-      }
-      throw new PushNetworkException(e);
-    } finally {
-      synchronized (connections) {
-        connections.remove(call);
-      }
-    }
-
-    return new ResumeInfo(null, offset);
-  }
-
-  private static HttpUrl buildConfiguredUrl(ConnectionHolder connectionHolder, String url) throws IOException {
-    final HttpUrl endpointUrl = HttpUrl.get(connectionHolder.url);
-    final HttpUrl resumableHttpUrl;
-    try {
-      resumableHttpUrl = HttpUrl.get(url);
-    } catch (IllegalArgumentException e) {
-      throw new IOException("Malformed URL!", e);
-    }
-
-    return new HttpUrl.Builder().scheme(endpointUrl.scheme())
-                                .host(endpointUrl.host())
-                                .port(endpointUrl.port())
-                                .encodedPath(endpointUrl.encodedPath())
-                                .addEncodedPathSegments(resumableHttpUrl.encodedPath().substring(1))
-                                .encodedQuery(resumableHttpUrl.encodedQuery())
-                                .encodedFragment(resumableHttpUrl.encodedFragment())
-                                .build();
   }
 
   private String makeServiceRequest(String urlFragment, String method, String jsonBody)
@@ -1321,7 +823,7 @@ public class PushServiceSocket {
   private Response makeStorageRequest(String authorization, String path, String method, RequestBody body, Map<String, String> headers, ResponseCodeHandler responseCodeHandler)
       throws PushNetworkException, NonSuccessfulResponseCodeException
   {
-    ConnectionHolder connectionHolder = getRandom(storageClients, random);
+    ConnectionHolder connectionHolder = getRandom(getStorageClients(), random);
     OkHttpClient     okHttpClient     = connectionHolder.getClient()
                                                         .newBuilder()
                                                         .connectTimeout(soTimeoutMillis, TimeUnit.MILLISECONDS)
@@ -2107,16 +1609,6 @@ public class PushServiceSocket {
      */
     public int getNextPageStartGroupRevision() {
       return contentRange.get().getRangeEnd() + 1;
-    }
-  }
-
-  private final class ResumeInfo {
-    private final String contentRange;
-    private final long   contentStart;
-
-    private ResumeInfo(String contentRange, long offset) {
-      this.contentRange = contentRange;
-      this.contentStart = offset;
     }
   }
 }

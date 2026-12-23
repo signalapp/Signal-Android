@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">Scrios %1$s?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">Ar scriosadh an teagmhálaí seo, déanfar:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">É/í a bhaint ó do liosta teagmhálaithe</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">A gcomhráite duine le duine agus gach teachtaireacht ann a scriosadh</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">Na teachtaireachtaí aige/aici a fuarthas i ngrúpaí frithpháirteacha a scriosadh</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">Cuirfear as gach grúpa frithpháirteach é/í</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">Imeoidh tú as an ngrúpa seo</item>
+        <item quantity="two">Imeoidh tú as an %1$d ghrúpa seo</item>
+        <item quantity="few">Imeoidh tú as na %1$d ghrúpa seo</item>
+        <item quantity="many">Imeoidh tú as na %1$d ngrúpa seo</item>
+        <item quantity="other">Imeoidh tú as na %1$d grúpa seo</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">Scrios</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">Scrios &amp; imigh as %1$d ghrúpa</item>
+        <item quantity="two">Scrios &amp; imigh as %1$d ghrúpa</item>
+        <item quantity="few">Scrios &amp; imigh as %1$d ghrúpa</item>
+        <item quantity="many">Scrios &amp; imigh as %1$d ngrúpa</item>
+        <item quantity="other">Scrios &amp; imigh as %1$d grúpa</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">An bhfuil tú cinnte?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">Scriosfar leis seo teachtaireachtaí ón teagmhálaí seo go buan.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">Scriosfar teachtaireachtaí ón teagmhálaí seo go buan agus cuirfear as%1$d ghrúpa leis sin é/í.</item>
+        <item quantity="two">Scriosfar teachtaireachtaí ón teagmhálaí seo go buan agus cuirfear as%1$d ghrúpa leis sin é/í.</item>
+        <item quantity="few">Scriosfar teachtaireachtaí ón teagmhálaí seo go buan agus cuirfear as a %1$d ghrúpa leis sin é/í.</item>
+        <item quantity="many">Scriosfar teachtaireachtaí ón teagmhálaí seo go buan agus cuirfear as %1$d ngrúpa leis sin é/í.</item>
+        <item quantity="other">Scriosfar teachtaireachtaí ón teagmhálaí seo go buan agus cuirfear as %1$d grúpa leis sin é/í.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">Imeacht as grúpaí…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">Ag scriosadh teachtaireachtaí…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">Ag brath ar líon na dteachtaireachtaí agus na ngrúpaí atá agat, seans go nglacfaidh sé sin cúpla nóiméad.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">Níorbh fhéidir an teagmhálaí a scriosadh</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Seiceáil do nasc líonra agus triail arís.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">Triail arís</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">Níorbh fhéidir scriosadh an teagmhálaí sin a chríochnú</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Tá tú fós i do bhall de %1$d ghrúpa ina bhfuil %2$s.</item>
+        <item quantity="two">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Tá tú fós i do bhall de %1$d ghrúpa ina bhfuil %2$s.</item>
+        <item quantity="few">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Tá tú fós i do bhall de %1$d ghrúpa ina bhfuil %2$s.</item>
+        <item quantity="many">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Tá tú fós i do bhall de %1$d ngrúpa ina bhfuil %2$s.</item>
+        <item quantity="other">Bhí fadhb ann leis an bpróiseas scriosta a chríochnú. Tá tú fós i do bhall de %1$d grúpa ina bhfuil %2$s.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">Scrios &amp; imigh as na grúpaí</string>
+</resources>

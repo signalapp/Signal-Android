@@ -27,10 +27,18 @@
   <string name="MediaKeyboard__clear_search">Zoekopdracht wissen</string>
   <!-- Message shown in place of the grid when a media keyboard search matches no emoji or GIFs. -->
   <string name="MediaKeyboard__no_results_found">Geen resultaten gevonden</string>
+  <!-- Message shown in place of the sticker grid when a sticker search matches nothing. %1$s is the search query the user typed. -->
+  <string name="MediaKeyboard__no_results_found_for_s">Geen resultaten gevonden voor ‘%1$s’</string>
+
+  <!-- Emoji sheet -->
+  <!-- Accessibility description for the button in the emoji picker sheet that opens the screen where the user picks their quick reactions. -->
+  <string name="MediaKeyboard__customize_reactions">Reactiebalk personaliseren</string>
 
   <!-- Emoji page -->
   <!-- Accessibility description for the button in the media keyboard top bar that deletes the character before the cursor. Verb, as an action the button performs. -->
   <string name="MediaKeyboard__backspace">Backspace</string>
+  <!-- Header, and rail accessibility description, for the emoji already reacted with on the message the user is reacting to. -->
+  <string name="MediaKeyboard__this_message">Dit bericht</string>
   <!-- Header, and rail accessibility description, for the group of emoji or stickers the user picked most recently. -->
   <string name="MediaKeyboard__recently_used">Onlangs gebruikt</string>
   <!-- Header for the emoji category holding faces and people. -->
@@ -56,19 +64,29 @@
   <!-- Accessibility description for the button in the media keyboard top bar that opens the screen where sticker packs are managed. -->
   <string name="MediaKeyboard__manage_stickers">Stickers beheren</string>
   <!-- Menu option that sends a sticker, on a long-pressed sticker, or the whole pack as a link, in a sticker pack header\'s menu. Verb, imperative. -->
-  <string name="MediaKeyboard__send">Verzenden</string>
+  <string name="MediaKeyboard__send">Versturen</string>
   <!-- Menu option, on a long-pressed sticker and in a sticker pack header\'s menu, that opens the pack the sticker belongs to. Verb phrase, imperative. -->
   <string name="MediaKeyboard__view_pack">Pakket bekijken</string>
   <!-- Accessibility description for the three-dot button at the end of a sticker pack header, which opens that pack\'s menu. -->
   <string name="MediaKeyboard__more_options">Meer opties</string>
   <!-- Menu option in a sticker pack header\'s menu that uninstalls the pack. Verb, imperative. -->
   <string name="MediaKeyboard__remove_pack">Verwijderen</string>
+  <!-- Header in keyboard to show favorite options. -->
+  <string name="MediaKeyboard__favorites">Favorieten</string>
+  <!-- Menu option to move favorited sticker to front of the list. -->
+  <string name="MediaKeyboard__move_to_top">Naar boven verplaatsen</string>
   <!-- Title of the confirmation dialog shown before uninstalling a sticker pack. -->
   <string name="MediaKeyboard__remove_sticker_pack_question">Stickerpakket verwijderen?</string>
   <!-- Body of the confirmation dialog shown before uninstalling a sticker pack. -->
-  <string name="MediaKeyboard__this_will_remove_the_sticker_pack">Hiermee verwijder je het stickerpakket. Je kunt dit niet opnieuw toevoegen zonder een link of stickerbericht.</string>
+  <string name="MediaKeyboard__this_will_remove_the_sticker_pack">Hiermee verwijder je het stickerpakket. Je kunt dit pakket niet opnieuw toevoegen zonder de link of een stickerbericht.</string>
   <!-- Menu option in the recently used header\'s menu that forgets every recently used sticker. Verb phrase, imperative. -->
   <string name="MediaKeyboard__clear_recents">Recente stickers wissen</string>
+  <!-- Title of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__clear_recents_question">Recente stickers wissen?</string>
+  <!-- Body of the confirmation dialog shown before clearing recently used stickers -->
+  <string name="MediaKeyboard__this_will_clear_your_recently_used_stickers">Recent gebruikte stickers worden hiermee gewist.</string>
+  <!-- Confirmation button to clear recently used stickers -->
+  <string name="MediaKeyboard__clear">Wissen</string>
 
   <!-- Gif page -->
   <!-- Label of the GIF quick search chip that shows the GIFs trending right now. -->

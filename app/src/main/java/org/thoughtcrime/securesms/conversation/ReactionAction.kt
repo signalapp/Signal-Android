@@ -10,6 +10,7 @@ package org.thoughtcrime.securesms.conversation
  */
 enum class ReactionAction {
   REPLY,
+  REPLY_PRIVATELY,
   EDIT,
   FORWARD,
   RESEND,

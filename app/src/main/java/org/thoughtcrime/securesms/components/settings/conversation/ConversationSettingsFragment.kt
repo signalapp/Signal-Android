@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.Navigation
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.snackbar.Snackbar
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.compose.CollectActions
 import org.signal.core.ui.compose.ComposeFragment
 import org.signal.core.ui.permissions.Permissions
@@ -72,7 +73,6 @@ import org.thoughtcrime.securesms.mediapreview.MediaPreviewCache
 import org.thoughtcrime.securesms.nicknames.NicknameActivity
 import org.thoughtcrime.securesms.profiles.edit.CreateProfileActivity
 import org.thoughtcrime.securesms.recipients.RecipientExporter
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.recipients.ui.about.AboutSheet
 import org.thoughtcrime.securesms.recipients.ui.bottomsheet.RecipientBottomSheetDialogFragment
 import org.thoughtcrime.securesms.starred.StarredMessagesActivity
@@ -125,6 +125,7 @@ class ConversationSettingsFragment : ComposeFragment() {
 
   private lateinit var addToGroupStoryDelegate: AddToGroupStoryDelegate
   private lateinit var nicknameLauncher: ActivityResultLauncher<NicknameActivity.Args>
+  private lateinit var chatWallpaperLauncher: ActivityResultLauncher<RecipientId?>
 
   private val navController get() = Navigation.findNavController(requireView())
 
@@ -140,6 +141,8 @@ class ConversationSettingsFragment : ComposeFragment() {
     nicknameLauncher = registerForActivityResult(NicknameActivity.Contract()) {
       // No result to handle -- the nickname is saved to the database, and the recipient observer picks it up
     }
+
+    chatWallpaperLauncher = registerForActivityResult(ChatWallpaperActivity.Contract()) {}
   }
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -398,7 +401,7 @@ class ConversationSettingsFragment : ComposeFragment() {
         nicknameLauncher.launch(NicknameActivity.Args(action.recipientId, false))
       }
       is ConversationSettingsAction.OpenChatWallpaper -> {
-        startActivity(ChatWallpaperActivity.createIntent(requireContext(), action.recipientId))
+        chatWallpaperLauncher.launch(action.recipientId)
       }
       is ConversationSettingsAction.NavigateToSoundsAndNotifications -> {
         val directions = ConversationSettingsFragmentDirections.actionConversationSettingsFragmentToSoundsAndNotificationsSettingsFragment(action.recipientId)
@@ -408,7 +411,7 @@ class ConversationSettingsFragment : ComposeFragment() {
         startActivity(StarredMessagesActivity.createIntent(requireContext(), action.threadId))
       }
       is ConversationSettingsAction.ViewContact -> {
-        startActivityForResult(Intent(Intent.ACTION_VIEW, action.recipient.contactUri), REQUEST_CODE_VIEW_CONTACT)
+        startActivityForResult(Intent(Intent.ACTION_VIEW, action.contactUri), REQUEST_CODE_VIEW_CONTACT)
       }
       is ConversationSettingsAction.AddContact -> {
         try {
@@ -491,7 +494,7 @@ class ConversationSettingsFragment : ComposeFragment() {
         LeaveGroupDialog.handleLeavePushGroup(requireActivity(), action.groupId.requirePush(), null)
       }
       is ConversationSettingsAction.ShowEndGroupDialog -> {
-        EndGroupDialog.show(requireActivity(), action.groupId, action.groupTitle)
+        EndGroupDialog.show(this, action.groupId, action.groupTitle)
       }
       is ConversationSettingsAction.ShowBlockDialog -> {
         BlockUnblockDialog.showBlockFor(requireContext(), action.recipient) {

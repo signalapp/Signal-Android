@@ -7,10 +7,7 @@
 
 package org.signal.registration
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.os.Parcelable
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
@@ -29,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -52,17 +48,22 @@ import kotlinx.serialization.Serializable
 import org.signal.core.models.AccountEntropyPool
 import org.signal.core.ui.compose.CollectActions
 import org.signal.core.ui.navigation.ResultEffect
+import org.signal.core.ui.navigation.ResultEventBus
 import org.signal.core.ui.navigation.TransitionSpecs
 import org.signal.core.util.LinkActions
 import org.signal.core.util.LinkActions.OpenUrlError
+import org.signal.core.util.PlayStoreUtil
 import org.signal.core.util.Result
 import org.signal.core.util.Util
 import org.signal.core.util.billing.OneTimePurchaseResult
 import org.signal.core.util.censor
+import org.signal.core.util.logging.Log
 import org.signal.core.util.serialization.AccountEntropyPoolSerializer
 import org.signal.network.api.RegistrationApiV2.SessionMetadata
 import org.signal.network.api.RegistrationApiV2.SvrCredentials
+import org.signal.passwordmanager.PasskeyAssertionResult
 import org.signal.passwordmanager.SignalCredentialManager
+import org.signal.passwordmanager.SignalPasskeyManager
 import org.signal.registration.screens.accountlocked.AccountLockedScreen
 import org.signal.registration.screens.accountlocked.AccountLockedScreenEvents
 import org.signal.registration.screens.accountlocked.AccountLockedState
@@ -73,7 +74,9 @@ import org.signal.registration.screens.aepentry.EnterAepForLocalBackupResult
 import org.signal.registration.screens.aepentry.EnterAepForLocalBackupViewModel
 import org.signal.registration.screens.aepentry.EnterAepForRemoteBackupPostRegistrationViewModel
 import org.signal.registration.screens.aepentry.EnterAepForRemoteBackupPreRegistrationViewModel
+import org.signal.registration.screens.aepentry.EnterAepForRemoteBackupResult
 import org.signal.registration.screens.aepentry.EnterAepScreen
+import org.signal.registration.screens.aepentry.EnterAepScreenActions
 import org.signal.registration.screens.allownotifications.AllowNotificationsScreen
 import org.signal.registration.screens.captcha.CaptchaScreen
 import org.signal.registration.screens.captcha.CaptchaScreenEvents
@@ -101,6 +104,10 @@ import org.signal.registration.screens.localbackuprestore.LocalBackupRestoreView
 import org.signal.registration.screens.messagesync.MessageSyncScreen
 import org.signal.registration.screens.messagesync.MessageSyncScreenAction
 import org.signal.registration.screens.messagesync.MessageSyncViewModel
+import org.signal.registration.screens.passkeyverification.PasskeyVerificationAction
+import org.signal.registration.screens.passkeyverification.PasskeyVerificationScreen
+import org.signal.registration.screens.passkeyverification.PasskeyVerificationScreenEvents
+import org.signal.registration.screens.passkeyverification.PasskeyVerificationViewModel
 import org.signal.registration.screens.permissions.PermissionsScreen
 import org.signal.registration.screens.phonenumber.PhoneNumberEntryScreenEvents
 import org.signal.registration.screens.phonenumber.PhoneNumberEntryViewModel
@@ -143,7 +150,9 @@ import org.signal.registration.screens.totpentry.TotpEntryViewModel
 import org.signal.registration.screens.twofactorselection.TwoFactorMethod
 import org.signal.registration.screens.twofactorselection.TwoFactorSelectionAction
 import org.signal.registration.screens.twofactorselection.TwoFactorSelectionScreen
+import org.signal.registration.screens.twofactorselection.TwoFactorSelectionScreenEvents
 import org.signal.registration.screens.twofactorselection.TwoFactorSelectionViewModel
+import org.signal.registration.screens.twofactorselection.WebAuthnParameters
 import org.signal.registration.screens.util.navigateBack
 import org.signal.registration.screens.util.navigateTo
 import org.signal.registration.screens.verificationcode.VerificationCodeScreen
@@ -221,6 +230,10 @@ sealed interface RegistrationRoute : NavKey, Parcelable {
   /** Choosing which second factor to authenticate with when logging in requires two-factor authentication. */
   @Serializable
   data class TwoFactorSelection(val methods: List<TwoFactorMethod>) : RegistrationRoute
+
+  /** Authenticating with a passkey when that's the only second factor the account has. */
+  @Serializable
+  data class PasskeyVerification(val parameters: WebAuthnParameters) : RegistrationRoute
 
   /** Entering the six-digit code from the user's authenticator app. */
   @Serializable
@@ -398,32 +411,13 @@ private const val COUNTRY_CODE_RESULT = "country_code_result"
 private const val BACKUP_CREDENTIAL_RESULT = "backup_credential_result"
 private const val AEP_FOR_LOCAL_BACKUP_RESULT = "aep_for_local_backup_result"
 private const val LOCAL_BACKUP_RESTORE_RESULT = "local_backup_restore_result"
+private const val AEP_FOR_REMOTE_BACKUP_RESULT = "aep_for_remote_backup_result"
 private const val TWO_FACTOR_CODE_RESULT = "two_factor_code_result"
+private const val PASSKEY_ASSERTION_RESULT = "passkey_assertion_result"
 
-/** Opens [url] in a browser, surfacing a toast if the device has none. */
-private fun openUrl(context: Context, url: String) {
-  LinkActions.openUrl(context, url) { error ->
-    when (error) {
-      OpenUrlError.NoBrowserFound -> Toast.makeText(context, R.string.LinkActions_error_no_browser_found, Toast.LENGTH_SHORT).show()
-    }
-  }
-}
+private const val DO_NOT_SHARE_LOGIN_LEARN_MORE_URL = "https://support.signal.org/hc/articles/9932566320410"
 
-/** Opens the Play Store app so the user can sign into it, falling back to the web store when it is not installed. */
-private fun openPlayStore(context: Context) {
-  val intent = Intent(Intent.ACTION_VIEW, "market://details?id=com.android.vending".toUri()).apply {
-    setPackage("com.android.vending")
-    if (context !is Activity) {
-      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-  }
-
-  try {
-    context.startActivity(intent)
-  } catch (_: ActivityNotFoundException) {
-    openUrl(context, "https://play.google.com/store/apps/")
-  }
-}
+private const val TAG = "RegistrationNavigation"
 
 /**
  * Sets up the navigation graph for the registration flow using Navigation 3.
@@ -650,6 +644,12 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
       viewModel.onEvent(PhoneNumberEntryScreenEvents.LocalBackupRestoreCompleted(result))
     }
 
+    ResultEffect<EnterAepForRemoteBackupResult>(registrationViewModel.resultBus, AEP_FOR_REMOTE_BACKUP_RESULT) { result ->
+      when (result) {
+        EnterAepForRemoteBackupResult.VerifyWithSms -> viewModel.onEvent(PhoneNumberEntryScreenEvents.RemoteBackupRestoreDeferredToSms)
+      }
+    }
+
     PhoneNumberScreen(
       state = state,
       onEvent = { viewModel.onEvent(it) }
@@ -729,7 +729,7 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
     val purchaseScope = rememberCoroutineScope()
     CollectActions(viewModel.actions) { action ->
       when (action) {
-        SignalLoginPaymentScreenActions.OpenLearnMoreArticle -> openUrl(context, "https://support.signal.org/hc/articles/11197884108826")
+        SignalLoginPaymentScreenActions.OpenLearnMoreArticle -> openUrl(context, SignalLoginCredentialEntryScreenActions.NEED_HELP_ARTICLE_URL)
 
         SignalLoginPaymentScreenActions.OpenPaymentUnavailableArticle -> openUrl(context, "https://support.signal.org/hc/articles/11228705649690")
 
@@ -752,7 +752,7 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
           }
         }
 
-        SignalLoginPaymentScreenActions.OpenPlayStore -> openPlayStore(context)
+        SignalLoginPaymentScreenActions.OpenPlayStore -> PlayStoreUtil.openPlayStoreHome(context)
       }
     }
 
@@ -771,7 +771,8 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
         repository = registrationRepository,
         parentState = registrationViewModel.state,
         parentEventEmitter = registrationViewModel::onEvent,
-        isPasswordManagerAvailable = SignalCredentialManager.isSupported(context)
+        isPasswordManagerAvailable = SignalCredentialManager.isSupported(context),
+        isGooglePasswordManagerDefault = SignalCredentialManager.isGooglePasswordManagerDefault(context)
       )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -835,6 +836,8 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
       when (action) {
         RegistrationSignalLoginDetailsAction.LaunchSaveAsPdf -> savePdfLauncher.launch(SignalLoginPdfRenderer.suggestedFileName(context))
 
+        RegistrationSignalLoginDetailsAction.OpenDoNotShareLearnMoreArticle -> openUrl(context, DO_NOT_SHARE_LOGIN_LEARN_MORE_URL)
+
         is RegistrationSignalLoginDetailsAction.CopyTextToClipboard -> Util.copyToClipboardSensitive(context, action.text)
       }
     }
@@ -872,6 +875,8 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
       when (action) {
         SignalLoginViewDetailsForManualSaveScreenActions.LaunchSaveAsPdf -> savePdfLauncher.launch(SignalLoginPdfRenderer.suggestedFileName(context))
 
+        SignalLoginViewDetailsForManualSaveScreenActions.OpenDoNotShareLearnMoreArticle -> openUrl(context, DO_NOT_SHARE_LOGIN_LEARN_MORE_URL)
+
         is SignalLoginViewDetailsForManualSaveScreenActions.CopyTextToClipboard -> Util.copyToClipboardSensitive(context, action.text)
       }
     }
@@ -900,23 +905,28 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
 
   // -- Signal Login Credential Entry Screen
   entry<RegistrationRoute.SignalLoginCredentialEntry> { key ->
+    val context = LocalContext.current
     val viewModel: SignalLoginCredentialEntryViewModel = viewModel {
       SignalLoginCredentialEntryViewModel(
         repository = registrationRepository,
         parentEventEmitter = registrationViewModel::onEvent,
+        arePasskeysSupported = SignalPasskeyManager.isSupported(context),
         prefilledAccountId = key.prefilledAccountId
       )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     CollectActions(viewModel.actions) { action ->
       when (action) {
-        SignalLoginCredentialEntryScreenActions.OpenNeedHelpArticle -> openUrl(context, "https://support.signal.org/hc/articles/11197884108826")
+        SignalLoginCredentialEntryScreenActions.OpenNeedHelpArticle -> openUrl(context, SignalLoginCredentialEntryScreenActions.NEED_HELP_ARTICLE_URL)
       }
     }
 
     ResultEffect<String>(registrationViewModel.resultBus, TWO_FACTOR_CODE_RESULT) { code ->
       viewModel.onEvent(SignalLoginCredentialEntryScreenEvents.TwoFactorCodeEntered(code))
+    }
+
+    ResultEffect<String>(registrationViewModel.resultBus, PASSKEY_ASSERTION_RESULT) { responseJson ->
+      viewModel.onEvent(SignalLoginCredentialEntryScreenEvents.PasskeyAssertionReceived(responseJson))
     }
 
     SignalLoginCredentialEntryScreen(
@@ -934,13 +944,72 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
       )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+
     CollectActions(viewModel.actions) { action ->
       when (action) {
-        TwoFactorSelectionAction.AuthenticateWithPasskey -> error("Passkeys are not offered as a two-factor method yet.")
+        is TwoFactorSelectionAction.AuthenticateWithPasskey -> {
+          if (activity == null) {
+            Log.w(TAG, "[TwoFactorSelection] No activity to show the passkey provider's sheet on. Leaving the user on the selection screen.")
+            viewModel.onEvent(TwoFactorSelectionScreenEvents.PasskeyCeremonyFailed)
+          } else {
+            scope.launch {
+              runPasskeyAssertion(
+                activityContext = activity,
+                relyingPartyId = RegistrationDependencies.get().webAuthnRelyingPartyId,
+                parameters = action.parameters,
+                resultBus = registrationViewModel.resultBus,
+                parentEventEmitter = parentEventEmitter,
+                onCeremonyFailed = { viewModel.onEvent(TwoFactorSelectionScreenEvents.PasskeyCeremonyFailed) }
+              )
+            }
+          }
+        }
       }
     }
 
     TwoFactorSelectionScreen(
+      state = state,
+      onEvent = { viewModel.onEvent(it) }
+    )
+  }
+
+  // -- Passkey Verification Screen
+  entry<RegistrationRoute.PasskeyVerification> { key ->
+    val viewModel: PasskeyVerificationViewModel = viewModel {
+      PasskeyVerificationViewModel(
+        parameters = key.parameters,
+        parentEventEmitter = parentEventEmitter
+      )
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+
+    CollectActions(viewModel.actions) { action ->
+      when (action) {
+        is PasskeyVerificationAction.AuthenticateWithPasskey -> {
+          if (activity == null) {
+            Log.w(TAG, "[PasskeyVerification] No activity to show the passkey provider's sheet on. Leaving the user on the verification screen.")
+            viewModel.onEvent(PasskeyVerificationScreenEvents.PasskeyCeremonyFailed)
+          } else {
+            scope.launch {
+              runPasskeyAssertion(
+                activityContext = activity,
+                relyingPartyId = RegistrationDependencies.get().webAuthnRelyingPartyId,
+                parameters = action.parameters,
+                resultBus = registrationViewModel.resultBus,
+                parentEventEmitter = parentEventEmitter,
+                onCeremonyFailed = { viewModel.onEvent(PasskeyVerificationScreenEvents.PasskeyCeremonyFailed) }
+              )
+            }
+          }
+        }
+      }
+    }
+
+    PasskeyVerificationScreen(
       state = state,
       onEvent = { viewModel.onEvent(it) }
     )
@@ -1200,10 +1269,17 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
         e164 = key.e164,
         repository = registrationRepository,
         parentEventEmitter = registrationViewModel::onEvent,
+        resultBus = registrationViewModel.resultBus,
+        resultKey = AEP_FOR_REMOTE_BACKUP_RESULT,
         isPasswordManagerAvailable = SignalCredentialManager.isSupported(context)
       )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectActions(viewModel.actions) { action ->
+      when (action) {
+        EnterAepScreenActions.OpenRecoveryKeyHelpArticle -> openUrl(context, "https://support.signal.org/hc/articles/9708267671322")
+      }
+    }
 
     EnterAepScreen(
       state = state,
@@ -1312,6 +1388,55 @@ private fun EntryProviderScope<NavKey>.navigationEntries(
   entry<RegistrationRoute.FullyComplete> {
     LaunchedEffect(Unit) {
       onRegistrationComplete()
+    }
+  }
+}
+
+/**
+ * Runs a WebAuthn assertion and, if the user sees it through, hands the result to the login screen that bounced them
+ * here. A ceremony that produces nothing leaves them on the selection screen to pick again, and [onCeremonyFailed] is
+ * called for the outcomes they didn't choose so the screen can say something went wrong.
+ */
+private suspend fun runPasskeyAssertion(
+  activityContext: Context,
+  relyingPartyId: String,
+  parameters: WebAuthnParameters,
+  resultBus: ResultEventBus,
+  parentEventEmitter: (RegistrationFlowEvent) -> Unit,
+  onCeremonyFailed: () -> Unit
+) {
+  val result = SignalPasskeyManager.getPasskeyAssertion(
+    activityContext = activityContext,
+    rpId = relyingPartyId,
+    challenge = parameters.challenge,
+    timeoutSeconds = parameters.timeoutSeconds,
+    allowedCredentialIds = parameters.allowedCredentialIds
+  )
+
+  when (result) {
+    is PasskeyAssertionResult.Success -> {
+      resultBus.sendResult(PASSKEY_ASSERTION_RESULT, result.responseJson)
+      parentEventEmitter(RegistrationFlowEvent.NavigateBackToScreen(RegistrationRoute.SignalLoginCredentialEntry()))
+    }
+    PasskeyAssertionResult.UserCanceled -> {
+      Log.i(TAG, "[Passkey] The user backed out of the provider's sheet.")
+    }
+    PasskeyAssertionResult.NoCredentialAvailable -> {
+      Log.w(TAG, "[Passkey] This device holds none of the account's passkeys.")
+      onCeremonyFailed()
+    }
+    PasskeyAssertionResult.CeremonyFailed -> {
+      Log.w(TAG, "[Passkey] The assertion ceremony produced nothing usable.")
+      onCeremonyFailed()
+    }
+  }
+}
+
+/** Opens [url] in a browser, surfacing a toast if the device has none. */
+private fun openUrl(context: Context, url: String) {
+  LinkActions.openUrl(context, url) { error ->
+    when (error) {
+      OpenUrlError.NoBrowserFound -> Toast.makeText(context, R.string.LinkActions_error_no_browser_found, Toast.LENGTH_SHORT).show()
     }
   }
 }

@@ -1,10 +1,11 @@
 package org.thoughtcrime.securesms.util
 
+import org.signal.core.models.recipients.RecipientId
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.GroupRecord
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -85,7 +86,7 @@ object MessageConstraintsUtil {
     return isValidRemoteDeleteSend(originalMessage, currentTime) &&
       (isNoteToSelf || targetMessage.revisionNumber < MAX_EDIT_COUNT) &&
       !targetMessage.isViewOnceMessage() &&
-      !targetMessage.hasAudio() &&
+      !targetMessage.hasVoiceNote() &&
       !targetMessage.hasSharedContact() &&
       !targetMessage.hasSticker() &&
       !targetMessage.hasPoll()

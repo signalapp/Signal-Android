@@ -48,6 +48,8 @@ import org.thoughtcrime.securesms.components.webrtc.controls.RaiseHandSnackbar
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.events.WebRtcViewModel
 import org.thoughtcrime.securesms.keyvalue.SignalStore
+import org.thoughtcrime.securesms.keyvalue.getPreferredVariation
+import org.thoughtcrime.securesms.keyvalue.reactions
 import org.thoughtcrime.securesms.reactions.any.ReactWithAnyEmojiBottomSheetDialogFragment
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.service.webrtc.links.UpdateCallLinkResult
@@ -250,7 +252,7 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
           onCallScreenDialogDismissed = { callScreenViewModel.dialog.update { CallScreenDialogType.NONE } },
           onWifiToCellularPopupDismissed = { callScreenViewModel.callScreenState.update { it.copy(displayWifiToCellularPopup = false) } },
           onSwipeToSpeakerHintDismissed = { callScreenViewModel.callScreenState.update { it.copy(swipeHint = SwipeHintType.NONE) } },
-          onRemoteMuteToastDismissed = { callScreenViewModel.callScreenState.update { it.copy(remoteMuteToastMessage = null) } },
+          onCallToastDismissed = { callScreenViewModel.callScreenState.update { it.copy(callToast = null) } },
           callParticipantUpdatePopupController = callParticipantUpdatePopupController,
           isSelfAdmin = controlAndInfoState.isSelfAdmin(),
           isCallLink = controlAndInfoState.callLink != null,
@@ -406,8 +408,8 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
     callScreenViewModel.callScreenState.update { it.copy(displayWifiToCellularPopup = true) }
   }
 
-  override fun showRemoteMuteToast(message: String) {
-    callScreenViewModel.callScreenState.update { it.copy(remoteMuteToastMessage = message) }
+  override fun showCallToast(toast: CallToast) {
+    callScreenViewModel.callScreenState.update { it.copy(callToast = toast) }
   }
 
   override fun hideMissingPermissionsNotice() {
@@ -437,6 +439,12 @@ class ComposeCallScreenMediator(private val activity: WebRtcCallActivity, viewMo
   override fun onScreenShareClick(sharing: Boolean) {
     callScreenViewModel.callScreenState.update { it.copy(displayAdditionalActionsDialog = false) }
     controlsListener.value.onScreenShareChanged(sharing)
+  }
+
+  override fun onLogBookmarkClick() {
+    callScreenViewModel.callScreenState.update { it.copy(displayAdditionalActionsDialog = false) }
+    AppDependencies.signalCallManager.logBookmarkMessage()
+    Toast.makeText(activity, "Marked a problem happening now in logs", Toast.LENGTH_SHORT).show()
   }
 
   private fun handleFailure() {

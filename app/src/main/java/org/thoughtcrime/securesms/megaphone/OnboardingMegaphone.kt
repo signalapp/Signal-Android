@@ -164,7 +164,7 @@ private fun OnboardingMegaphoneListItem(
         Icon(
           imageVector = SignalIcons.X.imageVector,
           tint = colorResource(CoreUiR.color.signal_light_colorOutline),
-          contentDescription = stringResource(R.string.Material3SearchToolbar__close)
+          contentDescription = stringResource(CoreUiR.string.CloseButton__content_description)
         )
       }
 
@@ -239,7 +239,7 @@ enum class OnboardingListItem(
   ),
   INVITE(
     title = R.string.Megaphones_invite_friends,
-    icon = R.drawable.symbol_invite_24,
+    icon = CoreUiR.drawable.symbol_invite_24,
     cardColor = R.color.onboarding_background_2
   ),
   ADD_PHOTO(
@@ -348,7 +348,7 @@ abstract class OnboardingState private constructor(
           SignalStore.onboarding.setShowAddPhoto(false)
         }
         OnboardingListItem.APPEARANCE -> {
-          megaphoneActionController.onMegaphoneNavigationRequested(ChatWallpaperActivity.createIntent(megaphoneActionController.megaphoneActivity))
+          megaphoneActionController.onMegaphoneNavigationRequested(ChatWallpaperActivity.Contract().createIntent(megaphoneActionController.megaphoneActivity, null))
           SignalStore.onboarding.setShowAppearance(false)
         }
       }

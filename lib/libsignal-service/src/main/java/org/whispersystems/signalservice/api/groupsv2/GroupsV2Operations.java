@@ -350,9 +350,9 @@ public final class GroupsV2Operations {
       );
     }
 
-    public GroupChange.Actions.Builder createTerminateGroup() {
+    public GroupChange.Actions.Builder createTerminateGroup(boolean clearMembership) {
       return new GroupChange.Actions.Builder().terminate_group(
-          new GroupChange.Actions.TerminateGroupAction.Builder().build()
+          new GroupChange.Actions.TerminateGroupAction.Builder().clearMembership(clearMembership).build()
       );
     }
 

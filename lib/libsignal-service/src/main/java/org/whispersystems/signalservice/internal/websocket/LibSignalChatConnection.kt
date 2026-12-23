@@ -21,6 +21,7 @@ import org.signal.libsignal.net.AuthenticatedChatConnection
 import org.signal.libsignal.net.ChatConnection
 import org.signal.libsignal.net.ChatConnectionListener
 import org.signal.libsignal.net.ChatServiceException
+import org.signal.libsignal.net.ConnectedElsewhereException
 import org.signal.libsignal.net.ConnectionInvalidatedException
 import org.signal.libsignal.net.DeviceDeregisteredException
 import org.signal.libsignal.net.Network
@@ -58,12 +59,10 @@ import org.signal.libsignal.net.ChatConnection.Request as LibSignalRequest
  *
  * Notable implementation choices:
  * - [chatConnection] contains either an authenticated or an unauthenticated connections
- * - keep-alive requests are sent on both authenticated and unauthenticated connections, mirroring the existing OkHttp behavior
- * - [org.whispersystems.signalservice.api.websocket.WebSocketConnectionState] reporting is implemented
- *   as close as possible to the original implementation in
- *   [org.whispersystems.signalservice.internal.websocket.OkHttpWebSocketConnection].
- * - we expose fake "psuedo IDs" for incoming requests so the layer on top of ours can work with IDs, just
- *    like with the old OkHttp implementation, and internally we map these IDs to AckSenders
+ * - [WebSocketConnectionState] transitions and thrown exception types
+ *   are relied on by [org.whispersystems.signalservice.api.websocket.SignalWebSocket] and its callers.
+ * - we expose fake "psuedo IDs" for incoming requests so the layer on top of ours can work with IDs,
+ *    and internally we map these IDs to AckSenders
  */
 class LibSignalChatConnection(
   name: String,
@@ -97,7 +96,7 @@ class LibSignalChatConnection(
   // CHAT_SERVICE_LOCK: Protects state, stateChangedOrMessageReceivedCondition, chatConnection,
   //    chatConnectionFuture, and requestsAwaitingConnection.
   // stateChangedOrMessageReceivedCondition: derived from CHAT_SERVICE_LOCK, used by readRequest(),
-  //    exists to emulate idiosyncratic behavior of OkHttpWebSocketConnection for readRequest()
+  //    lets readRequest() wake on either a state change or a new message
   // chatConnection: Set only when state == CONNECTED
   // chatConnectionFuture: Set only when state == CONNECTING
   private val CHAT_SERVICE_LOCK = ReentrantLock()
@@ -106,6 +105,9 @@ class LibSignalChatConnection(
   @Volatile
   private var chatConnection: ChatConnection? = null
   private var chatConnectionFuture: CompletableFuture<out ChatConnection>? = null
+
+  @Volatile
+  private var displaced = false
 
   // pendingCallbacks should only have contents when we are transitioning to, out of, or are
   // in the CONNECTING state.
@@ -161,6 +163,10 @@ class LibSignalChatConnection(
       }
     }
 
+  private fun closedException(): IOException {
+    return if (displaced) NonSuccessfulResponseCodeException(4409, "Connected elsewhere") else IOException("Connection closed!")
+  }
+
   private fun cleanup() {
     Log.i(TAG, "$name [cleanup]")
     incomingRequestQueue.clear()
@@ -207,16 +213,15 @@ class LibSignalChatConnection(
               }
             }
             // Here success means "we received the response" even if it is reporting an error.
-            // This is consistent with the behavior of the OkHttpWebSocketConnection.
             single.onSuccess(response.toWebsocketResponse(isUnidentified = (chatConnection is UnauthenticatedChatConnection)))
           },
           onFailure = { throwable ->
-            Log.w(TAG, "$name [sendRequest] Failure:", throwable)
+            logRequestFailure("sendRequest", throwable)
             val downstreamThrowable = when (throwable) {
               is ConnectionInvalidatedException -> NonSuccessfulResponseCodeException(4401)
+              is ConnectedElsewhereException -> NonSuccessfulResponseCodeException(4409)
               // The clients of WebSocketConnection are often sensitive to the exact type of exception returned.
-              // This is the exception that OkHttpWebSocketConnection throws in the closest scenario to this, when
-              //   the connection fails before the request completes.
+              // Callers treat SocketException as the connection failing before the request completed.
               else -> SocketException("Failed to get response for request")
             }
             single.onError(downstreamThrowable)
@@ -231,6 +236,7 @@ class LibSignalChatConnection(
         return state
       }
       Log.i(TAG, "$name Connecting...")
+      displaced = false
       chatConnectionFuture = if (credentialsProvider == null) {
         network.connectUnauthChat(listener)
       } else {
@@ -257,7 +263,7 @@ class LibSignalChatConnection(
         WebSocketConnectionState.CONNECTING -> {
           chatConnection = connection
           chatConnection?.start()
-          Log.i(TAG, "$name Connected")
+          Log.i(TAG, "$name Connected (direct: ${connection.info().isDirect})")
           state.onNext(WebSocketConnectionState.CONNECTED)
 
           pendingCallbacks.forEach { pending ->
@@ -294,7 +300,6 @@ class LibSignalChatConnection(
       // Internally, libsignal-net will throw this DeviceDeregisteredException when the HTTP CONNECT
       // request returns HTTP 403.
       // The chat service currently does not return HTTP 401 on /v1/websocket.
-      // Thus, this currently matches the implementation in OkHttpWebSocketConnection.
       when (throwable) {
         is DeviceDeregisteredException -> {
           state.onNext(WebSocketConnectionState.AUTHENTICATION_FAILED)
@@ -312,8 +317,7 @@ class LibSignalChatConnection(
 
       val downstreamThrowable = when (throwable) {
         is DeviceDeregisteredException -> NonSuccessfulResponseCodeException(403)
-        // This is just to match what OkHttpWebSocketConnection does in the case a pending request fails
-        // due to the underlying transport refusing to open.
+        // Callers treat SocketException as the transport refusing to open.
         else -> SocketException("Closed unexpectedly")
       }
 
@@ -322,6 +326,10 @@ class LibSignalChatConnection(
       }
       pendingCallbacks.clear()
     }
+  }
+
+  override fun isConnectedDirectly(): Boolean {
+    return chatConnection?.info()?.isDirect == true
   }
 
   override fun isDead(): Boolean {
@@ -345,8 +353,6 @@ class LibSignalChatConnection(
         return
       }
 
-      // OkHttpWebSocketConnection will terminate a connection if disconnect() is called while
-      //   the connection itself is still CONNECTING, so we carry forward that behavior here.
       if (state.value == WebSocketConnectionState.CONNECTING) {
         Log.i(TAG, "$name Cancelling connection attempt...")
         // This is safe because we just checked that state == CONNECTING
@@ -362,9 +368,8 @@ class LibSignalChatConnection(
           onSuccess = {
             // This future completion means the WebSocket close frame has been sent off, but we
             //   have not yet received a close frame back from the server.
-            // To match the behavior of OkHttpWebSocketConnection, we should transition to DISCONNECTED
-            //   only when we get the close frame back from the server, which happens when
-            //   onConnectionInterrupted is called.
+            // We transition to DISCONNECTED only when we get the close frame back from the server,
+            //   which happens when onConnectionInterrupted is called.
           },
           onFailure = { throwable ->
             // We failed to write the close frame to the server? Something is very wrong, give up and tear down.
@@ -381,10 +386,27 @@ class LibSignalChatConnection(
     listener.shutdown()
   }
 
+  override fun awaitClosed(timeout: Duration): Boolean {
+    val deadline = System.nanoTime() + timeout.inWholeNanoseconds
+    CHAT_SERVICE_LOCK.withLock {
+      while (state.value == WebSocketConnectionState.DISCONNECTING) {
+        val remaining = deadline - System.nanoTime()
+        if (remaining <= 0) {
+          return false
+        }
+        try {
+          stateChangedOrMessageReceivedCondition.awaitNanos(remaining)
+        } catch (_: InterruptedException) {
+          return false
+        }
+      }
+      return true
+    }
+  }
+
   override fun sendRequest(request: WebSocketRequestMessage, timeoutSeconds: Long): Single<WebsocketResponse> {
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        // Match OkHttpWebSocketConnection by throwing here.
         throw IOException("$name is closed!")
       }
 
@@ -428,8 +450,10 @@ class LibSignalChatConnection(
       throw e
     } catch (_: ConnectionInvalidatedException) {
       throw NonSuccessfulResponseCodeException(4401)
+    } catch (_: ConnectedElsewhereException) {
+      throw NonSuccessfulResponseCodeException(4409)
     } catch (e: Throwable) {
-      Log.w(TAG, "$name [sendRequestSuspend] Failure:", e)
+      logRequestFailure("sendRequestSuspend", e)
       throw SocketException("Failed to get response for request").apply { initCause(e) }
     }
 
@@ -442,31 +466,17 @@ class LibSignalChatConnection(
   override fun sendKeepAlive() {
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        // This matches the behavior of OkHttpWebSocketConnection, where if a keep alive is sent
-        //   while we are not connected, we simply drop the keep alive.
         return
       }
 
       if (state.value == WebSocketConnectionState.CONNECTING) {
-        // Handle the special case where we are connecting, so we cannot (yet) send the keep-alive.
-        // OkHttpWebSocketConnection buffers the keep alive request, and sends it when the connection
-        //   completes.
-        // We just checked that we are in the CONNECTING state, and we hold the CHAT_SERVICE_LOCK, so
-        //   our state cannot change, thus there is no nullability concern with chatConnectionFuture.
         Log.i(TAG, "$name Buffering keep alive to send after connection establishment")
         chatConnectionFuture!!.whenComplete(
           onSuccess = {
             Log.i(TAG, "$name Sending buffered keep alive")
-            // sendKeepAlive() will internally grab the CHAT_SERVICE_LOCK and check to ensure we are
-            //   still in the CONNECTED state when this callback runs, so we do not need to worry about
-            //   any state here.
             sendKeepAlive()
           },
-          onFailure = {
-            // OkHttpWebSocketConnection did not report a keep alive failure to the healthMonitor
-            //   when a buffered keep alive failed to send because the underlying connection
-            //   establishment failed, so neither do we.
-          }
+          onFailure = {}
         )
         return
       }
@@ -479,7 +489,7 @@ class LibSignalChatConnection(
             when (response!!.status) {
               in 200..299 -> {
                 healthMonitor.onKeepAliveResponse(
-                  sentTimestamp = Instant.now().toEpochMilli(), // ignored. can be any value
+                  sentTimestamp = Instant.now().toEpochMilli(),
                   isIdentifiedWebSocket = chatConnection is AuthenticatedChatConnection
                 )
               }
@@ -530,7 +540,6 @@ class LibSignalChatConnection(
    */
   override fun readRequest(timeoutMillis: Long): WebSocketRequestMessage {
     if (timeoutMillis <= 0) {
-      // OkHttpWebSocketConnection throws a TimeoutException in this case, so we do too.
       throw TimeoutException("Invalid timeoutMillis")
     }
 
@@ -538,8 +547,7 @@ class LibSignalChatConnection(
 
     CHAT_SERVICE_LOCK.withLock {
       if (isDead()) {
-        // Matches behavior of OkHttpWebSocketConnection
-        throw IOException("Connection closed!")
+        throw closedException()
       }
 
       var remainingTimeoutMillis = timeoutMillis
@@ -566,15 +574,14 @@ class LibSignalChatConnection(
       if (!incomingRequestQueue.isEmpty()) {
         return incomingRequestQueue.poll()
       } else if (!couldGetRequest()) {
-        throw IOException("Connection closed!")
+        throw closedException()
       } else {
         //  This happens if we somehow break out of the loop but incomingRequestQueue is empty
         //    and we were still in a state where we could get a request.
         // This *could* theoretically happen if two different threads call readRequest at the same time,
         //   this thread is the one that loses the race to take the request off the queue.
         // (NB: I don't think this is a practical issue, because readRequest() should only be called from
-        //   the MessageRetrievalThread, but OkHttpWebSocketConnection treated this as a TimeoutException, so
-        //   this class also dutifully treats it as a TimeoutException.)
+        //   the MessageRetrievalThread, but callers expect a TimeoutException here.)
         throw TimeoutException("Incoming request queue was empty!")
       }
     }
@@ -647,6 +654,14 @@ class LibSignalChatConnection(
     }
   }
 
+  private fun logRequestFailure(method: String, throwable: Throwable) {
+    if (throwable is ChatServiceException) {
+      Log.w(TAG, "$name [$method] Failure: ${throwable.javaClass.simpleName}: ${throwable.message}")
+    } else {
+      Log.w(TAG, "$name [$method] Failure:", throwable)
+    }
+  }
+
   private val listener = LibSignalChatListener()
 
   private inner class LibSignalChatListener : ChatConnectionListener {
@@ -688,6 +703,7 @@ class LibSignalChatConnection(
         } else {
           Log.i(TAG, "$name connection unexpectedly closed", disconnectReason)
         }
+        displaced = disconnectReason is ConnectedElsewhereException
         chatConnection = null
         state.onNext(WebSocketConnectionState.DISCONNECTED)
       }

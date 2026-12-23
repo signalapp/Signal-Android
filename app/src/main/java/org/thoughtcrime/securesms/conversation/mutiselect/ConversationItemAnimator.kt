@@ -3,10 +3,11 @@ package org.thoughtcrime.securesms.conversation.mutiselect
 import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
+import android.view.animation.Interpolator
 import androidx.core.animation.doOnEnd
+import androidx.core.view.animation.PathInterpolatorCompat
 import androidx.recyclerview.widget.RecyclerView
 import org.signal.core.util.logging.Log
-import org.thoughtcrime.securesms.conversation.ConversationAdapter
 
 /**
  * Class for managing the triggering of item animations (here in the form of decoration redraws) whenever
@@ -39,17 +40,6 @@ class ConversationItemAnimator(
   private val slideAnimations: MutableMap<RecyclerView.ViewHolder, AnimationInfo> = mutableMapOf()
 
   override fun animateDisappearance(viewHolder: RecyclerView.ViewHolder, preLayoutInfo: ItemHolderInfo, postLayoutInfo: ItemHolderInfo?): Boolean {
-    if (viewHolder is ConversationAdapter.HeaderViewHolder &&
-      !pendingSlideAnimations.containsKey(viewHolder) &&
-      !slideAnimations.containsKey(viewHolder) &&
-      shouldPlayMessageAnimations() &&
-      isParentFilled()
-    ) {
-      pendingSlideAnimations[viewHolder] = TweeningInfo(0f, viewHolder.itemView.height.toFloat())
-      dispatchAnimationStarted(viewHolder)
-      return true
-    }
-
     dispatchAnimationFinished(viewHolder)
     return false
   }
@@ -127,7 +117,8 @@ class ConversationItemAnimator(
     for ((viewHolder, tweeningInfo) in pendingSlideAnimations) {
       val animator = ValueAnimator.ofFloat(0f, 1f)
       slideAnimations[viewHolder] = AnimationInfo(animator, tweeningInfo)
-      animator.duration = 150L
+      animator.duration = SLIDE_DURATION
+      animator.interpolator = SLIDE_INTERPOLATOR
       animator.addUpdateListener {
         if (viewHolder in slideAnimations) {
           viewHolder.itemView.translationY = tweeningInfo.lerp(it.animatedFraction)
@@ -194,5 +185,8 @@ class ConversationItemAnimator(
 
   companion object {
     private val TAG = Log.tag(ConversationItemAnimator::class.java)
+
+    const val SLIDE_DURATION = 250L
+    val SLIDE_INTERPOLATOR: Interpolator = PathInterpolatorCompat.create(0.2f, 0f, 0f, 1f)
   }
 }

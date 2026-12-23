@@ -859,6 +859,32 @@ class FastJobStorageTest {
   }
 
   @Test
+  fun `getNextEligibleJob - job with no delay is eligible in the same millisecond it was created`() {
+    val fullSpec = FullSpec(jobSpec(id = "1", factoryKey = "f1", queueKey = "q1", createTime = 10, lastRunAttemptTime = 0, initialDelay = 0), emptyList(), emptyList())
+
+    val subject = FastJobStorage(mockDatabase())
+    subject.init()
+    subject.insertJobs(listOf(fullSpec))
+
+    assertThat(subject.getNextEligibleJob(10, NO_PREDICATE)).isEqualTo(fullSpec.jobSpec)
+    assertThat(subject.getEligibleJobCount(10)).isEqualTo(1)
+  }
+
+  @Test
+  fun `getNextEligibleJob - job is eligible at the exact millisecond its initial delay or backoff elapses`() {
+    val fullSpec1 = FullSpec(jobSpec(id = "1", factoryKey = "f1", queueKey = "q1", createTime = 1, lastRunAttemptTime = 0, initialDelay = 10), emptyList(), emptyList())
+    val fullSpec2 = FullSpec(jobSpec(id = "2", factoryKey = "f2", queueKey = "q2", createTime = 1, lastRunAttemptTime = 5, nextBackoffInterval = 10), emptyList(), emptyList())
+
+    val subject = FastJobStorage(mockDatabase(listOf(fullSpec1, fullSpec2)))
+    subject.init()
+
+    assertThat(subject.getNextEligibleJob(10, NO_PREDICATE)).isEqualTo(null)
+    assertThat(subject.getNextEligibleJob(11, NO_PREDICATE)).isEqualTo(fullSpec1.jobSpec)
+    assertThat(subject.getEligibleJobCount(14)).isEqualTo(1)
+    assertThat(subject.getEligibleJobCount(15)).isEqualTo(2)
+  }
+
+  @Test
   fun `getNextEligibleJob - same queue, with dependency, with later job having a higher global priority`() {
     val fullSpec1 = FullSpec(jobSpec(id = "1", factoryKey = "f1", queueKey = "q1", createTime = 1, globalPriority = 0), emptyList(), emptyList())
     val fullSpec2 = FullSpec(jobSpec(id = "2", factoryKey = "f2", queueKey = "q1", createTime = 1, globalPriority = 1), emptyList(), listOf(DependencySpec(jobId = "2", dependsOnJobId = "1", isMemoryOnly = false)))

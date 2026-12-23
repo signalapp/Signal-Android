@@ -7,7 +7,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Removed by excludeNonTranslatables <string name="app_name" translatable="false">Signal</string> -->
 
-  <!-- Removed by excludeNonTranslatables <string name="install_url" translatable="false">https://signal.org/install</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donate_url" translatable="false">https://signal.org/donate</string> -->
   <!-- Removed by excludeNonTranslatables <string name="backup_support_url" translatable="false">https://support.signal.org/hc/articles/360007059752</string> -->
   <!-- Removed by excludeNonTranslatables <string name="remote_backup_support_url" translatable="false">https://support.signal.org/hc/articles/9708267671322</string> -->
@@ -17,7 +16,6 @@
   <!-- Removed by excludeNonTranslatables <string name="google_pay_url" translatable="false">https://pay.google.com</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donation_decline_code_error_url" translatable="false">https://support.signal.org/hc/articles/4408365318426#errors</string> -->
   <!-- Removed by excludeNonTranslatables <string name="signal_me_username_url" translatable="false">https://signal.me/#u/%1$s</string> -->
-  <!-- Removed by excludeNonTranslatables <string name="export_account_data_url" translatable="false">https://support.signal.org/hc/articles/5538911756954</string> -->
   <!-- Removed by excludeNonTranslatables <string name="pending_transfer_url" translatable="false">https://support.signal.org/hc/articles/360031949872#pending</string> -->
   <!-- Removed by excludeNonTranslatables <string name="donate_faq_url" translatable="false">https://support.signal.org/hc/articles/360031949872#donate</string> -->
   <!-- Removed by excludeNonTranslatables <string name="inactive_primary_support" translatable="false">https://support.signal.org/hc/articles/9021007554074</string> -->
@@ -32,15 +30,6 @@
     <string name="save">Захаваць</string>
     <string name="note_to_self">Нататка для сябе</string>
 
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a weather/climate application. -->
-    <string name="app_icon_label_weather">Надвор\'е</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a note-taking application.-->
-    <string name="app_icon_label_notes">Нататкі</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in a news/journalism application. -->
-    <string name="app_icon_label_news">Навіны</string>
-    <!-- Alternate label for the Signal Application in the device\'s home screen launcher, as in waves of the ocean. -->
-    <string name="app_icon_label_waves">Хвалі</string>
-
     <!-- AlbumThumbnailView -->
   <!-- Removed by excludeNonTranslatables <string name="AlbumThumbnailView_plus" translatable="false">\+%d</string> -->
 
@@ -48,23 +37,7 @@
     <string name="ApplicationMigrationActivity__signal_is_updating">Ідзе абнаўленне Signal…</string>
 
     <!-- ApplicationPreferencesActivity -->
-    <string name="ApplicationPreferenceActivity_you_havent_set_a_passphrase_yet">Вы яшчэ не задалі парольную фразу!</string>
-    <string name="ApplicationPreferencesActivity_disable_passphrase">Адключыць парольную фразу?</string>
-    <string name="ApplicationPreferencesActivity_this_will_permanently_unlock_signal_and_message_notifications">Пасля гэтага праграма Signal і яе апавяшчэння заўсёды будуць бачныя без уводу пароля.</string>
-    <string name="ApplicationPreferencesActivity_disable">Адключыць</string>
     <string name="ApplicationPreferencesActivity_error_connecting_to_server">Памылка падключэння да сервера!</string>
-    <string name="ApplicationPreferencesActivity_pins_are_required_for_registration_lock">Для блакіроўкі рэгістрацыі патрэбны PIN-коды. Каб адключыць PIN-коды, спачатку адключыце блакіроўку рэгістрацыі.</string>
-    <string name="ApplicationPreferencesActivity_pin_created">PIN-код створаны.</string>
-    <string name="ApplicationPreferencesActivity_pin_disabled">PIN-код адключаны.</string>
-    <string name="ApplicationPreferencesActivity_record_payments_recovery_phrase">Запісаць фразу для аднаўлення плацяжоў</string>
-    <string name="ApplicationPreferencesActivity_record_phrase">Запісаць фразу</string>
-    <string name="ApplicationPreferencesActivity_before_you_can_disable_your_pin">Перш чым адключыць PIN-код, вы павінны запісаць фразу для аднаўлення плацяжоў, каб мець магчымасць аднавіць свой плацежны ўліковы запіс.</string>
-    <!-- The title of a dialog letting the user know they have to rotate their recovery key if they want to disable PINs -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_title">Стварыце новы код для аднаўлення</string>
-    <!-- The body of a dialog letting the user know they have to rotate their recovery key if they want to disable PINs -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_body">Перш чым адключыць свой PIN-код, вам трэба стварыць і запісаць новы код для аднаўлення.</string>
-    <!-- The confirmation button for a dialog letting the user know they have to rotate their recovery key if they want to disable PINs. If they click the button, they will be taken to a flow to rotate their key. -->
-    <string name="AdvancedPinSettingsFragment_rotate_aep_dialog_positive_button">Стварыць новы код</string>
 
     <!-- NumericKeyboardView -->
   <!-- Removed by excludeNonTranslatables <string name="NumericKeyboardView__1" translatable="false">1</string> -->
@@ -392,8 +365,6 @@
     <!-- Conversation message shown when someone deletes their own message. Placeholder is the name of the person. -->
     <string name="ConversationItem_s_deleted_this_message">%1$s выдаліў(-ла) гэтае паведамленне</string>
     <string name="ConversationItem_you_deleted_this_message">Вы выдалілі гэтае паведамленне</string>
-    <!-- Tappable text shown on a locally-deleted message tombstone, prompting the user to promote it to a delete-for-everyone -->
-    <string name="ConversationItem_delete_for_everyone_question">Выдаліць для ўсіх?</string>
     <!-- Conversation message when a message has been deleted by an admin. The placeholder is the admin\'s name. -->
     <string name="ConversationItem_admin_s_deleted_this_message">Адміністратар %1$s выдаліў гэтае паведамленне</string>
     <!-- Dialog error message shown when user can\'t download a message from someone else due to a permanent failure (e.g., unable to decrypt), placeholder is other\'s name -->
@@ -416,6 +387,8 @@
     <string name="ConversationItem_edited_absolute_timestamp_footer">Зменена %1$s</string>
     <!-- Displayed if the link preview in the conversation item is for a call link call -->
     <string name="ConversationItem__join_call">Далучыцца да званка</string>
+    <!-- Displayed if the link preview in the conversation item is for a sticker pack -->
+    <string name="ConversationItem__view_pack">Прагледзець набор</string>
 
     <!-- ConversationActivity -->
     <string name="ConversationActivity_add_attachment">Дадаць далучэнне</string>
@@ -446,7 +419,6 @@
     <string name="ConversationActivity_this_device_does_not_appear_to_support_dial_actions">Здаецца, што гэта прылада не падтрымлівае набор нумара.</string>
     <!-- The content description for button to send a message in a conversation -->
     <string name="ConversationActivity_send_message_content_description">Адправіць паведамленне</string>
-    <string name="ConversationActivity_lets_switch_to_signal">Давайце пяройдзем на Signal %1$s</string>
     <string name="ConversationActivity_specify_recipient">Выберыце кантакт</string>
     <string name="ConversationActivity_unable_to_record_audio">Немагчыма запісаць аўдыё!</string>
     <string name="ConversationActivity_you_cant_send_messages_to_this_group">Вы не можаце адпраўляць паведамленні ў гэтую групу, таму што вы больш не з\'яўляецеся яе ўдзельнікам.</string>
@@ -506,6 +478,8 @@
     <string name="ConversationActivity__sms_messaging_is_no_longer_supported_in_signal_invite_s_to_to_signal_to_keep_the_conversation_here">Абмен SMS-паведамленнямі больш не падтрымліваецца ў Signal. Запрасіце %1$s у Signal, каб працягнуць размову тут.</string>
     <!-- Message shown when opening a conversation with an unregistered user who used to be on Signal -->
     <string name="ConversationActivity__this_person_is_no_longer_using_signal">Гэтая асоба больш не выкарыстоўвае Signal. Запрасіце яе ў Signal, каб працягнуць размову тут.</string>
+    <!-- Message shown when opening a conversation with an unregistered user who is not on Signal -->
+    <string name="ConversationActivity__this_person_is_not_using_signal">Гэтая асоба не выкарыстоўвае Signal. Запрасіце яе, каб працягнуць размову тут.</string>
     <!-- Action button shown when opening an SMS conversation with SMS disabled and there are no exported messages -->
     <string name="ConversationActivity__invite_to_signal">Запрасіць у Signal</string>
     <!-- Toast message shown when trying to record a voice message during an ongoing call -->
@@ -521,11 +495,13 @@
 
     <!-- ChatStickerConfirmation -->
     <!-- Header shown above a sticker the user is about to send as a reply. %1$s is the name of the person whose message is being replied to. -->
-    <string name="ChatStickerConfirmation__reply_to_s">Reply to %1$s</string>
+    <string name="ChatStickerConfirmation__reply_to_s">Адказаць %1$s</string>
     <!-- Header shown above a sticker the user is about to send as a reply to one of their own messages -->
-    <string name="ChatStickerConfirmation__reply_to_yourself">Reply to yourself</string>
+    <string name="ChatStickerConfirmation__reply_to_yourself">Адказаць самому сабе</string>
     <!-- Content description for the button that closes the sticker confirmation without sending -->
-    <string name="ChatStickerConfirmation__go_back">Go back</string>
+    <string name="ChatStickerConfirmation__go_back">Вярнуцца</string>
+    <!-- Content description for the button that opens the sticker\'s pack, where it can be managed -->
+    <string name="ChatStickerConfirmation__manage_pack">Кіраваць наборам</string>
 
     <!-- ConversationFragment -->
     <!-- Toast text when contacts activity is not found -->
@@ -553,6 +529,8 @@
     <string name="ConversationFragment_deleting_messages">Выдаленне паведамленняў…</string>
     <string name="ConversationFragment_delete_for_me">Выдаліць для сябе</string>
     <string name="ConversationFragment_delete_for_everyone">Выдаліць для ўсіх</string>
+    <!-- Snackbar text shown after the user deletes one or more messages only for themselves -->
+    <string name="ConversationFragment__deleted_for_me">Выдалена для мяне</string>
     <!-- Title of dialog confirming whether to delete the message -->
     <plurals name="ConversationFragment_delete_selected_title">
         <item quantity="one">Выдаліць выбранае паведамленне?</item>
@@ -580,6 +558,8 @@
     <string name="ConversationFragment_delete">Выдаліць</string>
     <string name="ConversationFragment_this_message_will_be_deleted_for_everyone_in_the_conversation">Гэта паведамленне будзе выдалена для кожнага ў гэтым чаце. Яны змогуць убачыць, што вы выдалілі паведамленне.</string>
     <string name="ConversationFragment_quoted_message_not_found">Зыходнае паведамленне не знойдзена</string>
+    <!-- Toast shown after tapping a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found -->
+    <string name="ConversationFragment_quoted_message_and_group_not_found">Зыходнае паведамленне і група не знойдзены</string>
     <string name="ConversationFragment_quoted_message_no_longer_available">Зыходнае паведамленне больш недаступнае</string>
     <string name="ConversationFragment_failed_to_open_message">Не атрымалася адкрыць паведамленне</string>
     <string name="ConversationFragment_you_can_swipe_to_the_right_reply">Каб хутка адказаць на паведамленне, правядзіце па яму пальцам у правы бок</string>
@@ -869,6 +849,14 @@
     <!-- ConversationListItemAction -->
     <string name="ConversationListItemAction_archived_conversations_d">Архіваваныя чаты (%1$d)</string>
 
+    <!-- ChatListScreen -->
+    <!-- Accessibility description of the icon shown on a chat whose newest message is still sending -->
+    <string name="ChatListScreen__pending">У чаканні разгляду</string>
+    <!-- Accessibility description of the icon shown on a chat whose newest message was sent -->
+    <string name="ChatListScreen__sent">Адпраўлена</string>
+    <!-- Accessibility description of the icon shown on a chat with an unread message that mentions the user -->
+    <string name="ChatListScreen__unread_mention">Unread mention</string>
+
     <!-- ConversationTitleView -->
     <string name="ConversationTitleView_verified">Праверана</string>
     <string name="ConversationTitleView_you">Вы</string>
@@ -893,7 +881,6 @@
     <string name="CreateProfileActivity_error_setting_profile_photo">Памылка падчас устаноўкі фота профілю</string>
     <string name="CreateProfileActivity_problem_setting_profile">Праблема падчас устаноўкі профілю</string>
     <string name="CreateProfileActivity_set_up_your_profile">Наладзьце свой профіль</string>
-    <string name="CreateProfileActivity_signal_profiles_are_end_to_end_encrypted">Ваш профіль і змяненні ў ім будуць бачныя людзям, якім вы адпраўляеце паведамленні, вашым кантактам і групам.</string>
     <string name="CreateProfileActivity_set_avatar_description">Усталяваць аватар</string>
 
     <!-- ProfileCreateFragment -->
@@ -1041,7 +1028,7 @@
     <!-- Bottom sheet description explaining that messages on linked devices are private -->
     <string name="LinkDeviceFragment__all_messaging_is_private">Усе паведамленні на звязаных прыладах канфідэнцыйныя</string>
     <!-- Bottom sheet description explaining that future messages on linked devices will be in sync with your phone but previous messages will not appear -->
-    <string name="LinkDeviceFragment__signal_messages_are_synchronized">Паведамленні Signal будуць сінхранізаваны з Signal на вашым мабільным тэлефоне пасля таго, як ён будзе звязаны. Ваша папярэдняя гісторыя паведамленняў не будзе паказана.</string>
+    <string name="LinkDeviceFragment__signal_messages_are_synchronized">Паведамленні Signal будуць сінхранізаваны з Signal на вашым мабільным тэлефоне пасля таго, як ён будзе звязаны.</string>
     <!-- Bottom sheet description explaining that for non-desktop/iPad devices, they should go to %s to download Signal where %s is Signal\'s website -->
     <string name="LinkDeviceFragment__on_other_device_visit_signal">Калі вы жадаеце звязаць прыладу, наведайце на ёй %1$s, каб усталяваць Signal</string>
   <!-- Removed by excludeNonTranslatables <string name="LinkDeviceFragment__signal_download_url" translatable="false">signal.org/download</string> -->
@@ -1063,10 +1050,6 @@
     <string name="LinkDeviceFragment__unlock_to_link">Разблакуйце, каб звязаць прыладу</string>
     <!-- Title on bottom sheet explaining our usage of biometrics to link a device -->
     <string name="LinkDeviceFragment__before_linking">Перад тым, як звязаць прыладу, пацвердзіце, што гэта вы</string>
-    <!-- Body of bottom sheet explaining that users should use their device pin or biometrics and not their Signal pin -->
-    <string name="LinkDeviceFragment__tap_continue_and_enter_phone">Каб пацвердзіць, націсніце \"Працягнуць\" і ўвядзіце код блакіроўкі тэлефона. Свой PIN-код Signal не трэба ўводзіць.</string>
-    <!-- Button that dismisses the bottom sheet -->
-    <string name="LinkDeviceFragment__continue">Працягнуць</string>
     <!-- Option on button to contact support -->
     <string name="LinkDeviceFragment__contact_support">Звярнуцца да службы падтрымкі</string>
     <!-- Title of dialog asking users if they want to submit debug logs when contacting support -->
@@ -1323,6 +1306,14 @@
         <item quantity="other">Немагчыма дадаць удзельнікаў.</item>
     </plurals>
 
+    <!-- LanguagePackReadyBanner -->
+    <!-- Banner shown after a language finished downloading in the background. %1$s is the language\'s name written in that language, for example "Deutsch". -->
+    <string name="LanguagePackReadyBanner__body">"Мова праграмы %1$s гатовая да выкарыстання. Перазапусціце Signal, каб пераключыцца на яе."</string>
+    <!-- Button on the banner shown after a language finished downloading. Restarts the app so the language takes effect. -->
+    <string name="LanguagePackReadyBanner__restart">Перазапусціць</string>
+    <!-- Button on the banner shown after a language finished downloading. Hides the banner without restarting and applying the new language. -->
+    <string name="LanguagePackReadyBanner__not_now">Не зараз</string>
+
     <!-- LeaveGroupDialog -->
     <string name="LeaveGroupDialog_leave_group">Пакінуць групу?</string>
     <string name="LeaveGroupDialog_you_will_no_longer_be_able_to_send_or_receive_messages_in_this_group">Вы больш не зможаце адпраўляць або атрымліваць паведамленні ў гэтай групе.</string>
@@ -1345,6 +1336,10 @@
         <item quantity="many">%1$d удзельнікаў</item>
         <item quantity="other">%1$d удзельнікаў</item>
     </plurals>
+    <!-- Title or description for sticker pack link previews. %1$s is the sticker pack author -->
+    <string name="LinkPreviewRepository_sticker_pack_by_s">Набор стыкераў ад %1$s</string>
+    <!-- Title for sticker pack link previews when the pack has no title or author -->
+    <string name="LinkPreviewRepository_sticker_pack">Набор стыкераў</string>
 
     <!-- Title for dialog asking user to submit logs for debugging slow notification issues -->
     <string name="PromptLogsSlowNotificationsDialog__title">Мы заўважылі, што апавяшчэнні прыходзяць з затрымкай. Адправіць журнал адладкі?</string>
@@ -1369,6 +1364,15 @@
     <string name="DeviceSpecificNotificationBottomSheet__no_thanks">Не, дзякуй</string>
     <!-- Button to continue and go to Signal support website -->
     <string name="DeviceSpecificNotificationBottomSheet__continue">Працягнуць</string>
+
+    <!-- Title in bottom sheet that states that notifications may be delayed because the system Data Saver setting is restricting Signal -->
+    <string name="DataSaverNotificationBottomSheet__notifications_may_be_delayed">Notifications may be delayed due to Data Saver</string>
+    <!-- Message in bottom sheet asking the user to allow Signal unrestricted data so Data Saver stops delaying notifications. "Unrestricted data" is the name of the Android system setting. -->
+    <string name="DataSaverNotificationBottomSheet__allow_unrestricted_data">Data Saver can block Signal from using data while it is in the background. Turning on “Unrestricted data” for Signal may help prevent delayed message notifications.</string>
+    <!-- Button to dismiss the Data Saver notification prompt -->
+    <string name="DataSaverNotificationBottomSheet__no_thanks">Не, дзякуй</string>
+    <!-- Button that opens the system settings screen where the user can allow Signal unrestricted data -->
+    <string name="DataSaverNotificationBottomSheet__open_settings">Адкрыць налады</string>
 
     <!-- Title of a bottom sheet that is shown when the user is having connectivity issues -->
     <string name="ConnectivityWarningBottomSheet_title">Мажліва, вы не зможаце атрымліваць паведамленні</string>
@@ -1435,17 +1439,13 @@
 
     <!-- AddGroupDetailsFragment -->
     <string name="AddGroupDetailsFragment__name_this_group">Даць назву гэтай групе</string>
-    <string name="AddGroupDetailsFragment__create_group">Стварыць групу</string>
     <string name="AddGroupDetailsFragment__create">Стварыць</string>
     <string name="AddGroupDetailsFragment__members">Удзельнікі</string>
     <string name="AddGroupDetailsFragment__you_can_add_or_invite_friends_after_creating_this_group">Вы можаце дадаць або запрасіць сяброў пасля стварэння гэтай групы.</string>
     <string name="AddGroupDetailsFragment__group_name_required">Назва групы (абавязкова)</string>
-    <string name="AddGroupDetailsFragment__group_name_optional">Назва групы (неабавязкова)</string>
-    <string name="AddGroupDetailsFragment__this_field_is_required">Гэта поле абавязковае.</string>
     <string name="AddGroupDetailsFragment__group_creation_failed">Не атрымалася стварыць групу.</string>
     <string name="AddGroupDetailsFragment__try_again_later">Паўтарыце спробу пазней.</string>
     <string name="AddGroupDetailsFragment__remove">Выдаліць</string>
-    <string name="AddGroupDetailsFragment__sms_contact">SMS-кантакт</string>
     <string name="AddGroupDetailsFragment__remove_s_from_this_group">Выдаліць %1$s з гэтай групы?</string>
     <!-- Title of the dialog shown when tapping an existing group while creating a new group, confirming the user wants to leave and discard their in-progress group -->
     <string name="AddGroupDetailsFragment__discard_group">Скінуць групу?</string>
@@ -1453,8 +1453,6 @@
     <string name="AddGroupDetailsFragment__if_you_continue_to_the_group_s_your_changes_wont_be_saved">Калі вы пяройдзеце ў групу «%1$s», вашы змены не будуць захаваны.</string>
     <!-- Label for the button that confirms discarding the in-progress group and navigating to an existing group -->
     <string name="AddGroupDetailsFragment__discard">Скінуць</string>
-    <!-- Info message shown in the middle of the screen, displayed when adding group details to an MMS Group after SMS Phase 0 -->
-    <string name="AddGroupDetailsFragment__youve_selected_a_contact_that_doesnt_support_signal_groups_mms_removal">Вы выбралі кантакт, які не падтрымлівае групы Signal, гэтая група будзе MMS. Карыстальніцкія назвы груп MMS і фатаграфіі будуць бачныя толькі вам. Падтрымка груп MMS неўзабаве будзе спынена, бо мы засяродзім больш увагі на зашыфраваным абмене паведамленнямі.</string>
 
     <!-- ManageGroupActivity -->
     <string name="ManageGroupActivity_who_can_add_new_members">Хто можа дадаваць новых удзельнікаў?</string>
@@ -1489,34 +1487,7 @@
     <!-- RemoteRestoreActivity -->
 
     <!-- ManageProfileFragment -->
-    <!-- Explanation text about usernames etc displayed underneath buttons to view and edit username etc -->
-    <string name="ManageProfileFragment__your_username">Ваша імя карыстальніка, QR-код і спасылка не бачныя ў вашым профілі. Паведамляйце пра сваё імя карыстальніка толькі тым, да каго маеце давер.</string>
-    <!-- Explanation text about usernames etc displayed underneath buttons to view and edit username etc, shown when you have no username -->
-    <string name="ManageProfileFragment__username_footer_no_username">Цяпер вам могуць адпраўляць паведамленні на дадатковае імя карыстальніка, а даваць свой нумар тэлефона вам не патрэбна. Імёны карыстальнікаў маюць унікальны QR-код і спасылку, якія вы можаце абагуліць з сябрамі.</string>
-    <string name="ManageProfileFragment_profile_name">Назва профілю</string>
-    <string name="ManageProfileFragment_username">Імя карыстальніка</string>
-    <string name="ManageProfileFragment_about">Аб кантакце</string>
-    <string name="ManageProfileFragment_failed_to_set_avatar">Не атрымалася ўсталяваць аватар</string>
     <string name="ManageProfileFragment_badges">Значкі</string>
-    <!-- Text for a button that will take the user to the screen to manage their username link and QR code -->
-    <string name="ManageProfileFragment_link_setting_text">QR-код або спасылка</string>
-    <string name="ManageProfileFragment__edit_photo">Рэдагаваць фота</string>
-    <!-- Title of a tooltip educating the user about a button on the screen that will take them to the username share screen -->
-    <string name="ManageProfileFragment__link_tooltip_title">Абагульце сваё імя карыстальніка</string>
-    <!-- Body of a tooltip educating the user about a button on the screen that will take them to the username share screen -->
-    <string name="ManageProfileFragment__link_tooltip_body">Абагульце свой унікальны QR-код або спасылку, каб іншыя змаглі распачаць з вамі чат.</string>
-    <!-- Snackbar message after creating username -->
-    <string name="ManageProfileFragment__username_created">Імя карыстальніка створана</string>
-    <!-- Snackbar message after copying username -->
-    <string name="ManageProfileFragment__username_copied">Імя карыстальніка скапіравана</string>
-    <!-- Snackbar message after network failure while trying to delete username -->
-    <string name="ManageProfileFragment__couldnt_delete_username">Не атрымалася выдаліць імя карыстальніка. Паўтарыце спробу пазней.</string>
-    <!-- Snackbar message after successful deletion of username -->
-    <string name="ManageProfileFragment__username_deleted">Імя карыстальніка выдаленае</string>
-    <!-- The title of a pop-up dialog asking the user to confirm deleting their username -->
-    <string name="ManageProfileFragment__delete_username_dialog_title">Выдаліць імя карыстальніка?</string>
-    <!-- The body of a pop-up dialog asking the user to confirm deleting their username -->
-    <string name="ManageProfileFragment__delete_username_dialog_body">"Гэта прывядзе да выдалення вашага імя карыстальніка і адключэння вашага QR-кода і спасылкі. Імя карыстальніка %1$s будзе даступнае для іншых жадаючых. Вы ўпэўнены?"</string>
 
     <!-- UsernameOutOfSyncReminder -->
     <!-- Displayed above the conversation list when a user needs to address an issue with their username -->
@@ -1650,20 +1621,6 @@
     <string name="InputPanel__this_action_cant_be_undone">Гэта дзеянне нельга адмяніць.</string>
     <!-- Button inside an alert dialog confirming the deletion of their draft -->
     <string name="InputPanel__discard">Скінуць</string>
-
-    <!-- InviteActivity -->
-    <string name="InviteActivity_share">Абагуліць</string>
-
-    <string name="InviteActivity_cancel">Скасаваць</string>
-    <string name="InviteActivity_invite_to_signal">Запрасіць у Signal</string>
-    <string name="InviteActivity_lets_switch_to_signal">Давайце пяройдзем на Signal: %1$s</string>
-    <!-- Toast shown when Signal is unable to find an external app to share the Invite text string to -->
-    <string name="InviteActivity_no_app_to_share_to">Здаецца, вы не маеце ніякай праграмы, праз якую можна абагульваць.</string>
-
-    <!-- LearnMoreTextView -->
-    <string name="LearnMoreTextView_learn_more">Даведацца больш</string>
-
-    <string name="SpanUtil__read_more">Чытаць далей</string>
 
     <!-- LongMessageActivity -->
     <string name="LongMessageActivity_unable_to_find_message">Не атрымалася знайсці паведамленне</string>
@@ -1803,6 +1760,10 @@
     <string name="MessageRecord_s_terminated_the_group">%1$s спыніў(-ла) гэту групу</string>
     <!-- Update message shown when a group is terminated by you -->
     <string name="MessageRecord_you_terminated_the_group">Вы спынілі гэту групу</string>
+    <!-- Update message shown when you ended a group and deleted the group messages for all members -->
+    <string name="MessageRecord_you_terminated_the_group_and_deleted_messages">Вы спынілі групу і выдалілі ў ёй паведамленні.</string>
+    <!-- Update message shown when a group is ended and its messages deleted for all members, placeholder is the name of the person that ended the group -->
+    <string name="MessageRecord_s_terminated_the_group_and_deleted_messages">%1$s спыніў(-ла) групу і выдаліў(-ла) у ёй паведамленні.</string>
     <!-- Update message shown when placing an outgoing 1:1 voice/audio call -->
     <string name="MessageRecord_outgoing_voice_call">Выходны галасавы званок</string>
     <!-- Update message shown when placing an outgoing 1:1 video call -->
@@ -1876,6 +1837,12 @@
     <string name="MessageRecord_you_removed_s">Вы выдалілі %1$s.</string>
     <string name="MessageRecord_s_removed_s">%1$s выдаліў(-ла) %2$s.</string>
     <string name="MessageRecord_s_removed_you_from_the_group">%1$s выдаліў(-ла) вас з групы.</string>
+    <!-- Update message shown when you removed a member and deleted the group messages on their device, placeholder is the removed member\'s name -->
+    <string name="MessageRecord_you_removed_s_and_deleted_their_messages">Вы выдалілі %1$s і прыбралі паведамленні ў групе на прыладзе гэтага ўдзельніка.</string>
+    <!-- Update message shown to other admins when an admin removed a member and deleted the group messages on their device, placeholders are the admin\'s name and the removed member\'s name -->
+    <string name="MessageRecord_s_removed_s_and_deleted_their_messages">%1$s выдаліў(-ла) %2$s і прыбраў(-ла) паведамленні ў групе на прыладзе гэтага ўдзельніка.</string>
+    <!-- Update message shown when you were removed and the group messages were deleted on your device, placeholder is the name of the admin that removed you -->
+    <string name="MessageRecord_s_removed_you_and_deleted_your_messages">%1$s выдаліў(-ла) вас і прыбраў(-ла) паведамленні ў групе на вашай прыладзе.</string>
     <string name="MessageRecord_you_left_the_group">Вы пакінулі групу.</string>
     <string name="MessageRecord_s_left_the_group">%1$s пакінуў(-ла) групу.</string>
     <string name="MessageRecord_you_are_no_longer_in_the_group">Вы больш не ў групе.</string>
@@ -2315,6 +2282,14 @@
     <string name="RatingManager_no_thanks">Не, дзякуй</string>
     <string name="RatingManager_later">Пазней</string>
 
+    <!-- ChatReactionOverlay -->
+    <!-- Content description for the last slot of the long press reaction bar, which opens the full emoji picker -->
+    <string name="ChatReactionOverlay__more_reactions">Паглядзець больш рэакцый</string>
+    <!-- Content description for an emoji in the long press reaction bar. %1$s is the emoji -->
+    <string name="ChatReactionOverlay__react_with">React with %1$s</string>
+    <!-- Content description for the emoji in the long press reaction bar that the user already reacted with; activating it removes the reaction. %1$s is the emoji -->
+    <string name="ChatReactionOverlay__remove_reaction">Remove %1$s reaction</string>
+
     <!-- ReactionsBottomSheetDialogFragment -->
     <string name="ReactionsBottomSheetDialogFragment_all">Усе · %1$d</string>
     <string name="ReactionsBottomSheetDialogFragment_tap_to_remove">Націснуць, каб выдаліць</string>
@@ -2383,11 +2358,11 @@
     <!-- Negative action for bluetooth warning dialog to dismiss dialog -->
     <string name="WebRtcCallActivity__not_now">Не зараз</string>
     <!-- Message for dialog shown at the start of a call when the system battery setting for Signal is "Restricted" -->
-    <string name="WebRtcCallActivity__others_may_not_be_able_to_hear_you_when_your_screen_turns_off">Others may not be able to hear you and the call may disconnect when your screen turns off. To fix this, tap Settings and enable background activity in \"Battery\" settings.</string>
+    <string name="WebRtcCallActivity__others_may_not_be_able_to_hear_you_when_your_screen_turns_off">Іншыя могуць не пачуць вас, а званок можа перарвацца, калі экран выключыцца. Каб выправіць гэта, націсніце «Налады» і ўключыце фонавую актыўнасць у наладах «Акумулятар».</string>
     <!-- Title for dialog shown when returning to a call after the system muted the microphone because Signal\'s battery setting is "Restricted" -->
-    <string name="WebRtcCallActivity__others_couldnt_hear_you">Others couldn\'t hear you</string>
+    <string name="WebRtcCallActivity__others_couldnt_hear_you">Іншыя не змогуць вас пачуць</string>
     <!-- Message for dialog shown when returning to a call after the system muted the microphone because Signal\'s battery setting is "Restricted" -->
-    <string name="WebRtcCallActivity__your_microphone_was_muted_while_signal_was_in_the_background">Your microphone was muted while Signal was in the background. To fix this, tap Settings and enable background activity in \"Battery\" settings.</string>
+    <string name="WebRtcCallActivity__your_microphone_was_muted_while_signal_was_in_the_background">Ваш мікрафон быў выключаны, калi Signal быў у фонавым рэжыме. Каб выправіць гэта, націсніце «Налады» і ўключыце фонавую актыўнасць у наладах «Акумулятар».</string>
     <!-- Title for dialog to approve all requests -->
     <plurals name="WebRtcCallActivity__approve_d_requests">
         <item quantity="one">Ухваліць %1$d запыт?</item>
@@ -2583,6 +2558,8 @@
     <string name="CallOverflowPopupWindow__share_screen">Падзяліцца экранам</string>
     <!-- A clickable button to stop sharing your screen in a call -->
     <string name="CallOverflowPopupWindow__stop_screen_share">Больш не дзяліцца</string>
+    <!-- Toast shown when the user starts sharing their screen while the Screen security privacy setting is on -->
+    <string name="WebRtcCallActivity__screen_security_share_notice">Screen security hides Signal while sharing</string>
     <!-- A button to take you to a list of participants with raised hands -->
     <string name="CallOverflowPopupWindow__view">Прагледзець</string>
 
@@ -2803,11 +2780,22 @@
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_failed_to_submit" translatable="false">Failed to submit :(</string> -->
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_success" translatable="false">Success!</string> -->
   <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_share" translatable="false">Share</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_submitting" translatable="false">Submitting debug log</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_submitting_body" translatable="false">Collecting and uploading logs. This can take a minute.</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_retry" translatable="false">Retry</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_close" translatable="false">Close</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_copy" translatable="false">Copy</string> -->
+  <!-- Removed by excludeNonTranslatables <string name="ShakeToReport_copied" translatable="false">Copied to clipboard</string> -->
 
     <!-- SharedContactView -->
     <string name="SharedContactView_add_to_contacts">Дадаць у кантакты</string>
     <string name="SharedContactView_invite_to_signal">Запрасіць у Signal</string>
-    <string name="SharedContactView_message">Паведамленне Signal</string>
+    <!-- Button on a shared contact card that opens a chat with that contact. It can share a row with other buttons, so a short label is preferred -->
+    <string name="SharedContactView_message_button">Паведамленне</string>
+    <!-- Button on a contact card shared in a group chat that adds the person on the card to that group -->
+    <string name="SharedContactView_add_to_group">Дадаць у групу</string>
+    <!-- Confirmation dialog body when adding the person on a shared contact card to the current group. %1$s is the person\'s name, %2$s is the group name -->
+    <string name="SharedContactView_add_s_to_s">Дадаць «%1$s» у «%2$s»?</string>
 
     <!-- SignalBottomActionBar -->
     <!-- Text to describe a button that will show more options -->
@@ -2864,6 +2852,12 @@
     <string name="StickerManagement_when_you_receive">Калі вы атрымліваеце ад кагосьці стыкер, набор стыкераў з\'яўляецца тут.</string>
     <!-- Sticker pack list section header for highlighted/"blessed" packs. -->
     <string name="StickerManagement_signal_artist_series_header">Стыкеры ад мастакоў Signal</string>
+    <!-- Sticker pack list section header for packs the user has hidden. -->
+    <string name="StickerManagement_hidden_header">Схаваныя наборы стыкераў</string>
+    <!-- Accessibility label for expanding a collapsed section of sticker packs. -->
+    <string name="StickerManagement_accessibility_expand_section">Разгарнуць</string>
+    <!-- Accessibility label for collapsing an expanded section of sticker packs. -->
+    <string name="StickerManagement_accessibility_collapse_section">Згарнуць</string>
     <!-- Title shown when sharing a sticker pack with another user. -->
     <string name="StickerManagement_share_sheet_title">Пераслаць</string>
     <!-- Bottom action bar option to select all sticker packs in the list. -->
@@ -2906,6 +2900,16 @@
     </plurals>
     <!-- Message shown after copying a sticker pack link. -->
     <string name="StickerManagement_copied">Спасылка скапіравана</string>
+    <!-- Title of the confirmation dialog shown before hiding a sticker pack. -->
+    <string name="StickerManagement_hide_pack_confirmation">Схаваць набор стыкераў?</string>
+    <!-- Body of the confirmation dialog shown before hiding a sticker pack that is not installed. -->
+    <string name="StickerManagement_hide_pack_confirmation_body">Пасля гэтага набор стыкераў будзе схаваны са спіса даступных вам набораў.</string>
+    <!-- Body of the confirmation dialog shown before hiding an installed sticker pack, which also removes it. -->
+    <string name="StickerManagement_hide_installed_pack_confirmation_body">Пасля гэтага набор стыкераў будзе выдалены і схаваны са спіса даступных вам набораў.</string>
+    <!-- Snackbar shown when a pack is hidden -->
+    <string name="StickerManagement_hidden_pack">Набор стыкераў схаваны</string>
+    <!-- Snackbar action label to undo hiding a sticker pack. -->
+    <string name="StickerManagement_undo">Адмяніць</string>
 
     <!-- Sticker pack list dropdown menu label for the button to forward a sticker pack to another user. -->
     <string name="StickerManagement_menu_forward_pack">Пераслаць</string>
@@ -2915,6 +2919,10 @@
     <string name="StickerManagement_menu_install_pack">Усталяваць</string>
     <!-- Sticker pack list dropdown menu label for the button to uninstall a sticker pack. -->
     <string name="StickerManagement_menu_remove_pack">Выдаліць</string>
+    <!-- Sticker pack list dropdown menu label for the button to hide an uninstalled sticker pack from the list of available packs. -->
+    <string name="StickerManagement_menu_hide_pack">Схаваць</string>
+    <!-- Sticker pack list dropdown menu label for the button to unhide a hidden sticker pack. -->
+    <string name="StickerManagement_menu_unhide_pack">Паказаць</string>
     <!-- Sticker management screen dropdown menu label for the button to enter multi-select mode. -->
     <string name="StickerManagement_menu_select_packs">Выбраць набор стыкераў</string>
     <!-- Sticker pack list dropdown menu label for sending a sticker pack. -->
@@ -2957,7 +2965,6 @@
     <string name="StickerManagement_accessibility_clear_search">Ачысціць пошук</string>
 
     <!-- StickerManagementAdapter -->
-    <string name="StickerManagementAdapter_untitled">Без назвы</string>
 
     <!-- StickerPackPreviewActivity -->
     <string name="StickerPackPreviewActivity_untitled">Без назвы</string>
@@ -2970,7 +2977,19 @@
     <!-- Bottom sheet describing a sticker. First placeholder is the title of the sticker pack and second is the author -->
     <string name="StickerPreviewBottomSheet__title_author">%1$s · %2$s</string>
     <!-- Bottom sheet option that opens the pack the sticker belongs to -->
-    <string name="StickerPreviewBottomSheet__view_pack">View pack</string>
+    <string name="StickerPreviewBottomSheet__view_pack">Прагледзець набор</string>
+    <!-- Bottom sheet label for sending a sticker. -->
+    <string name="StickerPreviewBottomSheet__send_sticker">Адправіць стыкер</string>
+    <!-- Snackbar shown after a sticker was successfully added to the user\'s favorite stickers -->
+    <string name="StickerFavorites__added_to_favorites">Стыкер дададзены ў Абраныя</string>
+    <!-- Snackbar shown when the user tries to favorite a sticker but already has the maximum number of favorite stickers. Placeholder is 500. -->
+    <string name="StickerFavorites__favorites_limit_reached">Вы можаце дадаць толькі %1$d стыкераў у Абраныя</string>
+    <!-- Snackbar shown when we are unable to add or remove a sticker. -->
+    <string name="StickerFavorites__unknown_error">Невядомая памылка. Паўтарыце спробу пазней.</string>
+    <!-- Snackbar shown after a sticker was successfully removed from the user\'s favorite stickers -->
+    <string name="StickerFavorites__removed_from_favorites">Стыкер выдалены з Абраных</string>
+    <!-- Snackbar shown when the user opens their favorite stickers but has not favorited any yet -->
+    <string name="ConversationFragment__press_and_hold_a_sticker_to_add_to_favorites">Націсніце і ўтрымлівайце стыкер, каб дадаць яго ў Абраныя</string>
 
     <!-- Menu option to save a debug log file to disk. -->
     <string name="SubmitDebugLogActivity_save">Захаваць</string>
@@ -3078,7 +3097,7 @@
     <!-- Displayed in the conversation list when a person has been blocked -->
     <string name="ThreadRecord_blocked">Заблакаваны</string>
     <!-- Displayed in the conversation list when a group has been blocked -->
-    <string name="ThreadRecord_blocked_group">Заблакаваны</string>
+    <string name="ThreadRecord_blocked_group">Заблакаваная</string>
 
     <!-- ApkUpdateNotifications -->
     <string name="ApkUpdateNotifications_prompt_install_title">Абнаўленне Signal</string>
@@ -3098,43 +3117,8 @@
     <string name="UnverifiedSendDialog_send">Адправіць</string>
 
     <!-- UsernameEditFragment -->
-    <!-- Placeholder text for custom discriminator -->
-    <string name="UsernameEditFragment__00">00</string>
-    <!-- Instructional text at the top of the username edit screen -->
-    <string name="UsernameEditFragment__choose_your_username">Выберыце для сябе імя карыстальніка</string>
-    <string name="UsernameEditFragment_username">Імя карыстальніка</string>
-    <string name="UsernameEditFragment_delete">Выдаліць</string>
+    <!-- Toast shown after your username is deleted -->
     <string name="UsernameEditFragment_successfully_removed_username">Імя карыстальніка паспяхова выдалена.</string>
-    <string name="UsernameEditFragment_encountered_a_network_error">Адбылася памылка сеткі.</string>
-    <!-- Toast message shown if user exceeds the rate limit for reserving usernames -->
-    <string name="UsernameEditFragment_rate_limit_exceeded_error">Занадта шмат спроб. Калі ласка, паўтарыце спробу пазней.</string>
-    <string name="UsernameEditFragment_this_username_is_taken">Гэта імя карыстальніка занята.</string>
-    <string name="UsernameEditFragment_usernames_can_only_include">Імёны карыстальнікаў могуць уключаць толькі a–Z, 0–9 і знакі падкрэслення.</string>
-    <string name="UsernameEditFragment_usernames_cannot_begin_with_a_number">Імёны карыстальнікаў не могуць пачынацца з лічбы.</string>
-    <string name="UsernameEditFragment_username_is_invalid">Несапраўднае імя карыстальніка.</string>
-    <string name="UsernameEditFragment_usernames_must_be_between_a_and_b_characters">Імя карыстальніка мусіць складаць ад %1$d да %2$d сімвалаў.</string>
-    <!-- Explanation about what usernames provide -->
-    <string name="UsernameEditFragment__usernames_let_others_message">Цяпер вам могуць адпраўляць паведамленні на ваша дадатковае імя карыстальніка, а даваць свой нумар тэлефона вам не патрэбна. Імёны карыстальнікаў заўсёды маюць набор лічбаў.</string>
-    <!-- Button to allow user to skip -->
-    <string name="UsernameEditFragment__skip">Прапусціць</string>
-    <!-- Content description for done button -->
-    <string name="UsernameEditFragment__done">Гатова</string>
-    <!-- Displayed when the chosen discriminator is not available for the given nickname -->
-    <string name="UsernameEditFragment__this_username_is_not_available_try_another_number">Гэта імя карыстальніка недаступнае, паспрабуйце іншы нумар.</string>
-    <!-- Displayed when the chosen discriminator is too short -->
-    <string name="UsernameEditFragment__invalid_username_enter_a_minimum_of_d_digits">Несапраўднае імя карыстальніка, трэба ўвесці мінімум %1$d лічбаў.</string>
-    <!-- Displayed when the chosen discriminator is too long -->
-    <string name="UsernameEditFragment__invalid_username_enter_a_maximum_of_d_digits">Несапраўднае імя карыстальніка, трэба ўвесці максімум %1$d лічбаў.</string>
-    <!-- Displayed when the chosen discriminator is 00 -->
-    <string name="UsernameEditFragment__this_number_cant_be_00">Гэты лік не можа быць 00. Увядзіце лічбу ад 1 да 9</string>
-    <!-- Displayed when the chosen discriminator starts with 0 and has a length > 2 -->
-    <string name="UsernameEditFragment__this_number_cant_start_with_0">Лікі, што складаюцца з больш чым 2 лічбаў, не могуць пачынацца з 0</string>
-    <!-- The body of an alert dialog asking the user to confirm that they want to recover their username -->
-    <string name="UsernameEditFragment_recovery_dialog_confirmation">Калі вы аднаўляеце сваё імя карыстальніка, вашы існуючыя QR-код і спасылкі будуць скінуты. Вы ўпэўнены?</string>
-    <!-- The body of an alert dialog asking the user to confirm that they want to change their username, even if it resets their link -->
-    <string name="UsernameEditFragment_change_confirmation_message">Калi вы мяняеце сваё імя карыстальніка, вашы існуючыя QR-код і спасылкі будуць скінуты. Вы ўпэўнены?</string>
-    <!-- Text for a button in a dialog asking if the user would like to continue the operation of changing their username -->
-    <string name="UsernameEditFragment_continue">Працягнуць</string>
 
     <plurals name="UserNotificationMigrationJob_d_contacts_are_on_signal">
         <item quantity="one">%1$d кантакт у Signal!</item>
@@ -3143,9 +3127,6 @@
         <item quantity="other">%1$d кантактаў у Signal!</item>
     </plurals>
 
-    <!-- UsernameShareBottomSheet -->
-    <!-- Explanation of what the sheet enables the user to do -->
-    <string name="UsernameShareBottomSheet__copy_or_share_a_username_link">Скапіраваць або абагуліць спасылку на імя карыстальніка</string>
 
     <string name="VerifyIdentityActivity_the_scanned_qr_code_is_not_a_correctly_formatted_safety_number">Прасканаваны QR-код не з\'яўляецца кодам бяспекі, бо ён няправільна адфармаціраваны. Паспрабуйце прасканаваць яшчэ раз.</string>
     <string name="VerifyIdentityActivity_share_safety_number_via">Абагульце код бяспекі праз…</string>
@@ -3193,33 +3174,21 @@
     <string name="KeyCachingService_lock">Заблакаваць Signal</string>
 
     <!-- MediaPreviewActivity -->
-    <string name="MediaPreviewActivity_you">Вы</string>
-    <string name="MediaPreviewActivity_unssuported_media_type">Тып медыяфайла не падтрымліваецца</string>
-    <string name="MediaPreviewActivity_draft">Чарнавік</string>
-    <string name="MediaPreviewActivity_media_delete_confirmation_title">Выдаліць паведамленне?</string>
-    <string name="MediaPreviewActivity_media_delete_confirmation_message">Гэтае паведамленне будзе выдалена назаўсёды.</string>
-    <string name="MediaPreviewActivity_s_to_s">Ад %1$s да %2$s</string>
-    <!-- All media preview title when viewing media send by you to another recipient (allows changing of \'You\' based on context) -->
-    <string name="MediaPreviewActivity_you_to_s">Вы адправілі %1$s</string>
-    <!-- All media preview title when viewing media sent by another recipient to you (allows changing of \'You\' based on context) -->
-    <string name="MediaPreviewActivity_s_to_you">%1$s адправіў(-ла) вам</string>
     <string name="MediaPreviewActivity_media_no_longer_available">Медыяфайл больш недаступны.</string>
     <!-- Notifying the user that the device has encountered a technical issue and is unable to render a video. -->
     <string name="MediaPreviewActivity_unable_to_play_media">Не атрымалася прайграць медыяфайл.</string>
     <!-- Toast shown when there is an error finding a media-based message -->
     <string name="MediaPreviewActivity_error_finding_message">Памылка пошуку паведамлення.</string>
     <string name="MediaPreviewActivity_cant_find_an_app_able_to_share_this_media">Не знойдзена праграма, якая зможа абагуліць гэты медыяфайл.</string>
-    <string name="MediaPreviewActivity_dismiss_due_to_error">Закрыць</string>
     <string name="MediaPreviewFragment_edit_media_error">Памылка медыяфайла</string>
     <!-- This is displayed as a toast notification when we encounter an error deleting a message, including potentially on other people\'s devices -->
     <string name="MediaPreviewFragment_media_delete_error">Памылка пры выдаленні паведамлення, паведамленне можа па-ранейшаму існаваць</string>
-    <!-- A suffix to be attached to truncated captions that the user may tap onto to view the entire text caption -->
-    <string name="MediaPreviewFragment_read_more_overflow_text">Чытаць далей</string>
+    <string name="MediaPreviewFragment_share">Абагуліць</string>
 
     <!-- MessageNotifier -->
     <!-- Text shown in a system notification that is used to summarize your notification. The first placeholder is a pluralized string that describes how many messages (e.g. "3 messages"), and the second placeholder is a pluralized string that describes the number of unique chats those message appear in (e.g. "2 chats"). -->
     <string name="MessageNotifier_s_in_s">%1$s у %2$s</string>
-    <!-- Subtext shown in a group chat notification when the most recent message is a direct reply to a message you sent. -->
+    <!-- Subtext shown in a group chat notification when the most recent message is a reply to a message you sent. -->
     <string name="MessageNotifier_replied_to_you">Вам адказалi: %1$s</string>
     <!-- Text shown in a system notification that is used to summary how many messages you received. -->
     <plurals name="MessageNotifier_d_messages">
@@ -3305,6 +3274,8 @@
     <string name="NotificationChannel_background_connection">Фонавае падключэнне</string>
     <!-- Notification channel name for showing call status information (like connection, ongoing, etc.) Not ringing. -->
     <string name="NotificationChannel_call_status">Статус званка</string>
+    <!-- Notification channel name for alerts related to a call, like a missing microphone permission or a safety number change during a group call. Not ringing. -->
+    <string name="NotificationChannel_call_alerts">Call alerts</string>
     <!-- Notification channel name for occasional alerts to the user. Will appear in the system notification settings as the title of this notification channel. -->
     <string name="NotificationChannel_critical_app_alerts">Крытычна важныя апавяшчэнні ад праграмы</string>
     <!-- Notification channel name for other notifications related to messages. Will appear in the system notification settings as the title of this notification channel. -->
@@ -3358,11 +3329,13 @@
 
     <!-- Message explaining that it is not possible to save media to the device storage after the user denied the system save to storage permission. -->
     <string name="AttachmentSaver__unable_to_write_to_external_storage_without_permission">Не атрымалася захаваць на знешнім сховішчы без дазволаў</string>
+    <!-- Toast shown when media can\'t be saved to the device storage because its data is no longer on the device and can\'t be downloaded again. -->
+    <string name="AttachmentSaver__media_no_longer_available">Гэты медыяфайл больш недаступны</string>
 
     <!-- Dialog title shown when attempting to save media that has been offloaded from the device by the storage optimization feature. -->
     <string name="AttachmentSaver__cant_save_media">Немагчыма захаваць медыяфайлы</string>
     <!-- Dialog message explaining that media cannot be saved because it has been offloaded from the device by the storage optimization feature. -->
-    <string name="AttachmentSaver__media_offloaded_message">Гэты медыяфайл быў выгружаны з вашай прылады, бо ўключана опцыя «Зрабіць аптымізацыю сховішча Signal». Вы можаце запампаваць элементы па чарзе або адключыць опцыю «Зрабіць аптымізацыю сховішча Signal», каб спампаваць усе медыяфайлы на прыладу.</string>
+    <string name="AttachmentSaver__media_offloaded_message">Гэты медыяфайл быў выгружаны з вашай прылады, бо ўключана опцыя «Зрабіць аптымізацыю сховішча Signal». Вы можаце спампаваць элементы па чарзе або адключыць опцыю «Зрабіць аптымізацыю сховішча Signal», каб спампаваць усе медыяфайлы на прыладу.</string>
     <!-- Dialog title shown when attempting to save multiple media items, some of which have been offloaded from the device by the storage optimization feature. -->
     <string name="AttachmentSaver__cant_save_all_items">Немагчыма захаваць усе элементы</string>
     <!-- Dialog message explaining that some selected media cannot be saved because it has been offloaded from the device by the storage optimization feature. -->
@@ -3374,10 +3347,6 @@
     <string name="SearchToolbar_search">Пошук</string>
     <!-- Hint when searching filtered chat content -->
     <string name="SearchToolbar_search_unread_chats">Пошук непрачытаных чатаў</string>
-
-    <!-- Material3 Search Toolbar -->
-    <string name="Material3SearchToolbar__close">Закрыць</string>
-    <string name="Material3SearchToolbar__clear">Ачысціць</string>
 
     <!-- ShortcutLauncherActivity -->
     <string name="ShortcutLauncherActivity_invalid_shortcut">Несапраўдны ярлык</string>
@@ -3432,7 +3401,7 @@
 
     <!-- SetUpUsernameBanner -->
     <!-- Body of a banner on the new message screen prompting the user to create a username -->
-    <string name="SetUpUsernameBanner__choose_a_username_so_others_can_connect_with_you">Выберыце імя карыстальніка, каб можна было звязацца з вамі.</string>
+    <string name="SetUpUsernameBanner__choose_a_username">Выберыце імя карыстальніка</string>
     <!-- Button label that takes the user to the username creation screen -->
     <string name="SetUpUsernameBanner__set_up">Наладзіць</string>
     <!-- Accessibility label for the button that permanently dismisses the banner -->
@@ -3688,10 +3657,16 @@
     <string name="QuoteView_sticker">Стыкер</string>
     <string name="QuoteView_you">Вы</string>
     <string name="QuoteView_original_missing">Зыходнае паведамленне не знойдзена</string>
+    <!-- Shown under a quoted message that came from a group chat (direct reply), when neither the quoted message nor its group is found. -->
+    <string name="QuoteView_original_and_group_missing">Зыходнае паведамленне і група не знойдзены</string>
+    <!-- Shown after the author\'s name in a quote of a group message (a direct reply) when the group is not found. -->
+    <string name="QuoteView_unknown_group">Невядомая група</string>
     <!-- Author formatting for group stories -->
     <string name="QuoteView_s_story">%1$s · Гісторыя</string>
     <!-- Label indicating that a quote is for a reply to a story you created -->
     <string name="QuoteView_your_story">Ваша · Гісторыя</string>
+    <!-- Author line of a quoted message with extra context after the name. First placeholder is the author, second is the context, such as a group name. -->
+  <!-- Removed by excludeNonTranslatables <string name="QuoteView_author_with_suffix" translatable="false">%1$s · %2$s</string> -->
     <!-- Label indicating that the story being replied to no longer exists -->
     <string name="QuoteView_no_longer_available">Больш недаступная</string>
     <!-- Label for quoted gift -->
@@ -3707,6 +3682,10 @@
     <string name="BubbleOptOutTooltip__not_now">Не зараз</string>
     <!-- Button to move to the system settings to control the use of Android bubbles -->
     <string name="BubbleOptOutTooltip__turn_off">Адключыць</string>
+
+    <!-- DefaultBanner -->
+    <!-- Accessibility content description for X button on banners -->
+    <string name="DefaultBanner__cancel">Скасаваць</string>
 
     <!-- safety_number_change_dialog -->
     <string name="safety_number_change_dialog__safety_number_changes">Змены кодаў бяспекі</string>
@@ -3737,55 +3716,6 @@
     <!-- country_selection_fragment -->
 
     <string name="device_list_fragment__link_new_device">Звязаць новую прыладу</string>
-
-    <!-- expiration -->
-    <string name="expiration_off">Адкл.</string>
-
-    <plurals name="expiration_seconds">
-        <item quantity="one">%1$d секунда</item>
-        <item quantity="few">%1$d секунды</item>
-        <item quantity="many">%1$d секунд</item>
-        <item quantity="other">%1$d секунды</item>
-    </plurals>
-
-    <string name="expiration_seconds_abbreviated">%1$d с</string>
-
-    <plurals name="expiration_minutes">
-        <item quantity="one">%1$d хвіліна</item>
-        <item quantity="few">%1$d хвіліны</item>
-        <item quantity="many">%1$d хвілін</item>
-        <item quantity="other">%1$d хвілін</item>
-    </plurals>
-
-    <string name="expiration_minutes_abbreviated">%1$d хв</string>
-
-    <plurals name="expiration_hours">
-        <item quantity="one">%1$d гадзіна</item>
-        <item quantity="few">%1$d гадзіны</item>
-        <item quantity="many">%1$d гадзін</item>
-        <item quantity="other">%1$d гадзін</item>
-    </plurals>
-
-    <string name="expiration_hours_abbreviated">%1$d г</string>
-
-    <plurals name="expiration_days">
-        <item quantity="one">%1$d дзень</item>
-        <item quantity="few">%1$d дні</item>
-        <item quantity="many">%1$d дзён</item>
-        <item quantity="other">%1$d дзён</item>
-    </plurals>
-
-    <string name="expiration_days_abbreviated">%1$d д</string>
-
-    <plurals name="expiration_weeks">
-        <item quantity="one">%1$d тыдзень</item>
-        <item quantity="few">%1$d тыдні</item>
-        <item quantity="many">%1$d тыдняў</item>
-        <item quantity="other">%1$d тыдняў</item>
-    </plurals>
-
-    <string name="expiration_weeks_abbreviated">%1$d т</string>
-    <string name="expiration_combined">%1$s %2$s</string>
 
     <!-- unverified safety numbers -->
     <string name="IdentityUtil_unverified_banner_one">Ваш код бяспекі з %1$s змяніўся і больш не правяраецца</string>
@@ -3852,42 +3782,14 @@
     <string name="CreateProfileActivity_custom_mms_group_names_and_photos_will_only_be_visible_to_you">Карыстальніцкія назвы груп MMS і фатаграфіі будуць бачныя толькі вам.</string>
     <string name="CreateProfileActivity_group_descriptions_will_be_visible_to_members_of_this_group_and_people_who_have_been_invited">Апісанне групы будзе бачным удзельнікам гэтай групы і асобам, якія былі запрошаны.</string>
 
-    <!-- EditAboutFragment -->
-    <string name="EditAboutFragment_about">Аб кантакце</string>
-    <string name="EditAboutFragment_write_a_few_words_about_yourself">Напішыце некалькі слоў пра сябе…</string>
-    <string name="EditAboutFragment_count">%1$d/%2$d</string>
-    <string name="EditAboutFragment_speak_freely">Размаўляйце свабодна</string>
-    <string name="EditAboutFragment_encrypted">Зашыфраваны</string>
-    <string name="EditAboutFragment_be_kind">Будзьце ветлівымі</string>
-    <string name="EditAboutFragment_coffee_lover">Аматар кавы</string>
-    <string name="EditAboutFragment_free_to_chat">Ёсць час паразмаўляць</string>
-    <string name="EditAboutFragment_taking_a_break">Калі ёсць перапынак</string>
-    <string name="EditAboutFragment_working_on_something_new">Калі працуеш над нечым новым</string>
-
     <!-- EditProfileFragment -->
     <string name="EditProfileFragment__edit_group">Рэдагаваць інф. аб групе</string>
     <string name="EditProfileFragment__group_name">Назва групы</string>
     <string name="EditProfileFragment__group_description">Апісанне групы</string>
   <!-- Removed by excludeNonTranslatables <string name="EditProfileFragment__support_link" translatable="false">https://support.signal.org/hc/articles/360007459591</string> -->
-    <!-- The title of a dialog prompting user to update to the latest version of Signal. -->
-    <string name="EditProfileFragment_deprecated_dialog_title">Абнавіць Signal</string>
-    <!-- The body of a dialog prompting user to update to the latest version of Signal. -->
-    <string name="EditProfileFragment_deprecated_dialog_body">Тэрмін дзеяння гэтай версіі Signal скончаны. Абнавіце яе зараз, каб працягнуць выкарыстоўваць Signal.</string>
-    <!-- The button on a dialog prompting user to update to the latest version of Signal. When clicked, the user will be taken to the store to update their app. -->
-    <string name="EditProfileFragment_deprecated_dialog_update_button">Абнавіць</string>
-    <!-- The title of a dialog informing the user that they cannot use this app feature when they are unregistered. -->
-    <string name="EditProfileFragment_unregistered_dialog_title">Прылада не зарэгістраваная</string>
-    <!-- The body of a dialog informing the user that they cannot use this app feature when they are unregistered. -->
-    <string name="EditProfileFragment_unregistered_dialog_body">Гэтая прылада больш не зарэгістраваная. Зарэгіструйцеся паўторна, каб унесці змены ў свой уліковы запіс.</string>
-    <!-- The button on a dialog informing the user that they cannot use this app feature when they are unregistered. When clicked, the user will be taken to a screen to help them re-register. -->
-    <string name="EditProfileFragment_unregistered_dialog_reregister_button">Зарэгістравацца паўторна</string>
 
     <!-- EditProfileNameFragment -->
-    <string name="EditProfileNameFragment_your_name">Ваша імя</string>
-    <string name="EditProfileNameFragment_first_name">Імя</string>
-    <string name="EditProfileNameFragment_last_name_optional">Прозвішча (неабавязкова)</string>
     <string name="EditProfileNameFragment_save">Захаваць</string>
-    <string name="EditProfileNameFragment_failed_to_save_due_to_network_issues_try_again_later">Не атрымалася захаваць праз праблемы з сеткай. Паўтарыце спробу пазней.</string>
 
     <!-- recipient_preferences_activity -->
     <string name="recipient_preference_activity__shared_media">Абагуленыя медыяфайлы</string>
@@ -4037,19 +3939,8 @@
     <string name="DebugLogsPromptDialogFragment__no_thanks">Не, дзякуй</string>
 
     <!-- ReactWithAnyEmojiBottomSheetDialogFragment -->
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__recents">Нядаўнія</string>
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__this_message">Гэта паведамленне</string>
-    <string name="ReactWithAnyEmojiBottomSheetDialogFragment__recently_used">Нядаўна выкарыстаныя</string>
     <string name="ReactWithAnyEmojiBottomSheetDialogFragment__no_results_found">Вынікаў не знойдзена</string>
 
-    <string name="GifQuickSearchOption__trending">Папулярны</string>
-    <string name="GifQuickSearchOption__celebrate">Свята</string>
-    <string name="GifQuickSearchOption__love">Каханне</string>
-    <string name="GifQuickSearchOption__thumbs_up">Цудоўна</string>
-    <string name="GifQuickSearchOption__surprised">Здзіўлены</string>
-    <string name="GifQuickSearchOption__excited">Усхваляваны</string>
-    <string name="GifQuickSearchOption__sad">Сумна</string>
-    <string name="GifQuickSearchOption__angry">Раззлаваны</string>
 
     <!-- arrays.xml -->
     <string name="arrays__use_default">Выкарыстоўваць наладу па змоўчванні</string>
@@ -4065,24 +3956,9 @@
     <string name="arrays__enabled">Уключана</string>
     <string name="arrays__disabled">Адключана</string>
 
-    <string name="arrays__name_and_message">Імя і паведамленне</string>
-    <string name="arrays__name_only">Толькі імя</string>
-    <string name="arrays__no_name_or_message">Без імя і паведамлення</string>
 
-    <string name="arrays__images">Выявы</string>
-    <string name="arrays__audio">Аўдыё</string>
-    <string name="arrays__video">Відэа</string>
-    <string name="arrays__documents">Дакументы</string>
 
-    <string name="arrays__small">Маленькі</string>
-    <string name="arrays__normal">Звычайны</string>
-    <string name="arrays__large">Вялікі</string>
-    <string name="arrays__extra_large">Вельмі вялікі</string>
 
-    <string name="arrays__default">Па змоўчванні</string>
-    <string name="arrays__high">Высокі</string>
-    <!-- Setting title that represent an abstract priority to assign to notifications as the max/highest priority a notification can be within the system. -->
-    <string name="arrays__max">Максімальны</string>
 
     <!-- plurals.xml -->
     <plurals name="hours_ago">
@@ -4092,212 +3968,32 @@
         <item quantity="other">%1$d г</item>
     </plurals>
 
-    <string name="preferences__pref_use_address_book_photos">Браць фатаграфіі з адраснай кнігі</string>
-    <string name="preferences__display_contact_photos_from_your_address_book_if_available">Браць фота кантактаў з вашай адраснай кнігі, калі яны даступныя</string>
-    <!-- Preference menu item title for a toggle switch for preserving the archived state of muted chats. -->
-    <string name="preferences__pref_keep_muted_chats_archived">Трымайце чаты з адключанымі апавяшчэннямі архіваванымі</string>
-    <!-- Preference menu item description for a toggle switch for preserving the archived state of muted chats. -->
-    <string name="preferences__muted_chats_that_are_archived_will_remain_archived">Чаты з адключанымі апавяшчэннямі, якія архіваваны, застануцца ў архіве, калі прыйдзе новае паведамленне.</string>
-    <string name="preferences__generate_link_previews">Ствараць папярэднія прагляды спасылак</string>
-    <string name="preferences__retrieve_link_previews_from_websites_for_messages">Атрымліваць даныя папярэдняга прагляду спасылак наўпрост з вэб-сайтаў для паведамленняў, якія вы адпраўляеце.</string>
-    <string name="preferences__change_passphrase">Змяніць парольную фразу</string>
-    <string name="preferences__change_your_passphrase">Змяніць сваю парольную фразу</string>
-    <!-- Legacy preference menu item to enable a passphrase screen lock that is only available to those who have previously had a passphrase -->
-    <string name="preferences__enable_passphrase">Уключыць блакіроўку экрана парольнай фразай</string>
-    <string name="preferences__lock_signal_and_message_notifications_with_a_passphrase">Блакаваць экран і апавяшчэнні парольнай фразай</string>
-    <string name="preferences__screen_security">Бяспека экрана</string>
-    <string name="preferences__auto_lock_signal_after_a_specified_time_interval_of_inactivity">Аўтаматычна блакаваць Signal пасля пазначанага перыяду бяздзейнасці</string>
-    <!-- Legacy preference menu item to enable locking of app after inactivity -->
-    <string name="preferences__inactivity_timeout_passphrase">Парольная фраза для перыяду бяздзейнасці</string>
-    <!-- Legacy preference menu item to choose the interval of inactivity before lockout -->
-    <string name="preferences__inactivity_timeout_interval">Перыяд бяздзейнасці</string>
+    <!-- Bottom sheet message shown after an assistant app requested the contents of the screen, explaining that screenshots were automatically disabled -->
+    <string name="AssistantScreenSecurityBottomSheet__body">Праграмы ШІ-памочнікі, накшталт Gemini, могуць сканаваць ваша змесціва ў Signal. Каб прадухіліць гэта, уключана абарона экрана. Гэта таксама адключыць стварэнне скрыншотаў.</string>
+    <!-- Bottom sheet title shown after an assistant app requested the contents of the screen and screen security was automatically turned on -->
+    <string name="AssistantScreenSecurityBottomSheet__title">Бяспека экрана ўключана</string>
+    <!-- Bottom sheet button that turns screen security back off -->
+    <string name="AssistantScreenSecurityBottomSheet__turn_off_screen_security">Адключыць бяспеку экрана</string>
+    <!-- Title of the dialog confirming that the user wants to turn off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__title">Адключыць бяспеку экрана?</string>
+    <!-- Body of the dialog confirming that the user wants to turn off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__body">Калі гэтая функцыя адключана, ШІ-памочнікі (напрыклад, Google Gemini) змогуць сканаваць змесціва ў Signal і выкарыстоўваць яго для функцый, якія могуць не забяспечваць канфідэнцыйнасць.</string>
+    <!-- Dialog button that confirms turning off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__turn_off">Адключыць</string>
+    <!-- Snackbar shown after the user turns off screen security -->
+    <string name="AssistantScreenSecurityTurnOffDialog__screen_security_is_off">Бяспека экрана адключана</string>
     <string name="preferences__notifications">Апавяшчэнні</string>
-    <!-- Preference item menu to enable notifications -->
-    <string name="preferences__enable_notifications">Уключыць апавяшчэнні</string>
-    <!-- Preference header for call notifications -->
-    <string name="preferences__call_notifications">Апавяшчэнні аб званках</string>
-    <string name="preferences__led_color">Колер святлодыёда</string>
     <string name="preferences__led_color_unknown">Невядома</string>
-    <string name="preferences__pref_led_blink_title">Мігаценне святлодыёда</string>
-    <string name="preferences__customize">Наладзіць</string>
-    <string name="preferences__change_sound_and_vibration">Змяніць гук і вібрацыю</string>
-    <!-- Preference menu item to control the sound of notifications -->
-    <string name="preferences__sound">Гук</string>
     <string name="preferences__silent">Без гука</string>
-    <!-- Preference menu item to use the default sound for notifications -->
-    <string name="preferences__default">Па змоўчванні</string>
-    <string name="preferences__repeat_alerts">Паўтараць папярэджанні</string>
-    <string name="preferences__never">Ніколі</string>
-    <string name="preferences__one_time">Разавае</string>
-    <string name="preferences__two_times">Два разы</string>
-    <string name="preferences__three_times">Тры разы</string>
-    <string name="preferences__five_times">Пяць разоў</string>
-    <string name="preferences__ten_times">Дзесяць разоў</string>
-    <string name="preferences__vibrate">Вібрацыя</string>
-    <string name="preferences__green">Зялёны</string>
-    <string name="preferences__red">Чырвоны</string>
-    <string name="preferences__blue">Сіні</string>
-    <string name="preferences__orange">Аранжавы</string>
-    <string name="preferences__cyan">Блакітны</string>
-    <string name="preferences__magenta">Пурпурны</string>
-    <string name="preferences__white">Белы</string>
-    <!-- Text shown when no preference label has been selected -->
-    <string name="preferences__none">Няма</string>
-    <string name="preferences__fast">Хутка</string>
-    <string name="preferences__normal">Звычайны</string>
-    <string name="preferences__slow">Павольна</string>
-    <string name="preferences__help">Дапамога</string>
-    <string name="preferences__advanced">Пашыраныя</string>
     <string name="preferences__donate_to_signal">Ахвяраваць для Signal</string>
-    <!-- Preference label for making one-time donations to Signal -->
-    <string name="preferences__privacy">Канфідэнцыйнасць</string>
     <!-- Preference label for stories -->
     <string name="preferences__stories">Гісторыі</string>
-    <string name="preferences__data_and_storage">Даныя і сховішча</string>
-    <string name="preferences__storage">Сховішча</string>
     <string name="preferences__payments">Плацяжы</string>
-    <!-- Privacy settings payments section description -->
-    <string name="preferences__payment_lock">Блакіроўка плацяжоў</string>
-    <string name="preferences__conversation_length_limit">Ліміт даўжыні чата</string>
-    <string name="preferences__keep_messages">Захоўваць паведамленні</string>
     <string name="preferences__linked_devices">Звязаныя прылады</string>
-    <string name="preferences__light_theme">Светлая</string>
-    <string name="preferences__dark_theme">Цёмная</string>
-    <string name="preferences__appearance">Знешні выгляд</string>
-    <string name="preferences__theme">Тэма</string>
-    <string name="preferences__chat_color_and_wallpaper">Колер &amp; шпалеры чата</string>
-    <!-- Clickable settings text allowing the user to change the icon visible on their phone\'s home screen. -->
-    <string name="preferences__app_icon">Значок праграмы</string>
-    <!-- Approval for changing the app icon. -->
-    <string name="preferences__app_icon_dialog_ok">OK</string>
-    <!-- Cancelling the operation of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_cancel">Скасаваць</string>
-    <!-- Title for the confirmation dialog of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_title">Змяніць значок і назву праграмы на «%1$s»</string>
-    <!-- Description for the confirmation dialog of changing the app icon. -->
-    <string name="preferences__app_icon_dialog_description">Signal патрэбна будзе закрыць, каб змяніць значок і назву праграмы. Апавяшчэнні заўсёды будуць паказваць па змоўчванні значок і назву Signal.</string>
-    <!-- Visible warning label for the limitations of changing the app icon with learn more call to action. -->
-    <string name="preferences__app_icon_warning_learn_more">Выбраць значок і назву праграмы, якія будуць бачныя на галоўным экране тэлефона і панэлі праграм. Апавяшчэнні заўсёды будуць паказваць па змоўчванні значок і назву Signal. Даведацца больш</string>
-    <!-- Visible warning label for the limitations of changing the app icon. -->
-    <string name="preferences__app_icon_warning">Значкі і назвы праграм бачныя на галоўным экране тэлефона і панэлі праграм.</string>
-    <!-- Visible warning label explaining that changing the app icon and name does not affect notifications. -->
-    <string name="preferences__app_icon_notification_warning">Апавяшчэнні заўсёды будуць паказваць па змоўчванні значок і назву Signal.</string>
-    <!--Call to action to get more information about the limitations of the change app icon functionality. -->
-    <string name="preferences__app_icon_learn_more">Даведацца больш</string>
-    <!--Text description of a graphic illustrating the limitations of the app icon change. -->
-    <string name="preferences__graphic_illustrating_where_the_replacement_app_icon_will_be_visible">Графіка, што паказвае, дзе будзе бачны значок праграмы для замены.</string>
-    <string name="preferences__disable_pin">Адключыць PIN-код</string>
-    <string name="preferences__enable_pin">Уключыць PIN-код</string>
-    <string name="preferences__if_you_disable_the_pin_you_will_lose_all_data">Калі адключыць PIN-код, вы страціце ўсе даныя пры паўторнай рэгістрацыі ў Signal, таму загадзя зрабіце ўручную рэзервовае капіраванне і аднаўленне. Пакуль PIN-код адключаны, нельга будзе ўключыць блакіроўку рэгістрацыі.</string>
-    <string name="preferences__pins_keep_information_stored_with_signal_encrypted_so_only_you_can_access_it">PIN-коды трымаюць інфармацыю, што захоўваецца ў Signal, зашыфраванай, таму толькі вы можаце атрымаць да яе доступ. Ваш профіль, налады і кантакты будуць адноўлены, калі вы зробіце паўторнае ўсталяванне. Вам не спатрэбіцца PIN-код, каб адкрыць праграму.</string>
-    <string name="preferences__system_default">Па змоўчванні</string>
-    <string name="preferences__language">Мова</string>
-    <!-- Title of toolbar for the advanced pin settings screen -->
-    <string name="preferences__advanced_pin_settings_title">Пашыраныя налады PIN-кода</string>
     <string name="preferences__submit_debug_log">Адправіць журнал адладкі</string>
-    <string name="preferences__incognito_keyboard">Інкогніта-клавіятура</string>
-    <string name="preferences__read_receipts">Апавяшчэнні аб прачытаным</string>
-    <string name="preferences__if_read_receipts_are_disabled_you_wont_be_able_to_see_read_receipts">Калі апавяшчэнні аб прачытаным адключаны, вы не зможаце бачыць апавяшчэнні аб прачытаным ад іншых людзей.</string>
-    <string name="preferences__typing_indicators">Індыкатары набору тэксту</string>
-    <string name="preferences__if_typing_indicators_are_disabled_you_wont_be_able_to_see_typing_indicators">Калі індыкатары набору тэксту адключаны, вы не зможаце бачыць індыкатары набору тэксту ад іншых людзей.</string>
-    <string name="preferences__request_keyboard_to_disable">Запытаць адключэнне персаналізаванага навучання клавіятуры.</string>
-    <string name="preferences__this_setting_is_not_a_guarantee">Гэтая налада не з\'яўляецца гарантыяй, і ваша клавіятура можа яе ігнараваць.</string>
-  <!-- Removed by excludeNonTranslatables <string name="preferences__incognito_keyboard_learn_more" translatable="false">https://support.signal.org/hc/articles/360055276112</string> -->
-    <string name="preferences_chats__when_using_mobile_data">Праз мабільную сетку</string>
-    <string name="preferences_chats__when_using_wifi">Праз Wi-Fi</string>
-    <string name="preferences_chats__when_roaming">У роўмінгу</string>
-    <string name="preferences_chats__media_auto_download">Аўтаматычная спампоўка медыяфайлаў</string>
-    <string name="preferences_storage__storage_usage">Выкарыстанне сховішча</string>
-    <string name="preferences_storage__photos">Фота</string>
-    <string name="preferences_storage__videos">Відэа</string>
-    <string name="preferences_storage__files">Файлы</string>
-    <string name="preferences_storage__audio">Аўдыё</string>
-    <string name="preferences_storage__review_storage">Прагледзець сховішча файлаў</string>
-    <string name="preferences_storage__delete_older_messages">Выдаліць старыя паведамленні?</string>
-    <!-- Dialog title shown when selecting delete message history from manage storage -->
-    <string name="preferences_storage__delete_message_history">Выдаліць гісторыю паведамленняў?</string>
-    <string name="preferences_storage__this_will_permanently_delete_all_message_history_and_media">Усе паведамлення і медыяфайлы, старэйшыя за %1$s, будуць назаўсёды выдалены з вашай прылады.</string>
-    <!-- The body of an alert dialog that is shown when confirming a trim operation. Trimming will delete all but the most recent messages in a chat. The placeholder represents how many messages are kept in each chat. All older messages are deleted. -->
-    <plurals name="preferences_storage__this_will_permanently_trim_all_conversations_to_the_d_most_recent_messages">
-        <item quantity="one">Усе чаты будуць беззваротна абрэзаны да самага новага паведамлення.</item>
-        <item quantity="few">Усе чаты будуць беззваротна абрэзаны да %1$s самых новых паведамленняў.</item>
-        <item quantity="many">Усе чаты будуць беззваротна абрэзаны да %1$s самых новых паведамленняў.</item>
-        <item quantity="other">Усе чаты будуць беззваротна абрэзаны да %1$s самых новых паведамленняў.</item>
-    </plurals>
-    <string name="preferences_storage__this_will_delete_all_message_history_and_media_from_your_device">Усе паведамлення і медыяфайлы будуць назаўсёды выдалены з вашай прылады.</string>
-    <!-- Dialog message warning about delete chat message history will delete everything everywhere including linked devices -->
-    <string name="preferences_storage__this_will_delete_all_message_history_and_media_from_your_device_linked_device">Уся гісторыя паведамленняў і медыяфайлы будуць назаўсёды выдалены з гэтай прылады і ўсіх звязаных прылад.</string>
-    <string name="preferences_storage__are_you_sure_you_want_to_delete_all_message_history">Вы на самой справе жадаеце выдаліць усю гісторыю паведамленняў?</string>
-    <string name="preferences_storage__all_message_history_will_be_permanently_removed_this_action_cannot_be_undone">Уся гісторыя паведамленняў будзе выдалена назаўсёды. Гэта дзеянне нельга адмяніць.</string>
-    <!-- Secondary warning dialog message about deleting all chat message history from everything everywhere including linked devices -->
-    <string name="preferences_storage__all_message_history_will_be_permanently_removed_this_action_cannot_be_undone_linked_device">Уся гісторыя паведамленняў будзе выдалена з усіх прылад назаўсёды. Гэта дзеянне нельга адмяніць.</string>
-    <string name="preferences_storage__delete_all_now">Выдаліць усе зараз</string>
-    <!-- Option for keeping messages forever when managing storage -->
-    <string name="preferences_storage__forever">Назаўсёды</string>
-    <string name="preferences_storage__one_year">1 год</string>
-    <string name="preferences_storage__six_months">6 месяцаў</string>
-    <string name="preferences_storage__thirty_days">30 дзён</string>
-    <!-- Option for setting no limit of the length of chat messages -->
-    <string name="preferences_storage__none">Няма</string>
-    <plurals name="preferences_storage__s_messages_plural">
-        <item quantity="one">%1$s паведамленне</item>
-        <item quantity="few">%1$s паведамленні</item>
-        <item quantity="many">%1$s паведамленняў</item>
-        <item quantity="other">%1$s паведамленняў</item>
-    </plurals>
 
-    <string name="preferences_storage__custom">Карыстальніцкі</string>
-    <string name="preferences_advanced__use_system_emoji">Выкарыстоўваць сістэмныя эмодзі</string>
-    <string name="preferences_advanced__relay_all_calls_through_the_signal_server_to_avoid_revealing_your_ip_address">Прапускаць усе званкі праз сервер Signal, каб не раскрываць ваш IP-адрас кантакту. Якасць званка пагоршыцца.</string>
-    <string name="preferences_advanced__always_relay_calls">Заўсёды рэтрансляваць званкі</string>
-    <!-- Privacy settings payments section title -->
-    <string name="preferences_app_protection__payments">Плацяжы</string>
-    <string name="preferences_chats__chats">Чаты</string>
-    <string name="preferences_app_updates__title">Абнаўленні праграмы</string>
-    <string name="preferences_data_and_storage__manage_storage">Кіраваць сховішчам</string>
-    <string name="preferences_data_and_storage__use_less_data_for_calls">Эканомія трафіка для званкоў</string>
-    <string name="preferences_data_and_storage__never">Ніколі</string>
-    <string name="preferences_data_and_storage__wifi_and_mobile_data">Wi-Fi і мабільныя даныя</string>
-    <string name="preferences_data_and_storage__mobile_data_only">Толькі мабільныя даныя</string>
-    <string name="preference_data_and_storage__using_less_data_may_improve_calls_on_bad_networks">Эканомія трафіка можа палепшыць званкі падчас дрэннай сувязі.</string>
-    <string name="preferences_notifications__in_chat_sounds">Гукі ўнутры чата</string>
-    <string name="preferences_notifications__show">Паказаць</string>
-    <!-- Preference item to set notification settings when chats are muted -->
-    <string name="preferences_notifications__while_muted">Калi адключаны апавяшчэннi</string>
-    <!-- Option in settings to turn on reaction notifications -->
-    <string name="preferences_notifications__reaction">Апавяшчэнні аб рэакцыях</string>
-    <!-- Body option in settings to turn on reaction notifications    -->
-    <string name="preferences_notifications__notify_reaction">Паказваць апавяшчэнні аб рэакцыях на паведамленні, што вы дасылалі</string>
     <!-- Option in settings to turn on unread reminders -->
     <string name="preferences_notifications__unread">Непрачытаныя напаміны</string>
-    <!-- Body option to turn on unread reminders -->
-    <string name="preferences_notifications__notify_unread">Час ад часу апавяшчаць пра непрачытаныя паведамленні ў чатах з адключанымі апавяшчэннямі</string>
-    <string name="preferences_notifications__ringtone">Рынгтон</string>
-    <string name="preferences_chats__message_text_size">Памер шрыфту для паведамлення</string>
-    <!-- Option in settings that will provide a shortcut to notification system settings to control the priority of Signal notifications -->
-    <string name="preferences_notifications__priority">Прыярытэт</string>
-    <!-- Option in settings to trouble shoot delayed notifications -->
-    <string name="preferences_notifications__troubleshoot">Устараненне непаладак з апавяшчэннямі</string>
-    <!-- Heading for the \'censorship circumvention\' section of privacy preferences -->
-    <string name="preferences_communication__category_censorship_circumvention">Абыход цэнзуры</string>
-    <!-- Title of the \'censorship circumvention\' toggle switch -->
-    <string name="preferences_communication__censorship_circumvention">Абыход цэнзуры</string>
-    <string name="preferences_communication__censorship_circumvention_if_enabled_signal_will_attempt_to_circumvent_censorship">Калі ўключыць гэтую опцыю, Signal будзе спрабаваць абысці цэнзуру (блакіроўку правайдарам). Не ўключайце яе, калі там, дзе вы знаходзіцеся, Signal не блакуецца.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that we automatically enabled it because we believe you\'re in a censored country -->
-    <string name="preferences_communication__censorship_circumvention_has_been_activated_based_on_your_accounts_phone_number">Абыход цэнзуры аўтаматычна актываваны на аснове нумара тэлефона вашага ўліковага запісу.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you disabled it even though we believe you\'re in a censored country -->
-    <string name="preferences_communication__censorship_circumvention_you_have_manually_disabled">Вы ўручную адключылі абыход цэнзуры.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you cannot use it because you\'re already connected to the Signal service -->
-    <string name="preferences_communication__censorship_circumvention_is_not_necessary_you_are_already_connected">Абыход цэнзуры не патрэбны; вы ўжо падключаны да сэрвісу Signal.</string>
-    <!-- Summary text for \'censorship circumvention\' toggle. Indicates that you cannot use it because you\'re not connected to the internet -->
-    <string name="preferences_communication__censorship_circumvention_can_only_be_activated_when_connected_to_the_internet">Абыход цэнзуры можа быць актываваны толькі пры падключэнні да інтэрнэту.</string>
-    <string name="preferences_communication__category_sealed_sender">Прыхаваны адпраўнік</string>
-    <string name="preferences_communication__sealed_sender_allow_from_anyone">Дазволіць ад усіх</string>
-    <string name="preferences_communication__sealed_sender_allow_from_anyone_description">Дазволіць прыхаванага адпраўніка для ўваходных паведамленняў ад людзей, якіх няма ў вашых кантактах і якім вы яшчэ не раскрывалі свой профіль.</string>
-    <string name="preferences_proxy">Проксі</string>
-    <string name="preferences_use_proxy">Выкарыстоўваць проксі</string>
-    <string name="preferences_off">Адкл.</string>
-    <string name="preferences_on">Укл.</string>
     <string name="preferences_proxy_address">Адрас проксі</string>
     <string name="preferences_only_use_a_proxy_if">Выкарыстоўваць проксі, толькі калі немагчыма падключыцца да Signal праз мабільныя даныя або Wi-Fi.</string>
     <string name="preferences_share">Абагуліць</string>
@@ -4311,18 +4007,6 @@
     <string name="preferences_success">Паспяхова</string>
     <string name="preferences_failed_to_connect">Не атрымалася падключыцца</string>
     <string name="preferences_enter_proxy_address">Увесці адрас проксі</string>
-    <!-- Preference title for changing navigation (bottom) bar size -->
-    <string name="preferences_navigation_bar_size">Памер панэлі навігацыі</string>
-    <!-- Preference summary for normal navigation bar size -->
-    <string name="preferences_normal">Звычайны</string>
-    <!-- Preference summary for compact navigation bar size -->
-    <string name="preferences_compact">Кампактны</string>
-    <!-- Dialog message body explaining that we have to restart the app in order to apply the user\'s new language setting.  -->
-    <string name="preferences_language_change_confirmation_message">Каб пераключыцца на новую мову, неабходна перазапусціць праграму.</string>
-    <!-- Preference title for automatic key verification -->
-    <string name="preferences_automatic_key_verification">Аўтаматычная праверка ключоў</string>
-    <!-- Preference summary for automatic key verification -->
-    <string name="preferences_automatic_key_verification_body">Калі гэта функцыя ўключана, Signal будзе спрабаваць аўтаматычна правяраць шыфраванне прыватных чатаў.</string>
 
 
     <!-- Internal only preferences -->
@@ -4576,6 +4260,10 @@
     <string name="conversation_selection__menu_forward">Пераслаць</string>
     <!-- Button to reply to a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_reply">Адказаць</string>
+    <!-- Menu item on a message in a group chat. Opens the 1:1 chat with the person who sent the message, with that message quoted and ready to reply to. -->
+    <string name="conversation_selection__menu_reply_directly">Адказаць непасрэдна</string>
+    <!-- Toast shown after tapping "Reply directly" on a group message whose author can\'t receive direct replies -->
+    <string name="ConversationFragment_reply_directly_not_supported">Гэтая асоба выкарыстоўвае версію Signal, якая не падтрымлівае непасрэдныя адказы</string>
     <!-- Button to edit a message; Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD -->
     <string name="conversation_selection__menu_edit">Рэдагаваць</string>
     <!-- Button to save a message attachment (image, file etc.); Action item with hyphenation. Translation can use soft hyphen - Unicode U+00AD  -->
@@ -4593,7 +4281,7 @@
     <!-- Button to unpin a message -->
     <string name="conversation_selection__menu_unpin_message">Адмацаваць</string>
     <!-- Button to open the sticker pack a sticker message came from -->
-    <string name="conversation_selection__menu_view_sticker_pack">View pack</string>
+    <string name="conversation_selection__menu_view_sticker_pack">Прагледзець набор</string>
 
     <!-- conversation_expiring_on -->
 
@@ -4679,6 +4367,17 @@
     <!-- Button label to dismiss sheet -->
     <string name="DoubleTapEditEducationSheet__got_it">Зразумела</string>
 
+    <!-- Title for bottom sheet shown when downloading a large file -->
+    <string name="AutoDownloadLargeFileBottomSheet__title">Спампоўка файла.\nУключыць аўтаматычную спампоўку вялікіх файлаў?</string>
+    <!-- Caption for bottom sheet shown when downloading a large file. Placeholder for both numbers is the max size limit for autodownloading like "200 MB" -->
+    <string name="AutoDownloadLargeFileBottomSheet__body">Гэты файл не быў аўтаматычна спампаваны, бо ён памерам больш за %1$s. Вы можаце выбраць, ці хочаце вы ў будучыні аўтаматычна спампоўваць файлы памерам больш за %1$s.</string>
+    <!-- Button to disable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__dont_autodownload">Не спампоўваць аўтаматычна</string>
+    <!-- Button to enable auto-download of large files -->
+    <string name="AutoDownloadLargeFileBottomSheet__autodownload">Аўтаматычна спампоўваць вялікія файлы</string>
+    <!-- Snackbar shown when enabling auto-download of large files -->
+    <string name="AutoDownloadLargeFile__enabled">Аўтаматычная спампоўка ўключана. Вы можаце ў любы момант змяніць гэта ў наладах.</string>
+
     <!-- text_secure_normal -->
     <string name="text_secure_normal__menu_new_group">Новая група</string>
     <string name="text_secure_normal__menu_settings">Налады</string>
@@ -4706,11 +4405,6 @@
     <string name="reminder_cds_permanent_error_body">Функцыя выяўлення прыватных кантактаў Signal не можа апрацоўваць кантакты вашага тэлефона.</string>
     <!-- Label for a button in a banner to learn more about why we cannot process the user\'s contacts -->
     <string name="reminder_cds_permanent_error_learn_more">Даведацца больш</string>
-
-    <!-- media_preview -->
-    <string name="media_preview__save_title">Захаваць</string>
-    <string name="media_preview__edit_title">Рэдагаваць</string>
-
 
     <!-- media_preview_activity -->
     <!-- Content description of images or videos when viewing media -->
@@ -4854,6 +4548,12 @@
     <string name="CallNotificationBuilder__ongoing_signal_group_call">Бягучы групавы званок Signal</string>
 
     <string name="CallNotificationBuilder_connecting">Падключэнне…</string>
+    <!-- Notification title shown when Signal needs to be opened to use the microphone during a call -->
+    <string name="CallNotificationBuilder__open_signal">Адкрыць Signal</string>
+    <!-- Notification body shown when a call was answered from a watch or other device but Signal needs microphone permission before it can connect -->
+    <string name="CallNotificationBuilder__to_answer_this_call_allow_signal_access_to_your_microphone">Каб адказаць на гэты званок, дайце Signal доступ да вашага мікрафона.</string>
+    <!-- Notification body shown during a call when Android blocked microphone access because Signal was in the background -->
+    <string name="CallNotificationBuilder__the_other_person_cant_hear_you_until_you_open_signal">Іншая асоба не зможа вас пачуць, пакуль вы не адкрыеце Signal.</string>
     <string name="enter_backup_passphrase_dialog__backup_passphrase">Парольная фраза для рэзервовай копіі</string>
     <string name="backup_enable_dialog__backups_will_be_saved_to_external_storage_and_encrypted_with_the_passphrase_below_you_must_have_this_passphrase_in_order_to_restore_a_backup">Рэзервовыя копіі будуць захаваны ў знешнім сховішчы і зашыфраваны з дапамогай парольнай фразы, што ніжэй. Вам неабходна мець гэтую парольную фразу, каб аднавіць рэзервовую копію.</string>
     <string name="backup_enable_dialog__you_must_have_this_passphrase">Вам неабходна мець гэтую парольную фразу, каб аднавіць рэзервовую копію.</string>
@@ -4899,39 +4599,6 @@
     <string name="BackupUtil_never">Ніколі</string>
     <!-- Subtext below last backup time when we do not know when the last backup was -->
     <string name="BackupUtil_unknown">Невядома</string>
-    <!-- Phone number heading displayed as a screen title -->
-    <string name="preferences_app_protection__phone_number">Нумар тэлефона</string>
-    <!-- Subtext below option to launch into phone number privacy settings screen -->
-    <string name="preferences_app_protection__choose_who_can_see">Выберыце тых, хто можа бачыць ваш нумар тэлефона і хто можа па ім звязвацца з вамі праз Signal.</string>
-    <!-- Section title above two radio buttons for enabling and disabling phone number display -->
-    <string name="PhoneNumberPrivacySettingsFragment_who_can_see_my_number_heading">Хто можа бачыць мой нумар</string>
-    <!-- Subtext below radio buttons when who can see my number is set to everybody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_on_description">Ваш нумар тэлефона будзе бачны людзям і групам, якім вы адпраўляеце паведамленні.</string>
-    <!-- Subtext below radio buttons when who can see my number is set to nobody and who can find me by number is set to everybody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_off_discovery_on_description">Ваш нумар тэлефона ніхто не ўбачыць, пакуль яго не захаваюць у кантактах тэлефона карыстальніка.</string>
-    <!-- Subtext below radio buttons when who can see my number is set to nobody and who can find me by number is set to nobody -->
-    <string name="PhoneNumberPrivacySettingsFragment_sharing_off_discovery_off_description">Ваш нумар тэлефона ніхто не ўбачыць.</string>
-    <!-- Section title above two radio buttons for enabling and disabling whether users can find me by my phone number  -->
-    <string name="PhoneNumberPrivacySettingsFragment_who_can_find_me_by_number_heading">Хто можа знайсці мяне па нумары</string>
-    <!-- Subtext below radio buttons when who can find me by number is set to everyone -->
-    <string name="PhoneNumberPrivacySettingsFragment_discovery_on_description">Усякі, хто мае ваш нумар тэлефона, убачыць, што вы ў Signal, і зможа распачаць з вамі чат.</string>
-    <!-- Subtext below radio buttons when who can find me by number is set to nobody -->
-    <string name="PhoneNumberPrivacySettingsFragment_discovery_off_description">Ніхто не ўбачыць, што вы ў Signal, пакуль вы не адправіце яму паведамленне або не распачняце з ім чат.</string>
-    <!-- Snackbar text when pressing invalid radio item -->
-    <string name="PhoneNumberPrivacySettingsFragment__to_change_this_setting">"Каб змяніць гэту наладу, выберыце «Ніхто» для параметру «Хто можа бачыць мой нумар»."</string>
-    <!-- Dialog title shown when selecting "Nobody" in phone number privacy settings for who can find me by number -->
-    <string name="PhoneNumberPrivacySettingsFragment__nobody_can_find_me_warning_title">Вы ўпэўнены?</string>
-    <!-- Dialog warning message shown when selecting "Nobody" in phone number privacy settings for who can find me by number -->
-    <string name="PhoneNumberPrivacySettingsFragment__nobody_can_find_me_warning_message">Калі вы ўсталюеце для параметра «Хто можа знайсці мяне па нумары» значэнне «Ніхто», знайсці вас у Signal будзе складаней.</string>
-    <!-- Dialog button text for canceling change action -->
-    <string name="PhoneNumberPrivacySettingsFragment__cancel">Скасаваць</string>
-    <string name="PhoneNumberPrivacy_everyone">Усе</string>
-    <string name="PhoneNumberPrivacy_nobody">Ніхто</string>
-    <string name="preferences_app_protection__screen_lock">Блакіроўка экрана</string>
-    <!-- Snackbar text shown when trying to enable screen lock but the user does not have a password or biometrics enabled -->
-    <string name="preferences_app_protection__to_use_screen_lock">Каб выкарыстоўваць блакіроўку экрана, усталюйце на гэтай прыладзе PIN-код, графічны ключ або пароль.</string>
-    <string name="preferences_app_protection__failed_to_enable_registration_lock">Не атрымалася ўключыць блакіроўку рэгістрацыі.</string>
-    <string name="preferences_app_protection__failed_to_disable_registration_lock">Не атрымалася адключыць блакіроўку рэгістрацыі.</string>
     <string name="RegistrationActivity_you_must_enter_your_registration_lock_PIN">Вам патрэбна ўвесьці свой PIN-код блакіроўкі рэгістрацыі</string>
     <string name="RegistrationActivity_your_pin_has_at_least_d_digits_or_characters">Ваш PIN-код мае прынамсі %1$d лічбаў або сімвалаў</string>
     <string name="RegistrationActivity_too_many_attempts">Занадта шмат спроб</string>
@@ -4952,30 +4619,12 @@
     <string name="prompt_passphrase_activity__try_again">Паўтарыць спробу</string>
 
     <!-- ScreenLockSettingsFragment -->
-    <!-- Text shown when screen lock is not enabled -->
-    <string name="ScreenLockSettingsFragment__off">Адкл.</string>
-    <!-- Text shown with toggle that when switched on will enable screen lock -->
-    <string name="ScreenLockSettingsFragment__use_screen_lock">Выкарыстоўваць блакіроўку экрана</string>
-    <!-- Description of what screen locking will do and how notification content will not be shown when screen is locked -->
-    <string name="ScreenLockSettingsFragment__your_android_device">Налады блакіроўкі вашай прылады Android неабходныя, каб разблакіраваць Signal, калі вы пакідаеце або пераключаеце праграмы. Падчас блакіроўкі папярэдні прагляд апавяшчэння не будзе паказваць змест паведамлення.</string>
-    <!-- Title text explaining when users should start the screen lock -->
-    <string name="ScreenLockSettingsFragment__start_screen_lock">Пачаць блакіроўку экрана</string>
-    <!-- Option text explaining that screen lock should start after 1 minute of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_1_min">Праз 1 хвіліну</string>
-    <!-- Option text explaining that screen lock should start after 5 minutes of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_5_min">Праз 5 хвілін</string>
-    <!-- Option text explaining that screen lock should start after 30 minutes of inactivity -->
-    <string name="ScreenLockSettingsFragment__after_30_min">Праз 30 хвілін</string>
-    <!-- Option text explaining that screen lock should start at a custom time set by the user -->
-    <string name="ScreenLockSettingsFragment__custom_time">Персаналізаваны час</string>
-    <!-- Title on biometrics prompt explaining that biometrics are needed to turn on screen lock -->
-    <string name="ScreenLockSettingsFragment__use_signal_screen_lock">Выкарыстоўвайце блакіроўку экрана Signal</string>
-    <!-- Title on biometrics prompt explaining that biometrics are needed to turn off screen lock -->
-    <string name="ScreenLockSettingsFragment__turn_off_signal_lock">Адключыце блакіроўку экрана Signal</string>
 
     <string name="Recipient_unknown">Невядома</string>
     <!-- Name to use for a user across the UI when they are unregistered and have no other name available -->
     <string name="Recipient_deleted_account">Выдалены ўліковы запіс</string>
+    <!-- Name shown across the UI for someone the user permanently deleted from their contacts, e.g. as the author of a quote or a mention -->
+    <string name="Recipient_deleted_contact">Выдалены кантакт</string>
 
     <!-- Error message shown when we fail to delete the data for some unknown reason -->
     <string name="preferences_account_delete_all_data_failed">Не атрымалася выдаліць даныя</string>
@@ -5134,10 +4783,26 @@
     <string name="RecipientBottomSheet_remove_s_as_group_admin_and_clear_member_label">Выдаліць %1$s як адміністратара групы? Праз гэта таксама будзе ачышчана іх метка ўдзельніка.</string>
     <string name="RecipientBottomSheet_s_will_be_able_to_edit_group">"%1$s зможа рэдагаваць гэту групу і яе ўдзельнікаў."</string>
 
-    <string name="RecipientBottomSheet_remove_s_from_the_group">Выдаліць %1$s з групы?</string>
-    <!-- Dialog message shown when removing someone from a group with group link being active to indicate they will not be able to rejoin -->
-    <string name="RecipientBottomSheet_remove_s_from_the_group_they_will_not_be_able_to_rejoin">Выдаліць %1$s з групы? Гэты карыстальнік больш не зможа паўторна далучыцца па спасылцы на групу.</string>
-    <string name="RecipientBottomSheet_remove">Выдаліць</string>
+
+    <!-- RemoveFromGroupDialog -->
+    <!-- Title of dialog confirming an admin wants to remove a member from a group. Placeholder is the member\'s name -->
+    <string name="RemoveFromGroupDialog__remove_s_from_the_group">Выдаліць «%1$s» з групы?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified">Гэты ўдзельнік групы атрымае апавяшчэнне, што вы выдалілі яго з групы.</string>
+    <!-- Body of dialog confirming an admin wants to remove a member from a group that has an active group link -->
+    <string name="RemoveFromGroupDialog__they_will_be_notified_and_not_able_to_rejoin">Гэты ўдзельнік групы атрымае апавяшчэнне, што вы выдалілі яго з групы. Гэты карыстальнік больш не зможа паўторна далучыцца па спасылцы на групу.</string>
+    <!-- Dialog button to remove a member from a group -->
+    <string name="RemoveFromGroupDialog__remove">Выдаліць</string>
+    <!-- Dialog button to remove a member from a group and delete the group\'s messages from their devices -->
+    <string name="RemoveFromGroupDialog__remove_and_delete_messages">Выдаліць удзельніка і прыбраць паведамленні</string>
+    <!-- Title of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the member\'s name -->
+    <string name="RemoveFromGroupDialog__remove_s_and_delete_group_messages">Выдалiць «%1$s» і прыбраць паведамленні ў групе з прылады гэтага ўдзельніка?</string>
+    <!-- Body of dialog confirming an admin wants to remove a member and delete the group\'s messages from the member\'s devices. Placeholder is the group name -->
+    <string name="RemoveFromGroupDialog__this_will_delete_all_messages">Гэта дзеянне выдаліць усе паведамленні, журнал выклікаў, гісторыі і спіс удзельнікаў на прыладзе ўдзельніка «%1$s». Назва групы і імя таго, хто яе выдаліў, застануцца.</string>
+    <!-- Dialog message shown when the member\'s Signal version does not support deleting group messages on removal -->
+    <string name="RemoveFromGroupDialog__delete_messages_is_not_available">Выдаленне паведамленняў недаступнае для гэтага карыстальніка.</string>
+    <!-- Dialog button that opens the Signal support site from the dialog saying deleting messages is not available for a member -->
+    <string name="RemoveFromGroupDialog__learn_more">Даведацца больш</string>
 
     <string name="GroupRecipientListItem_admin">Адміністратар</string>
     <!-- Button text to approve a user that has requested to join a group -->
@@ -5444,61 +5109,8 @@
     <string name="GroupDescriptionDialog__group_description">Апісанне групы</string>
 
     <!-- AppSettingsFragment -->
-    <!-- String alerting user that something is wrong with their backups subscription -->
-    <string name="AppSettingsFragment__renew_your_signal_backups_subscription">Аднавіць падпіску на бяспечнае рэзервовае капіраванне Signal</string>
-    <!-- String alerting user that backup failed -->
-    <string name="AppSettingsFragment__couldnt_complete_backup">Не атрымалася выканаць рэзервовае капіраванне</string>
     <!-- String alerting user that backup redemption -->
     <string name="AppSettingsFragment__couldnt_redeem_your_backups_subscription">Не атрымалася актываваць вашу падпіску на рэзервовае капіраванне</string>
-    <!-- String alerting user that backup storage limit has been reached -->
-    <string name="AppSettingsFragment__backup_storage_limit_reached">Дасягнуты ліміт захоўвання рэзервовых копій</string>
-    <!-- String displayed telling user to invite their friends to Signal -->
-    <string name="AppSettingsFragment__invite_your_friends">Запрасіць сваіх сяброў</string>
-    <!-- String displayed in a toast when we successfully copy the donations subscriber id to the clipboard -->
-    <string name="AppSettingsFragment__copied_donor_subscriber_id_to_clipboard">Ідэнтыфікатар спонсара-падпісчыка скапіраваны ў буфер абмену</string>
-    <!-- String displayed in a toast when we successfully copy the backups subscriber id to the clipboard -->
-    <string name="AppSettingsFragment__copied_backups_subscriber_id_to_clipboard">Ідэнтыфікатар падпісчыка на рэзервовае капіраванне скапіраваны ў буфер абмену</string>
-
-    <!-- ExportAccountDataFragment -->
-    <!-- Part of requesting account data flow, this is the section title for requesting that account data -->
-    <string name="ExportAccountDataFragment__your_account_data">Даныя аб вашым уліковым запісу</string>
-    <!-- Explanation of account data the user can request. %1$s is replaced with Learn more with a link -->
-    <string name="ExportAccountDataFragment__export_explanation">Экспартуйце справаздачу аб даных вашага ўліковага запісу Signal. Гэтая справаздача не змяшчае ніякіх паведамленняў або медыяфайлаў. %1$s</string>
-    <!-- Learn more link to more information about requesting account data -->
-    <string name="ExportAccountDataFragment__learn_more">Даведацца больш</string>
-    <!-- Button action to export the report data to another app (e.g. email) -->
-    <string name="ExportAccountDataFragment__export_report">Экспартаваць справаздачу</string>
-
-    <!-- Radio option to export the data as a text file .txt -->
-    <string name="ExportAccountDataFragment__export_as_txt">Экспартаваць у фармаце TXT</string>
-    <!-- Label for the text file option -->
-    <string name="ExportAccountDataFragment__export_as_txt_label">Лёгкі для чытання тэкставы файл</string>
-    <!-- Radio option to export the data as a json (java script object notation) file .json -->
-    <string name="ExportAccountDataFragment__export_as_json">Экспартаваць у фармаце JSON</string>
-    <!-- Label for the json file option, the account data in a machine readable file format -->
-    <string name="ExportAccountDataFragment__export_as_json_label">Файл для чытання машынай</string>
-
-    <!-- Action to cancel (in a dialog) -->
-    <string name="ExportAccountDataFragment__cancel_action">Скасаваць</string>
-
-    <!-- Acknowledgement for download failure -->
-    <string name="ExportAccountDataFragment__ok_action">OK</string>
-    <!-- Title of dialog shown when report fails to generate -->
-    <string name="ExportAccountDataFragment__report_generation_failed">Не атрымалася стварыць справаздачу</string>
-    <!-- Message of dialog shown when report fails to generate asking user to check network connection -->
-    <string name="ExportAccountDataFragment__check_network">Праверце падключэнне і паўтарыце спробу.</string>
-
-    <!-- Title for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_confirmation">Экспартаваць даныя?</string>
-    <!-- Message for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_confirmation_message">Абагульвайце даныя вашага ўліковага запісу Signal толькі з тымі людзьмі або праграмамі, да якіх маеце давер.</string>
-    <!-- Action to export in for export confirmation dialog -->
-    <string name="ExportAccountDataFragment__export_report_action">Экспартаваць</string>
-
-    <!-- Shown in a dialog with a spinner while the report is downloading -->
-    <string name="ExportAccountDataFragment__download_progress">Стварэнне справаздачы…</string>
-    <!-- Explanation that the report is only generated on export and is not saved on the device -->
-    <string name="ExportAccountDataFragment__report_not_stored_disclaimer">Ваша справаздача ствараецца толькі падчас экспарту, і Signal не захоўвае яе на вашай прыладзе.</string>
 
     <!-- ChangeNumberFragment -->
     <string name="ChangeNumberFragment__use_this_to_change_your_current_phone_number_to_a_new_phone_number">Гэтая функцыя дапаможа вам змяніць свой бягучы нумар тэлефона на новы. Гэта змяненне немагчыма адмяніць.\n\nПерш чым працягнуць, праверце, каб ваш новы нумар змог прымаць SMS або званкі.</string>
@@ -5593,58 +5205,6 @@
     <string name="ChangeNumberLockActivity__leave">Пакінуць</string>
     <string name="ChangeNumberLockActivity__submit_debug_log">Адправіць журнал адладкі</string>
 
-    <!-- ChatsSettingsFragment -->
-    <string name="ChatsSettingsFragment__keyboard">Клавіятура</string>
-    <string name="ChatsSettingsFragment__send_with_enter">Адправіць клавішай Enter</string>
-    <!-- Heading within chats settings for chat folders -->
-    <string name="ChatsSettingsFragment__chat_folders">Папкі чатаў</string>
-    <!-- Option within settings to add a new chat folder if you have never created a folder before -->
-    <string name="ChatsSettingsFragment__add_chat_folder">Дадаць папку чата</string>
-    <!-- Option within settings to add or edit chat folders that is shown when you have already created folders -->
-    <string name="ChatsSettingsFragment__add_edit_chat_folder">Дадаць або рэдагаваць папкі</string>
-    <!-- Text describing the number of folders you have -->
-    <plurals name="ChatsSettingsFragment__d_folder">
-        <item quantity="one">%1$d папка</item>
-        <item quantity="few">%1$d папкі</item>
-        <item quantity="many">%1$d папак</item>
-        <item quantity="other">%1$d папак</item>
-    </plurals>
-
-    <!-- Row title for the option to export chat history as a plaintext archive -->
-    <string name="ChatsSettingsFragment__export_chat_history">Экспартаваць гісторыю чата</string>
-    <!-- Row description for the plaintext chat export option -->
-    <string name="ChatsSettingsFragment__export_chat_history_label">Экспартуйце копію ўсіх вашых чатаў у фармаце JSON, які счытвае электронныя прылады. Знікаючыя паведамлення не будуць экспартаваны.</string>
-    <!-- Biometrics prompt title shown before allowing the user to export chat history -->
-    <string name="ChatsSettingsFragment__unlock_to_export_chat_history">Разблакіруйце, каб экспартаваць гісторыю чата</string>
-    <!-- Snackbar shown when biometric authentication fails before a chat export -->
-    <string name="ChatsSettingsFragment__authentication_failed">Памылка аўтэнтыфікацыі</string>
-
-    <!-- ChatExportDialogs -->
-    <!-- Progress dialog message shown while canceling an in-progress chat export -->
-    <string name="ChatExportDialogs__canceling_export">Скасаванне экспарту…</string>
-    <!-- Title of the dialog asking the user to confirm they want to export chat history -->
-    <string name="ChatExportDialogs__export_chat_history_title">Экспартаваць гісторыю чата?</string>
-    <!-- Bold warning prefix in the export confirmation dialog body -->
-    <string name="ChatExportDialogs__be_careful_warning">БУДЗЬЦЕ ПIЛЬНЫМI!</string>
-    <!-- Body of the export confirmation dialog, displayed after the bold "BE CAREFUL!" prefix -->
-    <string name="ChatExportDialogs__export_confirm_body">Нікому НЕ перадавайце гэты файл. Ваша гісторыя чата будзе захавана на вашай прыладзе. Іншыя праграмы могуць мець доступ да яе ў залежнасці ад наладжаных вамі дазволаў. Калi экспартаваць разам з медыяфайламi, памер файла можа павялічыцца.</string>
-    <!-- Button in the export confirmation dialog to export messages and media -->
-    <string name="ChatExportDialogs__export_with_media">Экспартаваць з медыяфайламi</string>
-    <!-- Button in the export confirmation dialog to export messages only -->
-    <string name="ChatExportDialogs__export_without_media">Экспартаваць без медыяфайлаў</string>
-    <!-- Title of the dialog prompting the user to pick a destination folder for the export -->
-    <string name="ChatExportDialogs__choose_a_folder_title">Выбраць папку</string>
-    <!-- Body of the dialog prompting the user to pick a destination folder for the export -->
-    <string name="ChatExportDialogs__choose_a_folder_body">Выберыце папку ў сховiшчы прылады, дзе будзе захоўвацца ваша гісторыя чата.</string>
-    <!-- Button that opens the system folder picker -->
-    <string name="ChatExportDialogs__choose_folder_button">Выбраць папку</string>
-    <!-- Title of the dialog shown when a chat export finishes successfully -->
-    <string name="ChatExportDialogs__complete_title">Экспарт чата адбыўся</string>
-    <!-- Bold warning prefix in the export complete dialog body -->
-    <string name="ChatExportDialogs__be_careful">БУДЗЬЦЕ ПIЛЬНЫМI,</string>
-    <!-- Body of the export complete dialog, displayed after the bold "BE CAREFUL" prefix -->
-    <string name="ChatExportDialogs__complete_body">дзе вы захоўваеце файл экспарту вашага чата і нікому не перадавайце яго. Іншыя праграмы на вашай прыладзе могуць мець доступ да яго ў залежнасці ад наладжаных вамі дазволаў.</string>
-
     <!-- ChatFoldersEducationSheet -->
     <!-- Text in a bottom sheet describing chat folders and what they can be created for -->
     <string name="ChatFoldersEducationSheet__create_folders_for_family">Стварайце папкі для сям\'і, сяброў, працы і іншых тэм</string>
@@ -5671,7 +5231,7 @@
     <!-- Description of the suggested unread chat folder -->
     <string name="ChatFoldersFragment__unread_messages">Непрачытаныя паведамленні з усіх чатаў</string>
     <!-- Name of a chat folder that contains all 1:1 (individual) chats -->
-    <string name="ChatFoldersFragment__one_on_one_chats">Чаты адзін на адзін</string>
+    <string name="ChatFoldersFragment__one_on_one_chats">Асабістыя чаты</string>
     <!-- Description of the suggested 1:1 chat folder -->
     <string name="ChatFoldersFragment__only_direct_messages">Толькі паведамленні з чатаў адзін на адзін</string>
     <!-- Name of a chat folder that contains all groups chats -->
@@ -5736,7 +5296,7 @@
     <!-- Explanation of unread toggle option -->
     <string name="CreateFoldersFragment__when_enabled_only_chats">Калі ўключана гэта опцыя, у гэтай папцы будуць паказаны толькі чаты з непрачытанымі паведамленнямі.</string>
     <!-- Toggle switch to display muted chats in chat folders -->
-    <string name="CreateFoldersFragment__include_muted_chats">Улічваць чаты з адключанымі апавяшчэннямі</string>
+    <string name="CreateFoldersFragment__include_muted_chats">Уключыць чаты з адключанымі апавяшчэннямі</string>
     <!-- Button text to create a folder -->
     <string name="CreateFoldersFragment__create">Стварыць</string>
     <!-- Section title shown when editing an existing folder   -->
@@ -5762,45 +5322,15 @@
     <!-- Done button label to save selected chats to folder -->
     <string name="ChooseChatsFragment__done">Гатова</string>
 
-    <string name="NotificationsSettingsFragment__calls">Званкі</string>
-    <!-- Notification header for sounds -->
-    <string name="NotificationsSettingsFragment__sounds">Гукі</string>
-    <string name="NotificationsSettingsFragment__contact_joins_signal">Кантакт далучаецца да Signal</string>
-    <!-- Notification body to get notified when someone joins Signal -->
-    <string name="NotificationsSettingsFragment__notify_contact">Паказваць апавяшчэнне, калі кантакт з тэлефоннай кнігі далучаецца да Signal</string>
-    <!-- Option to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset">Скінуць налады апавяшчэнняў</string>
-    <!-- Option body to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset_notifications">Скінуць налады апавяшчэнняў да стандартных, уключаючы карыстальніцкія налады для вашых чатаў</string>
-    <!-- Dialog to reset their notification settings -->
-    <string name="NotificationsSettingsFragment__reset_body">Скінуць усе налады апавяшчэнняў да стандартных для ўсіх чатаў?</string>
-    <!-- Confirmation button to reset dialog -->
-    <string name="NotificationsSettingsFragment__reset_confirm">Скінуць</string>
     <!-- Notification preference header -->
     <string name="NotificationsSettingsFragment__notification_profiles">Профілі апавяшчэнняў</string>
-    <!-- Notification preference summary text -->
-    <string name="NotificationsSettingsFragment__create_a_profile_to_receive_notifications_only_from_people_and_groups_you_choose">Стварыце профіль, каб атрымліваць апавяшчэнні выключна ад выбраных вамі людзей і груп.</string>
 
-    <!-- Header to describe screen that shows while muted settings -->
-    <string name="MutedNotificationsFragment__while">Калi адключаны апавяшчэннi</string>
     <!-- Title for toggle row to control call settings while muted -->
     <string name="MutedNotificationsFragment__calls">Званкі</string>
-    <!-- Description for toggle row to control call settings while muted -->
-    <string name="MutedNotificationsFragment__calls_body_global">Даваць званок або апавяшчаць, калі пачынаецца званок у чатах з адключанымі апавяшчэннямі.</string>
     <!-- Title for toggle row to control mentions settings while muted -->
     <string name="MutedNotificationsFragment__mentions">Згадванні</string>
-    <!-- Description for toggle row to control mentions settings while muted -->
-    <string name="MutedNotificationsFragment__mentions_body_global">Апавяшчаць, калі вас згадваюць у чатах з адключанымі апавяшчэннямі.</string>
     <!-- Title for toggle row to control replies settings while muted -->
     <string name="MutedNotificationsFragment__replies">Адказы</string>
-    <!-- Description for toggle row to control replies settings while muted -->
-    <string name="MutedNotificationsFragment__replies_body_global">Апавяшчаць, калі хтосьці адказвае на ваша паведамленне ў чатах з адключанымі апавяшчэннямі.</string>
-    <!-- Description for toggle row to control call settings while muted -->
-    <string name="MutedNotificationsFragment__calls_body">Даваць званок або апавяшчаць, калі пачынаецца званок у чаце з адключанымі апавяшчэннямі.</string>
-    <!-- Description for toggle row to control mentions settings while muted -->
-    <string name="MutedNotificationsFragment__mentions_body">Апавяшчаць, калі вас згадваюць у чаце з адключанымі апавяшчэннямі.</string>
-    <!-- Description for toggle row to control replies settings while muted -->
-    <string name="MutedNotificationsFragment__replies_body">Апавяшчаць, калі хтосьці адказвае на ваша паведамленне ў чаце з адключанымі апавяшчэннямі.</string>
     <!-- Description for toggle row to control unread reminders while muted -->
     <string name="MutedNotificationsFragment__unread_body">Час ад часу апавяшчаць пра непрачытаныя паведамленні ў чаце з адключанымі апавяшчэннямі.</string>
 
@@ -5811,88 +5341,14 @@
     <string name="NotificationProfilesFragment__create_profile">Стварыць профіль</string>
 
     <!-- PrivacySettingsFragment -->
-    <string name="PrivacySettingsFragment__blocked">Заблакаваны</string>
-    <!-- Settings label that shows the number blocked contacts -->
-    <plurals name="PrivacySettingsFragment__d_contacts">
-        <item quantity="one">%1$d кантакт або група</item>
-        <item quantity="few">%1$d кантакты або групы</item>
-        <item quantity="many">%1$d кантактаў або груп</item>
-        <item quantity="other">%1$d кантактаў або груп</item>
-    </plurals>
-    <string name="PrivacySettingsFragment__messaging">Абмен паведамленнямі</string>
     <string name="PrivacySettingsFragment__disappearing_messages">Знікаючыя паведамленні</string>
-    <string name="PrivacySettingsFragment__app_security">Бяспека праграмы</string>
-    <!-- This refers to the multi-tasking overview (recent apps) from the Android operating system.-->
-    <string name="PrivacySettingsFragment__block_screenshots_in_the_recents_list_and_inside_the_app">Блакаваць скрыншоты ў спісе нядаўніх праграм i ўнутры праграмы</string>
-    <string name="PrivacySettingsFragment__signal_message_and_calls">Званкі і паведамленні Signal, рэтрансляцыя званкоў і прыхаваны адпраўнік</string>
-    <string name="PrivacySettingsFragment__default_timer_for_new_changes">Таймер па змоўчванні для новых чатаў</string>
-    <string name="PrivacySettingsFragment__set_a_default_disappearing_message_timer_for_all_new_chats_started_by_you">Наладзьце таймер для знікнення паведамленняў па змоўчванні для ўсіх новых чатаў, што вы раней распачалі.</string>
-    <!-- Summary for stories preference to launch into story privacy settings -->
-    <string name="PrivacySettingsFragment__payment_lock_require_lock">Уключыць блакіроўку экрана Android або адбітак пальца для пераводу грошавых сродкаў</string>
-    <!-- Alert dialog title when payment lock cannot be enabled -->
-    <string name="PrivacySettingsFragment__cant_enable_title">Немагчыма ўключыць блакіроўку плацяжоў</string>
-    <!-- Alert dialog description to setup screen lock or fingerprint in phone settings -->
-    <string name="PrivacySettingsFragment__cant_enable_description">Каб выкарыстоўваць блакіроўку плацяжоў, вам трэба спачатку ўключыць блакіроўку экрана або ідэнтыфікатар адбітка пальца ў наладах вашага тэлефона.</string>
-    <!-- Shown in a toast when we can\'t navigate to the user\'s system fingerprint settings -->
-    <string name="PrivacySettingsFragment__failed_to_navigate_to_system_settings">Не атрымалася перайсці да сістэмных наладаў</string>
     <!-- Alert dialog button to go to phone settings -->
     <!-- Alert dialog button to cancel the dialog -->
 
     <!-- AdvancedPrivacySettingsFragment -->
   <!-- Removed by excludeNonTranslatables <string name="AdvancedPrivacySettingsFragment__sealed_sender_link" translatable="false">https://signal.org/blog/sealed-sender</string> -->
-    <string name="AdvancedPrivacySettingsFragment__show_status_icon">Паказваць значок статусу</string>
-    <string name="AdvancedPrivacySettingsFragment__show_an_icon">Паказваць значок у «Звесткі аб паведамленні», калі яны былі дастаўлены з дапамогай прыхаванага адпраўніка.</string>
 
-    <!-- ExpireTimerSettingsFragment -->
-    <string name="ExpireTimerSettingsFragment__when_enabled_new_messages_sent_and_received_in_new_chats_started_by_you_will_disappear_after_they_have_been_seen">Калі гэта функцыя ўключаная, новыя паведамленні, што былі адпраўлены і атрыманы ў новых чатах, якія вы стварылі, знікнуць пасля прагляду.</string>
-    <string name="ExpireTimerSettingsFragment__when_enabled_new_messages_sent_and_received_in_this_chat_will_disappear_after_they_have_been_seen">Калі гэта функцыя ўключаная, новыя паведамленні, што былі адпраўлены і атрыманы ў гэтым чаце, знікнуць пасля прагляду.</string>
-    <string name="ExpireTimerSettingsFragment__off">Адкл.</string>
-    <string name="ExpireTimerSettingsFragment__4_weeks">4 тыдні</string>
-    <string name="ExpireTimerSettingsFragment__1_week">1 тыдзень</string>
-    <string name="ExpireTimerSettingsFragment__1_day">1 дзень</string>
-    <string name="ExpireTimerSettingsFragment__8_hours">8 гадзін</string>
-    <string name="ExpireTimerSettingsFragment__1_hour">1 гадзіна</string>
-    <string name="ExpireTimerSettingsFragment__5_minutes">5 хвілін</string>
-    <string name="ExpireTimerSettingsFragment__30_seconds">30 секунд</string>
-    <string name="ExpireTimerSettingsFragment__custom_time">Персаналізаваны час</string>
-    <string name="ExpireTimerSettingsFragment__set">Наладзіць</string>
-    <string name="ExpireTimerSettingsFragment__save">Захаваць</string>
 
-    <string name="CustomExpireTimerSelectorView__seconds">секунд</string>
-    <string name="CustomExpireTimerSelectorView__minutes">хвілін</string>
-    <string name="CustomExpireTimerSelectorView__hours">гадзін</string>
-    <string name="CustomExpireTimerSelectorView__days">дні</string>
-    <string name="CustomExpireTimerSelectorView__weeks">тыдняў</string>
-
-    <!-- HelpSettingsFragment -->
-    <string name="HelpSettingsFragment__support_center">Цэнтр падтрымкі</string>
-    <string name="HelpSettingsFragment__contact_us">Звярнуцца да нас</string>
-    <string name="HelpSettingsFragment__version">Версія</string>
-    <!-- Displayed when copying help screen text to the clipboard -->
-    <string name="HelpSettingsFragment__copied_to_clipboard">Скапіравана ў буфер абмену</string>
-    <string name="HelpSettingsFragment__debug_log">Журнал адладкі</string>
-    <!--    Header for the screen that displays the licenses of the open-source software dependencies of the Signal app-->
-    <string name="HelpSettingsFragment__licenses">Ліцэнзіі</string>
-    <string name="HelpSettingsFragment__terms_amp_privacy_policy">Умовы &amp; Палітыка канфідэнцыйнасці</string>
-    <string name="HelpFragment__copyright_signal_messenger">Аўтарскія правы Signal Messenger</string>
-    <string name="HelpFragment__licenced_under_the_agplv3">Пад ліцэнзіяй GNU AGPLv3</string>
-    <!-- Non-English translations should use "Signal is a nonprofit." instead, dropping the 501c3 reference. -->
-    <string name="HelpSettingsFragment__signal_is_a_501c3">Signal — некамерцыйная арганізацыя</string>
-
-    <!-- DataAndStorageSettingsFragment -->
-    <string name="DataAndStorageSettingsFragment__media_quality">Якасць медыяфайла</string>
-    <!-- Category title for the quality of the media to be sent -->
-    <string name="DataAndStorageSettingsFragment__sent_media_quality">Якасць адпраўленага медыяфайла</string>
-    <string name="DataAndStorageSettingsFragment__sending_high_quality_media_will_use_more_data">Для адпраўкі медыяфайла высокай якасці спатрэбіцца больш трафіка.</string>
-    <!-- Disclaimer shown under the media auto-download settings. Placeholder is a formatted size like "100 KB". -->
-    <string name="DataAndStorageSettingsFragment__voice_messages_and_stickers_under_size_are_always_auto_downloaded">Галасавыя паведамленні і стыкеры (да %1$s) заўсёды cпампоўваюцца аўтаматычна.</string>
-    <string name="DataAndStorageSettingsFragment__calls">Званкі</string>
-    <!-- Title of a toggle that keeps Signal connected in the background via a persistent foreground service instead of using FCM push messages -->
-    <string name="DataAndStorageSettingsFragment__stay_connected_in_background">Падключыць у фонавым рэжыме</string>
-    <!-- Body of a confirmation dialog shown when a user tries to enable the "Stay connected in background" setting -->
-    <string name="DataAndStorageSettingsFragment__staying_connected_while_in_the_background_will_likely_result_in_increased_battery_usage">Падключэнне ў фонавым рэжыме, часцей за ўсё, прыводзіць да павелічэння выкарыстання батарэі. Для большасці прылад гэта рабіць неабавязкова. Уключайце гэту наладу толькі тады, калі ў вас узніклі праблемы з апавяшчэннямі.</string>
-    <!-- Button label that enables the "Stay connected in background" setting from a confirmation dialog -->
-    <string name="DataAndStorageSettingsFragment__enable">Уключыць</string>
 
     <!-- ChatColorSelectionFragment -->
     <!-- Text shown on a circle button to indicate the app will automatically select a color for conversation bubbles for this chat. -->
@@ -5947,23 +5403,8 @@
     <string name="BecomeASustainerMegaphone__become_a_sustainer">Стаць спонсарам</string>
 
     <!-- KeyboardPagerFragment -->
-    <string name="KeyboardPagerFragment_emoji">Эмодзі</string>
-    <string name="KeyboardPagerFragment_open_emoji_search">Адкрыць пошук эмодзі</string>
-    <string name="KeyboardPagerFragment_open_sticker_search">Адкрыць пошук стыкераў</string>
-    <string name="KeyboardPagerFragment_open_gif_search">Адкрыць пошук gif-файлаў</string>
-    <string name="KeyboardPagerFragment_stickers">Стыкеры</string>
-    <string name="KeyboardPagerFragment_backspace">Backspace</string>
-    <string name="KeyboardPagerFragment_gifs">GIF</string>
-    <string name="KeyboardPagerFragment_search_emoji">Пошук эмодзі</string>
-    <string name="KeyboardPagerfragment_back_to_emoji">Вярнуцца да эмодзі</string>
-    <string name="KeyboardPagerfragment_clear_search_entry">Ачысціць запыт пошуку</string>
     <string name="KeyboardPagerFragment_search_giphy">Пошук у GIPHY</string>
 
-    <!-- StickerSearchDialogFragment -->
-    <string name="StickerSearchDialogFragment_search_stickers">Пошук стыкераў</string>
-    <string name="StickerSearchDialogFragment_no_results_found">Вынікаў не знойдзена</string>
-    <string name="EmojiSearchFragment__no_results_found">Вынікаў не знойдзена</string>
-    <string name="NotificationsSettingsFragment__unknown_ringtone">Невядомы рынгтон</string>
 
     <!-- ConversationSettingsFragment -->
     <!-- Dialog title displayed when non-admin tries to add a story to an audience group -->
@@ -6024,6 +5465,8 @@
     <string name="ConversationSettingsFragment__end_group">Спыніць групу</string>
     <!-- Banner shown at the top of group settings when the group has been ended -->
     <string name="ConversationSettingsFragment__this_group_was_ended">Гэта група была спынена.</string>
+    <!-- Label under the group name in group settings after you were removed and the group\'s data was deleted from your device -->
+    <string name="ConversationSettingsFragment__youre_no_longer_a_member_of_this_group">Вы больш не ўдзельнік гэтай групы</string>
     <!-- Subhead under a legacy group\'s name, joining the member count and the "Legacy Group" label. %1$s is the member count, %2$s is the label -->
     <string name="ConversationSettingsFragment__s_dot_s">%1$s · %2$s</string>
     <!-- Archive chat option in group conversation settings screen -->
@@ -6074,6 +5517,8 @@
     <string name="NewConversationActivity__video_call">Відэазванок</string>
     <!-- Context menu item remove -->
     <string name="NewConversationActivity__remove">Выдаліць</string>
+    <!-- Context menu item that hides a contact -->
+    <string name="NewConversationActivity__hide">Схаваць</string>
     <!-- Context menu item block -->
     <string name="NewConversationActivity__block">Заблакаваць</string>
     <!-- Dialog title when removing a contact -->
@@ -6082,6 +5527,20 @@
     <string name="NewConversationActivity__you_wont_see_this_person">Вы не ўбачыце гэтую асобу падчас пошуку. Калі яна напіша вам, вы атрымаеце запыт на перапіску.</string>
     <!-- Snackbar message after removing a contact -->
     <string name="NewConversationActivity__s_has_been_removed">%1$s быў(-ла) выдалены(-а)</string>
+    <!-- Dialog title when hiding a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__hide_s">Схаваць %1$s?</string>
+    <!-- Dialog body when hiding a contact -->
+    <string name="NewConversationActivity__this_person_wont_appear">Гэтая асоба не з\'явіцца ў вашым спісе кантактаў і ў пошуку. Калі яна дашле вам паведамленне ў будучыні, вы атрымаеце запыт на перапіску. Вы можаце кіраваць людзьмі, якіх схавалі, у наладах.</string>
+    <!-- Snackbar message after hiding a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__s_has_been_hidden">%1$s быў(-ла) схаваны(-а)</string>
+    <!-- Context menu item that permanently deletes a contact and everything associated with them -->
+    <string name="NewConversationActivity__delete">Выдаліць</string>
+    <!-- Dialog title shown when a contact can\'t be deleted because they are saved in the phone\'s address book. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__cant_delete_s">Немагчыма выдалiць %1$s</string>
+    <!-- Dialog message shown when a contact can\'t be deleted because they are saved in the phone\'s address book -->
+    <string name="NewConversationActivity__remove_from_system_contacts_first">Гэтая асоба захавана ў вашых тэлефонных кантактах. Выдаліце спачатку яе з кантактаў у сваім тэлефоне і паўтарыце спробу.</string>
+    <!-- Snackbar message after deleting a contact. Placeholder is the contact\'s name. -->
+    <string name="NewConversationActivity__s_was_deleted">%1$s быў(-ла) выдалены(-а)</string>
     <!-- Snackbar message after blocking a contact -->
     <string name="NewConversationActivity__s_has_been_blocked">%1$s быў(-ла) заблакаваны(-а)</string>
     <!-- Error message shown when looking up a person by phone number and that phone number is not associated with a signal account -->
@@ -6136,6 +5595,10 @@
 
     <!-- VectorAvatarCreationFragment -->
     <string name="VectorAvatarCreationFragment__select_a_color">Выбраць колер</string>
+
+    <!-- AvatarColorGrid -->
+    <!-- Accessibility label for one of the colors an avatar can be drawn in. %1$d is the color\'s position in the list, %2$d is how many colors there are. -->
+    <string name="AvatarColorGrid__color_d_of_d">Колер %1$d з %2$d</string>
 
     <!-- Displayed in the toolbar when externally sharing text to multiple recipients -->
     <string name="ShareInterstitialActivity__share">Абагуліць</string>
@@ -6215,15 +5678,9 @@
     <string name="MediaReviewImagePageFragment__discard_changes">Скінуць змяненні?</string>
     <string name="MediaReviewImagePageFragment__youll_lose_any_changes">Вы страціце ўсе змяненні, што вы зрабілі ў гэтай фатаграфіі.</string>
 
-    <string name="BadgesOverviewFragment__my_badges">Мае значкі</string>
     <string name="BadgesOverviewFragment__featured_badge">Асаблівы значок</string>
-    <string name="BadgesOverviewFragment__display_badges_on_profile">Паказаць значкі ў профілі</string>
-    <string name="BadgesOverviewFragment__failed_to_update_profile">Не атрымалася абнавіць профіль</string>
 
 
-    <string name="SelectFeaturedBadgeFragment__select_a_badge">Выбраць значок</string>
-    <string name="SelectFeaturedBadgeFragment__you_must_select_a_badge">Вы павінны выбраць значок</string>
-    <string name="SelectFeaturedBadgeFragment__failed_to_update_profile">Не атрымалася абнавіць профіль</string>
 
     <!-- Displayed on primary button in the bottom sheet as a call-to-action to launch into the donation flow -->
     <string name="ViewBadgeBottomSheetDialogFragment__donate_now">Ахвяраваць</string>
@@ -6271,9 +5728,6 @@
     <string name="SubscribeThanksForYourSupportBottomSheetDialogFragment__make_featured_badge">Выбраць асаблівы значок</string>
     <string name="SubscribeThanksForYourSupportBottomSheetDialogFragment__continue">Працягнуць</string>
     <string name="ThanksForYourSupportBottomSheetFragment__when_you_have_more">Калі вы маеце некалькі значкоў, вы можаце выбраць асаблівы значок, каб іншыя змаглі бачыць яго ў вашым профілі.</string>
-
-    <string name="BecomeASustainerFragment__get_badges">Падтрымлівайце Signal і атрымлівайце значкі для свайго профілю.</string>
-    <string name="BecomeASustainerFragment__signal_is_a_non_profit">Signal - гэта некамерцыйная арганізацыя без рэкламадаўцаў і інвестараў, якую падтрымліваюць толькі такія людзі, як вы.</string>
 
     <!-- Button label for creating a donation -->
     <string name="ManageDonationsFragment__donate_to_signal">Ахвяраваць для Signal</string>
@@ -6513,6 +5967,10 @@
     <string name="EditNotificationProfileFragment__focus">Факусіраванне</string>
     <!-- Error message shown when attempting to next/save without a profile name -->
     <string name="EditNotificationProfileFragment__profile_must_have_a_name">Мусіць мець імя</string>
+    <!-- Accessibility label for the button beside the profile name that opens the emoji picker to choose the profile\'s emoji -->
+    <string name="EditNotificationProfileFragment__choose_emoji">Выбраць эмодзі</string>
+    <!-- Accessibility label for the button that clears both the profile name and its emoji -->
+    <string name="EditNotificationProfileFragment__clear_name_and_emoji">Ачысціць імя i эмодзi</string>
 
     <!-- Title for add recipients to notification profile screen in create flow -->
     <string name="AddAllowedMembers__allowed_notifications">Дазволіць апавяшчэнні</string>
@@ -6527,8 +5985,6 @@
     <!-- List preference to toggle that allows mentions through the notification profile during create flow -->
     <string name="AddAllowedMembers__notify_for_all_mentions">Апавяшчаць аб усіх згадваннях</string>
 
-    <!-- Call to action button on contact picker for adding to profile -->
-    <string name="SelectRecipientsFragment__add">Дадаць</string>
 
     <!-- Notification profiles home fragment, shown when no profiles have been created yet -->
     <string name="NotificationProfilesFragment__create_a_profile_to_receive_notifications_and_calls_only_from_the_people_and_groups_you_want_to_hear_from">Стварыце профіль, каб атрымліваць апавяшчэнні і званкі выключна ад людзей і груп, якія для вас цікавыя.</string>
@@ -6580,20 +6036,6 @@
     <string name="EditNotificationProfileSchedule__start">Пачатак</string>
     <!-- Label for showing the end time for the schedule -->
     <string name="EditNotificationProfileSchedule__end">Сканчэнне</string>
-    <!-- First letter of Sunday -->
-    <string name="EditNotificationProfileSchedule__sunday_first_letter">Ндз</string>
-    <!-- First letter of Monday -->
-    <string name="EditNotificationProfileSchedule__monday_first_letter">Пн</string>
-    <!-- First letter of Tuesday -->
-    <string name="EditNotificationProfileSchedule__tuesday_first_letter">Аўт</string>
-    <!-- First letter of Wednesday -->
-    <string name="EditNotificationProfileSchedule__wednesday_first_letter">Ср</string>
-    <!-- First letter of Thursday -->
-    <string name="EditNotificationProfileSchedule__thursday_first_letter">Чц</string>
-    <!-- First letter of Friday -->
-    <string name="EditNotificationProfileSchedule__friday_first_letter">Пт</string>
-    <!-- First letter of Saturday -->
-    <string name="EditNotificationProfileSchedule__saturday_first_letter">Сб</string>
     <!-- Title of select time dialog shown when setting start time for schedule -->
     <string name="EditNotificationProfileSchedule__set_start_time">Задаць час пачатку</string>
     <!-- Title of select time dialog shown when setting end time for schedule -->
@@ -6607,17 +6049,6 @@
     <!-- Error message shown if trying to save/use a schedule with no days selected -->
     <string name="EditNotificationProfileSchedule__schedule_must_have_at_least_one_day">У раскладзе павінен быць мінімум адзін дзень</string>
 
-    <!-- Title for final screen shown after completing a profile creation -->
-    <string name="NotificationProfileCreated__profile_created">Профіль створаны</string>
-    <!-- Call to action button to press to close the created screen and move to the profile details screen -->
-    <string name="NotificationProfileCreated__done">Гатова</string>
-    <!-- Descriptor text shown to indicate how to manually turn a profile on/off -->
-    <string name="NotificationProfileCreated__you_can_turn_your_profile_on_or_off_manually_via_the_menu_on_the_chat_list">Вы можаце ўключыць або адключыць свой профіль уручную праз меню ў спісе чатаў.</string>
-    <!-- Descriptor text shown to indicate you can add a schedule later since you did not add one during create flow -->
-    <string name="NotificationProfileCreated__add_a_schedule_in_settings_to_automate_your_profile">Дадайце расклад у наладах, каб ваш профіль стаў аўтаматычным.</string>
-    <!-- Descriptor text shown to indicate your profile will follow the schedule set during create flow -->
-    <string name="NotificationProfileCreated__your_profile_will_turn_on_and_off_automatically_according_to_your_schedule">Ваш профіль будзе ўключацца і выключацца аўтаматычна ў адпаведнасці з вашым раскладам.</string>
-
     <!-- Button text shown in profile selection bottom sheet to create a new profile -->
     <string name="NotificationProfileSelection__new_profile">Новы профіль</string>
     <!-- Manual enable option to manually enable a profile for 1 hour -->
@@ -6629,12 +6060,6 @@
     <!-- Descriptor text indicating how long a profile will be on when there is a time component associated with it -->
     <string name="NotificationProfileSelection__on_until_s">Уключаны да %1$s</string>
 
-    <!-- Displayed in a toast when we fail to open the ringtone picker -->
-    <string name="NotificationSettingsFragment__failed_to_open_picker">Не атрымалася адкрыць элемент для выбару файлаў.</string>
-    <!-- Banner title when notification permission is disabled -->
-    <string name="NotificationSettingsFragment__to_enable_notifications">Каб уключыць апавяшчэнні, Signal павінен атрымаць дазвол на іх паказ.</string>
-    <!-- Banner action when notification permission is disabled -->
-    <string name="NotificationSettingsFragment__turn_on">Уключыць</string>
 
     <!-- Text description in Signal Release channel details explaining that it is the only chat from Signal -->
     <string name="ReleaseNotes__this_is_official_chat">Гэта афіцыйны чат Signal</string>
@@ -6720,6 +6145,40 @@
     <string name="StoriesLandingFragment__story_hidden">Гісторыя схаваная</string>
     <!-- Section header for hidden stories -->
     <string name="StoriesLandingFragment__hidden_stories">Схаваныя гісторыі</string>
+    <!-- Title for the user\'s own story row on the Stories landing page -->
+    <string name="StoriesLandingScreen__my_stories">Мае гісторыі</string>
+    <!-- Status label on the Stories landing page when a story is pending sending -->
+    <string name="StoriesLandingScreen__sending">Адпраўка…</string>
+    <!-- Status label on the Stories landing page when a story fails to send due to networking -->
+    <string name="StoriesLandingScreen__send_failed">Не атрымалася адправіць</string>
+    <!-- Status label on the Stories landing page when a story fails to send due to identity mismatch -->
+    <string name="StoriesLandingScreen__partially_sent">Часткова адпраўлена</string>
+    <!-- Context menu option on the Stories landing page to hide a story -->
+    <string name="StoriesLandingScreen__hide_story">Схаваць гісторыю</string>
+    <!-- Context menu option on the Stories landing page to unhide a story -->
+    <string name="StoriesLandingScreen__unhide_story">Паказаць гісторыю</string>
+    <!-- Context menu option on the Stories landing page to forward a story -->
+    <string name="StoriesLandingScreen__forward">Пераслаць</string>
+    <!-- Context menu option on the Stories landing page to share a story -->
+    <string name="StoriesLandingScreen__share">Абагуліць…</string>
+    <!-- Context menu option on the Stories landing page to delete a story -->
+    <string name="StoriesLandingScreen__delete">Выдаліць</string>
+    <!-- Context menu option on the Stories landing page to save a story to the device -->
+    <string name="StoriesLandingScreen__save">Захаваць</string>
+    <!-- Context menu option on the Stories landing page to go to the story\'s chat -->
+    <string name="StoriesLandingScreen__go_to_chat">Перайсці ў чат</string>
+    <!-- Context menu option on the Stories landing page to open a story\'s info -->
+    <string name="StoriesLandingScreen__info">Інфармацыя</string>
+    <!-- Title of the dialog on the Stories landing page confirming the decision to hide a story -->
+    <string name="StoriesLandingScreen__hide_story_title">Схаваць гісторыю?</string>
+    <!-- Message of the dialog on the Stories landing page confirming the decision to hide a story. %1$s is the name of the person or group. -->
+    <string name="StoriesLandingScreen__hide_story_message">Абнаўленні новых гісторый ад %1$s больш не будуць паказаны ўверсе спісу гісторый.</string>
+    <!-- Positive action of the dialog on the Stories landing page confirming the decision to hide a story -->
+    <string name="StoriesLandingScreen__hide">Схаваць</string>
+    <!-- Message of the dialog on the Stories landing page offering to resend a story that failed to send -->
+    <string name="StoriesLandingScreen__story_could_not_be_sent">Не атрымалася адправіць гісторыю. Праверце падключэнне і паўтарыце спробу.</string>
+    <!-- Positive action of the dialog on the Stories landing page offering to resend a story that failed to send -->
+    <string name="StoriesLandingScreen__send">Адправіць</string>
     <!-- Displayed on each sent story under My Stories -->
     <plurals name="MyStories__d_views">
         <item quantity="one">%1$d прагляд</item>
@@ -7084,6 +6543,8 @@
     <string name="GiftFlowStartFragment__next">Далей</string>
     <!-- Title text on choose recipient page for badge gifting -->
     <string name="GiftFlowRecipientSelectionFragment__choose_recipient">Выбраць атрымальніка</string>
+    <!-- Hint text that shows in the recipient search bar on the choose recipient page for badge gifting -->
+    <string name="GiftFlowRecipientSelectionFragment__search">Пошук</string>
     <!-- Title text on confirm gift page -->
     <string name="GiftFlowConfirmationFragment__confirm_donation">Пацвердзіць ахвяраванне</string>
     <!-- Heading text specifying who the gift will be sent to -->
@@ -7329,7 +6790,7 @@
     <string name="ChooseANewDefaultSmsAppFragment__bullet_2">2</string>
     <!-- BackupSchedulePermission Megaphone -->
     <!-- The title on an alert window that asks the user to grant the alarms permission so that automatic backups run more reliably -->
-    <string name="BackupSchedulePermissionMegaphone__improve_backup_reliability">Палепшыце надзейнасць рэзервовага капіравання</string>
+    <string name="BackupSchedulePermissionMegaphone__improve_backup_reliability">Палепшыце планаванне рэзервовага капіравання</string>
     <!-- The body text of an alert window that asks the user to grant the alarms permission so that automatic backups run more reliably -->
     <string name="BackupSchedulePermissionMegaphone__allow_the_alarms_permission_to_improve_automatic_daily_backups">Дазвольце «будзільнікі», каб палепшыць аўтаматычнае штодзённае рэзервовае капіраванне.</string>
     <!-- The text on a button in an alert window that, when clicked, will take the user to a screen to grant the alarms permission -->
@@ -7595,11 +7056,6 @@
     <!-- Popup menu label for clearing applied formatting -->
     <string name="TextFormatting_clear_formatting">Ачысціць фармаціраванне</string>
 
-    <!-- Username edit dialog -->
-    <!-- Option to open username editor displayed as a list item in a dialog -->
-    <string name="UsernameEditDialog__edit_username">Рэдагаваць імя карыстальніка</string>
-    <!-- Option to delete username displayed as a list item in a dialog -->
-    <string name="UsernameEditDialog__delete_username">Выдаліць імя карыстальніка</string>
 
     <!-- Time duration picker -->
     <!-- Shown in a time duration picker for selecting duration in hours and minutes, label shown after the user input value for hour, e.g., 12h -->
@@ -7810,12 +7266,6 @@
     <string name="EditCallLinkNameDialogFragment__call_name">Назва званка</string>
 
     <!-- ChooseNavigationBarStyleFragment -->
-    <!-- Dialog title, displayed below the header image -->
-    <string name="ChooseNavigationBarStyleFragment__navigation_bar_size">Памер панэлі навігацыі</string>
-    <!-- Toggle button label for normal size -->
-    <string name="ChooseNavigationBarStyleFragment__normal">Звычайны</string>
-    <!-- Toggle button label for compact size -->
-    <string name="ChooseNavigationBarStyleFragment__compact">Кампактны</string>
 
     <!-- Title shown at top of bottom sheet dialog for displaying a message\'s edit history -->
     <string name="EditMessageHistoryDialog_title">Рэдагаваць гісторыю</string>
@@ -7844,69 +7294,11 @@
     <!-- Displayed as body in dialog when user attempts to delete the link -->
     <string name="CallLinkDetailsFragment__this_link_will_no_longer_work">Гэта спасылка больш не будзе дзейнічаць для таго, хто мае яе.</string>
 
-    <!-- Button label for the link button in the username link settings -->
-    <string name="UsernameLinkSettings_link_button_label">Спасылка</string>
-    <!-- Button label for the share button in the username link settings -->
-    <string name="UsernameLinkSettings_share_button_label">Абагуліць</string>
-    <!-- Button label for the color selector button in the username link settings -->
-    <string name="UsernameLinkSettings_color_button_label">Колер</string>
-    <!-- Description text for QR code and links in the username link settings -->
-    <string name="UsernameLinkSettings_qr_description">Абагульвайце свой QR-код і далучайцеся толькі да тых, да каго маеце давер. Калі вы абагулiлi, іншыя карыстальнікі змогуць убачыць ваша імя карыстальніка і распачаць з вамі чат.</string>
-    <!-- Content of a toast that will show after the username is copied to the clipboard -->
-    <string name="UsernameLinkSettings_username_copied_toast">Імя карыстальніка скапіравана</string>
-    <!-- Content of a toast that will show after the username link is copied to the clipboard -->
-    <string name="UsernameLinkSettings_link_copied_toast">Спасылка скапіравана</string>
-    <!-- Content of a text field that is shown when the user has not yet set a username link -->
-    <string name="UsernameLinkSettings_link_not_set_label">Спасылка не ўсталяваная</string>
-    <!-- Content of a text field that is shown when the user is actively resetting the username link and waiting for the operation to finish -->
-    <string name="UsernameLinkSettings_resetting_link_label">Скіданне спасылкі…</string>
-    <!-- Title of a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_title">Скінуць QR-код?</string>
-    <!-- Body of a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_body">Калі вы скідаеце свой QR-код, то існуючы QR-код і спасылка больш не будуць дзейнічаць.</string>
-    <!-- Label for the confirmation button on a dialog prompting the user to confirm whether they would like to reset their username link and QR code -->
-    <string name="UsernameLinkSettings_reset_link_dialog_confirm_button">Скінуць</string>
-    <!-- Button label for a button that will reset your username and give you a new link -->
-    <string name="UsernameLinkSettings_reset_button_label">Скінуць</string>
-    <!-- Button label for a button that indicates that the user is done changing the current setting -->
-    <string name="UsernameLinkSettings_done_button_label">Гатова</string>
-    <!-- Label for a tab that shows a screen to view your username QR code -->
-    <string name="UsernameLinkSettings_code_tab_name">Код</string>
-    <!-- Label for a tab that shows a screen to scan a QR code -->
-    <string name="UsernameLinkSettings_scan_tab_name">Сканаваць</string>
-    <!-- Description text shown underneath the username QR code scanner -->
-    <string name="UsernameLinkSettings_qr_scan_description">Сканаваць QR-код на прыладзе вашага кантакту.</string>
-    <!-- App bar title for the username QR code color picker screen -->
-    <string name="UsernameLinkSettings_color_picker_app_bar_title">Колер</string>
-    <!-- Body of a dialog that is displayed when we failed to read a username QR code. -->
-    <string name="UsernameLinkSettings_qr_result_invalid">QR-код несапраўдны.</string>
-    <!-- Body of a dialog that is displayed when the username we looked up could not be found. -->
-    <string name="UsernameLinkSettings_qr_result_not_found">Не атрымалася знайсці карыстальніка з імем карыстальніка %1$s.</string>
     <!-- Body of a dialog that is displayed when the username we looked up could not be found and we also could not parse the username. -->
     <string name="UsernameLinkSettings_qr_result_not_found_no_username">Не атрымалася знайсці гэтага карыстальніка.</string>
-    <!-- Body of a dialog that is displayed when we experienced a network error when looking up a username. -->
-    <string name="UsernameLinkSettings_qr_result_network_error">Адбылася памылка сеткі. Паўтарыце спробу.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because you had no internet. -->
-    <string name="UsernameLinkSettings_reset_link_result_network_unavailable">Вы не маеце доступу да сеткі. Ваша спасылка не была скінута. Паўтарыце спробу пазней.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because of a transient network issue. -->
-    <string name="UsernameLinkSettings_reset_link_result_network_error">Адбылася памылка сеткі пры спробе скінуць спасылку. Паўтарыце спробу пазней.</string>
-    <!-- Body of a dialog that is displayed when we failed to reset your username link because of an unknown error. -->
-    <string name="UsernameLinkSettings_reset_link_result_unknown_error">Адбылася непрадбачаная памылка пры спробе скінуць спасылку. Паўтарыце спробу пазней.</string>
-    <!-- Body of a dialog that is displayed when we successfully reset you username link. -->
-    <string name="UsernameLinkSettings_reset_link_result_success">Вашы QR-код і спасылка былі скінуты, і былі створаны новыя QR-код і спасылка.</string>
     <!-- Shown on the generated username qr code image to explain how to use it. -->
     <string name="UsernameLinkSettings_scan_this_qr_code">Праскануйце гэты QR-код з дапамогай свайго тэлефона, каб размаўляць са мной у Signal.</string>
-    <!-- Dialog title shown when scanning an image from the gallery for a username QR code and there is no qr code in the image. -->
-    <string name="UsernameLinkSettings_qr_code_not_found">QR-код не знойдзены</string>
-    <!-- Dialog message shown when scanning an image from the gallery for a username QR code and there is no qr code in the image. -->
-    <string name="UsernameLinkSettings_try_scanning_another_image_containing_a_signal_qr_code">Паспрабуйце прасканаваць іншую выяву, што мае QR-код Signal.</string>
 
-    <!-- Explanatory text at the top of a bottom sheet describing how username links work -->
-    <string name="UsernameLinkShareBottomSheet_title">Любы, хто мае гэтую спасылку, зможа прагледзець ваша імя карыстальніка і распачаць з вамі чат. Абагульвайце яе толькі з тымі людзьмі, да якіх маеце давер.</string>
-    <!-- A button label for a button that, when pressed, will copy your username link to the clipboard -->
-    <string name="UsernameLinkShareBottomSheet_copy_link">Скапіраваць спасылку</string>
-    <!-- A button label for a button that, when pressed, will open a share sheet for sharing your username link -->
-    <string name="UsernameLinkShareBottomSheet_share">Абагуліць</string>
 
     <!-- PendingParticipantsView -->
     <!-- Displayed in the popup card when a remote user attempts to join a call link -->
@@ -8041,6 +7433,30 @@
     <!-- Snackbar text shown when the user chooses to snooze the recovery key reminder. -->
     <string name="VerifyBackupKey__we_will_ask_again">Мы запытаем у вас яшчэ раз праз тыдзень.</string>
 
+    <!-- Title of a megaphone shown to prompt the user to verify one of their two-factor authentication methods -->
+    <string name="TwoFactorReminderMegaphone__verify_your_two_factor_method">Праверце ваш двухфактарны метад</string>
+    <!-- Body of a megaphone shown to prompt the user to verify one of their two-factor authentication methods -->
+    <string name="TwoFactorReminderMegaphone__well_occasionally_ask_you_to_verify">Час ад часу мы будзем прасіць вас праверыць ваш двухфактарны метад, каб быць упэўненымі, што ён наладжаны правільна.</string>
+    <!-- Button of a megaphone that will take users to the screen where they verify a two-factor method -->
+    <string name="TwoFactorReminderMegaphone__verify">Праверыць</string>
+    <!-- Button of a megaphone that will snooze the reminder to verify a two-factor method -->
+    <string name="TwoFactorReminderMegaphone__not_now">Не зараз</string>
+    <!-- Snackbar text shown after the user verified their authenticator app from the reminder -->
+    <string name="TwoFactorReminderMegaphone__thanks_for_confirming_your_authenticator_app">Дзякуй за пацвярджэнне вашай праграмы аўтэнтыфікацыі.</string>
+    <!-- Snackbar text shown after the user verified their passkey from the reminder -->
+    <string name="TwoFactorReminderMegaphone__thanks_for_confirming_your_passkey">Дзякуй за пацвярджэнне вашага ключа доступу.</string>
+
+    <!-- Title of a megaphone shown to prompt a user without a phone number to verify they still know their Signal Login (their account ID and recovery key) -->
+    <string name="SignalLoginReminderMegaphone__verify_your_signal_login">Праверце ваш Signal Login</string>
+    <!-- Body of a megaphone shown to prompt a user without a phone number to verify they still know their Signal Login -->
+    <string name="SignalLoginReminderMegaphone__well_occasionally_ask_you_to_verify">Час ад часу мы будзем прасіць вас праверыць вашыя звесткі лагіна, каб быць упэўненымі, што вы ведаеце іх.</string>
+    <!-- Button of a megaphone that will take users to the screen where they enter their Signal Login to verify it -->
+    <string name="SignalLoginReminderMegaphone__verify">Праверыць</string>
+    <!-- Button of a megaphone that will snooze the reminder to verify the Signal Login -->
+    <string name="SignalLoginReminderMegaphone__not_now">Не зараз</string>
+    <!-- Snackbar text shown after the user verified their Signal Login from the reminder -->
+    <string name="SignalLoginReminderMegaphone__thanks_for_confirming_your_signal_login">Дзякуй за пацвярджэнне вашага Signal Login.</string>
+
     <!-- Title of a megaphone shown at the bottom of the chat list when a user has disable the system setting for showing full screen notifications used showing incoming calls -->
     <string name="GrantFullScreenIntentPermission_megaphone_title">Уключыць апавяшчэнні на ўвесь экран?</string>
     <!-- Body of a megaphone shown at the bottom of the chat list when a user has disable the system setting for showing full screen notifications used showing incoming calls -->
@@ -8174,13 +7590,13 @@
     <!-- Sheet title when user does not have enough space to download their backup. Placeholder is formatted byte size, for example 12GB. -->
     <string name="BackupAlertBottomSheet__free_up_s_on_this_device">Вызваліце %1$s на гэтай прыладзе</string>
     <!-- Sheet body part 1 when user does not have enough space to download their backup. Placeholder is the amount of space needed. -->
-    <string name="BackupAlertBottomSheet__to_finish_downloading_your_signal_backup">Каб завяршыць пампаванне сваёй рэзервовай копіі Signal, вашай прыладзе патрабуецца %1$s памяці.</string>
+    <string name="BackupAlertBottomSheet__to_finish_downloading_your_signal_backup">Каб завяршыць спампоўку сваёй рэзервовай копіі Signal, вашай прыладзе патрабуецца %1$s памяці.</string>
     <!-- Sheet body part 2 when user does not have enough space to download their backup. -->
     <string name="BackupAlertBottomSheet__to_free_up_space_offload">Каб вызваліць месца, выгрузіце або выдаліце праграмы і змесціва вялікага памеру, што вы не выкарыстоўваеце.</string>
     <!-- Sheet title when user payment failed to process -->
     <string name="BackupAlertBottomSheet__your_backups_subscription_failed_to_renew">Не атрымалася аднавіць вашу падпіску на рэзервовае капіраванне</string>
     <!-- Sheet body when user payment failed to process -->
-    <string name="BackupAlertBottomSheet__check_to_make_sure_your_payment_method">Праверце, ці правільны ваш спосаб аплаты. Націсніце \"Кіраваць падпіскай\" і ў раздзеле \"Спосабы аплаты\" націсніце \"Абнавіць\".</string>
+    <string name="BackupAlertBottomSheet__check_to_make_sure_your_payment_method">Праверце, ці правільны ваш спосаб аплаты. Націсніце «Кіраваць падпіскай» і ў раздзеле «Спосабы аплаты» націсніце «Абнавіць».</string>
     <!-- Sheet title for when user falls out of grace period -->
     <string name="BackupAlertBottomSheet__your_backups_subscription_has_expired">Тэрмін дзеяння вашай падпіскі на рэзервовае капіраванне скончаны</string>
     <!-- Sheet body part 1 for when user falls out of grace period -->
@@ -8215,7 +7631,7 @@
     <!-- Primary action button text prompting user to download their media -->
     <string name="BackupAlertBottomSheet__download_backup_now">Спампаваць рэзервовую копію зараз</string>
     <!-- Secondary action button text to dismiss sheet, skipping media download -->
-    <string name="BackupAlertBottomSheet__dont_download_backup">Не пампаваць рэзервовую копію</string>
+    <string name="BackupAlertBottomSheet__dont_download_backup">Не спампоўваць рэзервовую копію</string>
     <!-- Secondary generic action button to dismiss sheet without performing an action -->
     <string name="BackupAlertBottomSheet__not_now">Не зараз</string>
     <!-- Secondary action button to dismiss could not complete backup sheet -->
@@ -8289,7 +7705,7 @@
 
     <!-- BackupStatusRow -->
     <!-- Content description for x icon at the end of the linear progress indicator -->
-    <string name="BackupStatusRow__cancel_download">Скасаваць пампаванне</string>
+    <string name="BackupStatusRow__cancel_download">Скасаваць спампоўку</string>
     <!-- Backup progress. Placeholders are size restored, size to restore, and percent, i.e. 50MB of 100MB (50%) -->
     <string name="BackupStatusRow__restoring_s_of_s_s">Iдзе аднаўленне: %1$s з %2$s (%3$s%%)</string>
     <!-- Text displayed under progress bar when restoring media pauses for Wi-Fi -->
@@ -8299,17 +7715,17 @@
     <!-- Text displayed under progress bar when restoring media pauses for low battery -->
     <string name="BackupStatusRow__restore_device_has_low_battery">Аднаўленне прыпынена: акумулятар разраджаны на прыладзе</string>
     <!-- Backup progress during deletion download. Placeholders are size restored, size to restore, and percent, i.e. 50MB of 100MB (50%) -->
-    <string name="BackupStatusRow__downloading_s_of_s_s">Пампуецца: %1$s з %2$s (%3$s%%)</string>
+    <string name="BackupStatusRow__downloading_s_of_s_s">Спампоўка: %1$s з %2$s (%3$s%%)</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for Wi-Fi -->
-    <string name="BackupStatusRow__download_waiting_for_wifi">Пампаванне прыпынена: чакаем Wi-Fi…</string>
+    <string name="BackupStatusRow__download_waiting_for_wifi">Спампоўка прыпынена: чакаем Wi-Fi…</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for internet -->
-    <string name="BackupStatusRow__download_no_internet">Пампаванне прыпынена: няма інтэрнэту…</string>
+    <string name="BackupStatusRow__download_no_internet">Спампоўка прыпынена: няма інтэрнэту…</string>
     <!-- Text displayed under progress bar when restoring media during deletion download pauses for low battery -->
-    <string name="BackupStatusRow__download_device_has_low_battery">Пампаванне прыпынена: акумулятар разраджаны на прыладзе</string>
+    <string name="BackupStatusRow__download_device_has_low_battery">Спампоўка прыпынена: акумулятар разраджаны на прыладзе</string>
     <!-- Notice that there is not enough free space to continue restore. Placeholder is required space, for example 1.6GB -->
-    <string name="BackupStatusRow__not_enough_space">Недастаткова месца для пампавання вашай рэзервовай копіі. Каб працягнуць, вызваліце %1$s.</string>
+    <string name="BackupStatusRow__not_enough_space">Недастаткова месца для спампоўкі вашай рэзервовай копіі. Каб працягнуць, вызваліце %1$s.</string>
     <!-- Text row label to skip download -->
-    <string name="BackupStatusRow__skip_download">Прапусціць спампаванне</string>
+    <string name="BackupStatusRow__skip_download">Прапусціць спампоўку</string>
     <!-- Text displayed when a backup could not be completed -->
     <string name="BackupStatusRow__your_last_backup">Не атрымалася выканаць апошняе рэзервовае капіраванне. Праверце, што ваш тэлефон падключаны да Wi-Fi, і націсніце «Пачаць рэзервовае капіраванне», каб паўтарыць спробу.</string>
     <!-- Text displayed when a backup could not be completed and to check that they are on the latest version of Signal -->
@@ -8367,34 +7783,6 @@
     <!-- Dialog message shown when Google Play services is invalid and subscriptions are not available -->
     <string name="GooglePlayServicesAvailability__service_invalid_message">Вы не можаце падпісацца на бяспечнае рэзервовае капіраванне Signal, бо ваш тэлефон не падтрымлівае сэрвісы Google Play. За дапамогай звярніцеся да вытворцы свайго тэлефона.</string>
 
-    <!-- ManageStorageSettingsFragment -->
-    <!-- Settings section title header show above manage settings options for automatic chat history management (deleting) -->
-    <string name="ManageStorageSettingsFragment_chat_limit">Макс. колькасць паведамленняў у чаце</string>
-    <!-- Settings row title text that can be clicked to delete all messages and associated data from the device -->
-    <string name="ManageStorageSettingsFragment_delete_message_history">Выдаліць гісторыю паведамленняў</string>
-    <!-- Warning message at the bottom of a settings screen indicating how messages will be deleted based on user\'s selection (time is a range like 30 days or 1 year etc) -->
-    <string name="ManageStorageSettingsFragment_keep_messages_duration_warning">Паведамленні, напісаныя раней за выбраны час, будуць выдалены назаўсёды.</string>
-    <!-- Warning message at the bottom of a settings screen indicating how messages will be deleted based on user\'s selection (limit is a number like 500 or 5,000) -->
-    <string name="ManageStorageSettingsFragment_chat_length_limit_warning">Паведамленні, што перавышаюць выбраную колькасць, будуць выдалены назаўсёды.</string>
-    <!-- Setting title for syncing automated chat limit trimming (deleting messages automatically by length or date) to linked devices -->
-    <string name="ManageStorageSettingsFragment_apply_limits_title">Прымяніць ліміты для звязаных прылад</string>
-    <!-- Setting description for syncing automated chat limit trimming (deleting messages automatically by length or date) to linked devices -->
-    <string name="ManageStorageSettingsFragment_apply_limits_description">Калi ліміты чатаў уключаны, яны таксама выдаляць паведамленні з вашых звязаных прылад.</string>
-    <!-- Setting section title header for storage optimization -->
-    <string name="ManageStorageSettingsFragment__on_device_storage">Сховішча Signal</string>
-    <!-- Setting row title for storage optimization -->
-    <string name="ManageStorageSettingsFragment__optimize_on_device_storage">Зрабіць аптымізацыю сховішча Signal</string>
-    <!-- Setting row explanation for storage optimization -->
-    <string name="ManageStorageSettingsFragment__unused_media_will_be_offloaded">Нявыкарыстаныя медыяфайлы будуць выгружаны, але іх можна ў любы час спампаваць з рэзервовай копіі.</string>
-    <!-- Dialog message for paid tier pending dialog -->
-    <string name="ManageStorageSettingsFragment__storage_optimization_can_only_be_used">Аптымізацыю сховішча можна зрабіць толькі на платнай аснове бяспечнага рэзервовага капіравання Signal. Ваша падпіска на рэзервовае капіраванне яшчэ апрацоўваецца і пакуль не актыўная. Калі ласка, паўтарыце спробу пазней.</string>
-    <!-- Title of a dialog shown when turning on "Optimize Signal storage" while on-device backups are enabled -->
-    <string name="ManageStorageSettingsFragment__media_will_be_removed_from_your_on_device_backup">Медыяфайлы будуць выдалены з рэзервовай копіі на прыладзе</string>
-    <!-- Body of a dialog shown when turning on "Optimize Signal storage" while on-device backups are enabled -->
-    <string name="ManageStorageSettingsFragment__turning_on_optimize_signal_storage_will_offload">Калі вы ўключыце опцыю «Зрабіць аптымізацыю сховішча Signal», усе старыя медыяфайлы будуць выгружаны з прылады. Вы ў любы час можаце спампаваць іх нанова. Праз гэта таксама старыя медыяфайлы будуць выдалены з рэзервовай копіі на прыладзе.</string>
-    <!-- Dialog action to confirm turning on "Optimize Signal storage" -->
-    <string name="ManageStorageSettingsFragment__turn_on">Уключыць</string>
-
     <!-- UpgradeToEnableOptimizedStorageSheet -->
     <!-- Title on a bottom sheet, detailing that the user must upgrade to enable storage optimization -->
     <string name="UpgradeToEnableOptimizedStorageSheet__upgrade_to_enable_this_feature">Абнавіце, каб уключыць гэту функцыю</string>
@@ -8430,8 +7818,20 @@
     <string name="EndGroupDialog__end_group">Спыніць групу</string>
     <!-- Title of first end group confirmation dialog. %1$s is the group name -->
     <string name="EndGroupDialog__end_s">Спыніць «%1$s»?</string>
-    <!-- Body of first end group confirmation dialog -->
-    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send">Удзельнікі больш не змогуць адпраўляць паведамленні і рабіць званкі ў гэтай групе. Яны атрымаюць апавяшчэнне аб тым, што вы спынілі групу, але будуць мець доступ да гісторыі паведамленняў.</string>
+    <!-- Body of the dialog asking an admin whether to end a group, with options to end it or end it and delete messages -->
+    <string name="EndGroupDialog__members_will_no_longer_be_able_to_send_or_call">Удзельнікі больш не змогуць адпраўляць паведамленні і рабіць званкі ў гэтай групе. Яны атрымаюць апавяшчэнне аб тым, што вы спынілі групу.</string>
+    <!-- Dialog button to end a group and delete the group\'s messages for every member -->
+    <string name="EndGroupDialog__end_group_and_delete_messages">Спыніць групу і выдаліць паведамленні</string>
+    <!-- Title of dialog confirming an admin wants to end a group and delete its messages for every member. Placeholder is the group name -->
+    <string name="EndGroupDialog__end_s_and_delete_messages_for_everybody">Спыніць «%1$s» і выдаліць паведамленні ў групе для ўсіх?</string>
+    <!-- Title of dialog shown when some group members\' Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__some_members_cannot_delete_messages">Некаторыя ўдзельнікі не могуць выдаляць паведамленні</string>
+    <!-- Body of dialog listing group members whose Signal versions cannot delete group messages when the group is ended -->
+    <string name="EndGroupDialog__delete_messages_is_not_available_for_some_members">Выдаленне паведамленняў недаступнае для некаторых удзельнікаў групы. Выдаліць паведамленні для ўсіх астатніх?</string>
+    <!-- Dialog button to continue ending a group and deleting messages even though some members cannot delete them -->
+    <string name="EndGroupDialog__delete_messages_anyway">Выдаліць паведамленні ў любым выпадку</string>
+    <!-- Body of dialog confirming an admin wants to end a group and delete its messages for every member -->
+    <string name="EndGroupDialog__this_will_delete_the_groups_messages">Гэта дзеянне выдаліць паведамленні ў групе, журнал выклікаў, гісторыі і спіс удзельнікаў для ўсіх удзельнікаў. Назва групы і імя таго, хто яе спыніў, застануцца.</string>
     <!-- Body of second/final end group confirmation dialog -->
     <string name="EndGroupDialog__this_will_end_the_group_permanently">Гэта назаўсёды спыніць гэту групу. Вы ўпэўнены, што жадаеце працягнуць?</string>
     <!-- Progress message shown while ending a group -->
@@ -8441,11 +7841,11 @@
     <!-- Retry button shown when ending a group fails -->
     <string name="EndGroupDialog__try_again">Паўтарыць спробу</string>
 
-    <!-- Title of bottom sheet shown when opening a terminated group for the first time, with admin name. %1$s is the admin\'s display name -->
+    <!-- Title of bottom sheet shown when a group is ended while the user has the conversation open, with admin name. %1$s is the admin\'s display name -->
     <string name="TerminatedGroupBottomSheet__s_ended_the_group">%1$s спыніў(-ла) групу</string>
-    <!-- Title of bottom sheet shown when opening a terminated group for the first time, without admin name -->
+    <!-- Title of bottom sheet shown when a group is ended while the user has the conversation open, without admin name -->
     <string name="TerminatedGroupBottomSheet__the_group_has_been_ended">Гэта група была спынена.</string>
-    <!-- Body of bottom sheet shown when opening a terminated group -->
+    <!-- Body of bottom sheet shown when a group is ended while the user has the conversation open -->
     <string name="TerminatedGroupBottomSheet__you_can_no_longer_send_and_receive">Вы больш не зможаце пісаць і тэлефанаваць у гэтай групе.</string>
 
     <!-- NoManualBackupBottomSheet -->
@@ -8498,7 +7898,7 @@
     <!-- Section header for backup information -->
     <string name="RemoteBackupsSettingsFragment__backup_details">Звесткі аб рэзервовым капіраванні</string>
     <!-- Row label to allow the restoration of a backup to occur while on cellular connection -->
-    <string name="RemoteBackupsSettingsFragment__resume_download">Працягнуць пампаванне</string>
+    <string name="RemoteBackupsSettingsFragment__resume_download">Працягнуць спампоўку</string>
     <!-- Row label for backup size -->
     <string name="RemoteBackupsSettingsFragment__backup_size">Памер рэзервовай копіі</string>
     <!-- Row description for backup size when waiting for it to load in from the database -->
@@ -8601,9 +8001,9 @@
     <!-- Notice displayed when backups have been disabled and deleted -->
     <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off">Рэзервовыя копіі былі адключаны, і вашы даныя былі выдалены сэрвісам бяспечнага захоўвання Signal.</string>
     <!-- Dialog title for dialog which alerts user their optimized media will be downloaded -->
-    <string name="RemoteBackupsSettingsFragment__downloading_your_backup">Пампуем вашу рэзервовую копію</string>
+    <string name="RemoteBackupsSettingsFragment__downloading_your_backup">Спампоўка вашай рэзервовай копіі</string>
     <!-- Dialog message for dialog which alerts user their optimized media will be downloaded -->
-    <string name="RemoteBackupsSettingsFragment__depending_on_the_size">У залежнасці ад памеру рэзервовай копіі гэта можа заняць пэўны час. Падчас пампавання вы можаце карыстацца тэлефонам як звычайна.</string>
+    <string name="RemoteBackupsSettingsFragment__depending_on_the_size">У залежнасці ад памеру рэзервовай копіі гэта можа заняць пэўны час. Падчас спампоўкі вы можаце карыстацца тэлефонам як звычайна.</string>
     <!-- Displayed in card when user has backups enabled but there is otherwise no subscription available. This can happen for example after a device transfer. -->
     <string name="RemoteBackupsSettingsFragment__your_subscription_was_not_found">На гэтай прыладзе ваша падпіска не знойдзена. Аднавіце яе, каб па-ранейшаму выкарыстоўваць бяспечнае рэзервовае капіраванне Signal.</string>
     <!-- Displayed in card when user has a signal subscription but the device doesn\'t see a google play billing subscription. Placeholder is days until subscription expiration. -->
@@ -8641,16 +8041,16 @@
     <!-- Displayed in row when backup is available for download to let user start download -->
     <string name="RemoteBackupsSettingsFragment__download">Спампаваць</string>
     <!-- Dialog title for skipping download of backed up media -->
-    <string name="RemoteBackupsSettingsFragment__skip_download_question">Прапусціць спампаванне?</string>
+    <string name="RemoteBackupsSettingsFragment__skip_download_question">Прапусціць спампоўку?</string>
     <!-- Dialog body for skipping download of backed up media -->
     <plurals name="RemoteBackupsSettingsFragment__if_you_skip_downloading">
-        <item quantity="one">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзень.</item>
-        <item quantity="few">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d днi.</item>
-        <item quantity="many">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
-        <item quantity="other">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
+        <item quantity="one">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзень.</item>
+        <item quantity="few">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d днi.</item>
+        <item quantity="many">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
+        <item quantity="other">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены праз %1$d дзён.</item>
     </plurals>
     <!-- Dialog body for skipping download of backed up media during deletion -->
-    <string name="RemoteBackupsSettingsFragment__if_you_skip_downloading_the_remaining">Калі вы прапусціце спампаванне, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены назаўсёды. Гэтыя даныя ўжо не атрымаецца аднавіць.</string>
+    <string name="RemoteBackupsSettingsFragment__if_you_skip_downloading_the_remaining">Калі вы прапусціце спампоўку, медыяфайлы і далучэнні, што засталіся ў вашай рэзервовай копіі, будуць выдалены назаўсёды. Гэтыя даныя ўжо не атрымаецца аднавіць.</string>
     <!-- Dialog title for skipping download of in progress initial restore of backed up media -->
     <string name="RemoteBackupsSettingsFragment__skip_restore_question">Прапусціць аднаўленне?</string>
     <!-- Dialog message for skipping download of in progress initial restore of backed up media -->
@@ -8676,7 +8076,7 @@
     <!-- Text displayed as the body in a card when backup fails to delete -->
     <string name="RemoteBackupsSettingsFragment__an_error_occurred_please_contact_support">Адбылася памылка. Калі ласка, звярніцеся да службы падтрымкі.</string>
     <!-- Text displayed while we are processing a backup delete but are or need to download optimized media -->
-    <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_your_data_will_be">Рэзервовыя копіі былі адключаны, і вашы даныя будуць запампаваны на прыладу, а потым выдалены сэрвісам бяспечнага захоўвання Signal.</string>
+    <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_your_data_will_be">Рэзервовыя копіі былі адключаны, і вашы даныя будуць спампаваны на прыладу, а потым выдалены з сэрвісу бяспечнага захоўвання Signal.</string>
     <!-- Text displayed while we are processing a backup delete -->
     <string name="RemoteBackupsSettingsFragment__backups_have_been_turned_off_and_your_data">Рэзервовыя копіі былі адключаны, і вашы даныя будуць выдалены сэрвісам бяспечнага захоўвання Signal.</string>
     <!-- Text displayed after we have deleted a user\'s backup -->
@@ -8693,22 +8093,6 @@
     <string name="RemoteBackupsSettingsFragment__use_this_device_to_scan_qr">Выкарыстоўвайце гэту прыладу, каб прасканаваць QR-код на прыладзе, на якую вы жадаеце зрабіць перанос</string>
     <!-- Button label to open QR scanner to scan a device and transfer a backup -->
     <string name="RemoteBackupsSettingsFragment__scan_qr_code">Сканаваць QR-код</string>
-
-    <!-- BackupCreationProgressRow -->
-    <!-- Progress text shown while the backup database is being processed -->
-    <string name="BackupCreationProgressRow__processing_backup">Апрацоўка рэзервовай копіі…</string>
-    <!-- Progress text shown while the backup is being prepared (e.g. exporting accounts, recipients, etc.) -->
-    <string name="BackupCreationProgressRow__preparing_backup">Падрыхтоўка да рэзервовага капіравання…</string>
-    <!-- Progress text shown while the backup is being finalized (e.g. cleaning up old files) -->
-    <string name="BackupCreationProgressRow__finalizing">Завяршэнне…</string>
-    <!-- Progress text shown while messages are being processed, with no count available yet -->
-    <string name="BackupCreationProgressRow__processing_messages">Апрацоўка паведамленняў…</string>
-    <!-- Progress text shown while messages are being processed. %1$s is the formatted current count (e.g. "1,000"), %2$s is the formatted total count (e.g. "100,000"), %3$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__processing_messages_s_of_s_d">Апрацоўка паведамленняў: %1$s з %2$s (%3$d%%)</string>
-    <!-- Progress text shown while media is being uploaded to the server. %1$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__uploading_media_d">Запампоўка медыяфайлаў: %1$d%%</string>
-    <!-- Progress text shown while media is being exported to local storage. %1$d is the percent complete (e.g. 42). -->
-    <string name="BackupCreationProgressRow__exporting_media_d">Экспарт медыяфайлаў: %1$d%%</string>
 
     <!-- LocalArchiveJob -->
     <!-- Notification title shown while media attachments are being exported during a local backup -->
@@ -8772,6 +8156,12 @@
     <string name="MessageBackupsFlowFragment__a_network_failure_occurred">Адбыўся збой сеткі. Калі ласка, паўтарыце спробу пазней.</string>
     <!-- Toast message if this fragment encounters an in progress deletion -->
     <string name="MessageBackupsFlowFragment__a_backup_deletion_is_in_progress">Iдзе выдаленне рэзервовай копіі.</string>
+    <!-- Title of the device screen lock prompt shown before a user without a phone number can start setting up backups -->
+    <string name="MessageBackupsFlowFragment__unlock_to_set_up_secure_backups">Разблакуйце, каб наладзіць бяспечнае рэзервовае капіраванне</string>
+    <!-- Title of the sheet explaining that the device screen lock is needed before a user without a phone number can start setting up backups -->
+    <string name="MessageBackupsFlowFragment__to_set_up_secure_backups_confirm_its_you">Каб наладзіць бяспечнае рэзервовае капіраванне, пацвердзіце сваю асобу</string>
+    <!-- Toast shown when the device screen lock wasn\'t confirmed, so backup setup didn\'t continue -->
+    <string name="MessageBackupsFlowFragment__authentication_required">Патрэбна аўтэнтыфікацыя</string>
 
     <!-- MessageBackupsEducationScreen -->
     <!-- Screen subtitle underneath large headline title -->
@@ -8832,8 +8222,6 @@
     <string name="MessageBackupsKeyRecordScreen__copy_to_clipboard">Скапіраваць у буфер абмену</string>
     <!-- Label for the button to save a recovery key to the device password manager. -->
     <string name="MessageBackupsKeyRecordScreen__save_to_password_manager">Захаваць у менеджары пароляў</string>
-    <!-- Dialog title confirming that the user wants to save a recovery key to the device password manager. -->
-    <string name="MessageBackupsKeyRecordScreen__confirm_save_to_password_manager_title">Захаваць у менеджары пароляў?</string>
     <!-- Dialog message confirming that the user wants to save a recovery key to the device password manager. -->
     <string name="MessageBackupsKeyRecordScreen__confirm_save_to_password_manager_body">Захоўвайце код для аднаўлення толькі ў надзейным менеджары пароляў. Signal не раіць вам адносна таго, які менеджар пароляў падыходзіць менавіта вам.</string>
     <!-- ID used when saving the recovery key to the device password manager. -->
@@ -9070,6 +8458,8 @@
     <string name="MainToolbar__notification_profile_content_description">Профіль апавяшчэнняў</string>
     <!-- Accessibility label for more options button in MainToolbar -->
     <string name="MainToolbar__proxy_content_description">Проксі</string>
+    <!-- Overflow menu item in MainToolbar that opens donation settings -->
+    <string name="MainToolbar__donate">Ахвяраваць</string>
     <!-- Accessibility label for search filter button in MainToolbar -->
   <!-- Removed by excludeNonTranslatables <string name="MainToolbar__search_filter_content_description" translatable="false">Search filter</string> -->
 
@@ -9091,9 +8481,6 @@
   <!-- Removed by excludeNonTranslatables <string name="SearchFilterBottomSheet__clear" translatable="false">Clear</string> -->
     <!-- SearchFilterBottomSheet: Select date dialog title -->
   <!-- Removed by excludeNonTranslatables <string name="SearchFilterBottomSheet__select_date" translatable="false">Select date</string> -->
-
-    <!-- Accessibility label for a button displayed in the toolbar to return to the previous screen. -->
-    <string name="DefaultTopAppBar__navigate_up_content_description">Перайсці ўперад</string>
 
     <!-- Accessibility label describing the action that occurs when clicking a checkbox. -->
     <string name="SignalCheckbox_accessibility_on_click_label">Пераключыць</string>
@@ -9397,6 +8784,9 @@
     <!-- Body of the sheet shown when a local backup restore could not be completed, explaining how to try again -->
     <string name="CouldNotCompleteBackupRestoreSheet__body_retry">Каб паспрабаваць яшчэ раз, выдаліце і пераўсталюйце Signal на гэтай прыладзе і потым выберыце «Аднавіць або перанесці».</string>
 
+    <!-- Button on the sheet shown when a local backup restore could not be completed, opening a support article about it -->
+    <string name="CouldNotCompleteBackupRestoreSheet__learn_more">Даведацца больш</string>
+
     <!-- Title of the sheet shown when the server reports a verification code was requested for the user\'s phone number -->
     <string name="VerificationCodeRequestedBottomSheet__title">Праверачны код быў запытаны</string>
     <!-- First paragraph of the body of the verification code requested sheet -->
@@ -9502,6 +8892,8 @@
     <string name="SelectContactScreen__select_contact">Выбраць кантакт</string>
     <!-- Placeholder in the search field on the contact picker -->
     <string name="SelectContactScreen__search">Пошук</string>
+    <!-- Section header in the contact list for names in a writing system that has no letter sections, such as Japanese kanji names with no phonetic reading -->
+    <string name="SelectContactScreen__section_other">Іншае</string>
     <!-- Content description for the button that clears the contact search field -->
     <string name="SelectContactScreen__clear_search">Ачысціць пошук</string>
     <!-- Content description for the badge shown next to a contact that is in the phone\'s address book -->

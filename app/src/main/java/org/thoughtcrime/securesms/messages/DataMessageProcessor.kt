@@ -3,12 +3,15 @@ package org.thoughtcrime.securesms.messages
 import android.content.Context
 import android.text.TextUtils
 import com.mobilecoin.lib.exceptions.SerializationException
+import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.signal.core.models.ServiceId
 import org.signal.core.models.ServiceId.ACI
 import org.signal.core.models.database.StickerRecord
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.Base64
 import org.signal.core.util.Hex
+import org.signal.core.util.StringUtil
 import org.signal.core.util.UuidUtil
 import org.signal.core.util.isNotEmpty
 import org.signal.core.util.logging.Log
@@ -17,6 +20,7 @@ import org.signal.core.util.toOptional
 import org.signal.emoji.EmojiUtil
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
 import org.signal.network.util.Preconditions
+import org.signal.remoteconfig.RemoteConfig
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.LocalStickerAttachment
 import org.thoughtcrime.securesms.attachments.PointerAttachment
@@ -24,6 +28,7 @@ import org.thoughtcrime.securesms.attachments.TombstoneAttachment
 import org.thoughtcrime.securesms.calls.links.CallLinks
 import org.thoughtcrime.securesms.contactshare.Contact
 import org.thoughtcrime.securesms.contactshare.ContactModelMapper
+import org.thoughtcrime.securesms.contactshare.quoteText
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil
 import org.thoughtcrime.securesms.database.AttachmentTable
 import org.thoughtcrime.securesms.database.MessageTable
@@ -54,7 +59,6 @@ import org.thoughtcrime.securesms.groups.GroupAccessControl
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.jobs.AttachmentDownloadJob
 import org.thoughtcrime.securesms.jobs.DirectoryRefreshJob
-import org.thoughtcrime.securesms.jobs.GroupCallPeekJob
 import org.thoughtcrime.securesms.jobs.GroupV2UpdateSelfProfileKeyJob
 import org.thoughtcrime.securesms.jobs.PaymentLedgerUpdateJob
 import org.thoughtcrime.securesms.jobs.PaymentTransactionCheckJob
@@ -86,19 +90,19 @@ import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.toPointer
 import org.thoughtcrime.securesms.messages.SignalServiceProtoUtil.toPointersWithinLimit
 import org.thoughtcrime.securesms.mms.IncomingMessage
 import org.thoughtcrime.securesms.mms.MmsException
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.notifications.v2.ConversationId
 import org.thoughtcrime.securesms.polls.Poll
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.Recipient.HiddenState
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.recipients.RecipientUtil
 import org.thoughtcrime.securesms.stickers.StickerLocator
 import org.thoughtcrime.securesms.util.EarlyMessageCacheEntry
 import org.thoughtcrime.securesms.util.LinkUtil
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.MessageConstraintsUtil
-import org.thoughtcrime.securesms.util.RemoteConfig
 import org.thoughtcrime.securesms.util.SignalLocalMetrics
 import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.hasGiftBadge
@@ -179,7 +183,7 @@ object DataMessageProcessor {
       message.giftBadge != null -> insertResult = handleGiftMessage(context, envelope, metadata, message, senderRecipient, threadRecipient.id, receivedTime)
       message.isMediaMessage -> insertResult = handleMediaMessage(context, envelope, metadata, message, senderRecipient, threadRecipient, groupId, receivedTime, localMetrics, batchCache)
       message.body != null -> insertResult = handleTextMessage(context, envelope, metadata, message, senderRecipient, threadRecipient, groupId, receivedTime, localMetrics, batchCache)
-      message.groupCallUpdate != null -> handleGroupCallUpdateMessage(envelope, senderRecipient.id, groupId)
+      message.groupCallUpdate != null -> handleGroupCallUpdateMessage(envelope, senderRecipient.id, groupId, batchCache)
       message.pollCreate != null -> insertResult = handlePollCreate(context, envelope, metadata, message, senderRecipient, threadRecipient, groupId, receivedTime)
       message.pollTerminate != null -> insertResult = handlePollTerminate(context, envelope, metadata, message, senderRecipient, earlyMessageCacheEntry, threadRecipient, groupId, receivedTime, batchCache)
       message.pollVote != null -> messageId = handlePollVote(context, envelope, message, senderRecipient, threadRecipient, earlyMessageCacheEntry, batchCache)
@@ -418,7 +422,7 @@ object DataMessageProcessor {
 
     SignalDatabase.messages.beginTransaction()
     return try {
-      val authorRecipientId = RecipientId.from(authorServiceId)
+      val authorRecipientId = RecipientIds.from(authorServiceId)
       val parentStoryId: ParentStoryId
       var quoteModel: QuoteModel? = null
       var expiresIn: Duration = 0L.seconds
@@ -448,7 +452,7 @@ object DataMessageProcessor {
           }
 
           parentStoryId = DirectReply(storyId)
-          quoteModel = QuoteModel(sentTimestamp, authorRecipientId, displayText, false, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
+          quoteModel = QuoteModel(sentTimestamp, authorRecipientId, displayText, QuoteMissingState.None, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
           expiresIn = message.expireTimerDuration
         } else {
           warn(envelope.clientTimestamp!!, "Story has reactions disabled. Dropping reaction.")
@@ -606,7 +610,10 @@ object DataMessageProcessor {
 
       null
     } else {
-      warn(envelope.clientTimestamp!!, "[handleRemoteDelete] Invalid remote delete! deleteTime: ${envelope.serverTimestamp!!}, targetTime: ${targetMessage.serverTimestamp}, deleteAuthor: $senderRecipientId, targetAuthor: ${targetMessage.fromRecipient.id}")
+      warn(
+        envelope.clientTimestamp!!,
+        "[handleRemoteDelete] Invalid remote delete! deleteTime: ${envelope.serverTimestamp!!}, targetTime: ${targetMessage.serverTimestamp}, deleteAuthor: $senderRecipientId, targetAuthor: ${targetMessage.fromRecipient.id}"
+      )
       null
     }
   }
@@ -738,7 +745,7 @@ object DataMessageProcessor {
 
     SignalDatabase.messages.beginTransaction()
     return try {
-      val storyAuthorRecipientId = RecipientId.from(authorServiceId)
+      val storyAuthorRecipientId = RecipientIds.from(authorServiceId)
       val selfId = Recipient.self().id
       val parentStoryId: ParentStoryId
       var quoteModel: QuoteModel? = null
@@ -782,7 +789,7 @@ object DataMessageProcessor {
             bodyRanges = story.messageRanges
           }
 
-          quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipientId, displayText, false, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
+          quoteModel = QuoteModel(sentTimestamp, storyAuthorRecipientId, displayText, QuoteMissingState.None, story.slideDeck.asAttachments().firstOrNull(), emptyList(), QuoteModel.Type.NORMAL, bodyRanges)
           expiresInMillis = message.expireTimerDuration
         } else {
           warn(envelope.clientTimestamp!!, "Story has replies disabled. Dropping reply.")
@@ -923,7 +930,8 @@ object DataMessageProcessor {
       val mentions: List<Mention> = getMentions(message.bodyRanges.take(BODY_RANGE_PROCESSING_LIMIT))
       val sticker: Attachment? = getStickerAttachment(envelope.clientTimestamp!!, message)
       val attachments: List<Attachment> = message.attachments.toPointersWithinLimit()
-      val messageRanges: BodyRangeList? = if (message.bodyRanges.isNotEmpty()) message.bodyRanges.asSequence().take(BODY_RANGE_PROCESSING_LIMIT).filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toList().toBodyRangeList() else null
+      val messageRanges: BodyRangeList? =
+        if (message.bodyRanges.isNotEmpty()) message.bodyRanges.asSequence().take(BODY_RANGE_PROCESSING_LIMIT).filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toList().toBodyRangeList() else null
 
       handlePossibleExpirationUpdate(envelope, metadata, senderRecipient, threadRecipient, groupId, message.expireTimerDuration, message.expireTimerVersion, receivedTime)
 
@@ -1050,7 +1058,8 @@ object DataMessageProcessor {
   fun handleGroupCallUpdateMessage(
     envelope: Envelope,
     senderRecipientId: RecipientId,
-    groupId: GroupId.V2?
+    groupId: GroupId.V2?,
+    batchCache: BatchCache
   ) {
     log(envelope.clientTimestamp!!, "Group call update message.")
 
@@ -1066,7 +1075,7 @@ object DataMessageProcessor {
 
     val groupRecipientId = SignalDatabase.recipients.getOrInsertFromPossiblyMigratedGroupId(groupId)
 
-    GroupCallPeekJob.enqueue(
+    batchCache.addGroupCallPeek(
       GroupCallPeekJobData(
         groupRecipientId.toLong(),
         senderRecipientId.toLong(),
@@ -1101,12 +1110,12 @@ object DataMessageProcessor {
       return null
     }
 
-    if (poll.question == null || poll.question!!.isEmpty() || poll.question!!.length > POLL_QUESTION_CHARACTER_LIMIT) {
+    if (poll.question == null || poll.question!!.isEmpty() || StringUtil.getGraphemeCount(poll.question!!) > POLL_QUESTION_CHARACTER_LIMIT) {
       warn(envelope.clientTimestamp!!, "[handlePollCreate] Poll question is invalid.")
       return null
     }
 
-    if (poll.options.isEmpty() || poll.options.size > POLL_OPTIONS_LIMIT || poll.options.any { it.isEmpty() || it.length > POLL_CHARACTER_LIMIT }) {
+    if (poll.options.isEmpty() || poll.options.size > POLL_OPTIONS_LIMIT || poll.options.any { it.isEmpty() || StringUtil.getGraphemeCount(it) > POLL_CHARACTER_LIMIT }) {
       warn(envelope.clientTimestamp!!, "[handlePollCreate] Poll option is invalid.")
       return null
     }
@@ -1158,7 +1167,15 @@ object DataMessageProcessor {
 
     handlePossibleExpirationUpdate(envelope, metadata, senderRecipient, threadRecipient, groupId, message.expireTimerDuration, message.expireTimerVersion, receivedTime)
 
-    val messageId = handlePollValidation(envelope = envelope, targetSentTimestamp = targetSentTimestamp, senderRecipient = senderRecipient, earlyMessageCacheEntry = earlyMessageCacheEntry, targetAuthor = senderRecipient, threadRecipient = threadRecipient, batchCache = batchCache)
+    val messageId = handlePollValidation(
+      envelope = envelope,
+      targetSentTimestamp = targetSentTimestamp,
+      senderRecipient = senderRecipient,
+      earlyMessageCacheEntry = earlyMessageCacheEntry,
+      targetAuthor = senderRecipient,
+      threadRecipient = threadRecipient,
+      batchCache = batchCache
+    )
     if (messageId == null) {
       return null
     }
@@ -1474,7 +1491,12 @@ object DataMessageProcessor {
       AppDependencies.messageNotifier.updateNotification(context, ConversationId.fromMessageRecord(targetMessage))
       MessageId(targetMessage.id)
     } else {
-      warn(envelope.clientTimestamp!!, "[handleAdminRemoteDelete] Invalid admin delete! deleteTime: ${envelope.serverTimestamp!!}, targetTime: ${targetMessage.serverTimestamp}, deleteAuthor: ${senderRecipient.id}, targetAuthor: ${targetMessage.fromRecipient.id}, isAdmin: ${groupRecord.isAdmin(senderRecipient)}")
+      warn(
+        envelope.clientTimestamp!!,
+        "[handleAdminRemoteDelete] Invalid admin delete! deleteTime: ${envelope.serverTimestamp!!}, targetTime: ${targetMessage.serverTimestamp}, deleteAuthor: ${senderRecipient.id}, targetAuthor: ${targetMessage.fromRecipient.id}, isAdmin: ${
+          groupRecord.isAdmin(senderRecipient)
+        }"
+      )
       null
     }
   }
@@ -1526,18 +1548,41 @@ object DataMessageProcessor {
     }
 
     val authorId = Recipient.externalPush(ACI.parseOrThrow(quote.authorAci, quote.authorAciBinary)).id
+
+    if (quote.groupId != null && !isPrivateReplyAllowed(timestamp, authorId, senderRecipient, threadRecipient)) {
+      return null
+    }
+
+    val quoteGroupRecipientId = quote.groupId?.let { getKnownGroupRecipientId(it) }
+
+    if (quote.groupId != null && quoteGroupRecipientId == null) {
+      warn(timestamp, "Quote is from an unknown group. Not looking for the quoted message.")
+      return quote.toMissingQuoteModel(authorId = authorId, groupRecipientId = null, missingState = QuoteMissingState.OriginalAndGroup)
+    }
+
     var quotedMessage = SignalDatabase.messages.getMessageFor(quote.id!!, authorId) as? MmsMessageRecord
 
-    if (quotedMessage != null && isSenderValid(quotedMessage, timestamp, senderRecipient, threadRecipient) && !quotedMessage.isRemoteDelete && !quotedMessage.isUnsupported) {
+    val isTargetValid = quotedMessage != null &&
+      when {
+        quotedMessage.isRemoteDelete -> {
+          warn(timestamp, "Found the target for the quote, but it's flagged as remotely deleted.")
+          false
+        }
+        quotedMessage.isUnsupported -> false
+        quoteGroupRecipientId != null -> isInQuotedGroup(quotedMessage, timestamp, quoteGroupRecipientId)
+        else -> isSenderValid(quotedMessage, timestamp, senderRecipient, threadRecipient)
+      }
+
+    if (isTargetValid) {
       log(timestamp, "Found matching message record...")
 
       var thumbnailAttachment: Attachment? = null
       val targetMessageAttachments = SignalDatabase.attachments.getAttachmentsForMessage(quotedMessage.id)
       val mentions: List<Mention> = SignalDatabase.mentions.getMentionsForMessage(quotedMessage.id)
 
-      // We want our thumbnail attachment to be the first "thumbnailable" item from the target message.
-      // That means we want to pick the earliest image/video that has data.
+      // The quote's thumbnail is the earliest image/video with data from the target message, but not from the target's own quote attachments to prevent propagating thumbnails.
       thumbnailAttachment = targetMessageAttachments
+        .filterNot { it.quote }
         .sortedBy { it.displayOrder }
         .sortedBy {
           if (MediaUtil.isImageType(it.contentType) || MediaUtil.isVideoType(it.contentType)) {
@@ -1550,6 +1595,8 @@ object DataMessageProcessor {
 
       if (quotedMessage.isViewOnce) {
         thumbnailAttachment = TombstoneAttachment.forQuote()
+      } else if (quotedMessage.sharedContacts.isNotEmpty()) {
+        thumbnailAttachment = null
       } else if (thumbnailAttachment == null) {
         thumbnailAttachment = quotedMessage
           .linkPreviews
@@ -1562,34 +1609,88 @@ object DataMessageProcessor {
         quotedMessage = SignalDatabase.payments.updateMessageWithPayment(quotedMessage) as MmsMessageRecord
       }
 
-      val body = if (quotedMessage.isPaymentNotification) quotedMessage.getDisplayBody(context).toString() else quotedMessage.body
+      val sharedContact = quotedMessage.sharedContacts.firstOrNull()
+      val body = when {
+        quotedMessage.isPaymentNotification -> quotedMessage.getDisplayBody(context).toString()
+        sharedContact != null -> sharedContact.quoteText(context)
+        else -> quotedMessage.body
+      }
 
       return QuoteModel(
         id = quote.id!!,
         author = authorId,
         text = body,
-        isOriginalMissing = false,
+        missingState = QuoteMissingState.None,
         attachment = thumbnailAttachment,
         mentions = mentions,
         type = QuoteModel.Type.fromProto(quote.type),
-        bodyRanges = quotedMessage.messageRanges
+        bodyRanges = quotedMessage.messageRanges,
+        groupRecipientId = quoteGroupRecipientId
       )
-    } else if (quotedMessage != null && quotedMessage.isRemoteDelete) {
-      warn(timestamp, "Found the target for the quote, but it's flagged as remotely deleted.")
     }
 
     warn(timestamp, "Didn't find matching message record...")
-    val cappedQuoteRanges = quote.bodyRanges.take(BODY_RANGE_PROCESSING_LIMIT)
+    return quote.toMissingQuoteModel(authorId = authorId, groupRecipientId = quoteGroupRecipientId, missingState = QuoteMissingState.Original)
+  }
+
+  private fun DataMessage.Quote.toMissingQuoteModel(authorId: RecipientId, groupRecipientId: RecipientId?, missingState: QuoteMissingState): QuoteModel {
+    val cappedQuoteRanges = bodyRanges.take(BODY_RANGE_PROCESSING_LIMIT)
     return QuoteModel(
-      id = quote.id!!,
+      id = id!!,
       author = authorId,
-      text = quote.text ?: "",
-      isOriginalMissing = true,
-      attachment = quote.attachments.firstNotNullOfOrNull { PointerAttachment.forPointer(it).orNull() },
+      text = text ?: "",
+      missingState = missingState,
+      attachment = attachments.firstNotNullOfOrNull { PointerAttachment.forPointer(it).orNull() },
       mentions = getMentions(cappedQuoteRanges),
-      type = QuoteModel.Type.fromProto(quote.type),
-      bodyRanges = cappedQuoteRanges.filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toBodyRangeList()
+      type = QuoteModel.Type.fromProto(type),
+      bodyRanges = cappedQuoteRanges.filter { Util.allAreNull(it.mentionAci, it.mentionAciBinary) }.toBodyRangeList(),
+      groupRecipientId = groupRecipientId
     )
+  }
+
+  /**
+   * The group recipient, including from groups we have left, or null if this device has no record of that group.
+   */
+  private fun getKnownGroupRecipientId(groupIdBytes: ByteString): RecipientId? {
+    val groupId = GroupId.pushOrNull(groupIdBytes.toByteArray()) ?: return null
+    if (!SignalDatabase.groups.groupExists(groupId)) {
+      return null
+    }
+
+    return SignalDatabase.recipients.getByGroupId(groupId).orNull()
+  }
+
+  /**
+   * A quote that names a group is only allowed in a 1:1 chat, quoting the other person in that chat.
+   */
+  private fun isPrivateReplyAllowed(timestamp: Long, quoteAuthorId: RecipientId, senderRecipient: Recipient, threadRecipient: Recipient): Boolean {
+    if (!threadRecipient.isIndividual) {
+      warn(timestamp, "Private reply quote isn't in a 1:1 chat! Dropping the quote. Thread: ${threadRecipient.id}")
+      return false
+    }
+
+    if (threadRecipient.isSelf) {
+      warn(timestamp, "Private reply quote is in Note to Self! Dropping the quote.")
+      return false
+    }
+
+    val expectedAuthorId = if (senderRecipient.isSelf) threadRecipient.id else Recipient.self().id
+    if (quoteAuthorId != expectedAuthorId) {
+      warn(timestamp, "Private reply quote isn't of the other person in the chat! Dropping the quote. Author: $quoteAuthorId Expected: $expectedAuthorId")
+      return false
+    }
+
+    return true
+  }
+
+  private fun isInQuotedGroup(quotedMessage: MmsMessageRecord, timestamp: Long, groupRecipientId: RecipientId): Boolean {
+    val groupThreadId = SignalDatabase.threads.getThreadIdIfExistsFor(groupRecipientId)
+    if (quotedMessage.threadId != groupThreadId) {
+      warn(timestamp, "Quoted message is not in the quote's group! QuotedThread: ${quotedMessage.threadId} GroupThread: $groupThreadId")
+      return false
+    }
+
+    return true
   }
 
   private fun isSenderValid(quotedMessage: MmsMessageRecord, timestamp: Long, senderRecipient: Recipient, threadRecipient: Recipient): Boolean {
@@ -1600,6 +1701,7 @@ object DataMessageProcessor {
     }
 
     if (threadRecipient.isGroup) {
+      // e.g. a download that failed mid-playback. Refreshing would drop it out from under the user.
       val groupRecord = SignalDatabase.groups.getGroup(threadRecipient.id).orNull()
       if (groupRecord != null && !groupRecord.members.contains(senderRecipient.id)) {
         warn(timestamp, "Sender is not in the group! Thread: ${quotedMessage.threadId} Sender: ${senderRecipient.id}")
@@ -1631,7 +1733,7 @@ object DataMessageProcessor {
     if (targetMessage == null) {
       warn(envelope.clientTimestamp!!, "[handlePollValidation] Could not find matching message! Putting it in the early message cache. timestamp: $targetSentTimestamp  author: ${targetAuthor.id}")
       if (earlyMessageCacheEntry != null) {
-        AppDependencies.earlyMessageCache.store(senderRecipient.id, targetSentTimestamp, earlyMessageCacheEntry)
+        AppDependencies.earlyMessageCache.store(targetAuthor.id, targetSentTimestamp, earlyMessageCacheEntry)
         batchCache.requiresEarlyMessageProcessing()
       }
       return null
@@ -1708,7 +1810,7 @@ object DataMessageProcessor {
     val packId: String = Hex.toStringCondensed(sticker.packId!!.toByteArray())
     val packKey: String = Hex.toStringCondensed(sticker.packKey!!.toByteArray())
     val stickerId: Int = sticker.stickerId!!
-    val emoji: String? = sticker.emoji
+    val emoji: String? = sticker.emoji?.takeIf { EmojiUtil.isEmoji(it) }
 
     val stickerLocator = StickerLocator(packId, packKey, stickerId, emoji)
     val stickerRecord: StickerRecord? = SignalDatabase.stickers.getSticker(stickerLocator.packId, stickerLocator.stickerId, false)

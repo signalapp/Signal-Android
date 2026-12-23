@@ -6,6 +6,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import io.reactivex.rxjava3.disposables.Disposable
@@ -21,11 +22,13 @@ import org.signal.core.util.AppForegroundObserver
 import org.signal.core.util.SafeForegroundService
 import org.signal.core.util.SleepTimer
 import org.signal.core.util.UptimeSleepTimer
+import org.signal.core.util.UuidUtil
 import org.signal.core.util.concurrent.SignalExecutors
-import org.signal.core.util.groups.GroupChangeBusyException
 import org.signal.core.util.logging.Log
 import org.signal.network.config.ProxyConfig
 import org.signal.network.config.SignalServiceConfiguration
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException
+import org.signal.storage.keyvalue.isDecisionPending
 import org.signal.storageservice.storage.protos.groups.local.DecryptedGroup
 import org.thoughtcrime.securesms.BuildConfig
 import org.thoughtcrime.securesms.R
@@ -39,15 +42,16 @@ import org.thoughtcrime.securesms.jobmanager.Job
 import org.thoughtcrime.securesms.jobmanager.impl.BackoffUtil
 import org.thoughtcrime.securesms.jobs.PushProcessMessageErrorJob
 import org.thoughtcrime.securesms.jobs.PushProcessMessageJob
+import org.thoughtcrime.securesms.jobs.PushProcessMessageJob.MessageProcessingException
 import org.thoughtcrime.securesms.jobs.RequestGroupV2InfoJob
 import org.thoughtcrime.securesms.keyvalue.SignalStore
-import org.thoughtcrime.securesms.keyvalue.isDecisionPending
 import org.thoughtcrime.securesms.messages.MessageDecryptor.FollowUpOperation
 import org.thoughtcrime.securesms.messages.protocol.BufferedProtocolStore
 import org.thoughtcrime.securesms.net.ConnectivityState
 import org.thoughtcrime.securesms.net.InternetConnectivityMonitor
 import org.thoughtcrime.securesms.notifications.NotificationChannels
-import org.thoughtcrime.securesms.recipients.RecipientId
+import org.thoughtcrime.securesms.notifications.NotificationIds
+import org.thoughtcrime.securesms.recipients.RecipientIds
 import org.thoughtcrime.securesms.util.AlarmSleepTimer
 import org.thoughtcrime.securesms.util.Environment
 import org.thoughtcrime.securesms.util.SignalLocalMetrics
@@ -58,7 +62,7 @@ import org.whispersystems.signalservice.api.websocket.SignalWebSocket
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 import org.whispersystems.signalservice.api.websocket.WebSocketUnavailableException
 import org.whispersystems.signalservice.internal.push.Envelope
-import java.io.Closeable
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -67,6 +71,8 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.round
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -87,7 +93,9 @@ class IncomingMessageObserver(
 
     private const val WEB_SOCKET_KEEP_ALIVE_TOKEN = "MessageRetrieval"
 
-    private const val MAX_GROUP_LOCK_ATTEMPTS = 6
+    private val ALL_GROUPS_LOCK_TIMEOUT = 30.seconds
+
+    private val COOLDOWN_ALARM_CHECK_INTERVAL = 5.seconds
 
     /** How long we wait for the websocket to time out before we try to connect again. */
     private val websocketReadTimeout: Long
@@ -99,7 +107,7 @@ class IncomingMessageObserver(
 
     private val INSTANCE_COUNT = AtomicInteger(0)
 
-    const val FOREGROUND_ID = 313399
+    private val decryptionDrainedListeners: MutableList<Runnable> = CopyOnWriteArrayList()
 
     private val censored: Boolean
       get() = AppDependencies.signalServiceNetworkAccess.isCensored()
@@ -114,9 +122,28 @@ class IncomingMessageObserver(
     fun stopForegroundService(context: Context) {
       SafeForegroundService.stop(context, ForegroundService::class.java)
     }
-  }
 
-  private val decryptionDrainedListeners: MutableList<Runnable> = CopyOnWriteArrayList()
+    /**
+     * Ids cached during a transaction may point at rows that a rollback removed, and those ids can be reused by new rows.
+     */
+    @VisibleForTesting
+    fun runInTransactionOrClearCaches(block: () -> Unit): Boolean {
+      var committed = false
+      try {
+        committed = SignalDatabase.tryRunInTransaction { block() }
+      } finally {
+        if (!committed) {
+          Log.w(TAG, "Message processing transaction rolled back, clearing recipient, thread, and identity caches.")
+          RecipientIds.clearCache()
+          SignalDatabase.threads.clearCache()
+          AppDependencies.recipientCache.clear()
+          SignalDatabase.pendingPniSignatureMessages.clearCache()
+          AppDependencies.protocolStore.aci().identities().invalidateAll()
+        }
+      }
+      return committed
+    }
+  }
 
   private val connectionLock = ReentrantLock()
   private val connectionConditionsChanged = connectionLock.newCondition()
@@ -135,9 +162,11 @@ class IncomingMessageObserver(
       if (state.isAssumedOnline) {
         // Staying online through a transport swap only resets backoff; we rely on the OS to tear down sockets on the interface that went away.
         AppDependencies.libsignalNetwork.onNetworkChange()
+        AppDependencies.signalServiceNetworkAccess.onNetworkChange()
       } else {
         Log.w(TAG, "Lost network connection. Resetting the drained state.")
         decryptionDrained = false
+        disconnectedForNetworkLoss = true
         authWebSocket.disconnect()
         // TODO [no-more-rest] Move the connection listener to a neutral location so this isn't passed in
         unauthWebSocket.disconnect()
@@ -161,7 +190,10 @@ class IncomingMessageObserver(
   private val appState = AtomicReference(AppState(false, System.currentTimeMillis()))
 
   private var webSocketStateDisposable = Disposable.disposed()
-  private val clockSkewScope = CoroutineScope(Dispatchers.Default)
+  private val scope = CoroutineScope(Dispatchers.Default)
+
+  @Volatile
+  private var disconnectedForNetworkLoss = false
 
   @Volatile
   private var terminated = false
@@ -192,7 +224,7 @@ class IncomingMessageObserver(
     MessageRetrievalThread().start()
 
     val registered = SignalStore.account.isRegistered && !SignalStore.account.isUnauthorizedReceived
-    if (registered && (!SignalStore.account.fcmEnabled || SignalStore.settings.forceWebsocketMode.isEnabled)) {
+    if (registered && SignalStore.settings.shouldStayConnectedInBackground()) {
       SignalExecutors.UNBOUNDED.execute {
         if (!SafeForegroundService.start(context, ForegroundService::class.java)) {
           Log.w(TAG, "Unable to start foreground service for websocket!")
@@ -215,7 +247,7 @@ class IncomingMessageObserver(
 
     authWebSocket.addKeepAliveChangeListener(keepAliveChangeListener)
 
-    clockSkewScope.launch {
+    scope.launch {
       ClockSkewDetector.detected.collect { detected ->
         if (detected) {
           Log.w(TAG, "Clock skew detected. Disconnecting.")
@@ -260,6 +292,10 @@ class IncomingMessageObserver(
   }
 
   private fun isConnectionNecessary(): Boolean {
+    return notConnectingReason() == null
+  }
+
+  private fun notConnectingReason(): NotConnectingReason? {
     val appStateSnapshot = appState.get()
     val isForeground = appStateSnapshot.isForeground
     val lastInteractionTime = appStateSnapshot.lastInteractionTime
@@ -270,48 +306,57 @@ class IncomingMessageObserver(
     val fcmEnabled = SignalStore.account.fcmEnabled
     val hasNetwork = internetConnection.isAssumedOnline
     val hasProxy = SignalStore.proxy.isProxyEnabled
-    val forceWebsocket = SignalStore.settings.forceWebsocketMode.isEnabled
+    val stayConnected = SignalStore.settings.shouldStayConnectedInBackground()
     val websocketAlreadyOpen = isConnectionAvailable()
     val clockSkewDetected = ClockSkewDetector.isDetected
     val clockSkew = ClockSkewDetector.skew
 
     val lastInteractionString = if (isForeground) "N/A" else timeIdle.toString() + " ms (" + (if (timeIdle < maxBackgroundTime) "within limit" else "over limit") + ")"
-    val conclusion = registered &&
-      !unauthorizedReceived &&
-      !clockSkewDetected &&
-      (isForeground || timeIdle < maxBackgroundTime || !fcmEnabled || forceWebsocket) &&
-      hasNetwork
+    val reason = AuthWebSocketGate.blockedReason() ?: when {
+      clockSkewDetected -> NotConnectingReason.CLOCK_SKEW
+      !hasNetwork -> NotConnectingReason.NO_NETWORK
+      !isForeground && timeIdle >= maxBackgroundTime && !stayConnected -> NotConnectingReason.BACKGROUND_IDLE
+      else -> null
+    }
 
-    val needsConnectionString = if (conclusion) "Needs Connection" else "Does Not Need Connection"
+    val needsConnectionString = if (reason == null) "Needs Connection" else "Does Not Need Connection: $reason"
 
     Log.d(
       TAG,
-      "[$needsConnectionString] Network: $hasNetwork, Foreground: $isForeground, Time Since Last Interaction: $lastInteractionString, FCM: $fcmEnabled, WS Open or Keep-alives: $websocketAlreadyOpen, Registered: $registered, Unauthorized: $unauthorizedReceived, Proxy: $hasProxy, Force websocket: $forceWebsocket, Clock skew: $clockSkewDetected ($clockSkew)"
+      "[$needsConnectionString] Network: $hasNetwork, Foreground: $isForeground, Time Since Last Interaction: $lastInteractionString, FCM: $fcmEnabled, WS Open or Keep-alives: $websocketAlreadyOpen, Registered: $registered, Unauthorized: $unauthorizedReceived, Proxy: $hasProxy, Stay connected: $stayConnected, Clock skew: $clockSkewDetected ($clockSkew)"
     )
-    return conclusion
+    return reason
   }
 
   private fun isConnectionAvailable(): Boolean {
     val hasNetwork = internetConnection.isAssumedOnline
-    return !SignalStore.account.isUnauthorizedReceived && SignalStore.account.isRegistered && (authWebSocket.stateSnapshot == WebSocketConnectionState.CONNECTED || (authWebSocket.shouldSendKeepAlives() && hasNetwork))
+    return AuthWebSocketGate.canConnect() && (authWebSocket.stateSnapshot == WebSocketConnectionState.CONNECTED || (authWebSocket.hasKeepAliveTokens() && hasNetwork))
   }
 
   /** Conditions are evaluated outside of [connectionLock] so notifiers never block on them. We only park if nothing signaled since the version we evaluated against. */
   private fun waitForConnectionNecessary() {
+    var observedVersion = connectionConditionsVersion
+
+    while (!terminated) {
+      if (!ClockSkewDetector.isDetected && (isConnectionNecessary() || isConnectionAvailable())) {
+        return
+      }
+
+      observedVersion = awaitConnectionConditionsChanged(observedVersion)
+    }
+  }
+
+  private fun awaitConnectionConditionsChanged(observedVersion: Long, timeout: Duration? = null): Long {
     try {
-      var observedVersion = connectionConditionsVersion
-
-      while (!terminated) {
-        if (!ClockSkewDetector.isDetected && (isConnectionNecessary() || isConnectionAvailable())) {
-          return
-        }
-
-        connectionLock.withLock {
-          if (!terminated && connectionConditionsVersion == observedVersion) {
+      connectionLock.withLock {
+        if (!terminated && connectionConditionsVersion == observedVersion) {
+          if (timeout == null) {
             connectionConditionsChanged.await()
+          } else {
+            connectionConditionsChanged.await(timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
           }
-          observedVersion = connectionConditionsVersion
         }
+        return connectionConditionsVersion
       }
     } catch (e: InterruptedException) {
       throw AssertionError(e)
@@ -332,7 +377,7 @@ class IncomingMessageObserver(
     authWebSocket.removeKeepAliveChangeListener(keepAliveChangeListener)
     internetConnectivityMonitor.unregister()
     webSocketStateDisposable.dispose()
-    clockSkewScope.cancel()
+    scope.cancel()
     terminated = true
     authWebSocket.removeKeepAliveToken(WEB_SOCKET_KEEP_ALIVE_TOKEN)
     authWebSocket.disconnect()
@@ -376,7 +421,12 @@ class IncomingMessageObserver(
     SignalLocalMetrics.MessageLatency.onMessageReceived(envelope.serverTimestamp!!, serverDeliveredTimestamp, envelope.urgent!!)
     when (result) {
       is MessageDecryptor.Result.Success -> {
-        val job = PushProcessMessageJob.processOrDefer(messageContentProcessor, result, localReceiveMetric, batchCache)
+        val job = try {
+          PushProcessMessageJob.processOrDefer(messageContentProcessor, result, localReceiveMetric, batchCache)
+        } catch (e: MessageProcessingException) {
+          handleProcessingFailure(result.envelope, e)
+          null
+        }
         isNetworkResetRequired = isNetworkResetRequired(result, bufferedProtocolStore.pni)
         if (job != null) {
           return ProcessingResult(
@@ -430,6 +480,19 @@ class IncomingMessageObserver(
     )
   }
 
+  private fun handleProcessingFailure(envelope: Envelope, e: MessageProcessingException) {
+    val serverGuid = UuidUtil.getStringUUID(envelope.serverGuid, envelope.serverGuidBinary)
+
+    if (serverGuid != null && serverGuid == SignalStore.misc.lastCrashedEnvelopeGuid) {
+      Log.w(TAG, "Envelope $serverGuid previously crashed the app during processing. Dropping it.", e)
+      return
+    }
+
+    Log.w(TAG, "Failed to process envelope $serverGuid. Crashing. It will be dropped if redelivered.")
+    SignalStore.misc.lastCrashedEnvelopeGuid = serverGuid
+    Thread.getDefaultUncaughtExceptionHandler()?.uncaughtException(Thread.currentThread(), e.cause ?: e)
+  }
+
   /**
    * True iff this envelope's PniChangeNumber sync actually changed our PNI within this batch.
    * Comparing the batch-start PNI against the current value makes the check idempotent — a
@@ -446,7 +509,7 @@ class IncomingMessageObserver(
       return
     }
 
-    val senderId = RecipientId.from(serviceId)
+    val senderId = RecipientIds.from(serviceId)
 
     Log.i(TAG, "Received server receipt. Sender: $senderId, Device: ${envelope.sourceDeviceId}, Timestamp: ${envelope.clientTimestamp}")
     SignalDatabase.messages.incrementDeliveryReceiptCount(envelope.clientTimestamp!!, senderId, System.currentTimeMillis())
@@ -472,16 +535,16 @@ class IncomingMessageObserver(
     )
   }
 
-  private inner class MessageRetrievalThread : Thread("MessageRetrievalService"), Thread.UncaughtExceptionHandler {
+  private inner class MessageRetrievalThread : Thread("MessageRetrievalService") {
 
     private var sleepTimer: SleepTimer
+    private var ackFailed = false
     private val canProcessMessages: Boolean
 
     init {
       Log.i(TAG, "Initializing! (${this.hashCode()})")
-      uncaughtExceptionHandler = this
 
-      sleepTimer = if (!SignalStore.account.fcmEnabled || SignalStore.settings.forceWebsocketMode.isEnabled) AlarmSleepTimer(context) else UptimeSleepTimer()
+      sleepTimer = if (SignalStore.settings.shouldStayConnectedInBackground()) AlarmSleepTimer(context) else UptimeSleepTimer()
 
       canProcessMessages = !SignalStore.registration.restoreDecisionState.isDecisionPending
     }
@@ -490,13 +553,18 @@ class IncomingMessageObserver(
       var attempts = 0
 
       while (!terminated) {
-        Log.i(TAG, "Waiting for websocket state change....")
         if (attempts > 1) {
           val backoff = BackoffUtil.exponentialBackoff(attempts, TimeUnit.SECONDS.toMillis(30))
           Log.w(TAG, "Too many failed connection attempts,  attempts: $attempts backing off: $backoff")
           sleepTimer.sleep(backoff)
         }
 
+        waitForCooldown()
+        if (terminated) {
+          break
+        }
+
+        Log.i(TAG, "Waiting for websocket state change....")
         waitForConnectionNecessary()
         if (terminated) {
           break
@@ -517,12 +585,16 @@ class IncomingMessageObserver(
           }
         }
 
+        disconnectedForNetworkLoss = false
+        val connectedAt = SystemClock.elapsedRealtime()
+        var drainedQueue = false
+
         try {
           authWebSocket.connect()
           var isConnectionNecessary = false
           while (!terminated && !ClockSkewDetector.isDetected && (isConnectionNecessary().also { isConnectionNecessary = it } || isConnectionAvailable())) {
             if (isConnectionNecessary) {
-              authWebSocket.registerKeepAliveToken(WEB_SOCKET_KEEP_ALIVE_TOKEN)
+              authWebSocket.registerKeepAliveToken(WEB_SOCKET_KEEP_ALIVE_TOKEN, connect = false)
             } else {
               authWebSocket.removeKeepAliveToken(WEB_SOCKET_KEEP_ALIVE_TOKEN)
             }
@@ -534,23 +606,30 @@ class IncomingMessageObserver(
                 val hasMore = authWebSocket.readMessageBatch(websocketReadTimeout, 30) { batch ->
                   Log.i(TAG, "Retrieved ${batch.size} envelopes!")
 
+                  ackFailed = false
                   val startTime = System.currentTimeMillis()
-                  acquireGroupProcessingLock().use {
+                  GroupsV2ProcessingLock.acquireAllGroupsProcessingLock(ALL_GROUPS_LOCK_TIMEOUT).use {
                     ReentrantSessionLock.INSTANCE.acquire().use {
+                      val pniAtBatchStart = SignalStore.account.pni
                       val batchCommitted = processBatchInTransaction(batch)
 
                       if (!batchCommitted) {
                         Log.w(TAG, "Batch transaction rolled back, falling back to per-message processing")
-                        processMessagesIndividually(batch)
+                        processMessagesIndividually(batch, pniAtBatchStart)
                       }
                     }
                   }
                   val duration = System.currentTimeMillis() - startTime
                   val timePerMessage: Float = duration / batch.size.toFloat()
                   Log.d(TAG, "Decrypted ${batch.size} envelopes in $duration ms (~${round(timePerMessage * 100) / 100} ms per message)")
+
+                  if (ackFailed) {
+                    throw IOException("Connection closed before all ${batch.size} envelopes were acked")
+                  }
                 }
                 attempts = 0
                 SignalLocalMetrics.PushWebsocketFetch.onProcessedBatch()
+                drainedQueue = drainedQueue || !hasMore
 
                 if (!hasMore && !decryptionDrained) {
                   if (Environment.IS_BENCHMARK) {
@@ -558,9 +637,12 @@ class IncomingMessageObserver(
                   }
                   Log.i(TAG, "Decryptions newly-drained.")
                   decryptionDrained = true
+                  ConnectionCooldown.onQueueDrained(context)
 
-                  for (listener in decryptionDrainedListeners.toList()) {
-                    listener.run()
+                  if (!terminated) {
+                    for (listener in decryptionDrainedListeners.toList()) {
+                      listener.run()
+                    }
                   }
                 } else if (!hasMore) {
                   Log.w(TAG, "Got tombstone, but we thought the network was already drained!")
@@ -585,15 +667,28 @@ class IncomingMessageObserver(
             }
           }
 
+          if (drainedQueue) {
+            ConnectionCooldown.recordSuccess()
+          }
+
           if (!appState.get().isForeground) {
             BackgroundService.stop(context)
           }
         } catch (e: Throwable) {
-          if (ClockSkewDetector.isDetected) {
-            Log.w(TAG, "Websocket torn down because of clock skew. Not counting as a failed attempt.", e)
-          } else {
+          val uptime = (SystemClock.elapsedRealtime() - connectedAt).milliseconds
+          val networkLost = disconnectedForNetworkLoss
+          if (!ClockSkewDetector.isDetected && !networkLost) {
             attempts++
-            Log.w(TAG, e)
+          }
+
+          if (drainedQueue && !isDisplacement(e)) {
+            ConnectionCooldown.recordSuccess()
+            Log.w(TAG, "Connection ended after $uptime, having drained the queue.", e)
+          } else if (terminated || ClockSkewDetector.isDetected || networkLost) {
+            Log.w(TAG, "Connection ended by termination, clock skew, or network loss after $uptime. Not counting as a failure.", e)
+          } else {
+            ConnectionCooldown.recordCrashOrConnectionFailure()
+            Log.w(TAG, "Connection failed after $uptime (drained: $drainedQueue, attempts: $attempts), ${ConnectionCooldown.describe()}", e)
           }
         } finally {
           Log.w(TAG, "Disconnecting auth websocket")
@@ -606,22 +701,31 @@ class IncomingMessageObserver(
       Log.w(TAG, "Terminated! (${this.hashCode()})")
     }
 
-    /**
-     * Retries the group processing lock so a slow group job does not immediately tear down the websocket and force the batch to be redelivered.
-     */
-    private fun acquireGroupProcessingLock(): Closeable {
-      var attempt = 1
-      while (true) {
-        try {
-          return GroupsV2ProcessingLock.acquireGroupProcessingLock()
-        } catch (e: GroupChangeBusyException) {
-          if (terminated || attempt >= MAX_GROUP_LOCK_ATTEMPTS) {
-            throw e
-          }
-          Log.w(TAG, "Group processing lock is busy, waiting again. Attempt $attempt of $MAX_GROUP_LOCK_ATTEMPTS. ${e.message}")
-          attempt++
+    private fun waitForCooldown() {
+      val remaining = ConnectionCooldown.deferConnectionStart(context)
+      if (!remaining.isPositive()) {
+        return
+      }
+
+      Log.w(TAG, "Cooling down for up to $remaining before connecting. ${ConnectionCooldown.describe()}")
+
+      var observedVersion = connectionConditionsVersion
+      while (!terminated) {
+        val timeLeft = ConnectionCooldown.remaining()
+        if (!timeLeft.isPositive() || authWebSocket.stateSnapshot == WebSocketConnectionState.CONNECTED) {
+          Log.i(TAG, "Cooldown finished.")
+          return
+        }
+        if (SignalStore.settings.shouldStayConnectedInBackground()) {
+          sleepTimer.sleep(minOf(timeLeft, COOLDOWN_ALARM_CHECK_INTERVAL).inWholeMilliseconds)
+        } else {
+          observedVersion = awaitConnectionConditionsChanged(observedVersion, timeLeft)
         }
       }
+    }
+
+    private fun isDisplacement(e: Throwable): Boolean {
+      return e is NonSuccessfulResponseCodeException && e.code == 4409
     }
 
     /**
@@ -636,7 +740,7 @@ class IncomingMessageObserver(
       var processedCount = 0
       var networkResetRequired = false
 
-      val committed = SignalDatabase.tryRunInTransaction {
+      val committed = runInTransactionOrClearCaches {
         for (response in batch) {
           SignalTrace.beginSection("IncomingMessageObserver#perMessageTransaction")
           val result = when (response) {
@@ -690,17 +794,26 @@ class IncomingMessageObserver(
     /**
      * If something prevented us from processing the entire batch in a single transaction, we process each message individually.
      */
-    private fun processMessagesIndividually(batch: List<EnvelopeResponse>) {
-      val bufferedStore = BufferedProtocolStore.create()
-      val batchCache = ReusedBatchCache()
-
+    private fun processMessagesIndividually(batch: List<EnvelopeResponse>, pniAtBatchStart: ServiceId.PNI?) {
       for ((index, response) in batch.withIndex()) {
         SignalTrace.beginSection("IncomingMessageObserver#perMessageTransaction")
         val results = when (response) {
-          is EnvelopeResponse.Parsed -> SignalDatabase.runInTransaction {
-            val result = processEnvelope(bufferedStore, response.envelope, response.serverDeliveredTimestamp, batchCache)
-            bufferedStore.flushToDisk()
-            result
+          is EnvelopeResponse.Parsed -> {
+            val batchCache = ReusedBatchCache()
+            var result: ProcessingResult? = null
+            val committed = runInTransactionOrClearCaches {
+              val bufferedStore = BufferedProtocolStore.create()
+              result = processEnvelope(bufferedStore, response.envelope, response.serverDeliveredTimestamp, batchCache)
+              bufferedStore.flushToDisk()
+            }
+
+            if (committed) {
+              batchCache.flushAndClear()
+              result
+            } else {
+              Log.w(TAG, "Envelope ${index + 1} of ${batch.size} rolled back, discarding its follow-up work.")
+              ProcessingResult(followUpOperations = emptyList(), isNetworkResetRequired = result?.isNetworkResetRequired == true)
+            }
           }
           is EnvelopeResponse.Unparseable -> {
             Log.w(TAG, "Unparseable envelope. Nothing to process, but we'll still ack it.")
@@ -716,15 +829,13 @@ class IncomingMessageObserver(
 
         sendAckSafely(response, index, batch.size)
 
-        if (results?.isNetworkResetRequired == true) {
+        if (results?.isNetworkResetRequired == true || SignalStore.account.pni != pniAtBatchStart) {
           Log.w(TAG, "Self identity changed mid-batch after envelope ${index + 1} of ${batch.size}. Stopping individual processing; the remainder will be redelivered to the new connection.")
           AppDependencies.resetNetwork()
           AppDependencies.startNetwork()
           break
         }
       }
-
-      batchCache.flushAndClear()
     }
 
     /**
@@ -733,15 +844,16 @@ class IncomingMessageObserver(
      * re-trigger a reset, so we don't loop.
      */
     private fun sendAckSafely(response: EnvelopeResponse, index: Int, size: Int) {
+      if (ackFailed) {
+        return
+      }
+
       try {
         authWebSocket.sendAck(response)
       } catch (e: Exception) {
+        ackFailed = true
         Log.w(TAG, "Failed to send ack for envelope $index of $size. The server will redeliver.", e)
       }
-    }
-
-    override fun uncaughtException(t: Thread, e: Throwable) {
-      Log.w(TAG, "Uncaught exception in message thread!", e)
     }
   }
 
@@ -750,7 +862,8 @@ class IncomingMessageObserver(
    */
   class ForegroundService : SafeForegroundService() {
     override val tag: String = TAG
-    override val notificationId: Int = FOREGROUND_ID
+
+    override fun notificationId(intent: Intent): Int = NotificationIds.INCOMING_MESSAGE_OBSERVER
 
     override fun getForegroundNotification(intent: Intent): Notification {
       return NotificationCompat.Builder(applicationContext, NotificationChannels.getInstance().BACKGROUND)

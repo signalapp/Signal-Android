@@ -93,6 +93,9 @@ sealed interface RegistrationFlowEvent {
   /** The user selected (or cleared) a restore option before entering their phone number. */
   data class PendingRestoreOptionSelected(val option: PendingRestoreOption?) : RegistrationFlowEvent
 
+  /** A backup was successfully restored during this flow, so the user should not be offered another restore. */
+  data object BackupRestored : RegistrationFlowEvent
+
   /** Provisioning data was received from the old device. Carries the token used to notify it of our restore-method choice. */
   data class RestoreMethodTokenReceived(val token: String) : RegistrationFlowEvent {
     override fun toString(): String = "RestoreMethodTokenReceived(token=${token.censor()})"

@@ -8,6 +8,7 @@ package org.signal.mediasend.screens.select
 import org.signal.core.models.media.Media
 import org.signal.core.models.media.MediaFolder
 import org.signal.mediasend.MediaSendFlowState
+import org.signal.mediasend.gallery.GridMedia
 
 sealed interface MediaSelectScreenEvents {
 
@@ -24,11 +25,11 @@ sealed interface MediaSelectScreenEvents {
   data class FolderClick(val mediaFolder: MediaFolder?) : MediaSelectScreenEvents
   data class MediaClick(val media: Media) : MediaSelectScreenEvents
 
-  /** A run of media covered by a drag across the grid. Batched, since a drag can cross many tiles in a single frame. */
-  data class MediaSelected(val media: Set<Media>) : MediaSelectScreenEvents
+  /** A run of tiles covered by a drag across the grid. Batched, since a drag can cross many tiles in a single frame. */
+  data class MediaSelected(val media: GridMedia) : MediaSelectScreenEvents
 
-  /** A run of media that a drag has retracted back over, undoing its own selection. */
-  data class MediaUnselected(val media: Set<Media>) : MediaSelectScreenEvents
+  /** A run of tiles that a drag has retracted back over, undoing its own selection. */
+  data class MediaUnselected(val media: GridMedia) : MediaSelectScreenEvents
 
   data class SetFocusedMedia(val media: Media) : MediaSelectScreenEvents
   data class ReorderSelectedMedia(val fromIndex: Int, val toIndex: Int) : MediaSelectScreenEvents
@@ -36,8 +37,11 @@ sealed interface MediaSelectScreenEvents {
   data object NavigateToCamera : MediaSelectScreenEvents
   data object NavigateBack : MediaSelectScreenEvents
 
-  /** Re-read the gallery and the current permission level, e.g. after coming back from app settings. */
-  data object Refresh : MediaSelectScreenEvents
+  /** The screen came back into view, e.g. from app settings or the system permission prompt. */
+  data object Resumed : MediaSelectScreenEvents
+
+  /** The screen left view. What it shows can be out of date by the time it comes back. */
+  data object Paused : MediaSelectScreenEvents
 
   /** The up-front "Allow access" ask, made when we cannot read anything at all. */
   data object RequestMediaPermissions : MediaSelectScreenEvents

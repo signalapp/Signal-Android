@@ -185,7 +185,9 @@ class PinSettingsViewModel(
           attachmentBackfill = true,
           spqr = true,
           usernameChangeSyncMessage = true,
-          optionalPhoneNumber = false
+          optionalPhoneNumber = false,
+          replyPrivately = true,
+          adminRemoveAndDelete = true
         ),
         pniRegistrationId = RegistrationPreferences.pniRegistrationId,
         recoveryPassword = recoveryPassword

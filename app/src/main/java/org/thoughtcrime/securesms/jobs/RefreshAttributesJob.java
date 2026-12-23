@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 import org.signal.core.util.Base64;
 import org.signal.core.util.crypto.DeviceNameCipher;
 import org.signal.core.util.logging.Log;
+import org.signal.network.crypto.UnidentifiedAccess;
 import org.signal.network.exceptions.NonSuccessfulResponseCodeException;
 import org.thoughtcrime.securesms.AppCapabilities;
 import org.thoughtcrime.securesms.crypto.ProfileKeyUtil;
@@ -15,15 +16,14 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies;
 import org.thoughtcrime.securesms.jobmanager.Job;
 import org.thoughtcrime.securesms.jobmanager.JsonJobData;
 import org.thoughtcrime.securesms.jobmanager.impl.NetworkConstraint;
-import org.thoughtcrime.securesms.keyvalue.PhoneNumberPrivacyValues.PhoneNumberDiscoverabilityMode;
+import org.signal.storage.keyvalue.PhoneNumberPrivacyValues.PhoneNumberDiscoverabilityMode;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
-import org.thoughtcrime.securesms.keyvalue.SvrValues;
+import org.signal.storage.keyvalue.SvrValues;
 import org.thoughtcrime.securesms.net.SignalNetwork;
 import org.thoughtcrime.securesms.registration.data.RegistrationRepository;
 import org.whispersystems.signalservice.api.NetworkResultUtil;
 import org.whispersystems.signalservice.api.RequestResultUtil;
 import org.whispersystems.signalservice.api.account.AccountAttributes;
-import org.whispersystems.signalservice.api.crypto.UnidentifiedAccess;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -115,7 +115,6 @@ public class RefreshAttributesJob extends BaseJob {
 
     if (!forced && hasRefreshedThisAppCycle) {
       Log.d(TAG, "Already refreshed this app cycle. Skipping.");
-      SignalStore.misc().setLastRefreshAttributesTime(System.currentTimeMillis());
       return;
     }
 
@@ -138,7 +137,7 @@ public class RefreshAttributesJob extends BaseJob {
 
   private void setPrimaryDeviceAttributes(@NonNull SvrValues svrValues, @NonNull AccountAttributes.Capabilities capabilities) throws IOException {
     int       registrationId              = SignalStore.account().getRegistrationId();
-    boolean   fetchesMessages             = !SignalStore.account().isFcmEnabled() || SignalStore.settings().getForceWebsocketMode().isEnabled();
+    boolean   fetchesMessages             = SignalStore.settings().shouldStayConnectedInBackground();
     byte[]    unidentifiedAccessKey       = UnidentifiedAccess.deriveAccessKeyFrom(ProfileKeyUtil.getSelfProfileKey());
     boolean   universalUnidentifiedAccess = SignalStore.settings().isUniversalUnidentifiedAccess();
     String    registrationLockV2          = null;

@@ -18,6 +18,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextDirectionHeuristic
 import android.text.TextDirectionHeuristics
+import android.text.TextUtils
 import android.text.method.TransformationMethod
 import android.text.style.CharacterStyle
 import android.util.AttributeSet
@@ -83,6 +84,7 @@ open class EmojiTextView @JvmOverloads constructor(
   private lateinit var textDirection: TextDirectionHeuristic
 
   private var overflowText: CharSequence? = null
+  private var requestedEllipsize: TextUtils.TruncateAt? = null
 
   var isJumbomoji = false
     private set
@@ -167,6 +169,11 @@ open class EmojiTextView @JvmOverloads constructor(
     if (spoilerRendererDelegate == null) {
       spoilerRendererDelegate = SpoilerRendererDelegate(this)
     }
+  }
+
+  override fun setEllipsize(where: TextUtils.TruncateAt?) {
+    requestedEllipsize = where
+    super.setEllipsize(platformEllipsize())
   }
 
   override fun isSingleLine(): Boolean {
@@ -438,6 +445,7 @@ open class EmojiTextView @JvmOverloads constructor(
   // region Measuring
 
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    applyPlatformEllipsize()
     showLengthLimitedTextIfOutdated()
 
     val source = sourceText
@@ -456,6 +464,24 @@ open class EmojiTextView @JvmOverloads constructor(
     }
 
     lastLineWidth = if (measureLastLine) measureLastLineWidth() else -1
+  }
+
+  private fun platformEllipsize(): TextUtils.TruncateAt? {
+    return if (maxLines == 1) requestedEllipsize else null
+  }
+
+  private fun applyPlatformEllipsize() {
+    val platformEllipsize = platformEllipsize()
+    if (ellipsize == platformEllipsize) {
+      return
+    }
+
+    suppressRequestLayout = true
+    try {
+      super.setEllipsize(platformEllipsize)
+    } finally {
+      suppressRequestLayout = false
+    }
   }
 
   @SuppressLint("WrongCall")

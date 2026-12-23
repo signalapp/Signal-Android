@@ -43,7 +43,7 @@ public final class GroupChangeUtil_resolveConflict_decryptedOnly_Test {
    */
   @Test
   public void ensure_resolveConflict_knows_about_all_fields_of_DecryptedGroupChange() {
-    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class);
+    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class, ProtobufTestUtils.IGNORED_DECRYPTED_GROUP_CHANGE_TAGS);
 
     assertEquals("GroupChangeUtil#resolveConflict and its tests need updating to account for new fields on " + DecryptedGroupChange.class.getName(),
                  28, maxFieldFound);
@@ -104,6 +104,31 @@ public final class GroupChangeUtil_resolveConflict_decryptedOnly_Test {
 
     DecryptedGroupChange expected = new DecryptedGroupChange.Builder()
         .deleteMembers(List.of(UuidUtil.toByteString(member2)))
+        .build();
+
+    assertEquals(expected, resolvedChanges);
+  }
+
+  @Test
+  public void field_4__delete_data_for_missing_members_is_excluded() {
+    UUID member1 = UUID.randomUUID();
+    UUID member2 = UUID.randomUUID();
+    UUID member3 = UUID.randomUUID();
+
+    DecryptedGroup groupState = new DecryptedGroup.Builder()
+        .members(List.of(member(member2), member(member3)))
+        .build();
+
+    DecryptedGroupChange decryptedChange = new DecryptedGroupChange.Builder()
+        .deleteMembers(List.of(UuidUtil.toByteString(member1), UuidUtil.toByteString(member2), UuidUtil.toByteString(member3)))
+        .deleteMembersDeleteData(List.of(UuidUtil.toByteString(member1), UuidUtil.toByteString(member2)))
+        .build();
+
+    DecryptedGroupChange resolvedChanges = GroupChangeUtil.resolveConflict(groupState, decryptedChange).build();
+
+    DecryptedGroupChange expected = new DecryptedGroupChange.Builder()
+        .deleteMembers(List.of(UuidUtil.toByteString(member2), UuidUtil.toByteString(member3)))
+        .deleteMembersDeleteData(List.of(UuidUtil.toByteString(member2)))
         .build();
 
     assertEquals(expected, resolvedChanges);
@@ -816,6 +841,42 @@ public final class GroupChangeUtil_resolveConflict_decryptedOnly_Test {
     DecryptedGroupChange conflictingChange = new DecryptedGroupChange.Builder()
         .revision(6)
         .terminateGroup(true)
+        .build();
+
+    DecryptedGroupChange expectedResolvedChange = new DecryptedGroupChange.Builder()
+        .revision(6)
+        .build();
+
+    assertEquals(expectedResolvedChange, GroupChangeUtil.resolveConflict(groupState, conflictingChange).build());
+  }
+
+  @Test
+  public void field_28__terminate_group_delete_data_preserved_when_group_not_terminated() {
+    DecryptedGroup groupState = new DecryptedGroup.Builder()
+        .revision(5)
+        .terminated(false)
+        .build();
+
+    DecryptedGroupChange conflictingChange = new DecryptedGroupChange.Builder()
+        .revision(6)
+        .terminateGroup(true)
+        .terminateGroupDeleteData(true)
+        .build();
+
+    assertEquals(conflictingChange, GroupChangeUtil.resolveConflict(groupState, conflictingChange).build());
+  }
+
+  @Test
+  public void field_28__terminate_group_delete_data_removed_when_group_already_terminated() {
+    DecryptedGroup groupState = new DecryptedGroup.Builder()
+        .revision(5)
+        .terminated(true)
+        .build();
+
+    DecryptedGroupChange conflictingChange = new DecryptedGroupChange.Builder()
+        .revision(6)
+        .terminateGroup(true)
+        .terminateGroupDeleteData(true)
         .build();
 
     DecryptedGroupChange expectedResolvedChange = new DecryptedGroupChange.Builder()

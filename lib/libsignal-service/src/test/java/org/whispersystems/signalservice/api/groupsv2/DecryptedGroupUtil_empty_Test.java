@@ -38,7 +38,7 @@ public final class DecryptedGroupUtil_empty_Test {
    */
   @Test
   public void ensure_GroupChangeField_knows_about_all_fields_of_DecryptedGroupChange() {
-    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class);
+    int maxFieldFound = getMaxDeclaredFieldNumber(DecryptedGroupChange.class, ProtobufTestUtils.IGNORED_DECRYPTED_GROUP_CHANGE_TAGS);
 
     assertEquals("GroupChangeField and getChangedFields() need updating to account for new fields on " + DecryptedGroupChange.class.getName(),
                  28, maxFieldFound);

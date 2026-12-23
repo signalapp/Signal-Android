@@ -10,5 +10,5 @@ class BackupAuthCheckRequest(
   val number: String?,
 
   @JsonProperty
-  val passwords: List<String>
+  val tokens: List<String>
 )

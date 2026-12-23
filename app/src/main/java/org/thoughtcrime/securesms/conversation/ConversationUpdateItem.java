@@ -57,15 +57,16 @@ import org.thoughtcrime.securesms.groups.LiveGroup;
 import org.thoughtcrime.securesms.keyvalue.SignalStore;
 import org.thoughtcrime.securesms.recipients.LiveRecipient;
 import org.thoughtcrime.securesms.recipients.Recipient;
+import org.thoughtcrime.securesms.recipients.RecipientGroupExtensions;
 import org.thoughtcrime.securesms.util.CommunicationActions;
 import org.thoughtcrime.securesms.util.DateUtils;
-import org.thoughtcrime.securesms.util.ExpirationUtil;
+import org.signal.core.ui.util.ExpirationUtil;
 import org.thoughtcrime.securesms.util.IdentityUtil;
 import org.thoughtcrime.securesms.util.MessageRecordUtil;
 import org.thoughtcrime.securesms.util.Projection;
 import org.thoughtcrime.securesms.util.ProjectionList;
-import org.thoughtcrime.securesms.util.SpanUtil;
-import org.thoughtcrime.securesms.util.ViewUtil;
+import org.signal.core.ui.util.SpanUtil;
+import org.signal.core.ui.util.ViewUtil;
 import org.thoughtcrime.securesms.util.livedata.LiveDataUtil;
 import org.thoughtcrime.securesms.verify.VerifyIdentityActivity;
 
@@ -105,7 +106,8 @@ public final class ConversationUpdateItem extends FrameLayout
   private float                     lastYDownRelativeToThis;
   private int                       tint;
 
-  private final UpdateObserver updateObserver = new UpdateObserver();
+  private final LiveDataObserverManager<SpannableString> displayBodyObserver          = new LiveDataObserverManager<>(new DisplayBodyObserver());
+  private final LiveDataObserverManager<SpannableString> displayBodyWithTimerObserver = new LiveDataObserverManager<>(new UpdateObserver());
 
   private final PresentOnChange          presentOnChange = new PresentOnChange();
   private final RecipientObserverManager senderObserver  = new RecipientObserverManager(presentOnChange);
@@ -194,6 +196,8 @@ public final class ConversationUpdateItem extends FrameLayout
                     boolean hasWallpaper,
                     boolean isMessageRequestAccepted)
   {
+    boolean isNewMessage = this.messageRecord == null || this.messageRecord.getId() != conversationMessage.getMessageRecord().getId();
+
     this.conversationMessage      = conversationMessage;
     this.messageRecord            = conversationMessage.getMessageRecord();
     this.previousMessageRecord    = previousMessageRecord;
@@ -201,6 +205,11 @@ public final class ConversationUpdateItem extends FrameLayout
     this.conversationRecipient    = conversationRecipient;
     this.isMessageRequestAccepted = isMessageRequestAccepted;
     this.hasWallpaper             = hasWallpaper;
+
+    if (isNewMessage) {
+      displayBody = null;
+      displayBodyWithTimer.setValue(null);
+    }
 
     senderObserver.observe(lifecycleOwner, messageRecord.getFromRecipient());
 
@@ -219,12 +228,12 @@ public final class ConversationUpdateItem extends FrameLayout
       textColor = ContextCompat.getColor(getContext(), R.color.conversation_item_update_text_color);
     }
 
-    UpdateDescription         updateDescription = Objects.requireNonNull(messageRecord.getUpdateDisplayBody(getContext(), eventListener::onRecipientNameClicked));
+    UpdateDescription         updateDescription = Objects.requireNonNull(messageRecord.getUpdateDisplayBody(getContext(), eventListener::onRecipientNameClicked, () -> RecipientGroupExtensions.isSelfGroupAdmin(conversationRecipient)));
     LiveData<SpannableString> liveUpdateMessage = LiveUpdateMessage.fromMessageDescription(getContext(), updateDescription, textColor, true);
     LiveData<SpannableString> spannableMessage  = loading(liveUpdateMessage);
 
-    observeDisplayBody(lifecycleOwner, spannableMessage);
-    observeDisplayBodyWithTimer(lifecycleOwner);
+    displayBodyObserver.observe(lifecycleOwner, spannableMessage);
+    displayBodyWithTimerObserver.observe(lifecycleOwner, displayBodyWithTimer);
 
     this.tint = updateDescription.getTint(getContext());
 
@@ -263,38 +272,10 @@ public final class ConversationUpdateItem extends FrameLayout
 
   @Override
   public void unbind() {
-    this.displayBodyWithTimer.removeObserver(updateObserver);
+    displayBodyObserver.clear();
+    displayBodyWithTimerObserver.clear();
     handler.removeCallbacks(timerUpdateRunnable);
     activeCallDisposable.dispose();
-  }
-
-  @Override
-  public void showProjectionArea() {
-  }
-
-  @Override
-  public void hideProjectionArea() {
-    throw new UnsupportedOperationException("Call makes no sense for a conversation update item");
-  }
-
-  @Override
-  public int getAdapterPosition() {
-    throw new UnsupportedOperationException("Don't delegate to this method.");
-  }
-
-  @Override
-  public @NonNull Projection getGiphyMp4PlayableProjection(@NonNull ViewGroup recyclerView) {
-    throw new UnsupportedOperationException("ConversationUpdateItems cannot be projected into.");
-  }
-
-  @Override
-  public boolean canPlayContent() {
-    return false;
-  }
-
-  @Override
-  public boolean shouldProjectContent() {
-    return false;
   }
 
   @Override
@@ -337,6 +318,40 @@ public final class ConversationUpdateItem extends FrameLayout
 
     @NonNull Recipient getObservedRecipient() {
       return recipient.get();
+    }
+  }
+
+  private final class DisplayBodyObserver implements Observer<SpannableString> {
+    @Override
+    public void onChanged(SpannableString body) {
+      displayBody = body;
+      updateBodyWithTimer();
+    }
+  }
+
+  private static final class LiveDataObserverManager<T> {
+    private final Observer<? super T> observer;
+    private LiveData<T>               source;
+
+    LiveDataObserverManager(@NonNull Observer<? super T> observer) {
+      this.observer = observer;
+    }
+
+    void observe(@NonNull LifecycleOwner lifecycleOwner, @NonNull LiveData<T> source) {
+      if (this.source == source) {
+        return;
+      }
+
+      clear();
+      this.source = source;
+      this.source.observe(lifecycleOwner, observer);
+    }
+
+    void clear() {
+      if (source != null) {
+        source.removeObserver(observer);
+        source = null;
+      }
     }
   }
 
@@ -469,19 +484,6 @@ public final class ConversationUpdateItem extends FrameLayout
     int        bottom     = (int) projection.getY() + projection.getHeight() + getTop();
     projection.release();
     return bottom;
-  }
-
-  private void observeDisplayBody(@NonNull LifecycleOwner lifecycleOwner, @Nullable LiveData<SpannableString> message) {
-    if (message != null) {
-      message.observe(lifecycleOwner, it -> {
-        displayBody = it;
-        updateBodyWithTimer();
-      });
-    }
-  }
-
-  private void observeDisplayBodyWithTimer(@NonNull LifecycleOwner lifecycleOwner) {
-    this.displayBodyWithTimer.observe(lifecycleOwner, updateObserver);
   }
 
   private void updateBodyWithTimer() {

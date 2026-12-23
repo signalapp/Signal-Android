@@ -6,7 +6,11 @@
 package org.signal.mediasend.screens.select
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.android.tools.screenshot.PreviewTest
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.signal.core.ui.compose.Previews
 import org.signal.core.ui.compose.ScreenshotPreviews
 import org.signal.mediasend.screens.edit.rememberPreviewMedia
@@ -31,13 +35,15 @@ class MediaSelectScreenScreenshotTests {
   @ScreenshotPreviews
   @Composable
   fun MediaSelectScreenFilesPreview() {
+    val media = rememberPreviewMedia(100)
+
     Previews.Preview {
       MediaSelectScreen(
         state = MediaSelectState.Files(
           selectedMediaFolder = rememberPreviewMediaFolders(1).first(),
-          selectedMediaFolderItems = rememberPreviewMedia(100),
           selectedMedia = emptyList()
         ),
+        mediaItems = remember { MutableStateFlow(PagingData.from(media)) }.collectAsLazyPagingItems(),
         onEvent = {}
       )
     }
@@ -53,9 +59,9 @@ class MediaSelectScreenScreenshotTests {
       MediaSelectScreen(
         state = MediaSelectState.Files(
           selectedMediaFolder = rememberPreviewMediaFolders(1).first(),
-          selectedMediaFolderItems = media,
           selectedMedia = media.take(3)
         ),
+        mediaItems = remember { MutableStateFlow(PagingData.from(media)) }.collectAsLazyPagingItems(),
         onEvent = {}
       )
     }

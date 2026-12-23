@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,7 @@ import org.signal.core.ui.compose.Snackbars
 import org.signal.core.ui.compose.showSnackbar
 import org.signal.core.ui.compose.theme.SignalTheme
 import org.signal.core.ui.navigation.TransitionSpecs
+import org.signal.imageeditor.core.Renderer
 import org.signal.mediasend.screens.capture.MediaCaptureScreen
 import org.signal.mediasend.screens.capture.MediaCaptureScreenEvents
 import org.signal.mediasend.screens.capture.MediaCaptureViewModel
@@ -59,7 +62,8 @@ internal fun MediaSendNavigation(
   viewModel: MediaSendFlowViewModel,
   modifier: Modifier = Modifier,
   textStoryEditorSlot: @Composable () -> Unit = {},
-  sendSlot: @Composable (MediaSendFlowState) -> Unit = {}
+  sendSlot: @Composable (MediaSendFlowState) -> Unit = {},
+  stickerSelectSlot: @Composable (onStickerSelected: (Renderer?) -> Unit) -> Unit = {}
 ) {
   Box {
     NavDisplay(
@@ -117,7 +121,8 @@ internal fun MediaSendNavigation(
           MediaSelectScreen(
             state = state,
             onEvent = selectViewModel::onEvent,
-            selectionAdditions = selectViewModel.selectionAdditions
+            selectionAdditions = selectViewModel.selectionAdditions,
+            thumbnailOverride = viewModel.imageControllers::thumbnailOverride
           )
         }
 
@@ -131,13 +136,16 @@ internal fun MediaSendNavigation(
             )
           }
           val state by selectViewModel.state.collectAsStateWithLifecycle()
+          val mediaItems = selectViewModel.media.collectAsLazyPagingItems()
 
           selectViewModel.readMediaPermission.Content()
 
           MediaSelectScreen(
             state = state,
             onEvent = selectViewModel::onEvent,
-            selectionAdditions = selectViewModel.selectionAdditions
+            mediaItems = mediaItems,
+            selectionAdditions = selectViewModel.selectionAdditions,
+            thumbnailOverride = viewModel.imageControllers::thumbnailOverride
           )
         }
 
@@ -157,13 +165,17 @@ internal fun MediaSendNavigation(
             state = state,
             onEvent = editViewModel::onEvent,
             imageControllers = viewModel.imageControllers,
-            mediaInputFactory = MediaSendDependencies.mediaInputFactory
+            videoPlayerCommands = editViewModel.videoPlayerCommands
           )
         }
 
         is MediaSendRoute.Send -> NavEntry(key) {
           val state by viewModel.state.collectAsStateWithLifecycle()
           sendSlot(state)
+        }
+
+        is MediaSendRoute.StickerSelect -> NavEntry(key) {
+          stickerSelectSlot(viewModel::onStickerSelected)
         }
 
         else -> error("Unknown key: $key")
@@ -291,6 +303,8 @@ private fun BoxScope.Snackbar(
 
   Snackbars.Host(
     snackbarHostState,
-    modifier = Modifier.align(Alignment.BottomCenter)
+    modifier = Modifier
+      .align(Alignment.BottomCenter)
+      .navigationBarsPadding()
   )
 }

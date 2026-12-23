@@ -13,6 +13,7 @@ import org.signal.core.util.logging.Log
 import org.signal.core.util.money.FiatMoney
 import org.signal.donations.InAppPaymentType
 import org.signal.network.NetworkResult
+import org.signal.network.exceptions.NonSuccessfulResponseCodeException
 import org.thoughtcrime.securesms.backup.DeletionState
 import org.thoughtcrime.securesms.backup.v2.BackupRepository
 import org.thoughtcrime.securesms.backup.v2.MessageBackupTier
@@ -80,12 +81,6 @@ class BackupSubscriptionCheckJob private constructor(parameters: Parameters) : C
       return Result.success()
     }
 
-    if (!AppDependencies.billingApi.getApiAvailability().isSuccess) {
-      Log.i(TAG, "Google Play Billing API is not available on this device. Clearing mismatch value and exiting.", true)
-      SignalStore.backup.subscriptionStateMismatchDetected = false
-      return Result.success()
-    }
-
     if (SignalStore.backup.deletionState != DeletionState.NONE) {
       Log.i(TAG, "User is in the process of or has delete their backup. Clearing mismatch value and exiting.", true)
       SignalStore.backup.subscriptionStateMismatchDetected = false
@@ -112,6 +107,14 @@ class BackupSubscriptionCheckJob private constructor(parameters: Parameters) : C
 
     if (SignalDatabase.inAppPayments.hasPendingBackupRedemption()) {
       Log.i(TAG, "A backup redemption is pending. Clearing mismatch and skipping check job.", true)
+      SignalStore.backup.subscriptionStateMismatchDetected = false
+      return Result.success()
+    }
+
+    downgradeIfPaidTierLapsed()
+
+    if (!AppDependencies.billingApi.getApiAvailability().isSuccess) {
+      Log.i(TAG, "Google Play Billing API is not available on this device. Clearing mismatch value and exiting.", true)
       SignalStore.backup.subscriptionStateMismatchDetected = false
       return Result.success()
     }
@@ -225,6 +228,61 @@ class BackupSubscriptionCheckJob private constructor(parameters: Parameters) : C
           }
         }
       }
+    }
+  }
+
+  /**
+   * Moves to the free tier once the service has stopped issuing paid credentials and there's no active subscription left to renew them.
+   */
+  private fun downgradeIfPaidTierLapsed() {
+    if (SignalStore.backup.backupTier != MessageBackupTier.PAID || BackupRepository.getBackupTierWithoutDowngrade().getOrNull() != MessageBackupTier.FREE) {
+      return
+    }
+
+    InAppPaymentSubscriberRecord.Type.BACKUP.lock.withLock {
+      if (SignalDatabase.inAppPayments.hasPendingBackupRedemption()) {
+        Log.i(TAG, "ZK credential is on the free tier, but a backup redemption is pending. Leaving our stored backup tier alone.", true)
+        return
+      }
+
+      val activeSubscription: ActiveSubscription = when (val result = RecurringInAppPaymentRepository.getActiveSubscriptionSync(InAppPaymentSubscriberRecord.Type.BACKUP)) {
+        is NetworkResult.Success<ActiveSubscription> -> {
+          result.result
+        }
+        else -> {
+          if (!result.isSubscriptionNotFound()) {
+            Log.w(TAG, "ZK credential is on the free tier, but we could not confirm the subscription state. Leaving our stored backup tier alone.", result.getCause(), true)
+            return
+          }
+
+          Log.w(TAG, "ZK credential is on the free tier and the service has no subscription for us.", result.getCause(), true)
+          ActiveSubscription.EMPTY
+        }
+      }
+
+      if (activeSubscription.isActive) {
+        Log.i(TAG, "ZK credential is on the free tier, but there is an active subscription. Leaving our stored backup tier alone.", true)
+        return
+      }
+
+      Log.w(TAG, "ZK credential is on the free tier and there is no active subscription. Confirming with fresh credentials.", true)
+      BackupRepository.clearAuthCredentials()
+
+      val freshTier: MessageBackupTier? = BackupRepository.getBackupTierWithoutDowngrade().getOrNull()
+      if (freshTier == MessageBackupTier.FREE) {
+        Log.w(TAG, "Fresh ZK credential is still on the free tier. Our paid tier has lapsed.", true)
+        BackupRepository.downgradeExpiredPaidTier()
+      } else {
+        Log.w(TAG, "Could not confirm the free tier with fresh credentials (tier: $freshTier). Leaving our stored backup tier alone.", true)
+      }
+    }
+  }
+
+  private fun NetworkResult<ActiveSubscription>.isSubscriptionNotFound(): Boolean {
+    return when (this) {
+      is NetworkResult.StatusCodeError -> code == 404
+      is NetworkResult.ApplicationError -> (throwable as? NonSuccessfulResponseCodeException)?.code == 404
+      else -> false
     }
   }
 

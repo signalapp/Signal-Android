@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.rx3.asFlowable
 import kotlinx.parcelize.Parcelize
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.util.logging.Log
 import org.signal.paging.PagedData
 import org.signal.paging.PagingConfig
@@ -32,14 +33,15 @@ import org.thoughtcrime.securesms.conversationlist.chatfilter.ConversationFilter
 import org.thoughtcrime.securesms.conversationlist.model.Conversation
 import org.thoughtcrime.securesms.conversationlist.model.ConversationFilter
 import org.thoughtcrime.securesms.conversationlist.model.ConversationSet
+import org.thoughtcrime.securesms.database.ChatFolderQuery
 import org.thoughtcrime.securesms.database.RxDatabaseObserver
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.notifications.MarkReadReceiver
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.storage.StorageSyncHelper
+import org.thoughtcrime.securesms.util.SignalTrace
 import org.thoughtcrime.securesms.util.rx.RxStore
 import org.whispersystems.signalservice.api.websocket.WebSocketConnectionState
 import java.util.concurrent.TimeUnit
@@ -74,6 +76,8 @@ sealed class ConversationListViewModel(
     .build()
 
   val conversationsState: Flowable<List<Conversation>> = store.mapDistinctForUi { it.conversations }
+  val currentConversations: List<Conversation>
+    get() = store.state.conversations
   val selectedState: Flowable<ConversationSet> = store.mapDistinctForUi { it.selectedConversations }
   val filterRequestState: Flowable<ConversationFilterRequest> = savedStateHandle.getStateFlow(STATE, SaveableState()).map { it.filterRequest }.asFlowable().observeOn(AndroidSchedulers.mainThread())
   val chatFolderState: Flowable<List<ChatFolderMappingModel>> = savedStateHandle.getStateFlow(STATE, SaveableState()).map { it.chatFolders }.asFlowable().observeOn(AndroidSchedulers.mainThread())
@@ -103,7 +107,7 @@ sealed class ConversationListViewModel(
       .subscribeOn(Schedulers.io())
       .filter { it.currentFolder.id != -1L }
       .map { it.filterRequest to it.currentFolder }
-      .distinctUntilChanged()
+      .distinctUntilChanged { (filterRequest, folder) -> filterRequest to ChatFolderQuery.from(folder) }
       .map { (filterRequest, folder) ->
         ConversationListDataSource.create(
           folder,
@@ -132,9 +136,12 @@ sealed class ConversationListViewModel(
     viewModelScope.launch(Dispatchers.Default) {
       for (request in folderRefreshRequests) {
         try {
+          SignalTrace.beginSection("ConversationListViewModel#loadCurrentFolders")
           loadCurrentFolders()
         } catch (e: Exception) {
           Log.w(TAG, "Failed to load current folders", e)
+        } finally {
+          SignalTrace.endSection()
         }
       }
     }
@@ -142,7 +149,7 @@ sealed class ConversationListViewModel(
     Flowable.merge(
       RxDatabaseObserver
         .conversationList
-        .debounce(250, TimeUnit.MILLISECONDS),
+        .publish { changes -> Flowable.merge(changes.take(1), changes.skip(1).debounce(250, TimeUnit.MILLISECONDS)) },
       RxDatabaseObserver
         .chatFolders
         .throttleLatest(500, TimeUnit.MILLISECONDS)
@@ -232,12 +239,19 @@ sealed class ConversationListViewModel(
   private fun loadCurrentFolders() {
     val folders = ChatFoldersRepository.getCurrentFolders()
 
-    val unreadCountAndEmptyAndMutedStatus: Map<Long, Triple<Int, Boolean, Boolean>> = if (folders.size > 1) {
-      ChatFoldersRepository.getUnreadCountAndEmptyAndMutedStatusForFolders(folders)
-    } else {
-      emptyMap()
+    if (folders.size <= 1) {
+      setFolders(folders, emptyMap())
+      return
     }
 
+    if (currentFolder.id == -1L) {
+      setFolders(folders, emptyMap())
+    }
+
+    setFolders(folders, ChatFoldersRepository.getUnreadCountAndEmptyAndMutedStatusForFolders(folders))
+  }
+
+  private fun setFolders(folders: List<ChatFolderRecord>, unreadCountAndEmptyAndMutedStatus: Map<Long, Triple<Int, Boolean, Boolean>>) {
     val selectedFolderId = if (currentFolder.id == -1L) {
       folders.firstOrNull()?.id
     } else {
@@ -300,17 +314,6 @@ sealed class ConversationListViewModel(
     viewModelScope.launch(Dispatchers.Default) {
       SignalDatabase.chatFolders.removeFromFolder(currentFolder.id, threadId)
       scheduleChatFolderSync(currentFolder.id)
-    }
-  }
-
-  fun addToFolder(folderId: Long, threadIds: List<Long>) {
-    viewModelScope.launch(Dispatchers.Default) {
-      val includedChats = folders.find { it.chatFolder.id == folderId }?.chatFolder?.includedChats
-      val threadIdsNotIncluded = threadIds.filterNot { threadId ->
-        includedChats?.contains(threadId) ?: false
-      }
-      SignalDatabase.chatFolders.addToFolder(folderId, threadIdsNotIncluded)
-      scheduleChatFolderSync(folderId)
     }
   }
 

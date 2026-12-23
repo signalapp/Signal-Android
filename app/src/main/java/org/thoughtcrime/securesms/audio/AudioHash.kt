@@ -12,6 +12,7 @@ import org.thoughtcrime.securesms.database.model.databaseprotos.AudioWaveFormDat
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.whispersystems.signalservice.api.messages.SignalServiceMessageLimits
 import java.io.IOException
+import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
@@ -36,6 +37,8 @@ class AudioHash private constructor(
         AudioHash(hash, AudioWaveFormData.ADAPTER.decode(Base64.decode(hash)))
       } catch (e: IOException) {
         null
+      } catch (e: IllegalArgumentException) {
+        null
       }
     }
 
@@ -58,7 +61,8 @@ class AudioHash private constructor(
           .coerceAtMost(SignalServiceMessageLimits.MAX_AUDIO_DURATION_SECONDS)
           .toDouble()
           .seconds
-          .inWholeMicroseconds
+          .toDouble(DurationUnit.MICROSECONDS)
+          .roundToLong()
       } else {
         0
       }
@@ -75,8 +79,9 @@ class AudioHash private constructor(
 
   constructor(audioWaveForm: AudioWaveFormData) : this(Base64.encodeWithPadding(audioWaveForm.encode()), audioWaveForm)
 
-  val waveFormBytes: ByteArray
-    get() = audioWaveForm.waveForm.toByteArray()
+  /** The wave form bytes, or null if absent (e.g. a placeholder left behind by a failed local wave form generation). */
+  val waveFormBytes: ByteArray?
+    get() = audioWaveForm.waveForm.takeIf { it.size > 0 }?.toByteArray()
 
   val durationSeconds: Float?
     get() = if (audioWaveForm.durationUs > 0) audioWaveForm.durationUs.microseconds.toDouble(DurationUnit.SECONDS).toFloat() else null

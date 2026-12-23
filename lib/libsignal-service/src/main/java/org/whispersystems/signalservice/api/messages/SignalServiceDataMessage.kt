@@ -5,6 +5,7 @@
  */
 package org.whispersystems.signalservice.api.messages
 
+import okio.ByteString
 import org.signal.core.models.ServiceId
 import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.libsignal.zkgroup.receipts.ReceiptCredentialPresentation
@@ -303,7 +304,8 @@ class SignalServiceDataMessage private constructor(
     val attachments: List<QuotedAttachment>?,
     val mentions: List<Mention>?,
     val type: Type,
-    val bodyRanges: List<BodyRange>?
+    val bodyRanges: List<BodyRange>?,
+    val groupId: ByteString? = null
   ) {
     enum class Type(val protoType: QuoteProto.Type) {
       NORMAL(QuoteProto.Type.NORMAL),

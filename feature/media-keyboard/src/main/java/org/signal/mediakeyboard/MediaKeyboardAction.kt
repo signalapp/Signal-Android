@@ -26,12 +26,14 @@ sealed interface MediaKeyboardAction {
   data object Backspace : MediaKeyboardAction
 
   /**
-   * The user tapped a sticker. Nothing is sent or recorded yet, so the host can ask first, then
-   * report a send through [StickerKeyboardRepository.onStickerUsed].
+   * The user long pressed a sticker. Nothing is sent or recorded yet, so the host can offer it up
+   * with what can be done to it, then report a send through [StickerKeyboardRepository.onStickerUsed].
+   *
+   * @param isInFavorites Whether it was long pressed in the favorites section, where it can be moved to the top.
    */
-  data class StickerSelected(val sticker: KeyboardSticker) : MediaKeyboardAction
+  data class StickerSelected(val sticker: KeyboardSticker, val isInFavorites: Boolean = false) : MediaKeyboardAction
 
-  /** @param sticker The sticker to send right away, picked from its long press menu. */
+  /** @param sticker The sticker to send right away, from a tap. */
   data class StickerSendClicked(val sticker: KeyboardSticker) : MediaKeyboardAction
 
   /** @param gif The gif to send. */
@@ -80,4 +82,24 @@ sealed interface MediaKeyboardAction {
    * @param packKey Its key, which identifies the pack alongside [packId].
    */
   data class RemoveStickerPackConfirmed(val packId: String, val packKey: String) : MediaKeyboardAction
+
+  /**
+   * Adds [sticker] to the user's favorites. May fail if the limit is exceeded.
+   */
+  data class AddStickerToFavoritesClicked(val sticker: KeyboardSticker) : MediaKeyboardAction
+
+  /**
+   * Remove [sticker] from the user's favorites.
+   */
+  data class RemoveStickerFromFavoritesConfirmed(val sticker: KeyboardSticker) : MediaKeyboardAction
+
+  /**
+   * Move [sticker] to the front of the user's favorites.
+   */
+  data class MoveFavoriteToTopClicked(val sticker: KeyboardSticker) : MediaKeyboardAction
+
+  /**
+   * The user clicked the favorites icon but there were no favorites so we show a snackbar instead
+   */
+  data object EmptyFavoritesClicked : MediaKeyboardAction
 }

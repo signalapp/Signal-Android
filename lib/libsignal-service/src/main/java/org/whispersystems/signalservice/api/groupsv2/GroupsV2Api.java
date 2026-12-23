@@ -47,11 +47,13 @@ public class GroupsV2Api {
 
   private final SignalWebSocket.AuthenticatedWebSocket authWebSocket;
   private final PushServiceSocket                      socket;
+  private final GroupAvatarUploader                    avatarUploader;
   private final GroupsV2Operations                     groupsOperations;
 
-  public GroupsV2Api(SignalWebSocket.AuthenticatedWebSocket authWebSocket, PushServiceSocket socket, GroupsV2Operations groupsOperations) {
+  public GroupsV2Api(SignalWebSocket.AuthenticatedWebSocket authWebSocket, PushServiceSocket socket, GroupAvatarUploader avatarUploader, GroupsV2Operations groupsOperations) {
     this.authWebSocket    = authWebSocket;
     this.socket           = socket;
+    this.avatarUploader   = avatarUploader;
     this.groupsOperations = groupsOperations;
   }
 
@@ -180,9 +182,7 @@ public class GroupsV2Api {
       throw new AssertionError(e);
     }
 
-    socket.uploadGroupV2Avatar(cipherText, form);
-
-    return form.key;
+    return avatarUploader.uploadGroupAvatarBlocking(form, cipherText);
   }
 
   public GroupChangeResponse patchGroup(GroupChange.Actions groupChange,

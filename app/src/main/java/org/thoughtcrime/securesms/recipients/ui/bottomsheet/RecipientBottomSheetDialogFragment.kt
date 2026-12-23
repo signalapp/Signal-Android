@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.FixedRoundedCornerBottomSheetDialogFragment
 import org.signal.core.util.logging.Log
@@ -37,6 +38,7 @@ import org.thoughtcrime.securesms.calls.YouAreAlreadyInACallSnackbar
 import org.thoughtcrime.securesms.components.SignalProgressDialog
 import org.thoughtcrime.securesms.components.settings.DSLSettingsIcon
 import org.thoughtcrime.securesms.components.settings.conversation.preferences.ButtonStripPreference
+import org.thoughtcrime.securesms.contacts.SystemContactUris
 import org.thoughtcrime.securesms.conversation.v2.data.AvatarDownloadStateCache
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.groups.memberlabel.MemberLabelEducationSheet
@@ -44,7 +46,6 @@ import org.thoughtcrime.securesms.groups.memberlabel.MemberLabelPillView
 import org.thoughtcrime.securesms.nicknames.NicknameActivity
 import org.thoughtcrime.securesms.recipients.Recipient
 import org.thoughtcrime.securesms.recipients.RecipientExporter
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.recipients.RecipientUtil
 import org.thoughtcrime.securesms.recipients.ui.about.AboutSheet
 import org.thoughtcrime.securesms.util.WindowUtil
@@ -68,7 +69,14 @@ class RecipientBottomSheetDialogFragment : FixedRoundedCornerBottomSheetDialogFr
 
     @JvmStatic
     fun show(fragmentManager: FragmentManager, recipientId: RecipientId, groupId: GroupId?) {
-      val recipient = Recipient.resolved(recipientId)
+      show(fragmentManager, Recipient.resolved(recipientId), groupId)
+    }
+
+    /**
+     * For callers that have already looked [recipient] up, so that showing the sheet does not have to.
+     */
+    fun show(fragmentManager: FragmentManager, recipient: Recipient, groupId: GroupId?) {
+      val recipientId = recipient.id
       if (recipient.isSelf) {
         AboutSheet.create(recipient, groupId as? GroupId.V2)
           .show(fragmentManager, BottomSheetUtil.STANDARD_BOTTOM_SHEET_FRAGMENT_TAG)
@@ -299,7 +307,9 @@ class RecipientBottomSheetDialogFragment : FixedRoundedCornerBottomSheetDialogFr
       if (recipient.isSystemContact && !recipient.isGroup && !recipient.isSelf) {
         contactDetailsButton.visible = true
         contactDetailsButton.setOnClickListener {
-          openSystemContactSheet(Intent(Intent.ACTION_VIEW, recipient.contactUri))
+          viewLifecycleOwner.lifecycleScope.launch {
+            openSystemContactSheet(Intent(Intent.ACTION_VIEW, SystemContactUris.resolve(requireContext(), recipient)))
+          }
         }
       } else {
         contactDetailsButton.visible = false
@@ -321,7 +331,7 @@ class RecipientBottomSheetDialogFragment : FixedRoundedCornerBottomSheetDialogFr
       removeFromGroupButton.visible = adminStatus.isCanRemove
 
       if (adminStatus.isCanRemove) {
-        removeFromGroupButton.setOnClickListener { viewModel.onRemoveFromGroupClicked(requireActivity(), adminStatus.isLinkActive) { this.dismiss() } }
+        removeFromGroupButton.setOnClickListener { viewModel.onRemoveFromGroupClicked(requireActivity(), viewLifecycleOwner.lifecycle, adminStatus) { this.dismiss() } }
       }
     }
 

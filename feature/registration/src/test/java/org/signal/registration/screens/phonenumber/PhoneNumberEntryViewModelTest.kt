@@ -853,6 +853,47 @@ class PhoneNumberEntryViewModelTest {
   }
 
   @Test
+  fun `RemoteBackupRestoreDeferredToSms creates session for the chosen number and navigates to code entry`() = runTest {
+    val sessionMetadata = createSessionMetadata(requestedInformation = emptyList())
+
+    coEvery { mockRepository.createSession(any()) } returns
+      RequestResult.Success(sessionMetadata)
+    coEvery { mockRepository.requestVerificationCode(any(), any(), any()) } returns
+      RequestResult.Success(sessionMetadata)
+
+    val initialState = PhoneNumberEntryState(sessionE164 = "+15551234567")
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.RemoteBackupRestoreDeferredToSms, parentEventEmitter, stateEmitter)
+
+    assertThat(emittedStates.first().showSpinner).isTrue()
+    assertThat(emittedStates.last().showSpinner).isFalse()
+
+    coVerify(exactly = 1) { mockRepository.createSession("+15551234567") }
+    assertThat(emittedEvents.last())
+      .isInstanceOf<RegistrationFlowEvent.NavigateToScreen>()
+      .prop(RegistrationFlowEvent.NavigateToScreen::route)
+      .isInstanceOf<RegistrationRoute.VerificationCodeEntry>()
+  }
+
+  @Test
+  fun `RemoteBackupRestoreDeferredToSms navigates to captcha when required`() = runTest {
+    val sessionMetadata = createSessionMetadata(requestedInformation = listOf("captcha"))
+
+    coEvery { mockRepository.createSession(any()) } returns
+      RequestResult.Success(sessionMetadata)
+
+    val initialState = PhoneNumberEntryState(sessionE164 = "+15551234567")
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.RemoteBackupRestoreDeferredToSms, parentEventEmitter, stateEmitter)
+
+    coVerify(exactly = 0) { mockRepository.requestVerificationCode(any(), any(), any()) }
+    assertThat(emittedEvents.last())
+      .isInstanceOf<RegistrationFlowEvent.NavigateToScreen>()
+      .prop(RegistrationFlowEvent.NavigateToScreen::route)
+      .isInstanceOf<RegistrationRoute.Captcha>()
+  }
+
+  @Test
   fun `PhoneNumberSubmitted handles rate limiting from createSession`() = runTest {
     coEvery { mockRepository.createSession(any()) } returns
       RequestResult.NonSuccess(
@@ -1545,6 +1586,56 @@ class PhoneNumberEntryViewModelTest {
 
     assertThat(emittedStates).hasSize(1)
     assertThat(emittedStates.last().dialogs.unknownError).isTrue()
+  }
+
+  @Test
+  fun `CaptchaCompleted shows captcha not accepted dialog when token is not accepted`() = runTest {
+    val sessionMetadata = createSessionMetadata(requestedInformation = listOf("captcha"))
+    val initialState = PhoneNumberEntryState(sessionMetadata = sessionMetadata)
+
+    coEvery { mockRepository.submitCaptchaToken(any(), any()) } returns
+      RequestResult.NonSuccess(
+        UpdateSessionError.TokenNotAccepted("Token not accepted")
+      )
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.CaptchaCompleted("captcha-token"), parentEventEmitter, stateEmitter)
+
+    assertThat(emittedStates).hasSize(1)
+    assertThat(emittedStates.last().dialogs).isEqualTo(PhoneNumberEntryState.Dialogs(captchaNotAccepted = true))
+    assertThat(emittedEvents).isEmpty()
+  }
+
+  @Test
+  fun `CaptchaNotAcceptedDialogDismissed clears the captcha not accepted dialog`() = runTest {
+    val initialState = PhoneNumberEntryState(
+      dialogs = PhoneNumberEntryState.Dialogs(captchaNotAccepted = true)
+    )
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.CaptchaNotAcceptedDialogDismissed, parentEventEmitter, stateEmitter)
+
+    assertThat(emittedStates.last().dialogs).isEqualTo(PhoneNumberEntryState.Dialogs())
+  }
+
+  @Test
+  fun `CaptchaNotAcceptedContactSupport swaps the captcha not accepted dialog for the contact support dialog`() = runTest {
+    val initialState = PhoneNumberEntryState(
+      dialogs = PhoneNumberEntryState.Dialogs(captchaNotAccepted = true)
+    )
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.CaptchaNotAcceptedContactSupport, parentEventEmitter, stateEmitter)
+
+    assertThat(emittedStates.last().dialogs).isEqualTo(PhoneNumberEntryState.Dialogs(contactSupport = true))
+  }
+
+  @Test
+  fun `ContactSupportDialogDismissed clears the contact support dialog`() = runTest {
+    val initialState = PhoneNumberEntryState(
+      dialogs = PhoneNumberEntryState.Dialogs(contactSupport = true)
+    )
+
+    viewModel.applyEvent(initialState, PhoneNumberEntryScreenEvents.ContactSupportDialogDismissed, parentEventEmitter, stateEmitter)
+
+    assertThat(emittedStates.last().dialogs).isEqualTo(PhoneNumberEntryState.Dialogs())
   }
 
   @Test

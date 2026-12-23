@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <!-- DeleteContactScreen -->
+    <!-- Title of the screen confirming that a contact should be permanently deleted. Placeholder is the contact\'s name. -->
+    <string name="DeleteContactScreen__delete_s">%1$sஐ நீக்கவா?</string>
+    <!-- Introduces the list of what deleting a contact does -->
+    <string name="DeleteContactScreen__deleting_this_contact_will">இந்தத் தொடர்பை நீக்குவது:</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__remove_them_from_your_contact_list">உங்கள் தொடர்புப் பட்டியலிலிருந்து அவர்களை அகற்றும்</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_chat_and_all_its_messages">அவர்களுடனான தனிப்பட்ட 1:1 அரட்டையையும் அதன் அனைத்துச் செய்திகளையும் நீக்கும்</string>
+    <!-- Bullet point describing what deleting a contact does -->
+    <string name="DeleteContactScreen__delete_their_messages_in_mutual_groups">பொதுவான தொகுப்புகளில் அவர்களிடமிருந்து பெறப்பட்ட செய்திகளை நீக்கும்</string>
+    <!-- Bullet point describing what deleting a contact does, shown when the user shares groups with them -->
+    <string name="DeleteContactScreen__leave_all_mutual_groups">பொதுவான அனைத்துக் தொகுப்புகளிலிருந்தும் வெளியேறும்</string>
+    <!-- Header above the list of groups the user will leave by deleting a contact -->
+    <plurals name="DeleteContactScreen__youll_leave_these_n_groups">
+        <item quantity="one">இந்தத் தொகுப்பிலிருந்து நீங்கள் வெளியேறுவீர்கள்</item>
+        <item quantity="other">இந்த %1$d தொகுப்புகளிலிருந்து நீங்கள் வெளியேறுவீர்கள்</item>
+    </plurals>
+    <!-- Button that deletes a contact the user shares no groups with -->
+    <string name="DeleteContactScreen__delete">நீக்கு</string>
+    <!-- Button that deletes a contact and leaves every group shared with them -->
+    <plurals name="DeleteContactScreen__delete_and_leave_n_groups">
+        <item quantity="one">நீக்கிவிட்டு, %1$dதொகுப்பிலிருந்து வெளியேறு</item>
+        <item quantity="other">நீக்கிவிட்டு, %1$dதொகுப்புகளிலிருந்து வெளியேறு</item>
+    </plurals>
+    <!-- Title of the dialog asking the user to confirm deleting a contact -->
+    <string name="DeleteContactScreen__are_you_sure">நீங்கள் உறுதியாக உள்ளீர்களா?</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact they share no groups with -->
+    <string name="DeleteContactScreen__this_will_permanently_delete_messages">இது இந்தத் தொடர்பாளரிடமிருந்து வந்த செய்திகளை நிரந்தரமாக நீக்கும்.</string>
+    <!-- Body of the dialog asking the user to confirm deleting a contact and leaving the groups shared with them -->
+    <plurals name="DeleteContactScreen__this_will_permanently_delete_messages_and_leave_n_groups">
+        <item quantity="one">இது இந்தத் தொடர்பிடமிருந்து வந்த செய்திகளை நிரந்தரமாக நீக்கி, %1$d தொகுப்பிலிருந்து வெளியேறும்.</item>
+        <item quantity="other">இது இந்தத் தொடர்பிடமிருந்து வந்த செய்திகளை நிரந்தரமாக நீக்கி, %1$d தொகுப்புகளிலிருந்து வெளியேறும்.</item>
+    </plurals>
+    <!-- Progress dialog title while leaving the groups shared with a contact being deleted -->
+    <string name="DeleteContactScreen__leaving_groups">குழுக்களை விட்டு வெளியேறுகிறது…</string>
+    <!-- Progress dialog title while deleting a contact\'s messages -->
+    <string name="DeleteContactScreen__deleting_messages">செய்திகள் நீக்கப்படுகிறது…</string>
+    <!-- Progress dialog message while deleting a contact -->
+    <string name="DeleteContactScreen__this_might_take_a_few_minutes">உங்களிடம் உள்ள செய்திகள் மற்றும் தொகுப்புகளின் எண்ணிக்கையைப் பொறுத்து இதற்குச் சில நிமிடங்கள் ஆகலாம்.</string>
+    <!-- Title of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__couldnt_delete_contact">தொடர்பை நீக்க முடியவில்லை</string>
+    <!-- Body of the dialog shown when deleting a contact failed before anything was done -->
+    <string name="DeleteContactScreen__check_your_network_connection">நீக்குதல் செயல்முறையை முடிப்பதில் சிக்கல் ஏற்பட்டது. உங்கள் நெட்வர்க் இணைப்பைச் சரிபார்த்து, மீண்டும் முயற்சிக்கவும்.</string>
+    <!-- Button that retries deleting a contact -->
+    <string name="DeleteContactScreen__try_again">மீண்டும் முயற்சிக்கவும்</string>
+    <!-- Title of the dialog shown when deleting a contact failed after leaving some of the shared groups -->
+    <string name="DeleteContactScreen__couldnt_finish_deleting_contact">தொடர்பை நீக்குவதை நிறைவுசெய்ய முடியவில்லை</string>
+    <!-- Body of the dialog shown when deleting a contact failed after leaving some of the shared groups. First placeholder is the number of groups, second is the contact\'s name. -->
+    <plurals name="DeleteContactScreen__youre_still_a_member_of_n_groups_with_s">
+        <item quantity="one">நீக்கல் செயல்முறையை முடிப்பதில் ஒரு சிக்கல் ஏற்பட்டது. நீங்கள் இன்னும் %1$d தொகுப்பின் %2$s உடன் உறுப்பினராக இருக்கிறீர்கள்.</item>
+        <item quantity="other">நீக்கல் செயல்முறையை முடிப்பதில் ஒரு சிக்கல் ஏற்பட்டது. நீங்கள் இன்னும் %1$d தொகுப்புகளின் %2$s உடன் உறுப்பினராக இருக்கிறீர்கள்.</item>
+    </plurals>
+    <!-- Button that retries leaving the remaining shared groups and deleting the contact -->
+    <string name="DeleteContactScreen__delete_and_leave_groups">நீக்கிவிட்டுத் தொகுப்புகளிலிருந்து வெளியேறு</string>
+</resources>

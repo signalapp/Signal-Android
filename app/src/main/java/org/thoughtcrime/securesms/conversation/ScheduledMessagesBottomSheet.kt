@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.signal.core.models.recipients.RecipientId
 import org.signal.core.ui.BottomSheetUtil
 import org.signal.core.ui.BottomSheetUtil.requireCoordinatorLayout
 import org.signal.core.ui.FixedRoundedCornerBottomSheetDialogFragment
@@ -33,27 +34,23 @@ import org.thoughtcrime.securesms.conversation.colors.ColorizerV1
 import org.thoughtcrime.securesms.conversation.colors.RecyclerViewColorizer
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart
 import org.thoughtcrime.securesms.conversation.mutiselect.MultiselectPart.Attachments
+import org.thoughtcrime.securesms.conversation.v2.ConversationAdapterV2
+import org.thoughtcrime.securesms.conversation.v2.ConversationDateHeaderAdapter
+import org.thoughtcrime.securesms.conversation.v2.data.toConversationElement
 import org.thoughtcrime.securesms.database.SignalDatabase
 import org.thoughtcrime.securesms.database.model.MessageRecord
 import org.thoughtcrime.securesms.database.model.MmsMessageRecord
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ItemDecoration
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackController
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4PlaybackPolicy
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionPlayerHolder
-import org.thoughtcrime.securesms.giph.mp4.GiphyMp4ProjectionRecycler
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.mms.PartAuthority
 import org.thoughtcrime.securesms.mms.TextSlide
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
-import org.thoughtcrime.securesms.util.StickyHeaderDecoration
 import org.thoughtcrime.securesms.util.fragments.findListener
 import org.thoughtcrime.securesms.util.hasPoll
 import org.thoughtcrime.securesms.util.hasSharedContact
 import org.thoughtcrime.securesms.util.hasTextSlide
 import org.thoughtcrime.securesms.util.requireTextSlide
+import org.thoughtcrime.securesms.video.inline.InlineVideoController
 import java.io.IOException
-import java.util.Locale
 import org.signal.core.ui.R as CoreUiR
 
 /**
@@ -67,7 +64,7 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
   private var firstRender: Boolean = true
   private var deleteDialog: AlertDialog? = null
 
-  private lateinit var messageAdapter: ConversationAdapter
+  private lateinit var messageAdapter: ConversationAdapterV2
   private lateinit var callback: ConversationBottomSheetCallback
 
   private val viewModel: ScheduledMessagesViewModel by viewModels(
@@ -98,11 +95,18 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
     @Suppress("DEPRECATION")
     val colorizer = ColorizerV1()
 
-    messageAdapter = ConversationAdapter(requireContext(), viewLifecycleOwner, Glide.with(this), Locale.getDefault(), ConversationAdapterListener(), conversationRecipient.hasWallpaper, colorizer).apply {
-      setCondensedMode(ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.SCHEDULED))
+    messageAdapter = ConversationAdapterV2(
+      lifecycleOwner = viewLifecycleOwner,
+      requestManager = Glide.with(this),
+      clickListener = ConversationAdapterListener(),
+      hasWallpaper = conversationRecipient.hasWallpaper,
+      colorizer = colorizer,
+      displayMode = ConversationItemDisplayMode.Condensed(ConversationItemDisplayMode.MessageMode.SCHEDULED)
+    ).apply {
+      setMessageRequestIsAccepted(true)
     }
 
-    val stickyHeaders = StickyHeaderDecoration(messageAdapter, false, false, ConversationAdapter.HEADER_TYPE_INLINE_DATE)
+    val stickyHeaders = ConversationDateHeaderAdapter.createDecoration(messageAdapter, conversationRecipient.hasWallpaper)
 
     val list: RecyclerView = view.findViewById<RecyclerView>(R.id.scheduled_list).apply {
       layoutManager = SmoothScrollingLinearLayoutManager(requireContext(), true)
@@ -123,7 +127,7 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
         dismissAllowingStateLoss()
       }
 
-      messageAdapter.submitList(messages) {
+      messageAdapter.submitList(messages.map { it.toConversationElement(requireContext()) }) {
         if (firstRender) {
           (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(messages.size - 1, 100)
 
@@ -138,23 +142,7 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
       recyclerViewColorizer.setChatColors(conversationRecipient.chatColors)
     }
 
-    initializeGiphyMp4(view.findViewById(R.id.video_container)!!, list)
-  }
-
-  private fun initializeGiphyMp4(videoContainer: ViewGroup, list: RecyclerView): GiphyMp4ProjectionRecycler {
-    val maxPlayback = GiphyMp4PlaybackPolicy.maxSimultaneousPlaybackInConversation()
-    val holders = GiphyMp4ProjectionPlayerHolder.injectVideoViews(
-      requireContext(),
-      viewLifecycleOwner.lifecycle,
-      videoContainer,
-      maxPlayback
-    )
-    val callback = GiphyMp4ProjectionRecycler(holders)
-
-    GiphyMp4PlaybackController.attach(list, callback, maxPlayback)
-    list.addItemDecoration(GiphyMp4ItemDecoration(callback), 0)
-
-    return callback
+    InlineVideoController.attachForConversation(list, viewLifecycleOwner)
   }
 
   private fun showScheduledMessageContextMenu(view: View, conversationMessage: ConversationMessage) {
@@ -264,7 +252,7 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
     viewModel.rescheduleMessage(messageId, scheduledTime)
   }
 
-  private inner class ConversationAdapterListener : ConversationAdapter.ItemClickListener by callback.getConversationAdapterListener() {
+  private inner class ConversationAdapterListener : ConversationAdapterV2.ItemClickListener by callback.getConversationAdapterListener() {
     override fun onQuoteClicked(messageRecord: MmsMessageRecord) {
       dismissAllowingStateLoss()
       callback.getConversationAdapterListener().onQuoteClicked(messageRecord)
@@ -283,8 +271,9 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
       callback.getConversationAdapterListener().onSingleVoiceNotePlay(uri, messageId, position)
     }
 
-    override fun onItemLongClick(itemView: View?, item: MultiselectPart?) = Unit
-    override fun onItemClick(item: MultiselectPart?) = Unit
+    override fun onItemLongClick(itemView: View, item: MultiselectPart) = Unit
+    override fun onItemClick(item: MultiselectPart) = Unit
+    override fun onItemDoubleClick(item: MultiselectPart) = Unit
   }
 
   companion object {

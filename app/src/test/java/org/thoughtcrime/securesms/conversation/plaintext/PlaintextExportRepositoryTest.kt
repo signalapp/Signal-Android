@@ -20,17 +20,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.core.models.database.AttachmentId
+import org.signal.core.models.recipients.RecipientId
 import org.thoughtcrime.securesms.conversation.plaintext.PlaintextExportRepository.PendingAttachment
 import org.thoughtcrime.securesms.database.FakeMessageRecords
 import org.thoughtcrime.securesms.database.MessageTypes
 import org.thoughtcrime.securesms.database.model.Quote
+import org.thoughtcrime.securesms.mms.QuoteMissingState
 import org.thoughtcrime.securesms.mms.QuoteModel
 import org.thoughtcrime.securesms.mms.SlideDeck
 import org.thoughtcrime.securesms.polls.PollOption
 import org.thoughtcrime.securesms.polls.PollRecord
 import org.thoughtcrime.securesms.polls.Voter
 import org.thoughtcrime.securesms.recipients.Recipient
-import org.thoughtcrime.securesms.recipients.RecipientId
 import org.thoughtcrime.securesms.stickers.StickerLocator
 import org.thoughtcrime.securesms.testutil.MockAppDependenciesRule
 import org.thoughtcrime.securesms.util.MediaUtil
@@ -143,7 +144,7 @@ class PlaintextExportRepositoryTest {
       1000L,
       quoteRecipientId,
       "Original message text",
-      false,
+      QuoteMissingState.None,
       SlideDeck(),
       emptyList(),
       QuoteModel.Type.NORMAL
@@ -173,7 +174,7 @@ class PlaintextExportRepositoryTest {
       1000L,
       quoteRecipientId,
       null,
-      false,
+      QuoteMissingState.None,
       SlideDeck(),
       emptyList(),
       QuoteModel.Type.NORMAL
@@ -201,7 +202,7 @@ class PlaintextExportRepositoryTest {
       1000L,
       quoteRecipientId,
       "Line one\nLine two\nLine three",
-      false,
+      QuoteMissingState.None,
       SlideDeck(),
       emptyList(),
       QuoteModel.Type.NORMAL

@@ -59,20 +59,20 @@ final class MobileCoinTestNetConfig extends MobileCoinConfig {
     try {
       Set<X509Certificate> trustRoots = getTrustRoots(R.raw.signal_mobilecoin_authority);
       ClientConfig         config     = new ClientConfig();
-      VerifierFactory verifierFactory = new VerifierFactory(// ~May 9, 2024
-                                                            new ServiceConfig(
-                                                                "ae7930646f37e026806087d2a3725d3f6d75a8e989fb320e6ecb258eb829057a",
-                                                                "4a5daa23db5efa4b18071291cfa24a808f58fb0cedce7da5de804b011e87cfde",
-                                                                "065b1e17e95f2c356d4d071d434cea7eb6b95bc797f94954146736efd47057a7",
-                                                                "44de03c2ba34c303e6417480644f9796161eacbe5af4f2092e413b4ebf5ccf6a",
-                                                                new String[] { "INTEL-SA-00334", "INTEL-SA-00615", "INTEL-SA-00657" }
-                                                            ),
-                                                            // ~July 8, 2025
+      VerifierFactory verifierFactory = new VerifierFactory(// ~July 8, 2025
                                                             new ServiceConfig(
                                                                 "b31e1d01939df31d51855317eed5ab7be4e7c77bf13d51230e38c3f5cb9af332",
                                                                 "0578f62dd30d92e31cb8d2df8e84ca216aaf12a5ffdea011042282b53a9e9a7a",
                                                                 "3892a844d9ed7dd0f41027a43910935429bd36d82cc8dc1db2aba98ba7929dd1",
                                                                 "57f5ba050d15d3e9c1cf19222e44a370fb64d8a683c9b33f3d433699ca2d58f2",
+                                                                new String[] { "INTEL-SA-00334", "INTEL-SA-00615", "INTEL-SA-00657" }
+                                                            ),
+                                                            // ~Dec 10, 2026
+                                                            new ServiceConfig(
+                                                                "67d8a338280ad602e837a21d527b0f462b71a03c6f3fc56b56028b88dba2d7b3",
+                                                                "948292e0a8de9ca033dc3857740947c0a0907f4039472d931ed7f2e6c684bdd6",
+                                                                "54f7e42e92894478a43b5ff81ee034895295bdcc07e8d88e34392352efb46e2d",
+                                                                "e2c65ed3239e9d1ee7ff455920375b878ab989373f09708dd844731b3efe410e",
                                                                 new String[] { "INTEL-SA-00334", "INTEL-SA-00615", "INTEL-SA-00657" }
                                                             )
                                                             );

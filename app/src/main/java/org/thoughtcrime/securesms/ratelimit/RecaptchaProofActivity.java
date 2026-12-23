@@ -17,6 +17,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import org.signal.core.util.concurrent.SignalExecutors;
 import org.signal.core.util.concurrent.SimpleTask;
 import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.BuildConfig;
@@ -111,7 +112,6 @@ public class RecaptchaProofActivity extends PassphraseRequiredActivity {
         for (int i = 0; i < 3; i++) {
           try {
             NetworkResultUtil.toBasicLegacy(SignalNetwork.rateLimitChallengeApi().submitCaptchaChallenge(challenge, token));
-            RateLimitUtil.retryAllRateLimitedMessages(this);
             Log.i(TAG, "Successfully completed reCAPTCHA.");
             return new TokenResult(true, true);
           } catch (IOException e) {
@@ -123,7 +123,7 @@ public class RecaptchaProofActivity extends PassphraseRequiredActivity {
           }
         }
       } catch (IOException e) {
-        Log.w(TAG, "Terminal failure during submission. Will clear state. May get a 428 later.", e);
+        Log.w(TAG, "Terminal failure during submission. Will clear state and retry rate-limited messages to get a new challenge.", e);
         return new TokenResult(true, false);
       }
 
@@ -134,6 +134,7 @@ public class RecaptchaProofActivity extends PassphraseRequiredActivity {
       if (result.clearState) {
         Log.i(TAG, "Considering the response sufficient to clear the slate.");
         SignalStore.rateLimit().onProofAccepted();
+        SignalExecutors.BOUNDED.execute(RateLimitUtil::retryAllRateLimitedMessages);
         setResult(RESULT_OK);
       }
 

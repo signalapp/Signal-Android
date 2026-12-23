@@ -73,6 +73,8 @@ dependencies {
     implementation(benchmarkLibs.espresso.core)
     implementation(benchmarkLibs.uiautomator)
     implementation(benchmarkLibs.androidx.benchmark.macro)
+    implementation(benchmarkLibs.androidx.tracing.perfetto)
+    implementation(benchmarkLibs.androidx.tracing.perfetto.binary)
 }
 
 androidComponents {

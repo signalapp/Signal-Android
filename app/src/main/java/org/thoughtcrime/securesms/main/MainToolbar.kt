@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,8 +57,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -96,6 +96,7 @@ interface MainToolbarCallback {
   fun onClearUnreadChatsFilterClick()
   fun onOpenArchiveClick()
   fun onSettingsClick()
+  fun onDonateClick()
   fun onNotificationProfileClick()
   fun onProxyClick()
   fun onSearchClick()
@@ -120,6 +121,7 @@ interface MainToolbarCallback {
     override fun onClearUnreadChatsFilterClick() = Unit
     override fun onOpenArchiveClick() = Unit
     override fun onSettingsClick() = Unit
+    override fun onDonateClick() = Unit
     override fun onNotificationProfileClick() = Unit
     override fun onProxyClick() = Unit
     override fun onSearchClick() = Unit
@@ -163,6 +165,7 @@ enum class MainToolbarMode(val crossFadeKey: CrossFadeKey) {
 
 data class MainToolbarState(
   val toolbarColor: Color? = null,
+  val scrollTint: ScrollTint? = null,
   val self: Recipient = Recipient.UNKNOWN,
   val mode: MainToolbarMode = MainToolbarMode.FULL,
   val destination: MainListRoute = MainListRoute.Chats,
@@ -180,6 +183,10 @@ data class MainToolbarState(
   val hasActiveSearchFilter: Boolean = false,
   val actionModeCount: Int = 0
 ) {
+  /** The toolbar's colour: the scroll tint's while a list pane is sharing one, which keeps the two in step. */
+  val barColor: Color?
+    get() = scrollTint?.barColor ?: toolbarColor
+
   enum class ProxyState(@DrawableRes val icon: Int) {
     NONE(-1),
     CONNECTING(R.drawable.ic_proxy_connecting_24),
@@ -201,17 +208,15 @@ fun MainToolbar(
       MainToolbarMode.CrossFadeKey.FULL -> Box {
         var revealOffset by remember { mutableStateOf(Offset.Zero) }
 
-        BoxWithConstraints {
-          val maxWidth = with(LocalDensity.current) {
-            maxWidth.toPx()
-          }
+        var toolbarWidthPx by remember { mutableIntStateOf(0) }
 
+        Box(modifier = Modifier.onSizeChanged { toolbarWidthPx = it.width }) {
           PrimaryToolbar(
             state = state,
             callback = callback,
             enabled = state.mode != MainToolbarMode.SEARCH
           ) {
-            revealOffset = Offset(it / maxWidth, 0.5f)
+            revealOffset = Offset(if (toolbarWidthPx > 0) it / toolbarWidthPx else 0f, 0.5f)
           }
 
           AnimatedVisibility(
@@ -252,7 +257,7 @@ private fun ActionModeToolbar(
   ActionModeTopBar(
     title = pluralStringResource(R.plurals.ConversationListFragment_s_selected, state.actionModeCount, state.actionModeCount),
     onCloseClick = callback::onCloseActionModeClick,
-    toolbarColor = state.toolbarColor
+    toolbarColor = state.barColor
   )
 }
 
@@ -332,7 +337,7 @@ private fun SearchToolbar(
         Text(text = stringResource(state.searchHint))
       },
       modifier = modifier
-        .background(color = state.toolbarColor ?: MaterialTheme.colorScheme.surface)
+        .background(color = state.barColor ?: MaterialTheme.colorScheme.surface)
         .height(dimensionResource(R.dimen.signal_m3_toolbar_height))
         .padding(horizontal = 16.dp, vertical = 10.dp)
         .fillMaxWidth()
@@ -357,7 +362,7 @@ private fun ArchiveToolbar(
 ) {
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = state.toolbarColor ?: MaterialTheme.colorScheme.surface
+      containerColor = state.barColor ?: MaterialTheme.colorScheme.surface
     ),
     navigationIcon = {
       IconButtons.IconButton(onClick = {
@@ -385,7 +390,7 @@ private fun PrimaryToolbar(
 ) {
   TopAppBar(
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = state.toolbarColor ?: MaterialTheme.colorScheme.surface
+      containerColor = state.barColor ?: MaterialTheme.colorScheme.surface
     ),
     navigationIcon = {
       val contentDescription = stringResource(R.string.conversation_list_settings_shortcut)
@@ -494,9 +499,10 @@ private fun TooltipOverflowButton(
   onDismiss: () -> Unit,
   isTooltipVisible: Boolean
 ) {
-  Tooltips.PlainBelowAnchor(
+  Tooltips.Popup(
     onDismiss = onDismiss,
     isTooltipVisible = isTooltipVisible,
+    position = Tooltips.Position.Below,
     tooltipContent = {
       Text(text = stringResource(R.string.ConversationListFragment__turn_your_notification_profile_on_or_off_here))
     },
@@ -576,6 +582,22 @@ private fun HeadsUpIndicator(state: MainToolbarState, modifier: Modifier = Modif
 }
 
 @Composable
+private fun DonateDropdownItem(callback: MainToolbarCallback, onOptionSelected: () -> Unit) {
+  DropdownMenus.Item(
+    leadingIconResId = R.drawable.symbol_heart_24,
+    text = {
+      Text(
+        text = stringResource(R.string.MainToolbar__donate)
+      )
+    },
+    onClick = {
+      callback.onDonateClick()
+      onOptionSelected()
+    }
+  )
+}
+
+@Composable
 private fun StoryDropDownItems(callback: MainToolbarCallback, onOptionSelected: () -> Unit) {
   DropdownMenus.Item(
     leadingIconResId = CoreUiR.drawable.symbol_lock_24,
@@ -589,6 +611,8 @@ private fun StoryDropDownItems(callback: MainToolbarCallback, onOptionSelected: 
       onOptionSelected()
     }
   )
+
+  DonateDropdownItem(callback, onOptionSelected)
 }
 
 @Composable
@@ -646,6 +670,8 @@ private fun CallDropdownItems(callFilter: CallLogFilter, callback: MainToolbarCa
       onOptionSelected()
     }
   )
+
+  DonateDropdownItem(callback, onOptionSelected)
 
   DropdownMenus.Item(
     leadingIconResId = CoreUiR.drawable.symbol_settings_android_24,
@@ -772,6 +798,8 @@ private fun ChatDropdownItems(state: MainToolbarState, callback: MainToolbarCall
       }
     )
   }
+
+  DonateDropdownItem(callback, onOptionSelected)
 
   DropdownMenus.Item(
     leadingIconResId = CoreUiR.drawable.symbol_settings_android_24,
