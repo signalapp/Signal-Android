@@ -209,6 +209,7 @@ class ScheduledMessagesBottomSheet : FixedRoundedCornerBottomSheetDialogFragment
       .setTitle(resources.getString(R.string.ScheduledMessagesBottomSheet_delete_dialog_message))
       .setCancelable(true)
       .setPositiveButton(R.string.ScheduledMessagesBottomSheet_delete_dialog_action) { _: DialogInterface?, _: Int ->
+        callback.onScheduledMessageDeleted(messageRecord.id)
         deleteMessage(messageRecord.id)
       }
       .setNegativeButton(android.R.string.cancel, null)

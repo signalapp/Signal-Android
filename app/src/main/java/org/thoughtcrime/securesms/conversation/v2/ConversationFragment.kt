@@ -1412,6 +1412,12 @@ class ConversationFragment :
     handleEditMessage(conversationMessage)
   }
 
+  override fun onScheduledMessageDeleted(messageId: Long) {
+    if (inputPanel.editMessageId?.id == messageId) {
+      inputPanel.exitEditMessageMode()
+    }
+  }
+
   override fun copy(conversationMessage: ConversationMessage) {
     handleCopyMessage(conversationMessage.multiselectCollection.toSet())
   }
