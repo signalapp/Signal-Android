@@ -407,6 +407,7 @@ import org.thoughtcrime.securesms.util.hasAudio
 import org.thoughtcrime.securesms.util.hasGiftBadge
 import org.thoughtcrime.securesms.util.hasLinkPreview
 import org.thoughtcrime.securesms.util.hasNonTextSlide
+import org.thoughtcrime.securesms.util.isScheduled
 import org.thoughtcrime.securesms.util.isValidReactionTarget
 import org.thoughtcrime.securesms.util.padding
 import org.thoughtcrime.securesms.util.setIncognitoKeyboardEnabled
@@ -1405,6 +1406,16 @@ class ConversationFragment :
 
   override fun unpin(conversationMessage: ConversationMessage) {
     handleUnpinMessage(conversationMessage.messageRecord.id)
+  }
+
+  override fun edit(conversationMessage: ConversationMessage) {
+    handleEditMessage(conversationMessage)
+  }
+
+  override fun onScheduledMessageDeleted(messageId: Long) {
+    if (inputPanel.editMessageId?.id == messageId) {
+      inputPanel.exitEditMessageMode()
+    }
   }
 
   override fun copy(conversationMessage: ConversationMessage) {
@@ -2758,7 +2769,7 @@ class ConversationFragment :
       return
     }
 
-    if (!isValidEditMessageSend(editMessage, System.currentTimeMillis())) {
+    if (!editMessage.isScheduled() && !isValidEditMessageSend(editMessage, System.currentTimeMillis())) {
       Log.i(TAG, "Edit message no longer valid")
       val editDurationHours = getEditMessageThresholdHours()
       Dialogs.showAlertDialog(requireContext(), null, resources.getQuantityString(R.plurals.ConversationActivity_edit_message_too_old, editDurationHours, editDurationHours))

@@ -549,6 +549,12 @@ class ConversationRepository(
         isViewOnce = isViewOnce
       )
 
+      // An unsent scheduled message has no remote message to edit, so it is replaced instead.
+      if (message.isMessageEdit && SignalDatabase.messages.replaceScheduledMessage(message.messageToEdit, message)) {
+        emitter.onComplete()
+        return@create
+      }
+
       if (preUploadResults.isEmpty()) {
         MessageSender.send(
           AppDependencies.application,

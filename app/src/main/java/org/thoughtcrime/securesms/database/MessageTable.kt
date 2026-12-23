@@ -157,6 +157,7 @@ import org.thoughtcrime.securesms.util.DateUtils
 import org.thoughtcrime.securesms.util.MediaUtil
 import org.thoughtcrime.securesms.util.MessageConstraintsUtil
 import org.thoughtcrime.securesms.util.SignalTrace
+import org.thoughtcrime.securesms.util.isScheduled
 import org.thoughtcrime.securesms.util.isStory
 import org.whispersystems.signalservice.internal.push.SyncMessage
 import java.io.Closeable
@@ -4254,6 +4255,40 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     AppDependencies.databaseObserver.notifyScheduledMessageObservers(threadId)
   }
 
+  /**
+   * Replaces an unsent scheduled message in one transaction, so the scheduler can't send both versions.
+   * Keeps its scheduled time and send order. Returns false if it is no longer scheduled.
+   */
+  @Throws(MmsException::class)
+  fun replaceScheduledMessage(messageId: Long, replacement: OutgoingMessage): Boolean {
+    val replaced = writableDatabase.withinTransaction { db ->
+      val original = getMessageRecordOrNull(messageId) as? MmsMessageRecord
+      if (original == null || !original.isScheduled()) {
+        return@withinTransaction false
+      }
+
+      val replacementId = insertMessageOutbox(
+        message = replacement.copy(scheduledDate = original.scheduledDate, messageToEdit = 0),
+        threadId = original.threadId
+      ).messageId
+
+      db
+        .update(TABLE_NAME)
+        .values(DATE_RECEIVED to original.dateReceived)
+        .where("$ID = ?", replacementId)
+        .run()
+
+      deleteMessage(messageId, original.threadId)
+      true
+    }
+
+    if (replaced) {
+      AppDependencies.scheduledMessageManager.scheduleIfNecessary()
+    }
+
+    return replaced
+  }
+
   fun deleteScheduledMessages(recipientId: RecipientId) {
     Log.d(TAG, "deleteScheduledMessages($recipientId)")
 
@@ -6301,7 +6336,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       .select(*MMS_PROJECTION)
       .from("$TABLE_NAME INDEXED BY $INDEX_THREAD_STORY_SCHEDULED_DATE_LATEST_REVISION_ID")
       .where("$THREAD_ID = ? AND $STORY_TYPE = ? AND $PARENT_STORY_ID <= ? AND $SCHEDULED_DATE != ?", threadId, 0, 0, -1)
-      .orderBy("$SCHEDULED_DATE DESC, $ID DESC")
+      .orderBy("$SCHEDULED_DATE DESC, $DATE_RECEIVED DESC, $ID DESC")
       .run()
 
     return mmsReaderFor(cursor).use { reader ->
@@ -6317,7 +6352,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       .select(*MMS_PROJECTION)
       .from("$TABLE_NAME INDEXED BY $INDEX_SCHEDULED_NON_STORY")
       .where("$STORY_TYPE = 0 AND $PARENT_STORY_ID <= 0 AND $SCHEDULED_DATE != -1 AND $SCHEDULED_DATE <= ?", time)
-      .orderBy("$SCHEDULED_DATE ASC, $ID ASC")
+      .orderBy("$SCHEDULED_DATE ASC, $DATE_RECEIVED ASC, $ID ASC")
       .run()
 
     return mmsReaderFor(cursor).use { reader ->
