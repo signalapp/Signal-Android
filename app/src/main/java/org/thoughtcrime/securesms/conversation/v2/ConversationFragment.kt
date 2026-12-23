@@ -407,6 +407,7 @@ import org.thoughtcrime.securesms.util.hasAudio
 import org.thoughtcrime.securesms.util.hasGiftBadge
 import org.thoughtcrime.securesms.util.hasLinkPreview
 import org.thoughtcrime.securesms.util.hasNonTextSlide
+import org.thoughtcrime.securesms.util.isScheduled
 import org.thoughtcrime.securesms.util.isValidReactionTarget
 import org.thoughtcrime.securesms.util.padding
 import org.thoughtcrime.securesms.util.setIncognitoKeyboardEnabled
@@ -2762,9 +2763,7 @@ class ConversationFragment :
       return
     }
 
-    val scheduledDate = (editMessage as? MmsMessageRecord)?.scheduledDate ?: -1L
-
-    if (scheduledDate == -1L && !isValidEditMessageSend(editMessage, System.currentTimeMillis())) {
+    if (!editMessage.isScheduled() && !isValidEditMessageSend(editMessage, System.currentTimeMillis())) {
       Log.i(TAG, "Edit message no longer valid")
       val editDurationHours = getEditMessageThresholdHours()
       Dialogs.showAlertDialog(requireContext(), null, resources.getQuantityString(R.plurals.ConversationActivity_edit_message_too_old, editDurationHours, editDurationHours))
@@ -2778,15 +2777,6 @@ class ConversationFragment :
     ) {
       Log.d(TAG, "Updated message matches original, exiting edit mode")
       inputPanel.exitEditMessageMode()
-      return
-    }
-
-    if (scheduledDate != -1L) {
-      // A scheduled message has not been sent yet, so there is no remote message to edit.
-      // Schedule the updated message in its place and drop the original.
-      sendMessage(messageToEdit = null, scheduledDate = scheduledDate) {
-        viewModel.deleteScheduledMessage(editMessage.id)
-      }
       return
     }
 

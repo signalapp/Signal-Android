@@ -106,6 +106,7 @@ import org.thoughtcrime.securesms.util.MessageUtil
 import org.thoughtcrime.securesms.util.SignalLocalMetrics
 import org.thoughtcrime.securesms.util.hasSharedContact
 import org.thoughtcrime.securesms.util.hasTextSlide
+import org.thoughtcrime.securesms.util.isScheduled
 import org.thoughtcrime.securesms.util.isViewOnceMessage
 import org.thoughtcrime.securesms.util.requireTextSlide
 import org.thoughtcrime.securesms.util.shouldDisplayLinkPreview
@@ -531,6 +532,11 @@ class ConversationRepository(
         }
       }.orElse(slideDeck)
 
+      // An unsent scheduled message has no remote message to edit, so it is replaced instead.
+      val scheduledMessageToReplace: MmsMessageRecord? = messageToEdit
+        ?.let { SignalDatabase.messages.getMessageRecordOrNull(it.id) as? MmsMessageRecord }
+        ?.takeIf { it.isScheduled() }
+
       val message = OutgoingMessage(
         threadRecipient = threadRecipient,
         sentTimeMillis = System.currentTimeMillis(),
@@ -539,9 +545,9 @@ class ConversationRepository(
         isUrgent = true,
         isSecure = true,
         bodyRanges = bodyRanges,
-        scheduledDate = scheduledDate,
+        scheduledDate = scheduledMessageToReplace?.scheduledDate ?: scheduledDate,
         outgoingQuote = quote,
-        messageToEdit = messageToEdit?.id ?: 0,
+        messageToEdit = if (scheduledMessageToReplace == null) messageToEdit?.id ?: 0 else 0,
         mentions = mentions,
         sharedContacts = contacts,
         linkPreviews = linkPreviews,
@@ -557,6 +563,7 @@ class ConversationRepository(
           MessageSender.SendType.SIGNAL,
           metricId
         ) {
+          scheduledMessageToReplace?.let { SignalDatabase.messages.deleteScheduledMessage(it.id) }
           emitter.onComplete()
         }
       } else {
