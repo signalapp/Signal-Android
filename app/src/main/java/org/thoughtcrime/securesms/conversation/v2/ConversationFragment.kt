@@ -457,6 +457,7 @@ class ConversationFragment :
 
     private const val ACTION_PINNED_SHORTCUT = "action_pinned_shortcut"
     private const val SAVED_STATE_IS_SEARCH_REQUESTED = "is_search_requested"
+    private const val SAVED_STATE_HAS_APPLIED_START_POSITION = "has_applied_start_position"
     private const val MESSAGE_DETAILS_TAG = "MessageDetailsFragment"
 
     /** Message rows the expanded media keyboard has to leave in view. */
@@ -601,6 +602,8 @@ class ConversationFragment :
   private lateinit var addToContactsLauncher: ActivityResultLauncher<Intent>
   private lateinit var conversationActivityResultContracts: ConversationActivityResultContracts
   private lateinit var scrollToPositionDelegate: ScrollToPositionDelegate
+  /** Once the opening scroll is applied, subsequent views restore the RecyclerView's saved position. */
+  private var hasAppliedStartPosition = false
   private lateinit var adapter: ConversationAdapterV2
   private lateinit var typingIndicatorAdapter: ConversationTypingIndicatorAdapter
   private lateinit var recyclerViewColorizer: RecyclerViewColorizer
@@ -984,6 +987,7 @@ class ConversationFragment :
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    hasAppliedStartPosition = savedInstanceState?.getBoolean(SAVED_STATE_HAS_APPLIED_START_POSITION) == true
     SignalLocalMetrics.ConversationOpen.start()
     registerForResults()
 
@@ -1267,6 +1271,7 @@ class ConversationFragment :
     super.onSaveInstanceState(outState)
 
     outState.putBoolean(SAVED_STATE_IS_SEARCH_REQUESTED, isSearchRequested)
+    outState.putBoolean(SAVED_STATE_HAS_APPLIED_START_POSITION, hasAppliedStartPosition)
   }
 
   override fun onStart() {
@@ -2805,7 +2810,7 @@ class ConversationFragment :
       canJumpToPosition = adapter::canJumpToPosition
     )
 
-    adapter.stateRestorationPolicy = if (viewModel.hasAppliedStartPosition) {
+    adapter.stateRestorationPolicy = if (hasAppliedStartPosition) {
       RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
     } else {
       RecyclerView.Adapter.StateRestorationPolicy.PREVENT
@@ -3879,7 +3884,7 @@ class ConversationFragment :
   //region Scroll Handling
 
   private fun moveToStartPosition(meta: ConversationData) {
-    if (viewModel.hasAppliedStartPosition) {
+    if (hasAppliedStartPosition) {
       layoutManager.awaitPopulatedLayout(::onStartPositionApplied)
     } else if (meta.getStartPosition() == 0) {
       layoutManager.scrollToPositionWithOffset(0, 0, ::onStartPositionApplied)
@@ -3889,7 +3894,7 @@ class ConversationFragment :
   }
 
   private fun onStartPositionApplied() {
-    viewModel.hasAppliedStartPosition = true
+    hasAppliedStartPosition = true
     animationsAllowed = true
     markReadHelper.stopIgnoringViewReveals(MarkReadHelper.getLatestTimestamp(adapter, layoutManager).orNull())
   }
@@ -5412,7 +5417,13 @@ class ConversationFragment :
   ) : DefaultLifecycleObserver {
     override fun onPause(owner: LifecycleOwner) {
       val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
-      val firstVisiblePosition = layoutManager.findFirstCompletelyVisibleItemPosition()
+      val firstCompletelyVisiblePosition = layoutManager.findFirstCompletelyVisibleItemPosition()
+      // Large previews can fill the viewport without leaving any completely visible rows.
+      val firstVisiblePosition = if (firstCompletelyVisiblePosition == RecyclerView.NO_POSITION) {
+        layoutManager.findFirstVisibleItemPosition()
+      } else {
+        firstCompletelyVisiblePosition
+      }
       val lastVisibleMessageTimestamp = if (firstVisiblePosition > 0 && lastVisiblePosition != RecyclerView.NO_POSITION) {
         adapter.getLastVisibleConversationMessage(lastVisiblePosition)?.messageRecord?.dateReceived ?: 0L
       } else {
