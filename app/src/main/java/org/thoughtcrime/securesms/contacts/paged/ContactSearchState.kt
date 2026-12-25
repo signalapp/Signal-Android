@@ -11,5 +11,6 @@ data class ContactSearchState(
   val conversationFilterRequest: ConversationFilterRequest? = null,
   val expandedSections: Set<ContactSearchConfiguration.SectionKey> = emptySet(),
   val groupStories: Set<ContactSearchData.Story> = emptySet(),
-  val searchFilter: SearchFilter = SearchFilter.EMPTY
+  val searchFilter: SearchFilter = SearchFilter.EMPTY,
+  val configurationGeneration: Int = 0
 )
