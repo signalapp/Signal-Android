@@ -226,7 +226,7 @@ private fun CountryList(
     ),
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
-    item {
+    stickyHeader {
       SearchBar(
         text = state.query,
         onSearch = { onEvent(CountryCodePickerScreenEvents.Search(it)) }
@@ -363,7 +363,9 @@ private fun SearchBar(
   var showKeyboard by remember { mutableStateOf(false) }
 
   Box(
-    modifier = modifier.padding(vertical = 10.dp)
+    modifier = modifier
+      .background(MaterialTheme.colorScheme.background)
+      .padding(vertical = 10.dp)
   ) {
     TextFields.TextField(
       value = text,
