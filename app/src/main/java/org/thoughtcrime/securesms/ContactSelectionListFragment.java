@@ -447,6 +447,8 @@ public final class ContactSelectionListFragment extends LoggingFragment {
                    if (onRefreshListener != null) {
                      swipeRefresh.setRefreshing(true);
                      onRefreshListener.onRefresh();
+                   } else {
+                     contactSearchView.setAlpha(1f);
                    }
                  }
                })
@@ -484,6 +486,7 @@ public final class ContactSelectionListFragment extends LoggingFragment {
   public void onDataRefreshed() {
     this.resetPositionOnCommit = true;
     swipeRefresh.setRefreshing(false);
+    contactSearchView.setAlpha(1f);
     contactSearchViewModel.refresh();
   }
 
@@ -553,6 +556,7 @@ public final class ContactSelectionListFragment extends LoggingFragment {
       @Override
       protected void onPostExecute(Boolean result) {
         setRefreshing(false);
+        contactSearchView.setAlpha(1f);
 
         if (result) {
           reset();
