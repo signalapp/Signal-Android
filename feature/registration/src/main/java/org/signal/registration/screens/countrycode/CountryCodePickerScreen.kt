@@ -5,7 +5,6 @@
 
 package org.signal.registration.screens.countrycode
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -74,7 +73,6 @@ import org.signal.registration.test.TestTags
 /**
  * Screen that allows someone to search and select a country code from a supported list of countries.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CountryCodePickerScreen(
   state: CountryCodeState,
@@ -216,53 +214,59 @@ private fun CountryList(
   val listState = rememberLazyListState()
   val coroutineScope = rememberCoroutineScope()
 
-  LazyColumn(
-    modifier = modifier,
-    state = listState,
-    contentPadding = PaddingValues(
-      start = 24.dp,
-      end = 24.dp,
-      bottom = contentPadding.calculateBottomPadding()
-    ),
-    horizontalAlignment = Alignment.CenterHorizontally
-  ) {
-    item {
+  // The search bar sits above the list rather than inside it as a lazy item.
+  // Keeping it outside the LazyColumn means focusing it cannot trigger the
+  // list's bring-into-view behavior, which would scroll back to the top.
+  Column(modifier = modifier.fillMaxSize()) {
+    Box(modifier = Modifier.padding(horizontal = 24.dp)) {
       SearchBar(
         text = state.query,
         onSearch = { onEvent(CountryCodePickerScreenEvents.Search(it)) }
       )
     }
 
-    if (state.countryList.isEmpty()) {
-      item {
-        CircularProgressIndicator(
-          modifier = Modifier.size(56.dp)
-        )
-      }
-    } else if (state.query.isEmpty()) {
-      if (state.commonCountryList.isNotEmpty()) {
-        items(state.commonCountryList) { country ->
+    LazyColumn(
+      modifier = Modifier.weight(1f),
+      state = listState,
+      contentPadding = PaddingValues(
+        start = 24.dp,
+        end = 24.dp,
+        bottom = contentPadding.calculateBottomPadding()
+      ),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      if (state.countryList.isEmpty()) {
+        item {
+          CircularProgressIndicator(
+            modifier = Modifier.size(56.dp)
+          )
+        }
+      } else if (state.query.isEmpty()) {
+        if (state.commonCountryList.isNotEmpty()) {
+          items(state.commonCountryList) { country ->
+            CountryItem(country, onEvent)
+          }
+
+          item {
+            Dividers.Default()
+          }
+        }
+
+        items(state.countryList) { country ->
           CountryItem(country, onEvent)
         }
-
-        item {
-          Dividers.Default()
+      } else {
+        items(state.filteredList) { country ->
+          CountryItem(country, onEvent, state.query)
         }
-      }
-
-      items(state.countryList) { country ->
-        CountryItem(country, onEvent)
-      }
-    } else {
-      items(state.filteredList) { country ->
-        CountryItem(country, onEvent, state.query)
       }
     }
   }
 
   LaunchedEffect(state.startingIndex) {
     coroutineScope.launch {
-      listState.scrollToItem(index = state.startingIndex)
+      // The search bar is no longer item 0, so items shift by one.
+      listState.scrollToItem(index = (state.startingIndex - 1).coerceAtLeast(0))
     }
   }
 }
@@ -363,7 +367,9 @@ private fun SearchBar(
   var showKeyboard by remember { mutableStateOf(false) }
 
   Box(
-    modifier = modifier.padding(vertical = 10.dp)
+    modifier = modifier
+      .background(MaterialTheme.colorScheme.background)
+      .padding(vertical = 10.dp)
   ) {
     TextFields.TextField(
       value = text,
