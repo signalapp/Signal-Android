@@ -353,6 +353,9 @@ class ContactSearchViewModel(
   fun getFixedContactsSize(): Int = fixedContacts.size
 
   fun refresh() {
+    internalConfigurationState.update {
+      it.copy(configurationGeneration = it.configurationGeneration + 1)
+    }
     controller.value?.onDataInvalidated()
   }
 
