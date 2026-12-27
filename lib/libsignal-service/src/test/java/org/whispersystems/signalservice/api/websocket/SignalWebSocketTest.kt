@@ -6,18 +6,22 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.reactivex.rxjava3.core.Observable
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import okio.ByteString.Companion.toByteString
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.signal.core.util.concurrent.SignalDispatchers
+import org.signal.libsignal.internal.CompletableFuture
+import org.signal.libsignal.net.RequestResult
 import org.signal.network.websocket.WebSocketRequestMessage
 import org.signal.network.websocket.WebSocketResponseMessage
 import org.whispersystems.signalservice.api.messages.EnvelopeResponse
@@ -190,6 +194,34 @@ class SignalWebSocketTest {
     }
 
     advanceSeconds(2)
+    verify(exactly = 1) { connection.shutdown() }
+  }
+
+  @Test
+  fun `runCatchingWithChatConnection restarts the scheduled disconnect`() {
+    val response = CompletableFuture<RequestResult<Unit, Nothing>>().apply { complete(RequestResult.Success(Unit)) }
+
+    assertRestartsScheduledDisconnect(chatConnectionResult = response) { it.runCatchingWithChatConnection<Unit, Nothing> { response } }
+  }
+
+  @Test
+  fun `withChatConnection restarts the scheduled disconnect`() {
+    assertRestartsScheduledDisconnect(chatConnectionResult = Unit) { it.withChatConnection { } }
+  }
+
+  private fun assertRestartsScheduledDisconnect(chatConnectionResult: Any, request: suspend (SignalWebSocket.UnauthenticatedWebSocket) -> Unit) {
+    val unauthWebSocket = SignalWebSocket.UnauthenticatedWebSocket(WebSocketFactory { newConnection().also { connections += it } }, { true }, { }, 60_000)
+    unauthWebSocket.connect()
+    val connection = connections.single()
+    coEvery { connection.runWithChatConnection<Any>(any()) } returns chatConnectionResult
+
+    advanceSeconds(40)
+    runBlocking { request(unauthWebSocket) }
+
+    advanceSeconds(40)
+    verify(exactly = 0) { connection.shutdown() }
+
+    advanceSeconds(30)
     verify(exactly = 1) { connection.shutdown() }
   }
 
