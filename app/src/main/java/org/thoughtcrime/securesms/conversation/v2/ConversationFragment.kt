@@ -1255,6 +1255,12 @@ class ConversationFragment :
         }
       }
     }
+
+    collectFlowOnViewLifecycle(mainNavigationViewModel.conversationSearchRequests) { threadId ->
+      if (threadId == args.threadId) {
+        isSearchRequested = true
+      }
+    }
   }
 
   override fun onViewStateRestored(savedInstanceState: Bundle?) {

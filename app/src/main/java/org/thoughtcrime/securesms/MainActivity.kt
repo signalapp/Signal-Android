@@ -959,8 +959,8 @@ class MainActivity :
         setIntent(intent)
         return
       }
-
       val conversationArgs = ConversationIntents.readArgsFromBundle(extras)
+      val openSearch = conversationArgs.isWithSearchOpen
 
       if (hasBeenOffScreen) {
         if (isNewActivity) {
@@ -976,9 +976,23 @@ class MainActivity :
         }
       }
 
-      mainNavigationViewModel.onEvent(MainNavigationEvents.GoToDetail(MainDetailRoute.Conversation(conversationArgs)))
+      val routeArgs = if (openSearch) {
+        conversationArgs.copy(isWithSearchOpen = false)
+      } else {
+        conversationArgs
+      }
+
+      mainNavigationViewModel.onEvent(
+        MainNavigationEvents.GoToDetail(MainDetailRoute.Conversation(routeArgs))
+      )
+
+      if (openSearch) {
+        mainNavigationViewModel.requestConversationSearch(routeArgs.threadId)
+      }
+
       intent.action = null
       setIntent(intent)
+
     }
   }
 
