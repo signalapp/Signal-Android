@@ -119,6 +119,9 @@ class MainNavigationViewModel(
   private val internalConversationJumps = Channel<ConversationJump>(Channel.BUFFERED)
   val conversationJumps: Flow<ConversationJump> = internalConversationJumps.receiveAsFlow()
 
+  private val internalConversationSearchRequests = Channel<Long>(Channel.BUFFERED)
+  val conversationSearchRequests: Flow<Long> = internalConversationSearchRequests.receiveAsFlow()
+
   private val notificationProfilesRepository: NotificationProfilesRepository = NotificationProfilesRepository()
 
   private val internalMainNavigationBarState = MutableStateFlow(MainNavigationBarState(currentListLocation = initialListLocation))
@@ -338,6 +341,10 @@ class MainNavigationViewModel(
         internalMainNavigationBarState.update { state -> fn(item, state) }
       }
     }
+  }
+
+  fun requestConversationSearch(threadId: Long) {
+    internalConversationSearchRequests.trySend(threadId)
   }
 
   data class ConversationJump(val threadId: Long, val position: Int)
