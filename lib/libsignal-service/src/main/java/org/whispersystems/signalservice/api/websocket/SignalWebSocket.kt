@@ -249,6 +249,7 @@ sealed class SignalWebSocket(
     callback: (ChatConnection) -> CompletableFuture<RequestResult<Result, Error>>
   ): RequestResult<Result, Error> {
     return try {
+      restartDelayedDisconnectIfNecessary()
       withTimeout(timeout) {
         getWebSocket().runWithChatConnection(callback).awaitRequest()
       }
@@ -364,7 +365,7 @@ sealed class SignalWebSocket(
 
   protected open fun onNewConnection() = Unit
 
-  private fun restartDelayedDisconnectIfNecessary() {
+  protected fun restartDelayedDisconnectIfNecessary() {
     if (delayedDisconnectJob?.isActive != true) {
       return
     }
@@ -474,6 +475,7 @@ sealed class SignalWebSocket(
      * The stream is started on the chat connection here; collecting it (and classifying whatever it throws) is up to the caller.
      */
     suspend fun <T> withChatConnection(callback: (UnauthenticatedChatConnection) -> T): T {
+      restartDelayedDisconnectIfNecessary()
       return getWebSocket().runWithChatConnection { callback(it as UnauthenticatedChatConnection) }
     }
   }
