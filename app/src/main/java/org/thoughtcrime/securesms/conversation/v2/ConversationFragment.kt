@@ -2688,24 +2688,24 @@ class ConversationFragment :
       is ShareOrDraftData.SendSticker -> sendMessageWithoutComposeInput(slide = data.slide, clearCompose = true)
 
       is ShareOrDraftData.SetText -> {
-        composeText.setDraftText(data.text)
+        setComposeTextWithoutTyping(data.text)
         inputPanel.clickOnComposeInput()
       }
 
       is ShareOrDraftData.SetLocation -> attachmentManager.setLocation(data.location, PushMediaConstraints(null))
 
       is ShareOrDraftData.SetEditMessage -> {
-        composeText.setDraftText(data.draftText)
+        setComposeTextWithoutTyping(data.draftText)
         inputPanel.enterEditMessageMode(Glide.with(this), data.messageEdit, true, data.clearQuote)
       }
 
       is ShareOrDraftData.SetMedia -> {
-        composeText.setDraftText(data.text)
+        setComposeTextWithoutTyping(data.text)
         setMedia(data.media, data.mediaType)
       }
 
       is ShareOrDraftData.SetQuote -> {
-        composeText.setDraftText(data.draftText)
+        setComposeTextWithoutTyping(data.draftText)
         if (!RemoteConfig.replyPrivately && getPrivateReplyGroup(data.quote) != null) {
           Log.w(TAG, "Not restoring a private reply quote draft, reply privately is off.")
         } else {
@@ -2720,6 +2720,15 @@ class ConversationFragment :
     }
 
     return data is ShareOrDraftData.SetMedia || data is ShareOrDraftData.StartSendMedia
+  }
+
+  /**
+   * Sets the compose text on the user's behalf, so that it isn't reported to the other side as typing.
+   */
+  private fun setComposeTextWithoutTyping(text: CharSequence?) {
+    composeTextEventsListener?.typingStatusEnabled = false
+    composeText.setDraftText(text)
+    composeTextEventsListener?.typingStatusEnabled = true
   }
 
   private fun handleScheduledMessagesCountChange(count: Int) {
@@ -3120,9 +3129,7 @@ class ConversationFragment :
 
         if (clearCompose) {
           AppDependencies.typingStatusSender.onTypingStopped(args.threadId)
-          composeTextEventsListener?.typingStatusEnabled = false
-          composeText.setText("")
-          composeTextEventsListener?.typingStatusEnabled = true
+          setComposeTextWithoutTyping("")
           attachmentManager.clear(Glide.with(this@ConversationFragment), false)
           inputPanel.clearQuote()
         }
@@ -5690,6 +5697,9 @@ class ConversationFragment :
     }
 
     private fun handleTypingIndicatorOnTextChange(text: String) {
+      val isDeletion = text.length < previousText.length && previousText.contains(text)
+      previousText = text
+
       val recipient = viewModel.recipientSnapshot
 
       if (recipient == null || !typingStatusEnabled || recipient.isBlocked || recipient.isSelf) {
@@ -5697,14 +5707,11 @@ class ConversationFragment :
       }
 
       val typingStatusSender = AppDependencies.typingStatusSender
-      val isDeletion = text.length < previousText.length && previousText.contains(text)
       if (text.isEmpty()) {
         typingStatusSender.onTypingStoppedWithNotify(args.threadId)
       } else if (!isDeletion) {
         typingStatusSender.onTypingStarted(args.threadId)
       }
-
-      previousText = text
     }
 
     override fun onStylingChanged() {
