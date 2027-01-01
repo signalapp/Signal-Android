@@ -79,7 +79,7 @@ class ExportAccountDataRepository(
       .forData(dataStr.encodeToByteArray())
       .withMimeType(mimeType)
       .withFileName(fileName)
-      .createForSingleUseInMemory()
+      .createForSingleSessionInMemory()
 
     return GenerateReportResult.Success(uri = uri, mimeType = mimeType)
   }

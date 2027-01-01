@@ -6,6 +6,7 @@
 package org.thoughtcrime.securesms.components.settings.app.account.export
 
 import android.app.Application
+import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -28,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.signal.appsettings.exportaccountdata.ExportAccountDataFormat
+import org.signal.core.util.contentproviders.BlobProvider
 import org.signal.core.util.serialization.SignalJson
 import org.signal.libsignal.net.RequestResult
 import org.signal.network.api.AccountApiV2
@@ -189,5 +191,21 @@ class ExportAccountDataRepositoryTest {
 
     assertThat(result).isInstanceOf(GenerateReportResult.Success::class)
     assertThat(writtenJson().containsKey("reportId")).isTrue()
+  }
+
+  @Test
+  fun `an exported report can be read more than once`() = runTest(testDispatcher) {
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    val blobs = BlobProvider(context, mockk())
+    blobs.initialize(context) {}
+    every { AppDependencies.blobs.forData(any<ByteArray>()) } answers { blobs.forData(firstArg<ByteArray>()) }
+    coEvery { api.accountDataReport() } returns RequestResult.Success(REPORT)
+
+    val result = repository.downloadAccountDataReport(ExportAccountDataFormat.TXT) as GenerateReportResult.Success
+
+    repeat(2) {
+      val contents = blobs.getStream(context, result.uri).use { stream -> String(stream.readBytes()) }
+      assertThat(contents).isEqualTo(REPORT_TEXT)
+    }
   }
 }
