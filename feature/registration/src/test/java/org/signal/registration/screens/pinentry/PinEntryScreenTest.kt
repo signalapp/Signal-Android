@@ -6,6 +6,10 @@
 package org.signal.registration.screens.pinentry
 
 import android.app.Application
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
+import assertk.assertions.isNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -134,5 +142,52 @@ class PinEntryScreenTest {
     composeTestRule.onNodeWithText("Create New PIN").performClick()
 
     assert(emittedEvent == PinEntryScreenEvents.Skip)
+  }
+
+  @Test
+  fun `alphanumeric pin input disables suggestions and personalized learning`() {
+    val editorInfo = capturePinEditorInfo(PinEntryState(isAlphanumericKeyboard = true))
+
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_CLASS).isEqualTo(InputType.TYPE_CLASS_TEXT)
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_TEXT_VARIATION_PASSWORD)
+    assertThat(editorInfo.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT).isEqualTo(0)
+    assertThat(editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING).isNotEqualTo(0)
+  }
+
+  @Test
+  fun `numeric pin input uses password variation and disables personalized learning`() {
+    val editorInfo = capturePinEditorInfo(PinEntryState(isAlphanumericKeyboard = false))
+
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_CLASS).isEqualTo(InputType.TYPE_CLASS_NUMBER)
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+    assertThat(editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING).isNotEqualTo(0)
+  }
+
+  @OptIn(ExperimentalComposeUiApi::class)
+  private fun capturePinEditorInfo(state: PinEntryState): EditorInfo {
+    var capturedEditorInfo: EditorInfo? = null
+
+    composeTestRule.setContent {
+      SignalTheme {
+        InterceptPlatformTextInput(
+          interceptor = { request, nextHandler ->
+            val editorInfo = EditorInfo()
+            request.createInputConnection(editorInfo)
+            capturedEditorInfo = editorInfo
+            nextHandler.startInputMethod(request)
+          }
+        ) {
+          PinEntryScreen(
+            state = state,
+            onEvent = {}
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag(TestTags.PIN_ENTRY_INPUT).performClick()
+    composeTestRule.waitForIdle()
+    assertThat(capturedEditorInfo).isNotNull()
+    return capturedEditorInfo!!
   }
 }

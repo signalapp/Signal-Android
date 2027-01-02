@@ -48,6 +48,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
@@ -63,6 +64,7 @@ import org.signal.core.ui.compose.Dividers
 import org.signal.core.ui.compose.DropdownMenus
 import org.signal.core.ui.compose.PinVisualTransformation
 import org.signal.core.ui.compose.Previews
+import org.signal.core.ui.compose.ProvideIncognitoKeyboard
 import org.signal.core.ui.compose.Rows
 import org.signal.core.ui.compose.Rows.TextAndLabel
 import org.signal.core.ui.compose.Scaffolds
@@ -798,23 +800,27 @@ private fun ConfirmPinToDisableRemindersDialog(
           text = stringResource(R.string.preferences_app_protection__make_sure_you_memorize_or_securely_store_your_pin)
         )
 
-        TextField(
-          value = dialog.pin,
-          onValueChange = { onEvent(AccountSettingsEvent.PinEntryChanged(it)) },
-          modifier = Modifier
-            .padding(top = 24.dp)
-            .focusRequester(focusRequester)
-            .testTag(AccountSettingsTestTags.PIN_INPUT),
-          placeholder = { Text(text = stringResource(R.string.preferences_app_protection__confirm_pin)) },
-          singleLine = true,
-          isError = dialog.incorrectPin,
-          keyboardOptions = KeyboardOptions(
-            keyboardType = if (dialog.isAlphanumericKeyboard) KeyboardType.Text else KeyboardType.Number,
-            imeAction = ImeAction.Done
-          ),
-          keyboardActions = KeyboardActions(onDone = { if (dialog.canSubmit) onEvent(AccountSettingsEvent.DisablePinRemindersConfirmed) }),
-          visualTransformation = PinVisualTransformation
-        )
+        ProvideIncognitoKeyboard(enabled = true) {
+          TextField(
+            value = dialog.pin,
+            onValueChange = { onEvent(AccountSettingsEvent.PinEntryChanged(it)) },
+            modifier = Modifier
+              .padding(top = 24.dp)
+              .focusRequester(focusRequester)
+              .testTag(AccountSettingsTestTags.PIN_INPUT),
+            placeholder = { Text(text = stringResource(R.string.preferences_app_protection__confirm_pin)) },
+            singleLine = true,
+            isError = dialog.incorrectPin,
+            keyboardOptions = KeyboardOptions(
+              keyboardType = if (dialog.isAlphanumericKeyboard) KeyboardType.Password else KeyboardType.NumberPassword,
+              capitalization = KeyboardCapitalization.None,
+              autoCorrectEnabled = false,
+              imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { if (dialog.canSubmit) onEvent(AccountSettingsEvent.DisablePinRemindersConfirmed) }),
+            visualTransformation = PinVisualTransformation
+          )
+        }
 
         TextButton(
           onClick = { onEvent(AccountSettingsEvent.PinKeyboardToggled) },

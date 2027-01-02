@@ -6,7 +6,11 @@
 package org.signal.appsettings.account
 
 import android.app.Application
+import android.text.InputType
 import android.text.format.DateUtils
+import android.view.inputmethod.EditorInfo
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +29,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
+import assertk.assertions.isNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -262,6 +269,25 @@ class AccountSettingsScreenTest {
     composeTestRule.onNodeWithTag(AccountSettingsTestTags.PIN_KEYBOARD_TOGGLE).performClick()
 
     assertThat(interactionEvents).contains(AccountSettingsEvent.PinKeyboardToggled)
+  }
+
+  @Test
+  fun givenAlphanumericPinDialog_whenDisplayed_thenPinInputDisablesSuggestionsAndPersonalizedLearning() {
+    val editorInfo = capturePinDialogEditorInfo(isAlphanumericKeyboard = true)
+
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_CLASS).isEqualTo(InputType.TYPE_CLASS_TEXT)
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_TEXT_VARIATION_PASSWORD)
+    assertThat(editorInfo.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT).isEqualTo(0)
+    assertThat(editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING).isNotEqualTo(0)
+  }
+
+  @Test
+  fun givenNumericPinDialog_whenDisplayed_thenPinInputUsesPasswordVariationAndDisablesPersonalizedLearning() {
+    val editorInfo = capturePinDialogEditorInfo(isAlphanumericKeyboard = false)
+
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_CLASS).isEqualTo(InputType.TYPE_CLASS_NUMBER)
+    assertThat(editorInfo.inputType and InputType.TYPE_MASK_VARIATION).isEqualTo(InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+    assertThat(editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING).isNotEqualTo(0)
   }
 
   @Test
@@ -542,6 +568,31 @@ class AccountSettingsScreenTest {
         onEvent = { events += it }
       )
     }
+  }
+
+  @OptIn(ExperimentalComposeUiApi::class)
+  private fun capturePinDialogEditorInfo(isAlphanumericKeyboard: Boolean): EditorInfo {
+    var capturedEditorInfo: EditorInfo? = null
+
+    composeTestRule.setContent {
+      InterceptPlatformTextInput(
+        interceptor = { request, nextHandler ->
+          val editorInfo = EditorInfo()
+          request.createInputConnection(editorInfo)
+          capturedEditorInfo = editorInfo
+          nextHandler.startInputMethod(request)
+        }
+      ) {
+        AccountSettingsScreen(
+          state = createState(dialog = Dialog.ConfirmPinToDisableReminders(isAlphanumericKeyboard = isAlphanumericKeyboard)),
+          onEvent = { events += it }
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    assertThat(capturedEditorInfo).isNotNull()
+    return capturedEditorInfo!!
   }
 
   private fun signalLogin(
