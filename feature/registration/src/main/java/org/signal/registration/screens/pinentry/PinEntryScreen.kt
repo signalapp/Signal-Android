@@ -44,6 +44,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ import org.signal.core.ui.compose.Buttons
 import org.signal.core.ui.compose.Dialogs
 import org.signal.core.ui.compose.PinVisualTransformation
 import org.signal.core.ui.compose.Previews
+import org.signal.core.ui.compose.ProvideIncognitoKeyboard
 import org.signal.core.ui.compose.SignalIcons
 import org.signal.registration.R
 import org.signal.registration.screens.RegistrationScaffold
@@ -374,23 +376,27 @@ private fun PinInputField(
   modifier: Modifier = Modifier
 ) {
   Column(modifier = modifier) {
-    TextField(
-      value = pin,
-      onValueChange = onPinChanged,
-      modifier = Modifier
-        .fillMaxWidth()
-        .testTag(TestTags.PIN_ENTRY_INPUT)
-        .focusRequester(focusRequester),
-      textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-      singleLine = true,
-      keyboardOptions = KeyboardOptions(
-        keyboardType = if (state.isAlphanumericKeyboard) KeyboardType.Text else KeyboardType.Number,
-        imeAction = ImeAction.Done
-      ),
-      keyboardActions = KeyboardActions(onDone = { if (canSubmitPin) onSubmit() }),
-      isError = state.triesRemaining != null || state.enteredVerificationCode,
-      visualTransformation = PinVisualTransformation
-    )
+    ProvideIncognitoKeyboard(enabled = true) {
+      TextField(
+        value = pin,
+        onValueChange = onPinChanged,
+        modifier = Modifier
+          .fillMaxWidth()
+          .testTag(TestTags.PIN_ENTRY_INPUT)
+          .focusRequester(focusRequester),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+          keyboardType = if (state.isAlphanumericKeyboard) KeyboardType.Password else KeyboardType.NumberPassword,
+          capitalization = KeyboardCapitalization.None,
+          autoCorrectEnabled = false,
+          imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(onDone = { if (canSubmitPin) onSubmit() }),
+        isError = state.triesRemaining != null || state.enteredVerificationCode,
+        visualTransformation = PinVisualTransformation
+      )
+    }
 
     Spacer(modifier = Modifier.height(8.dp))
     if (state.enteredVerificationCode) {

@@ -58,6 +58,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -70,6 +71,7 @@ import org.signal.core.ui.compose.DropdownMenus
 import org.signal.core.ui.compose.IconButtons.IconButton
 import org.signal.core.ui.compose.PinVisualTransformation
 import org.signal.core.ui.compose.Previews
+import org.signal.core.ui.compose.ProvideIncognitoKeyboard
 import org.signal.core.ui.compose.Scaffolds
 import org.signal.core.ui.compose.SignalIcons
 import org.signal.registration.R
@@ -423,21 +425,25 @@ private fun PinInputField(
   testTag: String,
   modifier: Modifier = Modifier
 ) {
-  TextField(
-    value = pin,
-    onValueChange = onPinChanged,
-    modifier = modifier
-      .testTag(testTag)
-      .focusRequester(focusRequester),
-    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-    singleLine = true,
-    keyboardOptions = KeyboardOptions(
-      keyboardType = if (isAlphanumericKeyboard) KeyboardType.Text else KeyboardType.Number,
-      imeAction = ImeAction.Done
-    ),
-    keyboardActions = KeyboardActions(onDone = { if (canSubmitPin) onSubmit() }),
-    visualTransformation = PinVisualTransformation
-  )
+  ProvideIncognitoKeyboard(enabled = true) {
+    TextField(
+      value = pin,
+      onValueChange = onPinChanged,
+      modifier = modifier
+        .testTag(testTag)
+        .focusRequester(focusRequester),
+      textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+      singleLine = true,
+      keyboardOptions = KeyboardOptions(
+        keyboardType = if (isAlphanumericKeyboard) KeyboardType.Password else KeyboardType.NumberPassword,
+        capitalization = KeyboardCapitalization.None,
+        autoCorrectEnabled = false,
+        imeAction = ImeAction.Done
+      ),
+      keyboardActions = KeyboardActions(onDone = { if (canSubmitPin) onSubmit() }),
+      visualTransformation = PinVisualTransformation
+    )
+  }
 }
 
 @Composable

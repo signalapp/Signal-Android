@@ -10,6 +10,7 @@ import android.text.method.PasswordTransformationMethod
 import android.widget.EditText
 import com.google.android.material.button.MaterialButton
 import org.thoughtcrime.securesms.R
+import org.thoughtcrime.securesms.util.setIncognitoKeyboardEnabled
 import org.signal.core.ui.R as CoreUiR
 
 /**
@@ -72,6 +73,7 @@ enum class PinKeyboardType(val code: String) {
 
     editText.inputType = this.inputType
     editText.transformationMethod = PasswordTransformationMethod.getInstance()
+    editText.setIncognitoKeyboardEnabled(true)
   }
 
   private fun applyToggleIconTo(toggleTypeButton: MaterialButton) {
